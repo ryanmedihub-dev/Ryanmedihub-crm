@@ -178,9 +178,10 @@ export default function SalesDashboard() {
         setActivePage={setActivePage}
       />
 
-      <main className="flex-1 min-w-0 px-4 pt-16 pb-6 sm:px-6 lg:p-8">
+      <main className="flex-1 min-w-0 px-4 pt-16 pb-8 sm:px-6 lg:px-8 lg:pt-7">
         <Topbar
-          title={"Sales Dashboard"}
+          title="Sales"
+          subtitle="Appointments, conversions and revenue for the selected period."
           setSidebarOpen={setSidebarOpen}
           timeRange={dateRange}
           setTimeRange={setDateRange}
@@ -192,14 +193,19 @@ export default function SalesDashboard() {
 
 
           {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-indigo-600 animate-spin" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px bg-gray-100 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none [&>*]:border-0 mb-6" aria-busy="true">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="bg-white px-5 py-4">
+                  <div className="h-3.5 w-20 bg-gray-100 rounded animate-pulse" />
+                  <div className="mt-3 h-7 w-14 bg-gray-100 rounded animate-pulse" />
+                </div>
+              ))}
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+              <div className="stagger grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px bg-gray-100 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none [&>*]:border-0 mb-6">
                 <MetricCard
-                  title="Total Appointment"
+                  title="Appointments"
                   value={dashboardData?.totalLeads || 0}
                   icon={Users}
                   color="blue"
@@ -222,11 +228,8 @@ export default function SalesDashboard() {
                   trend={0}
                   onClick={() => handleMetricClick("agents")}
                 />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
                 <MetricCard
-                  title="Converted Patients"
+                  title="Converted"
                   value={dashboardData?.converted || 0}
                   icon={CheckCircle}
                   color="teal"
@@ -242,7 +245,7 @@ export default function SalesDashboard() {
                   onClick={() => handleMetricClick("notConverted")}
                 />
                 <MetricCard
-                  title="Total Revenue"
+                  title="Revenue"
                   value={formatCurrency(dashboardData?.revenue)}
                   icon={IndianRupee}
                   color="emerald"
@@ -252,96 +255,94 @@ export default function SalesDashboard() {
               </div>
 
               <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-200">
+                <div className="px-5 py-3.5 border-b border-gray-100">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-semibold text-gray-900">
-                        Agent Performance
+                      <h2 className="text-[15px] font-semibold text-gray-900">
+                        Agent performance
                       </h2>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Top performing sales agents
+                        Top 5 by leads in this period
                       </p>
                     </div>
                     <button
                       onClick={() => router.push("/sales/agents")}
                       type="button"
-                      className="px-3 py-1.5 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 transition-colors text-sm font-medium"
+                      className="press h-8 px-2.5 rounded-md text-[13px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors"
                     >
-                      View All
+                      View all
                     </button>
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
                   {dashboardData?.agentPerformance?.length > 0 ? (
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-gray-50/80 border-b border-gray-200">
                         <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
+                          <th className="px-5 h-10 text-left text-xs font-medium text-gray-500">
                             Agent
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
+                          <th className="px-5 h-10 text-left text-xs font-medium text-gray-500">
                             Branch
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
-                            Total Leads
+                          <th className="px-5 h-10 text-right text-xs font-medium text-gray-500">
+                            Leads
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
+                          <th className="px-5 h-10 text-right text-xs font-medium text-gray-500">
                             Converted
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500">
-                            Conversion Rate
+                          <th className="px-5 h-10 text-right text-xs font-medium text-gray-500">
+                            Conversion
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="divide-y divide-gray-100">
                         {dashboardData.agentPerformance.slice(0, 5).map((agent, index) => (
                           <tr
                             key={index}
-                            className="hover:bg-gray-50 transition-colors cursor-pointer"
+                            className="hover:bg-gray-50/80 transition-colors duration-150 cursor-pointer"
                             onClick={() => router.push(`/sales/agents`)}
                           >
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td className="px-5 py-2.5 whitespace-nowrap">
                               <div className="flex items-center">
-                                <div className="shrink-0 h-9 w-9 bg-gray-100 rounded-full flex items-center justify-center">
+                                <div className="shrink-0 h-8 w-8 bg-gray-100 rounded-full flex items-center justify-center">
                                   <span className="text-gray-600 font-semibold text-xs">
                                     {agent.name?.charAt(0)?.toUpperCase() || "A"}
                                   </span>
                                 </div>
-                                <div className="ml-4">
+                                <div className="ml-3">
                                   <div className="text-sm font-medium text-gray-900">
                                     {agent.name || "N/A"}
                                   </div>
-                                  <div className="text-sm text-gray-500">
+                                  <div className="text-xs text-gray-500 tabular-nums">
                                     {agent.email || agent.phone || "N/A"}
                                   </div>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className="px-2 py-0.5 inline-flex text-xs font-medium rounded-md bg-gray-100 text-gray-700">
-                                {agent.branch || "N/A"}
-                              </span>
+                            <td className="px-5 py-2.5 whitespace-nowrap">
+                              <span className="text-gray-600">{agent.branch || "—"}</span>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-semibold text-gray-900">
+                            <td className="px-5 py-2.5 whitespace-nowrap">
+                              <div className="text-right text-gray-900 tabular-nums">
                                 {agent.totalLeads || 0}
                               </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm font-semibold text-gray-900">
+                            <td className="px-5 py-2.5 whitespace-nowrap">
+                              <div className="text-right text-gray-900 tabular-nums">
                                 {agent.converted || 0}
                               </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center gap-3">
-                                <div className="flex-1 bg-gray-100 rounded-full h-1.5 max-w-25">
+                            <td className="px-5 py-2.5 whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-3">
+                                <div className="w-20 bg-gray-100 rounded-full h-1.5">
                                   <div
-                                    className="bg-emerald-500 h-1.5 rounded-full transition-all"
+                                    className="bg-indigo-500 h-1.5 rounded-full"
                                     style={{ width: `${agent.conversionRate || 0}%` }}
                                   ></div>
                                 </div>
-                                <span className="text-sm font-semibold text-gray-900 min-w-11.25">
+                                <span className="w-11 text-right text-gray-900 tabular-nums">
                                   {agent.conversionRate || 0}%
                                 </span>
                               </div>
@@ -352,7 +353,7 @@ export default function SalesDashboard() {
                     </table>
                   ) : (
                     <div className="text-center py-12">
-                      <Users className="mx-auto h-12 w-12 text-gray-400" />
+                      <Users className="mx-auto h-5 w-5 text-gray-400" aria-hidden />
                       <h3 className="mt-2 text-sm font-medium text-gray-900">
                         No agent data
                       </h3>

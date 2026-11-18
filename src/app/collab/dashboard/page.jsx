@@ -21,6 +21,7 @@ import CollabSidebar from "@/components/Sidebars/CollabSidebar";
 import Topbar from "@/components/Topbar";
 import { useToast } from "@/components/Toast";
 import StatCard from "@/components/dashboard/StatCard";
+import { buttonClass } from "@/components/ui";
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-IN", {
@@ -31,27 +32,24 @@ const fmt = (n) =>
   }).format(n || 0);
 
 const STATUS_META = {
-  NEW: { label: "New", color: "bg-blue-100 text-blue-700 border-blue-200" },
-  NOT_VISITED: { label: "Not Visited", color: "bg-amber-100 text-amber-700 border-amber-200" },
-  NOT_CONVERTED: { label: "Not Converted", color: "bg-orange-100 text-orange-700 border-orange-200" },
-  CONSULTED: { label: "Consulted", color: "bg-green-100 text-green-700 border-green-200" },
-  SURGERY_BOOKED: { label: "Surgery Booked", color: "bg-purple-100 text-purple-700 border-purple-200" },
-  CLOSED: { label: "Closed", color: "bg-gray-100 text-gray-600 border-gray-200" },
+  NEW: { label: "New", color: "bg-blue-100 text-blue-700" },
+  NOT_VISITED: { label: "Not Visited", color: "bg-amber-100 text-amber-700" },
+  NOT_CONVERTED: { label: "Not Converted", color: "bg-orange-100 text-orange-700" },
+  CONSULTED: { label: "Consulted", color: "bg-green-100 text-green-700" },
+  SURGERY_BOOKED: { label: "Surgery Booked", color: "bg-purple-100 text-purple-700" },
+  CLOSED: { label: "Closed", color: "bg-gray-100 text-gray-600" },
 };
 
-function FunnelBar({ label, value, max, color }) {
+function FunnelBar({ label, value, max, muted }) {
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div>
-      <div className="flex justify-between items-center mb-1">
-        <span className="text-xs text-gray-600 font-medium">{label}</span>
-        <span className="text-xs font-semibold text-gray-900">{value}</span>
+      <div className="flex justify-between items-baseline mb-1.5">
+        <span className="text-[13px] text-gray-600">{label}</span>
+        <span className="text-[13px] font-medium text-gray-900 tabular-nums">{value}</span>
       </div>
-      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full ${color} transition-all duration-300`}
-          style={{ width: `${pct}%` }}
-        />
+      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full ${muted ? "bg-gray-300" : "bg-indigo-500"} transition-[width] duration-300`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -145,20 +143,6 @@ export default function CollabDashboard() {
     router.push(`${path}?${params.toString()}`);
   }, [buildPayload, router]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen bg-gray-50">
-        <CollabSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-8 h-8 mx-auto rounded-full border-2 border-gray-200 border-t-indigo-600 animate-spin" />
-            <p className="text-gray-500 text-sm mt-3">Loading dashboard…</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const { todayAppointments, todayVisits, pendingAppointments, convertedPatients, todayRevenue, trends, recentPatients } = data;
   const conversionRate = todayAppointments > 0 ? Math.round((todayVisits / todayAppointments) * 100) : 0;
 
@@ -166,169 +150,148 @@ export default function CollabDashboard() {
     <div className="flex min-h-screen bg-gray-50">
       <CollabSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-      <main className="flex-1 flex flex-col px-4 pt-16 pb-6 sm:px-6 lg:p-8 min-w-0">
+      <main className="flex-1 min-w-0 px-4 pt-16 pb-8 sm:px-6 lg:px-8 lg:pt-7">
         <Topbar
-          title="Collab Dashboard"
+          title="Collab"
+          subtitle="Your clinic at a glance. Select a figure to open its list."
           setSidebarOpen={setSidebarOpen}
           timeRange={timeRange}
           setTimeRange={setTimeRange}
           customDates={customDates}
           setCustomDates={setCustomDates}
+          actions={
+            <button type="button" onClick={() => router.push("/collab/add-patient")} className={buttonClass("primary")}>
+              <UserPlus className="w-4 h-4" aria-hidden />
+              Add patient
+            </button>
+          }
         />
 
-        <div className="flex-1 space-y-6">
-
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-            <StatCard
-              title="Total Appointments"
-              value={todayAppointments}
-              icon={Calendar}
-              tone="blue"
-              trend={trends?.appointments}
-              subtitle="vs previous period"
-              onClick={() => navTo("/collab/patients")}
-            />
-            <StatCard
-              title="Patients Visited"
-              value={todayVisits}
-              icon={UserCheck}
-              tone="emerald"
-              trend={trends?.visits}
-              subtitle={`${conversionRate}% conversion rate`}
-              onClick={() => navTo("/collab/patients")}
-            />
-            <StatCard
-              title="Pending / Not Visited"
-              value={pendingAppointments}
-              icon={Clock}
-              tone="amber"
-              subtitle="Awaiting consultation"
-              onClick={() => navTo("/collab/not-visited")}
-            />
-            <StatCard
-              title="Converted"
-              value={convertedPatients ?? 0}
-              icon={BadgeCheck}
-              tone="teal"
-              trend={trends?.converted}
-              subtitle="Paid at least once"
-              onClick={() => router.push("/collab/transactions")}
-            />
-            <StatCard
-              title="Revenue Collected"
-              value={fmt(todayRevenue)}
-              icon={IndianRupee}
-              tone="purple"
-              trend={trends?.revenue}
-              subtitle="vs previous period"
-              onClick={() => router.push("/collab/transactions")}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-
-            <div className="bg-white rounded-xl border border-gray-200 p-5">
-              <div className="mb-5">
-                <h3 className="text-base font-semibold text-gray-900">Patient Flow</h3>
-                <p className="text-xs text-gray-500 mt-0.5">{timeRange}</p>
+        {/* KPI strip: one surface, hairline dividers */}
+        <div className={`stagger grid grid-cols-2 lg:grid-cols-5 gap-px bg-gray-100 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none [&>*]:border-0 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1 ${refreshing ? "opacity-60" : ""}`}>
+          {loading ? (
+            Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="bg-white px-5 py-4">
+                <div className="h-3.5 w-24 bg-gray-100 rounded animate-pulse" />
+                <div className="mt-3 h-7 w-16 bg-gray-100 rounded animate-pulse" />
               </div>
-              <div className="space-y-4">
-                <FunnelBar label="Appointments" value={todayAppointments} max={todayAppointments} color="bg-blue-500" />
-                <FunnelBar label="Visited" value={todayVisits} max={todayAppointments} color="bg-emerald-500" />
-                <FunnelBar label="Converted" value={convertedPatients ?? 0} max={todayAppointments} color="bg-teal-500" />
-                <FunnelBar label="Pending" value={pendingAppointments} max={todayAppointments} color="bg-amber-500" />
-              </div>
-              <div className="mt-5 pt-4 border-t border-gray-100 flex justify-between text-xs text-gray-500">
-                <span>Conversion rate</span>
-                <span className="font-semibold text-indigo-600">{conversionRate}%</span>
-              </div>
-            </div>
+            ))
+          ) : (
+            <>
+              <StatCard title="Appointments" value={todayAppointments} trend={trends?.appointments} subtitle="vs previous period" onClick={() => navTo("/collab/patients")} />
+              <StatCard title="Visited" value={todayVisits} trend={trends?.visits} subtitle={`${conversionRate}% of appointments`} onClick={() => navTo("/collab/patients")} />
+              <StatCard title="Not visited yet" value={pendingAppointments} subtitle="Awaiting consultation" onClick={() => navTo("/collab/not-visited")} />
+              <StatCard title="Converted" value={convertedPatients ?? 0} trend={trends?.converted} subtitle="Paid at least once" onClick={() => router.push("/collab/transactions")} />
+              <StatCard title="Revenue collected" value={fmt(todayRevenue)} trend={trends?.revenue} subtitle="vs previous period" onClick={() => router.push("/collab/transactions")} />
+            </>
+          )}
+        </div>
 
-            <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-5">
-              <div className="mb-5">
-                <h3 className="text-base font-semibold text-gray-900">Quick Actions</h3>
-                <p className="text-xs text-gray-500 mt-0.5">Frequently used tasks</p>
+        <div className="mt-6 grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Recent patients: the list the desk acts on */}
+          <section className="xl:col-span-2 bg-white rounded-xl border border-gray-200 overflow-hidden" aria-label="Recent patients">
+            <header className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-100">
+              <div>
+                <h2 className="text-[15px] font-semibold text-gray-900">Recent patients</h2>
+                <p className="text-xs text-gray-500 mt-0.5">Last visited in this period</p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {[
-                  { label: "Add Patient", icon: UserPlus, path: "/collab/add-patient", primary: true },
-                  { label: "All Patients", icon: Users, path: "/collab/patients" },
-                  { label: "Not Visited", icon: AlertCircle, path: "/collab/not-visited" },
-                  { label: "Transactions", icon: IndianRupee, path: "/collab/transactions" },
-                  { label: "Reports", icon: ClipboardList, path: "/collab/reports" },
-                ].map(({ label, icon: Icon, path, primary }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => router.push(path)}
-                    className={`flex items-center gap-2.5 px-3.5 py-3 rounded-lg border text-sm font-medium transition-colors ${
-                      primary
-                        ? "bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800"
-                        : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100"
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 shrink-0 ${primary ? "text-indigo-100" : "text-gray-400"}`} aria-hidden />
-                    {label}
-                  </button>
+              <button type="button" onClick={() => navTo("/collab/patients")} className={buttonClass("ghost", "sm")}>
+                View all <ChevronRight className="w-3.5 h-3.5" aria-hidden />
+              </button>
+            </header>
+
+            {loading ? (
+              <div className="divide-y divide-gray-100">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 px-5 h-14">
+                    <div className="w-8 h-8 rounded-full bg-gray-100 animate-pulse" />
+                    <div className="h-3.5 w-40 bg-gray-100 rounded animate-pulse" />
+                    <div className="ml-auto h-5 w-20 bg-gray-100 rounded animate-pulse" />
+                  </div>
                 ))}
               </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <div className="flex items-center justify-between p-5 border-b border-gray-100">
-              <div>
-                <h3 className="text-base font-semibold text-gray-900">Recent Patients</h3>
-                <p className="text-xs text-gray-500 mt-0.5">Last visited this period</p>
-              </div>
-              <button
-                onClick={() => navTo("/collab/patients")}
-                type="button"
-                className="text-sm text-indigo-600 font-medium hover:text-indigo-800 flex items-center gap-1 rounded"
-              >
-                View all <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-
-            {recentPatients.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                {recentPatients.map((patient, i) => {
+            ) : recentPatients.length > 0 ? (
+              <ul className="divide-y divide-gray-100">
+                {recentPatients.map((patient) => {
                   const meta = STATUS_META[patient.ops?.status] || STATUS_META.NEW;
                   const initials = (patient.personal?.name || "?").slice(0, 2).toUpperCase();
-                  const borderClass = i > 0 ? "border-t sm:border-t-0 sm:border-l border-gray-100" : "";
                   return (
-                    <button
-                      type="button"
-                      key={patient._id}
-                      onClick={() => router.push(`/collab/patients/${patient._id}`)}
-                      className={`flex items-center gap-3 px-5 py-4 text-left hover:bg-gray-50 active:bg-gray-100 transition-colors ${borderClass}`}
-                    >
-                      <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 font-semibold text-xs shrink-0">
-                        {initials}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 text-sm truncate">{patient.personal?.name}</p>
-                        <span className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                          <Phone className="w-3 h-3 shrink-0" />
-                          {maskPhone(patient.personal?.phone, userRole) || "—"}
+                    <li key={patient._id}>
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/collab/patients/${patient._id}`)}
+                        className="group w-full flex items-center gap-3 px-5 h-14 text-left transition-colors duration-150 hover:bg-gray-50/80 active:bg-gray-100/70 focus-visible:outline-offset-[-2px]"
+                      >
+                        <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 font-semibold text-[11px] shrink-0">
+                          {initials}
                         </span>
-                      </div>
-                      <span className={`shrink-0 px-2 py-1 rounded-full text-[11px] font-semibold border ${meta.color}`}>
-                        {meta.label}
-                      </span>
-                    </button>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium text-gray-900 truncate">{patient.personal?.name}</span>
+                          <span className="flex items-center gap-1 text-xs text-gray-500 tabular-nums">
+                            <Phone className="w-3 h-3 shrink-0" aria-hidden />
+                            {maskPhone(patient.personal?.phone, userRole) || "—"}
+                          </span>
+                        </span>
+                        <span className={`shrink-0 inline-flex items-center h-5 px-2 rounded-md text-xs font-medium ${meta.color}`}>{meta.label}</span>
+                        <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-gray-500 transition-colors shrink-0" aria-hidden />
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             ) : (
-              <div className="flex flex-col items-center justify-center py-14 text-gray-400">
-                <Users className="w-10 h-10 mb-2 opacity-30" />
-                <p className="text-sm font-medium text-gray-600">No recent patients</p>
-                <p className="text-xs mt-1">Patients visited will appear here</p>
+              <div className="flex flex-col items-center justify-center py-14 px-6 text-center">
+                <Users className="w-5 h-5 text-gray-400 mb-2" aria-hidden />
+                <p className="text-sm font-medium text-gray-900">No patients visited in this period</p>
+                <p className="text-xs text-gray-500 mt-1">Patients appear here once they come in.</p>
               </div>
             )}
-          </div>
+          </section>
 
+          <div className="space-y-6">
+            {/* Patient flow: one measure across stages, so one hue */}
+            <section className="bg-white rounded-xl border border-gray-200 px-5 py-4" aria-label="Patient flow">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-[15px] font-semibold text-gray-900">Patient flow</h2>
+                <span className="text-xs text-gray-500">{timeRange}</span>
+              </div>
+              <div className="mt-4 space-y-3.5">
+                <FunnelBar label="Appointments" value={todayAppointments} max={todayAppointments} />
+                <FunnelBar label="Visited" value={todayVisits} max={todayAppointments} />
+                <FunnelBar label="Converted" value={convertedPatients ?? 0} max={todayAppointments} />
+                <FunnelBar label="Not visited yet" value={pendingAppointments} max={todayAppointments} muted />
+              </div>
+              <div className="mt-4 pt-3 border-t border-gray-100 flex items-baseline justify-between">
+                <span className="text-xs text-gray-500">Visit rate</span>
+                <span className="text-sm font-semibold text-gray-900 tabular-nums">{conversionRate}%</span>
+              </div>
+            </section>
+
+            {/* Shortcuts: compact, the primary action already sits in the header */}
+            <nav className="bg-white rounded-xl border border-gray-200 overflow-hidden" aria-label="Shortcuts">
+              <h2 className="px-5 pt-4 pb-2 text-[15px] font-semibold text-gray-900">Shortcuts</h2>
+              <ul className="pb-2">
+                {[
+                  { label: "All patients", icon: Users, path: "/collab/patients" },
+                  { label: "Not visited", icon: AlertCircle, path: "/collab/not-visited" },
+                  { label: "Transactions", icon: IndianRupee, path: "/collab/transactions" },
+                  { label: "Reports", icon: ClipboardList, path: "/collab/reports" },
+                ].map(({ label, icon: Icon, path }) => (
+                  <li key={label}>
+                    <button
+                      type="button"
+                      onClick={() => router.push(path)}
+                      className="group w-full flex items-center gap-3 px-5 h-10 text-sm text-gray-700 hover:bg-gray-50/80 hover:text-gray-900 transition-colors duration-150 focus-visible:outline-offset-[-2px]"
+                    >
+                      <Icon className="w-4 h-4 text-gray-400 group-hover:text-gray-600" aria-hidden />
+                      {label}
+                      <ChevronRight className="ml-auto w-4 h-4 text-gray-300 group-hover:text-gray-500" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
         </div>
       </main>
     </div>

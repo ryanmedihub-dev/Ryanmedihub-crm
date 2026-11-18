@@ -83,24 +83,16 @@ export default function SurgeryDashboard() {
     },
   ];
 
-  const getTechniqueColor = (technique) => {
-    const colors = {
-      FUE: "bg-blue-100 text-blue-700",
-      "TURKISH DHI": "bg-purple-100 text-purple-700",
-      "INDIAN DHI": "bg-pink-100 text-pink-700",
-      HYBRID: "bg-green-100 text-green-700",
-      PRP: "bg-yellow-100 text-yellow-700",
-      GFC: "bg-orange-100 text-orange-700",
-    };
-    return colors[technique] || "bg-gray-100 text-gray-700";
-  };
+  // Techniques are categories, not states: one neutral badge.
+  const getTechniqueColor = () => "bg-gray-100 text-gray-700";
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <Sidebar role="surgery" />
-      <main className="flex-1 min-w-0 px-4 pt-16 pb-6 sm:px-6 lg:p-8">
+      <main className="flex-1 min-w-0 px-4 pt-16 pb-8 sm:px-6 lg:px-8 lg:pt-7">
         <Topbar
-          title="Surgery Dashboard"
+          title="Surgery"
+          subtitle="Scheduled, completed and pending surgeries for the selected period."
           role="surgery"
           timeRange={dateRange}
           setTimeRange={setDateRange}
@@ -116,7 +108,7 @@ export default function SurgeryDashboard() {
           <ErrorState title={error} description="Check your connection and try again." onRetry={fetchData} className="bg-white border border-gray-200 rounded-xl" />
         ) : (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none [&>*]:border-0">
               {metrics.map((card, idx) => (
                 <MetricCard key={idx} {...card} />
               ))}
@@ -125,12 +117,12 @@ export default function SurgeryDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <div className="flex items-center gap-2 mb-4">
-                  <h3 className="text-base font-semibold text-gray-900">Today's Techniques</h3>
+                  <h3 className="text-[15px] font-semibold text-gray-900">Today's Techniques</h3>
                 </div>
                 <div className="divide-y divide-gray-100">
                   {dashboardData?.techniqueBreakdown && Object.entries(dashboardData.techniqueBreakdown).map(([technique, count]) => (
                     <div key={technique} className="flex items-center justify-between py-2.5">
-                      <span className={`px-3 py-1 text-sm font-medium rounded-full ${getTechniqueColor(technique)}`}>
+                      <span className={`inline-flex items-center h-5 px-2 text-xs font-medium rounded-md ${getTechniqueColor(technique)}`}>
                         {technique}
                       </span>
                       <span className="text-base font-semibold text-gray-900 tabular-nums">{count}</span>
@@ -144,7 +136,7 @@ export default function SurgeryDashboard() {
 
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <div className="flex items-center gap-2 mb-4">
-                  <h3 className="text-base font-semibold text-gray-900">Surgeries by Location</h3>
+                  <h3 className="text-[15px] font-semibold text-gray-900">Surgeries by Location</h3>
                 </div>
                 <div className="divide-y divide-gray-100">
                   {dashboardData?.locationBreakdown && Object.entries(dashboardData.locationBreakdown).map(([location, count]) => (
@@ -167,7 +159,7 @@ export default function SurgeryDashboard() {
               <div className="p-6 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-semibold text-gray-900">Today's Upcoming Surgeries</h3>
+                    <h3 className="text-[15px] font-semibold text-gray-900">Today's Upcoming Surgeries</h3>
                   </div>
                   <Link
                     href="/surgery/patients?filter=upcoming"
@@ -204,7 +196,7 @@ export default function SurgeryDashboard() {
                             </td>
                             <td className="py-3 px-4 text-sm text-gray-600">{maskPhone(patient.personal?.phone, userRole)}</td>
                             <td className="py-3 px-4">
-                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${getTechniqueColor(patient.surgery?.technique || patient.counselling?.techniqueSuggested)}`}>
+                              <span className={`inline-flex items-center h-5 px-2 text-xs font-medium rounded-md ${getTechniqueColor(patient.surgery?.technique || patient.counselling?.techniqueSuggested)}`}>
                                 {patient.surgery?.technique || patient.counselling?.techniqueSuggested}
                               </span>
                             </td>
@@ -238,7 +230,7 @@ export default function SurgeryDashboard() {
               <div className="p-6 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-semibold text-gray-900">Completed Surgeries Today</h3>
+                    <h3 className="text-[15px] font-semibold text-gray-900">Completed Surgeries Today</h3>
                   </div>
                   <Link
                     href="/surgery/patients?filter=performed"
@@ -275,7 +267,7 @@ export default function SurgeryDashboard() {
                             </td>
                             <td className="py-3 px-4 text-sm text-gray-600">{maskPhone(patient.personal?.phone, userRole)}</td>
                             <td className="py-3 px-4">
-                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${getTechniqueColor(patient.surgery?.technique)}`}>
+                              <span className={`inline-flex items-center h-5 px-2 text-xs font-medium rounded-md ${getTechniqueColor(patient.surgery?.technique)}`}>
                                 {patient.surgery?.technique}
                               </span>
                             </td>
@@ -291,7 +283,7 @@ export default function SurgeryDashboard() {
                               </div>
                               <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1">
                                 <div
-                                  className="bg-green-600 h-1.5 rounded-full"
+                                  className="bg-indigo-500 h-1.5 rounded-full"
                                   style={{ width: `${Math.min((patient.surgery?.graftsImplanted / patient.surgery?.graftsneed) * 100, 100)}%` }}
                                 ></div>
                               </div>

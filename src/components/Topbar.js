@@ -12,6 +12,8 @@ export default function Topbar({
   setBranch,
   customDates,
   setCustomDates,
+  subtitle = "Performance for the selected period",
+  actions,
 }) {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const branches = ["All", "Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon"];
@@ -40,20 +42,20 @@ export default function Topbar({
     <section>
       {/* Pages give their <main> pt-16 on mobile to clear the sidebar menu button. */}
       <div className="pb-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight text-gray-900">{title}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Performance for the selected period</p>
+            {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {typeof setBranch === "function" ? (
               <div className="flex items-center gap-2">
                 <select
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
                   aria-label="Branch"
-                className="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:border-gray-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-transparent text-sm"
+                className="h-9 pl-3 pr-8 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow]"
                 >
                   {branches.map((b) => (
                     <option key={b} value={b}>
@@ -73,7 +75,7 @@ export default function Topbar({
                   }
                 }}
                 aria-label="Date range"
-              className="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:border-gray-400 focus:ring-2 focus:ring-indigo-500/30 focus:border-transparent text-sm"
+              className="h-9 pl-3 pr-8 bg-white border border-gray-200 rounded-lg text-sm text-gray-800 hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow]"
               >
                 {timeRanges.map((range) => (
                   <option key={range} value={range}>
@@ -88,14 +90,14 @@ export default function Topbar({
                   aria-label="Pick custom dates"
                   aria-expanded={showDatePicker}
                   onClick={() => setShowDatePicker(!showDatePicker)}
-                  className="p-2 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition-colors"
+                  className="grid h-9 w-9 place-items-center bg-white border border-gray-200 text-gray-600 rounded-lg hover:border-gray-300 hover:text-gray-900 transition-colors"
                 >
                   <Calendar className="h-4 w-4" />
                 </button>
               )}
 
               {showDatePicker && timeRange === "Custom" && (
-                <div className="absolute top-full right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg p-4 z-50 min-w-75">
+                <div className="pop-in absolute top-full right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-xl p-4 z-50 min-w-75" style={{ transformOrigin: "top right" }}>
                   <div className="space-y-3">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -131,7 +133,7 @@ export default function Topbar({
                         type="button"
                         onClick={applyCustomDate}
                         disabled={!customDates?.from || !customDates?.to}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Check className="h-4 w-4" />
                         Apply
@@ -139,7 +141,7 @@ export default function Topbar({
                       <button
                         type="button"
                         onClick={handleCancelCustomDates}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium"
+                        className="flex-1 flex items-center justify-center gap-1.5 h-9 px-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
                       >
                         <X className="h-4 w-4" />
                         Cancel
@@ -149,6 +151,7 @@ export default function Topbar({
                 </div>
               )}
             </div>
+            {actions}
           </div>
         </div>
       </div>
