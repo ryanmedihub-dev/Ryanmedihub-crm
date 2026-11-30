@@ -43,7 +43,7 @@ export default function BankRoutingFields({
 
   const furtherModeField = (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-2">
+      <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
         {isExpense ? "Paid From Account" : "Received In Account"}
       </label>
       <select
@@ -75,7 +75,7 @@ export default function BankRoutingFields({
   ) : (
     <>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Receipt Mode</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Receipt Mode</label>
         <select
           value={receiptMode || ""}
           onChange={(e) => onChange({ receiptMode: e.target.value, furtherMode })}

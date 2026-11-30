@@ -13,15 +13,15 @@ export const labelCls = "mb-1.5 block text-sm font-semibold text-gray-700";
 export function ModalShell({ icon: Icon, iconBg, iconFg, title, subtitle, onClose, children, maxWidth = "max-w-2xl", notice }) {
   return (
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-3 sm:p-5">
-      <div className={`flex max-h-[95vh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}>
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+      <div className={`flex max-h-[95vh] w-full ${maxWidth} flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl`}>
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 pt-4 pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
               <Icon className={`h-5 w-5 ${iconFg}`} />
             </div>
             <div className="min-w-0">
-              <h3 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h3>
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{subtitle}</p>
+              <h3 className="truncate text-[15px] font-semibold text-slate-900">{title}</h3>
+              <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>
             </div>
           </div>
           <button
@@ -39,7 +39,7 @@ export function ModalShell({ icon: Icon, iconBg, iconFg, title, subtitle, onClos
             <p className="mt-0.5 text-xs leading-5 text-amber-700">{notice.body}</p>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
@@ -188,7 +188,7 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
             <button
               type="button"
               onClick={() => setCollectedBy("CLINIC")}
-              className={`rounded-xl border p-3 text-left transition ${
+              className={`rounded-lg border p-3 text-left transition ${
                 collectedBy === "CLINIC"
                   ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
                   : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
@@ -221,7 +221,7 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
             <button
               type="button"
               onClick={() => setCollectedBy("US")}
-              className={`rounded-xl border p-3 text-left transition ${
+              className={`rounded-lg border p-3 text-left transition ${
                 collectedBy === "US"
                   ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500"
                   : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
@@ -305,7 +305,7 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
                   type="checkbox"
                   checked={fullPackage}
                   onChange={(e) => setFullPackage(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/30"
+                  className="mt-0.5 h-4 w-4 rounded border-gray-200 text-indigo-600 focus:ring-indigo-500/15"
                 />
                 <span className="text-xs text-slate-600 sm:text-sm">
                   <strong className="font-semibold text-slate-700">Complete the case</strong> — pay the full remaining outstanding balance.
@@ -318,7 +318,7 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
                     type="checkbox"
                     checked={allowOverpayment}
                     onChange={(e) => setAllowOverpayment(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-indigo-500/30"
+                    className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-indigo-500/15"
                   />
                   <span className="text-xs text-amber-700 sm:text-sm">
                     Amount exceeds the patient's outstanding balance. Allow overpayment.
@@ -421,11 +421,11 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
         </section>
       </div>
 
-      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
         <button
           type="button"
           onClick={onClose}
-          className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+          className="w-full h-9 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50 sm:w-auto"
         >
           Cancel
         </button>
@@ -433,7 +433,7 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {submitting ? (
             <>
@@ -560,7 +560,7 @@ export function SettleModal({ clinic, balance, openCases, onClose, onSuccess, to
             <button
               type="button"
               onClick={() => setDirection("THEY_PAID")}
-              className={`px-3 py-2.5 rounded-lg text-sm font-semibold border-2 transition-colors ${
+              className={`px-3 py-2 rounded-lg text-sm font-medium border-2 transition-colors ${
                 direction === "THEY_PAID"
                   ? "bg-emerald-600 text-white border-emerald-600"
                   : "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50"
@@ -571,7 +571,7 @@ export function SettleModal({ clinic, balance, openCases, onClose, onSuccess, to
             <button
               type="button"
               onClick={() => setDirection("WE_PAID")}
-              className={`px-3 py-2.5 rounded-lg text-sm font-semibold border-2 transition-colors ${
+              className={`px-3 py-2 rounded-lg text-sm font-medium border-2 transition-colors ${
                 direction === "WE_PAID"
                   ? "bg-rose-600 text-white border-rose-600"
                   : "bg-white text-rose-700 border-rose-200 hover:bg-rose-50"
@@ -674,7 +674,7 @@ export function SettleModal({ clinic, balance, openCases, onClose, onSuccess, to
                     onChange={(e) => setAllocation(c._id, e.target.value)}
                     min="0"
                     max={Math.abs(c.caseNet)}
-                    className="w-28 px-2 py-1 border border-gray-300 rounded text-sm"
+                    className="w-28 px-2 py-1 border border-gray-200 rounded text-sm"
                     placeholder="0"
                   />
                 </div>
@@ -701,14 +701,14 @@ export function SettleModal({ clinic, balance, openCases, onClose, onSuccess, to
       <div className="flex gap-3 p-5 border-t border-gray-100">
         <button
           onClick={onClose}
-          className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50"
+          className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50"
         >
           Cancel
         </button>
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          className={`flex-1 px-4 py-2.5 text-white rounded-xl font-semibold disabled:opacity-50 flex items-center justify-center gap-2 ${
+          className={`flex-1 px-4 py-2 text-white rounded-lg font-medium disabled:opacity-50 flex items-center justify-center gap-2 ${
             direction === "THEY_PAID" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
           }`}
         >

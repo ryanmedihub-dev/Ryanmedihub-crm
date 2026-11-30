@@ -110,13 +110,13 @@ export default function SearchableMultiSelect({
       ref={ref}
     >
       {}
-      <div className="flex items-center justify-between mb-2">
-        <label className="text-xs font-semibold text-slate-500">
+      <div className="flex items-center justify-between h-5 mb-1">
+        <label className="text-xs font-medium text-gray-600">
           {label}
         </label>
 
         {value.length > 0 && (
-          <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-slate-900 text-[11px] font-semibold text-white">
+          <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-indigo-600 text-[11px] font-semibold text-white">
             {value.length}
           </span>
         )}
@@ -134,21 +134,23 @@ export default function SearchableMultiSelect({
             group
             relative
             w-full
-            min-h-[44px]
-            rounded-xl
+            min-h-9
+            rounded-lg
+            shadow-xs
             border
             bg-white
             text-left
             flex
             items-center
             gap-2
-            transition-all
+            transition-[border-color,box-shadow]
             duration-150
             outline-none
+            focus-visible:border-indigo-500 focus-visible:ring-3 focus-visible:ring-indigo-500/15
 
             ${
               open
-                ? "border-slate-400 ring-4 ring-slate-100 shadow-sm"
+                ? "border-indigo-500 ring-3 ring-indigo-500/15"
                 : value.length > 0
                   ? "border-slate-300 hover:border-slate-400"
                   : "border-slate-200 hover:border-slate-300"

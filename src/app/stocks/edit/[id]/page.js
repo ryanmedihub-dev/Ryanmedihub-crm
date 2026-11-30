@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { Check, MapPin, Eye } from "lucide-react";
 import Sidebar from "@/components/Sidebars/StockSidebar";
 import { useToast } from "@/components/Toast";
+import { confirmAction } from "@/components/ui/confirm";
 import {
   Page, Card, Field, Btn, Chip, Row, Spinner,
   input, inputEdited, inr,
@@ -135,8 +136,8 @@ export default function EditStockPage() {
     }
   };
 
-  const handleCancel = () => {
-    if (changedFields.length && !confirm("Leave without saving your changes?")) return;
+  const handleCancel = async () => {
+    if (changedFields.length && !(await confirmAction({ title: "Discard changes?", message: "Your edits on this page haven't been saved.", confirmLabel: "Discard changes" }))) return;
     router.push("/stocks/dashboard");
   };
 

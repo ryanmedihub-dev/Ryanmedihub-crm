@@ -112,8 +112,8 @@ export default function PatientCollabSettlementPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-5xl mx-auto">
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6">
+        <div className="max-w-5xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <Link
@@ -123,7 +123,7 @@ export default function PatientCollabSettlementPage() {
                 <ArrowLeft className="w-3.5 h-3.5" /> Clinic view
               </Link>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Settle by Patient</h1>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="mt-1 text-sm text-gray-500">
                 Every open payable and receivable a patient's collab cases created, in one place
               </p>
             </div>
@@ -163,13 +163,11 @@ export default function PatientCollabSettlementPage() {
                   title="Total Receivable (clinics owe for this patient)"
                   value={formatCurrency(totals.receivable)}
                   icon={TrendingUp}
-                  color="from-emerald-500 to-emerald-600"
                 />
                 <MetricCard
                   title="Total Payable (we owe clinics for this patient)"
                   value={formatCurrency(totals.payable)}
                   icon={TrendingDown}
-                  color="from-rose-500 to-rose-600"
                 />
               </div>
 

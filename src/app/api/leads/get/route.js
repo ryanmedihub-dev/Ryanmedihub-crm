@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
 import Leads from "@/models/Leads";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 export async function GET(req) {
   try {
@@ -36,9 +37,9 @@ export async function GET(req) {
 
     if (search) {
       baseQuery.$or = [
-        { name:  { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
+        { name:  { $regex: escapeRegex(search), $options: "i" } },
+        { phone: { $regex: escapeRegex(search), $options: "i" } },
+        { email: { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
     if (city) baseQuery.city = { $regex: city, $options: "i" };

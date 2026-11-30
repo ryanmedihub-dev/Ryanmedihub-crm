@@ -8,7 +8,7 @@ import {
 const EXP_TYPES = ["Fresher", "Experienced"];
 
 function Field({ label, name, value, onChange, type = "text", required, textarea, options, placeholder }) {
-  const cls = "w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30/50 focus:border-indigo-500 transition-all bg-white placeholder:text-gray-400";
+  const cls = "w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all bg-white placeholder:text-gray-400";
   return (
     <div>
       <label className="block text-xs font-semibold text-gray-600 mb-1.5">
@@ -50,7 +50,7 @@ function RatingBoxes({ label, name, value, onChange }) {
           return (
             <button key={v} type="button"
               onClick={() => onChange({ target: { name, value: v === n ? 0 : v } })}
-              className={`flex-1 h-7 rounded-lg text-xs font-semibold border transition-all ${active ? activeColor : "border-gray-200 bg-white text-gray-400 hover:border-indigo-300 hover:text-indigo-500"}`}>
+              className={`flex-1 h-7 rounded-lg text-xs font-medium border transition-all ${active ? activeColor : "border-gray-200 bg-white text-gray-400 hover:border-indigo-300 hover:text-indigo-500"}`}>
               {v}
             </button>
           );
@@ -87,7 +87,7 @@ function StatusSelector({ value, onChange }) {
         {opts.map(({ val, idle, active }) => (
           <button key={val} type="button"
             onClick={() => onChange({ target: { name: "status", value: val } })}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${value === val ? active : idle}`}>
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${value === val ? active : idle}`}>
             {val}
           </button>
         ))}
@@ -156,14 +156,11 @@ export default function CandidateEditModal({ candidate: initial, onClose, onSave
 
   return (
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[94vh] flex flex-col">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[94vh] flex flex-col">
 
         <div className="bg-white border-b border-gray-200 rounded-t-2xl px-6 py-4 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center">
-                <Pencil className="w-4 h-4 text-gray-600" />
-              </div>
               <div>
                 <h2 className="text-base font-semibold text-gray-900 leading-tight">Edit Candidate</h2>
                 <p className="text-gray-500 text-xs mt-0.5">{initial?.name}</p>
@@ -235,11 +232,11 @@ export default function CandidateEditModal({ candidate: initial, onClose, onSave
 
         <div className="border-t border-gray-100 px-6 py-4 flex items-center justify-between shrink-0 bg-gray-50/80 rounded-b-2xl">
           <button type="button" onClick={onClose}
-            className="px-5 py-2.5 text-sm rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors font-medium">
+            className="px-5 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors font-medium">
             Cancel
           </button>
           <button onClick={handleSubmit} disabled={saving}
-            className="px-6 py-2.5 text-sm rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-60 flex items-center gap-2 shadow-sm ">
+            className="px-6 py-2 text-sm rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors disabled:opacity-60 flex items-center gap-2 shadow-xs ">
             {saving
               ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Saving…</>
               : <><CheckCircle className="w-4 h-4" />Save Changes</>

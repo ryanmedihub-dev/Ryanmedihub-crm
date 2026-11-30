@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { PATIENT_STATUS } from "@/lib/patientStatus";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { maskPhone } from "@/utils/phoneUtils";
@@ -31,14 +32,7 @@ const fmt = (n) =>
     maximumFractionDigits: 0,
   }).format(n || 0);
 
-const STATUS_META = {
-  NEW: { label: "New", color: "bg-blue-100 text-blue-700" },
-  NOT_VISITED: { label: "Not Visited", color: "bg-amber-100 text-amber-700" },
-  NOT_CONVERTED: { label: "Not Converted", color: "bg-orange-100 text-orange-700" },
-  CONSULTED: { label: "Consulted", color: "bg-green-100 text-green-700" },
-  SURGERY_BOOKED: { label: "Surgery Booked", color: "bg-purple-100 text-purple-700" },
-  CLOSED: { label: "Closed", color: "bg-gray-100 text-gray-600" },
-};
+const STATUS_META = Object.fromEntries(Object.entries(PATIENT_STATUS).map(([k, v]) => [k, { label: v.label, color: v.cls }]));
 
 function FunnelBar({ label, value, max, muted }) {
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
@@ -189,10 +183,10 @@ export default function CollabDashboard() {
 
         <div className="mt-6 grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Recent patients: the list the desk acts on */}
-          <section className="xl:col-span-2 bg-white rounded-xl border border-gray-200 overflow-hidden" aria-label="Recent patients">
+          <section className="xl:col-span-2 self-start bg-white rounded-xl border border-gray-200 overflow-hidden" aria-label="Recent patients">
             <header className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-100">
               <div>
-                <h2 className="text-[15px] font-semibold text-gray-900">Recent patients</h2>
+                <h2 className="text-sm font-semibold text-gray-900">Recent patients</h2>
                 <p className="text-xs text-gray-500 mt-0.5">Last visited in this period</p>
               </div>
               <button type="button" onClick={() => navTo("/collab/patients")} className={buttonClass("ghost", "sm")}>
@@ -252,7 +246,7 @@ export default function CollabDashboard() {
             {/* Patient flow: one measure across stages, so one hue */}
             <section className="bg-white rounded-xl border border-gray-200 px-5 py-4" aria-label="Patient flow">
               <div className="flex items-baseline justify-between">
-                <h2 className="text-[15px] font-semibold text-gray-900">Patient flow</h2>
+                <h2 className="text-sm font-semibold text-gray-900">Patient flow</h2>
                 <span className="text-xs text-gray-500">{timeRange}</span>
               </div>
               <div className="mt-4 space-y-3.5">
@@ -269,7 +263,7 @@ export default function CollabDashboard() {
 
             {/* Shortcuts: compact, the primary action already sits in the header */}
             <nav className="bg-white rounded-xl border border-gray-200 overflow-hidden" aria-label="Shortcuts">
-              <h2 className="px-5 pt-4 pb-2 text-[15px] font-semibold text-gray-900">Shortcuts</h2>
+              <h2 className="px-5 pt-4 pb-2 text-sm font-semibold text-gray-900">Shortcuts</h2>
               <ul className="pb-2">
                 {[
                   { label: "All patients", icon: Users, path: "/collab/patients" },

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { ErrorState, Pagination, Skeleton } from "@/components/ui";
+import { useDebounced } from "@/lib/useDebounced";
 import HRSidebar from "@/components/Sidebars/HRSidebar";
 import {
   Search, Eye, X, QrCode, Star, Pencil,
@@ -65,7 +67,7 @@ function ViewModal({ candidate: c, onClose }) {
   ];
   return (
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center p-4 bg-gray-950/40">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
@@ -163,8 +165,8 @@ function KpiTile({ label, value, accent }) {
     blue: "bg-blue-500", violet: "bg-indigo-500", amber: "bg-amber-500",
   };
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1">
+    <div className="bg-white px-5 py-4">
+      <p className="flex items-center gap-1.5 text-[13px] text-gray-500 mb-1.5">
         <span className={`w-1.5 h-1.5 rounded-full ${dots[accent] || dots.indigo}`} aria-hidden />
         {label}
       </p>
@@ -176,61 +178,67 @@ function KpiTile({ label, value, accent }) {
 const PAGE_SIZE = 25;
 
 export default function VisitedPage() {
-  const [candidates, setCandidates] = useState([]);
   const [loading, setLoading]       = useState(true);
   const [search, setSearch]         = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [page, setPage]             = useState(1);
   const [viewing, setViewing]       = useState(null);
   const [editing, setEditing]       = useState(null);
   const [hrEmployees, setHrEmployees] = useState([]);
 
+  // Server-side paging: the API returns one page plus the per-status counts.
+  const q = useDebounced(search.trim(), 300);
+  const [data, setData] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+  const reqId = useRef(0);
+  const filterKey = `${q}|${statusFilter}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (p) => setPageState({ key: filterKey, page: p });
+
   const fetchCandidates = useCallback(async () => {
+    const id = ++reqId.current;
     setLoading(true);
+    setError("");
     try {
-      const res  = await fetch("/api/hr/candidates?source=qr");
+      const p = new URLSearchParams({ source: "qr", page: String(page), limit: String(PAGE_SIZE) });
+      if (statusFilter) p.set("status", statusFilter);
+      if (q) p.set("search", q);
+      const res = await fetch(`/api/hr/candidates?${p}`);
       const json = await res.json();
-      if (json.success) setCandidates(json.candidates || []);
-    } finally { setLoading(false); }
+      if (id !== reqId.current) return;
+      if (!res.ok || !json.success) throw new Error(json.message || "Couldn't load candidates");
+      setData(json);
+    } catch (e) {
+      if (id === reqId.current) setError(e.message);
+    } finally {
+      if (id === reqId.current) { setLoading(false); setLoaded(true); }
+    }
+  }, [page, statusFilter, q]);
+
+  useEffect(() => { fetchCandidates(); }, [fetchCandidates]);
+  useEffect(() => {
+    fetch("/api/hr/employees").then((r) => r.json()).then((d) => { if (d.success) setHrEmployees(d.employees); }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    fetchCandidates();
-    fetch("/api/hr/employees").then((r) => r.json()).then((d) => { if (d.success) setHrEmployees(d.employees); }).catch(() => {});
-  }, [fetchCandidates]);
-
-  const filtered = candidates.filter((c) => {
-    if (statusFilter && c.status !== statusFilter) return false;
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return (
-      c.name?.toLowerCase().includes(q) ||
-      c.position?.toLowerCase().includes(q) ||
-      c.phone?.toLowerCase().includes(q) ||
-      c.email?.toLowerCase().includes(q)
-    );
-  });
-
-  useEffect(() => { setPage(1); }, [search, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
+  const candidates = data?.candidates || [];
+  const total = data?.total || 0;
+  const byStatus = data?.counts?.byStatus || {};
   const statusCounts = {
-    "": candidates.length,
-    Applied: candidates.filter(c => c.status === "Applied").length,
-    "Interview Scheduled": candidates.filter(c => c.status === "Interview Scheduled").length,
-    Selected: candidates.filter(c => c.status === "Selected").length,
-    Rejected: candidates.filter(c => c.status === "Rejected").length,
-    "On Hold": candidates.filter(c => c.status === "On Hold").length,
+    "": data?.counts?.all || 0,
+    Applied: byStatus.Applied || 0,
+    "Interview Scheduled": byStatus["Interview Scheduled"] || 0,
+    Selected: byStatus.Selected || 0,
+    Rejected: byStatus.Rejected || 0,
+    "On Hold": byStatus["On Hold"] || 0,
   };
 
   const kpi = {
-    total:     candidates.length,
-    selected:  candidates.filter(c => c.status === "Selected").length,
-    rejected:  candidates.filter(c => c.status === "Rejected").length,
-    scheduled: candidates.filter(c => c.status === "Interview Scheduled").length,
-    freshers:  candidates.filter(c => c.experienceType === "Fresher").length,
+    total:     statusCounts[""],
+    selected:  statusCounts.Selected,
+    rejected:  statusCounts.Rejected,
+    scheduled: statusCounts["Interview Scheduled"],
+    freshers:  data?.counts?.freshers || 0,
   };
 
   const STATUS_TABS = [
@@ -246,26 +254,19 @@ export default function VisitedPage() {
     <div className="flex min-h-screen bg-gray-50">
       <HRSidebar />
       <main className="flex-1 min-w-0 overflow-auto">
-        <div className="bg-white border-b border-gray-200 px-6 py-5 sticky top-0 z-10 shadow-sm">
+        <div className="px-4 sm:px-6 lg:px-8 pt-6 pb-1">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-                <QrCode className="w-5 h-5 text-amber-600" />
-              </div>
               <div>
                 <h1 className="text-lg font-semibold text-gray-900 leading-tight">Visited Candidates (QR)</h1>
-                <p className="text-xs text-gray-500 mt-0.5">Candidates who physically came in via QR scan</p>
+                <p className="mt-1 text-sm text-gray-500">Candidates who physically came in via QR scan</p>
               </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xl font-semibold tracking-tight text-amber-600">{candidates.length}</p>
-              <p className="text-xs text-gray-400">total visited</p>
             </div>
           </div>
         </div>
 
-        <div className="p-6 space-y-5">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="px-4 sm:px-6 lg:px-8 pt-5 pb-8 space-y-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden">
             <KpiTile label="Total Visited"  value={kpi.total}     accent="amber" />
             <KpiTile label="Selected"       value={kpi.selected}  accent="emerald" />
             <KpiTile label="Rejected"       value={kpi.rejected}  accent="red" />
@@ -273,20 +274,20 @@ export default function VisitedPage() {
             <KpiTile label="Freshers"       value={kpi.freshers}  accent="blue" />
           </div>
 
-          <div className="flex gap-2 flex-wrap">
+          <div role="group" aria-label="Status" className="inline-flex flex-wrap gap-0.5 p-0.5 rounded-lg bg-gray-100 self-start">
             {STATUS_TABS.map(({ val, label, icon: Icon }) => {
               const isActive = statusFilter === val;
               const count = statusCounts[val] ?? 0;
               return (
                 <button key={val || "all"} onClick={() => setStatusFilter(val)}
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                  aria-pressed={isActive}
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[13px] transition-[background-color,color,box-shadow] duration-150 ${
                     isActive
-                      ? "bg-amber-500 text-white border-amber-500 shadow-sm"
-                      : "bg-white text-gray-600 border-gray-200 hover:border-amber-300 hover:text-amber-700"
+                      ? "bg-white text-gray-900 font-medium shadow-xs ring-1 ring-gray-900/5"
+                      : "text-gray-600 hover:text-gray-900"
                   }`}>
-                  <Icon className="w-3.5 h-3.5" />
                   {label}
-                  <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-semibold min-w-5 text-center ${isActive ? "bg-white/25 text-white" : "bg-gray-100 text-gray-600"}`}>
+                  <span className="text-xs tabular-nums text-gray-400">
                     {count}
                   </span>
                 </button>
@@ -300,27 +301,31 @@ export default function VisitedPage() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name, position, phone…"
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-transparent" />
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-transparent" />
               </div>
               {search && (
                 <button aria-label="Clear search" onClick={() => setSearch("")} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                   <X className="w-4 h-4 text-gray-400" />
                 </button>
               )}
-              <span className="text-xs text-gray-500 font-medium ml-auto">{filtered.length} candidates</span>
+              <span className="text-xs text-gray-500 font-medium ml-auto tabular-nums">{total.toLocaleString("en-IN")} candidates</span>
             </div>
 
-            {loading ? (
-              <div className="flex items-center justify-center h-48">
-                <div className="w-7 h-7 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin" />
+            {error ? (
+              <ErrorState description={error} onRetry={fetchCandidates} />
+            ) : !loaded ? (
+              <div className="divide-y divide-gray-100" aria-busy="true">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-6 px-4 h-12"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-24" /><Skeleton className="h-5 w-16 ml-auto" /></div>
+                ))}
               </div>
-            ) : paged.length === 0 ? (
+            ) : candidates.length === 0 ? (
               <div className="text-center py-16 text-gray-400">
                 <QrCode className="w-10 h-10 mx-auto mb-3 opacity-30" />
                 <p className="text-sm">No visited candidates found</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className={`overflow-x-auto transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading || undefined}>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 text-left border-b border-gray-200">
@@ -330,44 +335,44 @@ export default function VisitedPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {paged.map((c, i) => {
+                    {candidates.map((c, i) => {
                       const avg = avgRating(c);
                       const sm = STATUS_META[c.status] || { bg: "bg-gray-100 text-gray-600", dot: "bg-gray-400" };
                       return (
                         <tr key={c._id} className="hover:bg-amber-50/30 transition-colors group">
-                          <td className="px-4 py-3 text-gray-400 text-xs tabular-nums">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2 text-gray-400 text-xs tabular-nums">{(page - 1) * PAGE_SIZE + i + 1}</td>
+                          <td className="px-4 py-2">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                                <span className="text-amber-700 font-semibold text-xs">{c.name?.slice(0,2).toUpperCase()}</span>
+                              <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+                                <span className="text-gray-600 font-semibold text-[11px]">{c.name?.slice(0,2).toUpperCase()}</span>
                               </div>
                               <div>
-                                <p className="font-semibold text-gray-800 text-sm leading-none">{c.name}</p>
+                                <p className="font-medium text-gray-900 leading-tight">{c.name}</p>
                                 {c.email && <p className="text-xs text-gray-400 mt-0.5 truncate max-w-35">{c.email}</p>}
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-gray-700 whitespace-nowrap font-medium">{c.position || "—"}</td>
-                          <td className="px-4 py-3 text-gray-600 text-sm whitespace-nowrap">{c.phone || "—"}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-2 text-gray-700 whitespace-nowrap font-medium">{c.position || "—"}</td>
+                          <td className="px-4 py-2 text-gray-600 text-sm whitespace-nowrap">{c.phone || "—"}</td>
+                          <td className="px-4 py-2 whitespace-nowrap">
                             {c.experienceType === "Experienced"
-                              ? <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">{c.yearsOfExperience || 0}y exp</span>
-                              : <span className="text-xs bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full font-medium">Fresher</span>}
+                              ? <span className="text-[13px] text-gray-700">{c.yearsOfExperience || 0}y exp</span>
+                              : <span className="text-[13px] text-gray-700">Fresher</span>}
                           </td>
-                          <td className="px-4 py-3 text-gray-700 whitespace-nowrap font-semibold text-xs">{fmt(c.expectedSalary)}</td>
-                          <td className="px-4 py-3 text-gray-600 whitespace-nowrap text-xs">{fmtDate(c.interviewDate)}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-2 text-gray-700 whitespace-nowrap font-semibold text-xs">{fmt(c.expectedSalary)}</td>
+                          <td className="px-4 py-2 text-gray-600 whitespace-nowrap text-xs">{fmtDate(c.interviewDate)}</td>
+                          <td className="px-4 py-2 whitespace-nowrap">
                             {c.assignedHr?.name
-                              ? <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">{c.assignedHr.name}</span>
+                              ? <span className="text-[13px] text-gray-700">{c.assignedHr.name}</span>
                               : <span className="text-gray-400 text-xs">—</span>}
                           </td>
-                          <td className="px-4 py-3"><RatingBar value={avg} /></td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-2"><RatingBar value={avg} /></td>
+                          <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${sm.bg}`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${sm.dot}`} />{c.status}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button aria-label="View" onClick={() => setViewing(c)}
                                 className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors">
@@ -387,23 +392,8 @@ export default function VisitedPage() {
               </div>
             )}
 
-            {!loading && filtered.length > PAGE_SIZE && (
-              <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50/60">
-                <p className="text-xs text-gray-500">
-                  Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
-                </p>
-                <div className="flex items-center gap-1">
-                  <button aria-label="Previous page" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                    className="p-1.5 rounded-lg hover:bg-gray-200 disabled:opacity-30 transition-colors">
-                    <ChevronLeft className="w-4 h-4 text-gray-600" />
-                  </button>
-                  <span className="text-xs font-semibold text-gray-700 px-2">{page} / {totalPages}</span>
-                  <button aria-label="Next page" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                    className="p-1.5 rounded-lg hover:bg-gray-200 disabled:opacity-30 transition-colors">
-                    <ChevronRight className="w-4 h-4 text-gray-600" />
-                  </button>
-                </div>
-              </div>
+            {!error && loaded && total > 0 && (
+              <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} loading={loading} />
             )}
           </div>
         </div>

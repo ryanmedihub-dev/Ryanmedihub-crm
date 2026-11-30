@@ -2,21 +2,22 @@
 
 import { useState, useEffect } from "react";
 import { Crown, Plus, Search, Shield, Trash2, Edit3, X, Eye, EyeOff } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 
 const ALL_ROLES = ["super-admin", "admin", "sales", "reception", "collab", "surgery", "counsellor", "stock", "hr"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon", "Collab", "All"];
 
 const ROLE_COLOR = {
-  "super-admin": "bg-amber-100 text-amber-700 border-amber-200",
-  admin:         "bg-red-100 text-red-700 border-red-200",
-  sales:         "bg-green-100 text-green-700 border-green-200",
-  reception:     "bg-blue-100 text-blue-700 border-blue-200",
-  collab:        "bg-cyan-100 text-cyan-700 border-cyan-200",
-  surgery:       "bg-pink-100 text-pink-700 border-pink-200",
-  counsellor:    "bg-purple-100 text-purple-700 border-purple-200",
-  stock:         "bg-orange-100 text-orange-700 border-orange-200",
-  hr:            "bg-teal-100 text-teal-700 border-teal-200",
+  "super-admin": "bg-gray-100 text-gray-700 border-gray-200",
+  admin: "bg-gray-100 text-gray-700 border-gray-200",
+  sales: "bg-gray-100 text-gray-700 border-gray-200",
+  reception: "bg-gray-100 text-gray-700 border-gray-200",
+  collab: "bg-gray-100 text-gray-700 border-gray-200",
+  surgery: "bg-gray-100 text-gray-700 border-gray-200",
+  counsellor: "bg-gray-100 text-gray-700 border-gray-200",
+  stock: "bg-gray-100 text-gray-700 border-gray-200",
+  hr: "bg-gray-100 text-gray-700 border-gray-200",
 };
 
 function UserModal({ user, onClose, onSuccess }) {
@@ -69,7 +70,7 @@ function UserModal({ user, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 overlay-in bg-gray-950/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">{isEdit ? "Edit User" : "Create New User"}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
@@ -86,7 +87,7 @@ function UserModal({ user, onClose, onSuccess }) {
             <input
               name="name" value={form.name} onChange={handleChange} required
               placeholder="Full name"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
             />
           </div>
 
@@ -95,7 +96,7 @@ function UserModal({ user, onClose, onSuccess }) {
             <input
               name="email" type="email" value={form.email} onChange={handleChange} required
               placeholder="user@example.com"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
             />
           </div>
 
@@ -104,7 +105,7 @@ function UserModal({ user, onClose, onSuccess }) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Role *</label>
               <select
                 name="role" value={form.role} onChange={handleChange} required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               >
                 {ALL_ROLES.map((r) => (
                   <option key={r} value={r}>{r}</option>
@@ -115,7 +116,7 @@ function UserModal({ user, onClose, onSuccess }) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Branch</label>
               <select
                 name="branch" value={form.branch} onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               >
                 {BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
@@ -134,7 +135,7 @@ function UserModal({ user, onClose, onSuccess }) {
                 value={form.password} onChange={handleChange}
                 required={!isEdit}
                 placeholder={isEdit ? "••••••••" : "Min. 6 characters"}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               />
               <button
                 type="button" onClick={() => setShowPwd((p) => !p)}
@@ -148,13 +149,13 @@ function UserModal({ user, onClose, onSuccess }) {
           <div className="flex gap-3 pt-2">
             <button
               type="button" onClick={onClose}
-              className="flex-1 border border-gray-300 text-gray-700 rounded-lg py-2.5 text-sm font-medium hover:bg-gray-50 transition-colors"
+              className="flex-1 border border-gray-200 text-gray-700 rounded-lg py-2 text-sm font-medium hover:bg-gray-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit" disabled={loading}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-2.5 text-sm font-medium transition-colors disabled:opacity-60"
+              className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-2 text-sm font-medium transition-colors disabled:opacity-60"
             >
               {loading ? "Saving…" : isEdit ? "Save Changes" : "Create User"}
             </button>
@@ -209,7 +210,7 @@ export default function SuperAdminManageUsers() {
   }, [search, roleFilter, branchFilter, users]);
 
   const handleDelete = async (user) => {
-    if (!confirm(`Delete ${user.name}? This cannot be undone.`)) return;
+    if (!await confirmAction(`Delete ${user.name}? This cannot be undone.`)) return;
     try {
       const res = await fetch("/api/admin/users/delete-user", {
         method: "POST",
@@ -236,7 +237,7 @@ export default function SuperAdminManageUsers() {
         <SuperAdminSidebar />
         <main className="flex-1 min-w-0 flex items-center justify-center">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-500 mx-auto" />
+            <div className="animate-spin rounded-full h-6 w-6 border-2 border-gray-200 border-t-gray-600 mx-auto" />
             <p className="mt-4 text-gray-500 text-sm">Loading users…</p>
           </div>
         </main>
@@ -247,21 +248,18 @@ export default function SuperAdminManageUsers() {
   return (
     <section className="flex min-h-screen bg-gray-50">
       <SuperAdminSidebar />
-      <main className="flex-1 p-6 space-y-6 min-w-0">
+      <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 space-y-6 min-w-0">
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
-              <Shield className="w-5 h-5 text-gray-600" />
-            </div>
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Manage Users</h1>
-              <p className="text-sm text-gray-500">Full control over all user accounts</p>
+              <p className="mt-1 text-sm text-gray-500">Full control over all user accounts</p>
             </div>
           </div>
           <button
             onClick={() => setModal({ mode: "create" })}
-            className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium shadow transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow transition-colors"
           >
             <Plus className="w-4 h-4" />
             New User
@@ -278,21 +276,22 @@ export default function SuperAdminManageUsers() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-          {ALL_ROLES.map((role) => (
-            <div
-              key={role}
-              onClick={() => setRoleFilter(roleFilter === role ? "all" : role)}
-              className={`bg-white rounded-xl border p-3 text-center cursor-pointer transition-all hover:shadow-md ${
-                roleFilter === role ? "ring-2 ring-amber-400 border-amber-300" : "border-gray-200"
-              }`}
-            >
-              <p className="text-xl font-semibold tracking-tight text-gray-900">{roleCount(role)}</p>
-              <p className={`text-xs font-medium mt-1 px-2 py-0.5 rounded-full inline-block ${ROLE_COLOR[role]}`}>
-                {role}
-              </p>
-            </div>
-          ))}
+        <div role="group" aria-label="Filter by role" className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden">
+          {ALL_ROLES.map((role) => {
+            const on = roleFilter === role;
+            return (
+              <button
+                key={role}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setRoleFilter(on ? "all" : role)}
+                className={`px-4 py-2 text-left transition-colors duration-150 ${on ? "bg-indigo-50" : "bg-white hover:bg-gray-50"}`}
+              >
+                <span className={`block text-xs capitalize ${on ? "text-indigo-800 font-medium" : "text-gray-500"}`}>{role.replace("-", " ")}</span>
+                <span className="block mt-1 text-lg font-semibold tracking-tight tabular-nums text-gray-900">{roleCount(role)}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -304,19 +303,19 @@ export default function SuperAdminManageUsers() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name or email…"
-                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15"
               />
             </div>
             <select
               value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-              className="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15"
             >
               <option value="all">All Roles</option>
               {ALL_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
             <select
               value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}
-              className="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15"
             >
               <option value="all">All Branches</option>
               {BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
@@ -346,7 +345,7 @@ export default function SuperAdminManageUsers() {
                     <tr key={u._id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-linear-to-br from-amber-400 to-orange-400 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+                          <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 text-[11px] font-semibold shrink-0">
                             {u.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
@@ -371,14 +370,14 @@ export default function SuperAdminManageUsers() {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => setModal({ mode: "edit", user: u })}
-                            className="p-1.5 hover:bg-amber-50 text-amber-600 rounded-lg transition-colors"
+                            className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150"
                             title="Edit"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(u)}
-                            className="p-1.5 hover:bg-red-50 text-red-500 rounded-lg transition-colors"
+                            className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-rose-50 hover:text-rose-600 transition-colors duration-150"
                             title="Delete"
                           >
                             <Trash2 className="w-4 h-4" />

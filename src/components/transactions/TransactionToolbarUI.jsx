@@ -13,6 +13,7 @@ import { buttonClass, inputClass } from "@/components/ui";
 import { DATE_PRESETS, TRANSACTION_CATEGORIES } from "./transactionsHelpers";
 
 export function PageHeader({
+  description,
   refreshing,
   onRefresh,
   onExport,
@@ -25,7 +26,7 @@ export function PageHeader({
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-gray-900">Transactions</h1>
-          <p className="mt-1 text-sm text-gray-500">Revenue, expenses and transfers across every branch.</p>
+          <p className="mt-1 text-sm text-gray-500">{description || "Revenue, expenses and transfers across every branch."}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -93,10 +94,10 @@ export function KPIBar({ stats }) {
 }
 
 /* Underline tabs: the indicator is a border colour change, no layout shift. */
-export function CategoryNavigation({ activeCategory, stats, onChange }) {
+export function CategoryNavigation({ activeCategory, stats, onChange, allowed }) {
   return (
     <div role="tablist" aria-label="Transaction type" className="flex gap-1 overflow-x-auto scrollbar-hide -mb-px">
-      {TRANSACTION_CATEGORIES.map((cat) => {
+      {TRANSACTION_CATEGORIES.filter((cat) => !allowed || allowed.includes(cat.value)).map((cat) => {
         const Icon = cat.icon;
         const active = activeCategory === cat.value;
         return (
@@ -139,17 +140,22 @@ export function TransactionToolbar({
   onClear,
   activeDatePreset,
   onDatePreset,
+  dateFrom,
+  dateTo,
+  onDateChange,
 }) {
+  const badRange = dateFrom && dateTo && dateFrom > dateTo;
   return (
-    <div className="px-4 sm:px-5 py-3 border-b border-gray-200 bg-white flex flex-col lg:flex-row gap-3 lg:items-center">
-      <div className="relative w-full lg:max-w-sm">
+    <div className="px-4 sm:px-5 py-3 border-b border-gray-200 flex flex-wrap items-center gap-2">
+      <div className="relative w-full sm:w-64 xl:w-72">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden />
         <input
+          type="search"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          placeholder="Search patient, transaction ID, expense…"
+          placeholder="Search patient, phone, reference"
           aria-label="Search transactions"
-          className={inputClass(false, "pl-9 pr-9")}
+          className={inputClass(false, "pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden")}
         />
         {search && (
           <button
@@ -163,8 +169,9 @@ export function TransactionToolbar({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-        <div role="group" aria-label="Date range" className="inline-flex h-9 p-0.5 rounded-lg border border-gray-200 bg-gray-50">
+      {/* Date range: presets apply at once; the two inputs show (and edit) the exact range */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Date presets" className="inline-flex h-9 p-0.5 rounded-lg border border-gray-200 bg-gray-100/70">
           {DATE_PRESETS.map((preset) => {
             const on = activeDatePreset === preset.key;
             return (
@@ -173,8 +180,8 @@ export function TransactionToolbar({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onDatePreset(preset.key)}
-                className={`px-3 rounded-md text-[13px] whitespace-nowrap transition-colors duration-150 ${
-                  on ? "bg-white text-gray-900 font-medium shadow-xs ring-1 ring-gray-200" : "text-gray-500 hover:text-gray-900"
+                className={`px-2.5 rounded-md text-[13px] whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ${
+                  on ? "bg-white text-indigo-700 font-medium shadow-xs ring-1 ring-gray-200" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
                 {preset.label}
@@ -182,7 +189,27 @@ export function TransactionToolbar({
             );
           })}
         </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="date"
+            aria-label="From date"
+            value={dateFrom || ""}
+            onChange={(e) => onDateChange?.("dateFrom", e.target.value)}
+            className={inputClass(badRange, "w-[8.75rem] px-2.5 text-[13px]")}
+          />
+          <span className="text-xs text-gray-400" aria-hidden>–</span>
+          <input
+            type="date"
+            aria-label="To date"
+            value={dateTo || ""}
+            onChange={(e) => onDateChange?.("dateTo", e.target.value)}
+            className={inputClass(badRange, "w-[8.75rem] px-2.5 text-[13px]")}
+          />
+        </div>
+        {badRange && <p role="alert" className="text-xs text-rose-600">From is after To</p>}
+      </div>
 
+      <div className="flex items-center gap-2 ml-auto">
         {activeCategory === "EXPENSE" && (
           <button
             type="button"
@@ -191,7 +218,7 @@ export function TransactionToolbar({
             className={buttonClass("secondary", "md", pendingOnly ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-50" : "")}
           >
             <Clock className="w-4 h-4" />
-            Pending
+            Pending approval
           </button>
         )}
 
@@ -199,10 +226,11 @@ export function TransactionToolbar({
           type="button"
           onClick={onToggleFilters}
           aria-expanded={showFilters}
-          className={buttonClass("secondary", "md", showFilters ? "border-gray-300 bg-gray-50" : "")}
+          aria-controls="tx-filter-panel"
+          className={buttonClass("secondary", "md", showFilters ? "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-50" : "")}
         >
-          <SlidersHorizontal className="w-4 h-4 text-gray-500" />
-          Filters
+          <SlidersHorizontal className="w-4 h-4" />
+          More filters
           {activeFilterCount > 0 && (
             <span className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-indigo-600 text-white text-[11px] font-semibold tabular-nums">
               {activeFilterCount}
@@ -212,7 +240,7 @@ export function TransactionToolbar({
 
         {hasActiveFilters && (
           <button type="button" onClick={onClear} className={buttonClass("ghost")}>
-            Clear
+            Reset all
           </button>
         )}
       </div>

@@ -21,6 +21,7 @@ import {
   readUploadedWorkbook,
   downloadBytes,
 } from "@/lib/uploads/excelTemplate";
+import { confirmAction } from "@/components/ui/confirm";
 
 const inputClass =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30";
@@ -192,7 +193,7 @@ export default function UploadsPage() {
     if (!commitResult?.batchId) return;
     const n = commitResult.docsCreated;
     if (
-      !window.confirm(
+      !await confirmAction(
         `Revert batch #${commitResult.batchNo}?\n\n` +
           `This cancels up to ${n} payable document(s) created by this upload. ` +
           `Any that already have a payment recorded against them are left alone. ` +
@@ -225,7 +226,7 @@ export default function UploadsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex items-center gap-3">
           <div>
             <h1 className="text-xl font-semibold text-slate-900">Uploads</h1>

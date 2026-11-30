@@ -117,7 +117,7 @@ export default function SurgeryDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <div className="flex items-center gap-2 mb-4">
-                  <h3 className="text-[15px] font-semibold text-gray-900">Today's Techniques</h3>
+                  <h3 className="text-sm font-semibold text-gray-900">Today's Techniques</h3>
                 </div>
                 <div className="divide-y divide-gray-100">
                   {dashboardData?.techniqueBreakdown && Object.entries(dashboardData.techniqueBreakdown).map(([technique, count]) => (
@@ -129,14 +129,14 @@ export default function SurgeryDashboard() {
                     </div>
                   ))}
                   {!Object.keys(dashboardData?.techniqueBreakdown || {}).length && (
-                    <p className="py-6 text-sm text-gray-500 text-center">No surgeries in this period</p>
+                    <p className="py-3 text-sm text-gray-500 text-center">No surgeries in this period</p>
                   )}
                 </div>
               </div>
 
               <div className="bg-white rounded-xl p-6 border border-gray-200">
                 <div className="flex items-center gap-2 mb-4">
-                  <h3 className="text-[15px] font-semibold text-gray-900">Surgeries by Location</h3>
+                  <h3 className="text-sm font-semibold text-gray-900">Surgeries by Location</h3>
                 </div>
                 <div className="divide-y divide-gray-100">
                   {dashboardData?.locationBreakdown && Object.entries(dashboardData.locationBreakdown).map(([location, count]) => (
@@ -149,7 +149,7 @@ export default function SurgeryDashboard() {
                     </div>
                   ))}
                   {!Object.keys(dashboardData?.locationBreakdown || {}).length && (
-                    <p className="py-6 text-sm text-gray-500 text-center">No surgeries in this period</p>
+                    <p className="py-3 text-sm text-gray-500 text-center">No surgeries in this period</p>
                   )}
                 </div>
               </div>
@@ -159,7 +159,7 @@ export default function SurgeryDashboard() {
               <div className="p-6 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-[15px] font-semibold text-gray-900">Today's Upcoming Surgeries</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">Today's Upcoming Surgeries</h3>
                   </div>
                   <Link
                     href="/surgery/patients?filter=upcoming"
@@ -171,8 +171,8 @@ export default function SurgeryDashboard() {
               </div>
               <div className="p-6">
                 {upcomingSurgeries.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <Calendar className="w-10 h-10 mx-auto mb-3 text-gray-300" aria-hidden />
+                  <div className="text-center py-3 text-sm text-gray-500">
+                    <Calendar className="w-5 h-5 mx-auto mb-2 text-gray-300" aria-hidden />
                     <p>No upcoming surgeries scheduled for today</p>
                   </div>
                 ) : (
@@ -230,7 +230,7 @@ export default function SurgeryDashboard() {
               <div className="p-6 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-[15px] font-semibold text-gray-900">Completed Surgeries Today</h3>
+                    <h3 className="text-sm font-semibold text-gray-900">Completed Surgeries Today</h3>
                   </div>
                   <Link
                     href="/surgery/patients?filter=performed"
@@ -242,8 +242,8 @@ export default function SurgeryDashboard() {
               </div>
               <div className="p-6">
                 {performedSurgeries.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    <CheckCircle className="w-10 h-10 mx-auto mb-3 text-gray-300" aria-hidden />
+                  <div className="text-center py-3 text-sm text-gray-500">
+                    <CheckCircle className="w-5 h-5 mx-auto mb-2 text-gray-300" aria-hidden />
                     <p>No surgeries completed today</p>
                   </div>
                 ) : (

@@ -319,6 +319,8 @@ patientSchema.index({ "ops.status": 1, createdAt: -1 });
 patientSchema.index({ "personal.branch": 1, "ops.status": 1, createdAt: -1 });
 patientSchema.index({ "personal.branch": 1, "personal.visitDate": -1 });
 patientSchema.index({ "surgery.surgeryDate": -1 });
+// PRP/GFC sessions due on a day (PRP pages): multikey on the embedded session dates.
+patientSchema.index({ "afterSurgery.prp.date": 1 });
 patientSchema.index({ "counselling.counsellor": 1 });
 patientSchema.index({ "personal.reference": 1 });
 

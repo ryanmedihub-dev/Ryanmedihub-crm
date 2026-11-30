@@ -11,14 +11,9 @@ export default function TransactionDetails({
 }) {
   const router = useRouter();
 
-  const hasTax =
-    row.taxDetails &&
-    (row.taxDetails.gstAmount ||
-      row.taxDetails.tdsAmount);
+  const hasTax = !!(row.taxDetails && (row.taxDetails.gstAmount || row.taxDetails.tdsAmount));
 
-  const hasCollab =
-    row.collabSplit?.ourShare ||
-    row.collabSplit?.clinicShare;
+  const hasCollab = !!(row.collabSplit?.ourShare || row.collabSplit?.clinicShare);
 
   const hasExternalParty =
     !!row.externalParty?.name;
@@ -42,14 +37,14 @@ export default function TransactionDetails({
     !hasAudit
   ) {
     return (
-      <div className="px-5 py-4 bg-slate-50 text-xs text-slate-400">
+      <div className="pl-14 pr-5 py-4 text-xs text-gray-500">
         No additional details available.
       </div>
     );
   }
 
   return (
-    <div className="px-5 py-5 bg-slate-50 border-t border-slate-100">
+    <div className="pl-14 pr-5 pt-1 pb-5">
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         {hasTax && (
           <DetailBox title="Tax">

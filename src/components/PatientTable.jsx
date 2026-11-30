@@ -2,6 +2,7 @@
 
 
 import { useEffect, useRef, useState } from "react";
+import { PATIENT_STATUS } from "@/lib/patientStatus";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -20,15 +21,7 @@ import { formatDate as fmtDate } from "@/lib/financeUI";
 
 const STATUS_OPTIONS =["NEW","NOT_VISITED","CONSULTED","NOT_CONVERTED","BOOKING_DONE","SURGERY_BOOKED","CLOSED"];
 
-const STATUS_COLORS = {
-  NEW:            "bg-blue-50 text-blue-700",
-  NOT_VISITED:    "bg-amber-50 text-amber-800",
-  CONSULTED:      "bg-purple-50 text-purple-700",
-  NOT_CONVERTED:  "bg-rose-50 text-rose-700",
-  BOOKING_DONE:   "bg-teal-50 text-teal-700",
-  SURGERY_BOOKED: "bg-emerald-50 text-emerald-700",
-  CLOSED:         "bg-gray-100 text-gray-700",
-};
+const STATUS_COLORS = Object.fromEntries(Object.entries(PATIENT_STATUS).map(([k, v]) => [k, v.cls]));
 
 const LOCATION_OPTIONS = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon"];
 
@@ -370,7 +363,7 @@ useEffect(() => {
       <div className="px-4 sm:px-6 lg:px-8 pt-6 lg:pt-7 pb-4 flex items-end justify-between gap-4 shrink-0">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-gray-900 leading-tight">{title}</h1>
-          {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
         </div>
         {showAddButton && addButtonHref && (
           <Link
@@ -739,7 +732,7 @@ useEffect(() => {
                                 : filters.surgeryLocations.filter((l) => l !== loc);
                               applyFilter("surgeryLocations", next);
                             }}
-                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500/30"
+                            className="rounded border-gray-200 text-indigo-600 focus:ring-indigo-500/15"
                           />
                           <span className="text-sm text-gray-700">{loc}</span>
                         </label>
@@ -760,7 +753,7 @@ useEffect(() => {
                           type="checkbox"
                           checked={filters.visited}
                           onChange={(e) => applyFilter("visited", e.target.checked)}
-                          className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500/30"
+                          className="rounded border-gray-200 text-indigo-600 focus:ring-indigo-500/15"
                         />
                         <span className="text-sm font-medium text-gray-700">Visited Patients Only</span>
                       </label>
@@ -771,7 +764,7 @@ useEffect(() => {
                           type="checkbox"
                           checked={filters.readyForSurgery}
                           onChange={(e) => applyFilter("readyForSurgery", e.target.checked)}
-                          className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500/30"
+                          className="rounded border-gray-200 text-indigo-600 focus:ring-indigo-500/15"
                         />
                         <span className="text-sm font-medium text-gray-700">Ready for Surgery Only</span>
                       </label>

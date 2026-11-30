@@ -45,7 +45,7 @@ export default function Topbar({
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight text-gray-900">{title}</h1>
-            {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

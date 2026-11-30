@@ -388,7 +388,7 @@ export default function ReportsPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-gray-900 mb-2">
               Reports Dashboard
             </h1>
-            <p className="text-gray-600">
+            <p className="mt-1 text-sm text-gray-500">
               Generate and download comprehensive reports for your clinic
             </p>
           </div>
@@ -468,7 +468,7 @@ export default function ReportsPage() {
             {showDateRange && (
               <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                     Start Date
                   </label>
                   <input
@@ -484,7 +484,7 @@ export default function ReportsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                     End Date
                   </label>
                   <input

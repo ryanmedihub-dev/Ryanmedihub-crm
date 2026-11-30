@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   X,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
 
 const TABS = [
   { key: "pending", label: "Pending", icon: Clock },
@@ -113,7 +114,7 @@ export default function CollabSettlementView({ sidebar = null }) {
   const deleteSettlement = async (s) => {
     const linkedCount = s.generatedTransactions?.length || 0;
     if (
-      !window.confirm(
+      !await confirmAction(
         `Permanently delete this settlement?\n\n` +
           `  ${s.clinic} · ${s.direction === "THEY_PAID" ? "They paid us" : "We paid them"} · ${formatCurrency(s.amount)}\n` +
           `  ${formatDate(s.date)}${s.reference ? ` · ${s.reference}` : ""}\n\n` +
@@ -138,7 +139,7 @@ export default function CollabSettlementView({ sidebar = null }) {
 
   const deleteCase = async (c) => {
     if (
-      !window.confirm(
+      !await confirmAction(
         `Delete collab case for ${c.patientName || "Unknown"} · ${c.clinic} · ${formatCurrency(c.packageAmount)}?\n\nThe revenue transaction, clinic-share expense and the payable/receivable are deleted with it.\n\nThis cannot be undone.`,
       )
     )
@@ -234,7 +235,7 @@ export default function CollabSettlementView({ sidebar = null }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Collab Settlement</h1>
-              <p className="text-sm text-gray-500 mt-1">Patient-wise settlement overview across all partner clinics</p>
+              <p className="mt-1 text-sm text-gray-500">Patient-wise settlement overview across all partner clinics</p>
             </div>
             <button
               onClick={() => setShowCreate(true)}

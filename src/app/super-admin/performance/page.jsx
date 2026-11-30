@@ -248,15 +248,12 @@ export default function SuperAdminPerformancePage() {
 
       <main className="flex-1 flex flex-col min-w-0 overflow-auto">
 
-        <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <div className="px-4 sm:px-6 lg:px-8 pt-6 pb-1">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-gray-600" />
-              </div>
               <div>
                 <h1 className="text-base font-semibold text-gray-900 leading-tight">Performance Analytics</h1>
-                <p className="text-[11px] text-gray-400 mt-0.5">Charts & KPIs across all modules</p>
+                <p className="mt-1 text-sm text-gray-500">Charts & KPIs across all modules</p>
               </div>
             </div>
 

@@ -6,8 +6,9 @@
  * Tokens (colors, radii, shadows, easing) live in app/globals.css @theme.
  */
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { AlertCircle, Inbox, Loader2 } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Inbox, Loader2, X } from "lucide-react";
 
 const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -57,9 +58,12 @@ export function Button({ variant, size, loading, icon: Icon, children, className
 }
 
 /* ── Form controls ──────────────────────────────────────── */
+// A caller that sets its own width (w-40, w-auto, w-[9rem]…) replaces the default w-full.
+const hasWidth = (cls = "") => /(^|\s)w-[^\s]+/.test(cls);
 export const inputClass = (invalid, className) =>
   cx(
-    "w-full h-9 px-3 text-sm text-gray-900 bg-white border rounded-lg shadow-xs",
+    !hasWidth(className) && "w-full",
+    "h-9 px-3 text-sm text-gray-900 bg-white border rounded-lg shadow-xs",
     "placeholder:text-gray-400 transition-[border-color,box-shadow] duration-150",
     "focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500",
     "disabled:bg-gray-50 disabled:text-gray-500",
@@ -220,6 +224,98 @@ export const table = {
   td: "px-4 py-2.5 text-gray-700 whitespace-nowrap",
   tdNum: "px-4 py-2.5 text-right text-gray-900 tabular-nums whitespace-nowrap",
 };
+
+/* ── Pagination (server-driven: the parent fetches the page) ─ */
+export function Pagination({ page, pageSize, total, onPage, onPageSize, sizes = [25, 50, 100], loading, className }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+  return (
+    <nav aria-label="Pagination" className={cx("flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-[13px] text-gray-500", className)}>
+      <p aria-live="polite" className="tabular-nums">
+        {loading ? "Loading…" : <><span className="font-medium text-gray-900">{from.toLocaleString("en-IN")}–{to.toLocaleString("en-IN")}</span> of {total.toLocaleString("en-IN")}</>}
+      </p>
+      <div className="flex items-center gap-2">
+        {onPageSize && (
+          <label className="flex items-center gap-1.5">
+            <span className="hidden sm:inline">Rows</span>
+            <select
+              value={pageSize}
+              onChange={(e) => onPageSize(Number(e.target.value))}
+              className="h-8 pl-2 pr-7 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-700 hover:border-gray-300 focus:outline-none focus:border-indigo-500"
+            >
+              {sizes.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
+        <span className="tabular-nums px-1">Page <span className="font-medium text-gray-900">{page}</span> of {pages}</span>
+        <button type="button" aria-label="Previous page" disabled={page <= 1 || loading} onClick={() => onPage(page - 1)} className={buttonClass("secondary", "icon-sm")}>
+          <ChevronLeft className="w-4 h-4" aria-hidden />
+        </button>
+        <button type="button" aria-label="Next page" disabled={page >= pages || loading} onClick={() => onPage(page + 1)} className={buttonClass("secondary", "icon-sm")}>
+          <ChevronRight className="w-4 h-4" aria-hidden />
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+/* ── Modal ──────────────────────────────────────────────── */
+// Native <dialog>: top layer (never clipped by an overflow parent), focus trap and Esc for free.
+// Mount it to open it ({open && <Modal …/>}). The body scrolls; header and footer stay put.
+const MODAL_W = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" };
+export function Modal({ title, description, onClose, footer, children, size = "md", busy, bodyClassName, className }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    return () => d?.open && d.close();
+  }, []);
+  const close = () => { if (!busy) onClose?.(); };
+  return (
+    <dialog
+      ref={ref}
+      aria-label={typeof title === "string" ? title : undefined}
+      onCancel={(e) => { e.preventDefault(); close(); }}
+      onMouseDown={(e) => { if (e.target === ref.current) close(); }}
+      className={cx("ui-modal m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] p-0 bg-white text-gray-900 rounded-xl border border-gray-200 shadow-2xl", MODAL_W[size], className)}
+    >
+      <div className="flex flex-col max-h-[calc(100dvh-2rem)]">
+        <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5 border-b border-gray-100">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-gray-900">{title}</h2>
+            {description && <p className="mt-0.5 text-[13px] text-gray-500">{description}</p>}
+          </div>
+          <button type="button" onClick={close} aria-label="Close" disabled={busy} className={buttonClass("ghost", "icon-sm", "-mr-1.5 -mt-1 shrink-0")}>
+            <X className="w-4 h-4" aria-hidden />
+          </button>
+        </header>
+        <div className={cx("flex-1 overflow-y-auto px-5 py-4", bodyClassName)}>{children}</div>
+        {footer && <footer className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50/70 rounded-b-xl">{footer}</footer>}
+      </div>
+    </dialog>
+  );
+}
+
+// Confirmation for destructive or irreversible actions.
+export function ConfirmDialog({ title = "Are you sure?", message, confirmLabel = "Confirm", tone = "danger", busy, onConfirm, onClose }) {
+  return (
+    <Modal
+      size="sm"
+      title={title}
+      onClose={onClose}
+      busy={busy}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant={tone === "danger" ? "danger" : "primary"} loading={busy} onClick={onConfirm}>{confirmLabel}</Button>
+        </>
+      }
+    >
+      <p className="text-sm text-gray-600">{message}</p>
+    </Modal>
+  );
+}
 
 /* ── Form section ───────────────────────────────────────── */
 // Settings-style block: title + description on the left, fields in a 2-col grid on the right.

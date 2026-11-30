@@ -1,115 +1,93 @@
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────
-   Theme — RyanCRM ("graphite + emerald")
-   Neutral: zinc (graphite). Primary actions: near-black.
-   Accent (focus, active nav, tabs, links, charts): emerald by default,
-   switchable per user (html[data-accent]). Dark mode: html[data-mode="dark"].
+   Theme — RyanCRM ("light blue")
+   Neutral: clean grey-blue (gray/slate/zinc/neutral/stone are one scale).
+   Accent = brand blue: primary actions, focus, selected states, links, charts.
+   Dark mode: html[data-mode="dark"] (blue-slate). One identity, no accent picker.
    Pages keep using Tailwind's own names (gray-*, indigo-*, white); the
    tokens below re-point those names, so markup never has to change.
    ───────────────────────────────────────────────────────────── */
 :root {
+  /* Three surface layers: frame (sidebar + header) < canvas (page ground) < surface (cards, tables) */
+  --frame: oklch(96.3% 0.009 248);
+  --canvas: var(--color-gray-50);
   --surface: #ffffff;
-  --accent-50: oklch(97.9% 0.021 166.113);
-  --accent-100: oklch(95% 0.052 163.051);
-  --accent-200: oklch(90.5% 0.093 164.15);
-  --accent-300: oklch(84.5% 0.143 164.978);
-  --accent-400: oklch(76.5% 0.177 163.223);
-  --accent-500: oklch(69.6% 0.17 162.48);
-  --accent-600: oklch(59.6% 0.145 163.225);
-  --accent-700: oklch(50.8% 0.118 165.612);
-  --accent-800: oklch(43.2% 0.095 166.913);
-  --accent-900: oklch(37.8% 0.077 168.94);
-  --accent-950: oklch(26.2% 0.051 172.552);
+  --header-h: 3.25rem;
+  --canvas-gap: 0.5rem;
+  --sidebar-w: 15rem;
+  --accent-50: oklch(97.4% 0.013 245);
+  --accent-100: oklch(94.6% 0.027 245);
+  --accent-200: oklch(89.8% 0.050 245);
+  --accent-300: oklch(82.4% 0.088 246);
+  --accent-400: oklch(72% 0.135 249);
+  --accent-500: oklch(62.5% 0.170 252);
+  --accent-600: oklch(55% 0.180 255);
+  --accent-700: oklch(48.5% 0.165 257);
+  --accent-800: oklch(42% 0.140 258);
+  --accent-900: oklch(36.5% 0.110 259);
+  --accent-950: oklch(27% 0.075 261);
   /* Chart pair, validated with the dataviz checker in both modes (CVD ΔE ≥ 11, contrast ≥ 3:1) */
-  --chart-in: #047857;
-  --chart-out: #d97706;
-}
-html[data-accent="blue"] {
-  --accent-50: oklch(97% 0.014 254.604);
-  --accent-100: oklch(93.2% 0.032 255.585);
-  --accent-200: oklch(88.2% 0.059 254.128);
-  --accent-300: oklch(80.9% 0.105 251.813);
-  --accent-400: oklch(70.7% 0.165 254.624);
-  --accent-500: oklch(62.3% 0.214 259.815);
-  --accent-600: oklch(54.6% 0.245 262.881);
-  --accent-700: oklch(48.8% 0.243 264.376);
-  --accent-800: oklch(42.4% 0.199 265.638);
-  --accent-900: oklch(37.9% 0.146 265.522);
-  --accent-950: oklch(28.2% 0.091 267.935);
   --chart-in: #2563eb;
-}
-html[data-accent="violet"] {
-  --accent-50: oklch(96.9% 0.016 293.756);
-  --accent-100: oklch(94.3% 0.029 294.588);
-  --accent-200: oklch(89.4% 0.057 293.283);
-  --accent-300: oklch(81.1% 0.111 293.571);
-  --accent-400: oklch(70.2% 0.183 293.541);
-  --accent-500: oklch(60.6% 0.25 292.717);
-  --accent-600: oklch(54.1% 0.281 293.009);
-  --accent-700: oklch(49.1% 0.27 292.581);
-  --accent-800: oklch(43.2% 0.232 292.759);
-  --accent-900: oklch(38% 0.189 293.745);
-  --accent-950: oklch(28.3% 0.141 291.089);
-  --chart-in: #7c3aed;
+  --chart-out: #d97706;
 }
 
 @theme {
-  --color-gray-50: oklch(98.5% 0 0);
-  --color-gray-100: oklch(96.7% 0.001 286.375);
-  --color-gray-200: oklch(92% 0.004 286.32);
-  --color-gray-300: oklch(87.1% 0.006 286.286);
-  --color-gray-400: oklch(70.5% 0.015 286.067);
-  --color-gray-500: oklch(55.2% 0.016 285.938);
-  --color-gray-600: oklch(44.2% 0.017 285.786);
-  --color-gray-700: oklch(37% 0.013 285.805);
-  --color-gray-800: oklch(27.4% 0.006 286.033);
-  --color-gray-900: oklch(21% 0.006 285.885);
-  --color-gray-950: oklch(14.1% 0.005 285.823);
-  --color-slate-50: oklch(98.5% 0 0);
-  --color-slate-100: oklch(96.7% 0.001 286.375);
-  --color-slate-200: oklch(92% 0.004 286.32);
-  --color-slate-300: oklch(87.1% 0.006 286.286);
-  --color-slate-400: oklch(70.5% 0.015 286.067);
-  --color-slate-500: oklch(55.2% 0.016 285.938);
-  --color-slate-600: oklch(44.2% 0.017 285.786);
-  --color-slate-700: oklch(37% 0.013 285.805);
-  --color-slate-800: oklch(27.4% 0.006 286.033);
-  --color-slate-900: oklch(21% 0.006 285.885);
-  --color-slate-950: oklch(14.1% 0.005 285.823);
-  --color-zinc-50: oklch(98.5% 0 0);
-  --color-zinc-100: oklch(96.7% 0.001 286.375);
-  --color-zinc-200: oklch(92% 0.004 286.32);
-  --color-zinc-300: oklch(87.1% 0.006 286.286);
-  --color-zinc-400: oklch(70.5% 0.015 286.067);
-  --color-zinc-500: oklch(55.2% 0.016 285.938);
-  --color-zinc-600: oklch(44.2% 0.017 285.786);
-  --color-zinc-700: oklch(37% 0.013 285.805);
-  --color-zinc-800: oklch(27.4% 0.006 286.033);
-  --color-zinc-900: oklch(21% 0.006 285.885);
-  --color-zinc-950: oklch(14.1% 0.005 285.823);
-  --color-neutral-50: oklch(98.5% 0 0);
-  --color-neutral-100: oklch(96.7% 0.001 286.375);
-  --color-neutral-200: oklch(92% 0.004 286.32);
-  --color-neutral-300: oklch(87.1% 0.006 286.286);
-  --color-neutral-400: oklch(70.5% 0.015 286.067);
-  --color-neutral-500: oklch(55.2% 0.016 285.938);
-  --color-neutral-600: oklch(44.2% 0.017 285.786);
-  --color-neutral-700: oklch(37% 0.013 285.805);
-  --color-neutral-800: oklch(27.4% 0.006 286.033);
-  --color-neutral-900: oklch(21% 0.006 285.885);
-  --color-neutral-950: oklch(14.1% 0.005 285.823);
-  --color-stone-50: oklch(98.5% 0 0);
-  --color-stone-100: oklch(96.7% 0.001 286.375);
-  --color-stone-200: oklch(92% 0.004 286.32);
-  --color-stone-300: oklch(87.1% 0.006 286.286);
-  --color-stone-400: oklch(70.5% 0.015 286.067);
-  --color-stone-500: oklch(55.2% 0.016 285.938);
-  --color-stone-600: oklch(44.2% 0.017 285.786);
-  --color-stone-700: oklch(37% 0.013 285.805);
-  --color-stone-800: oklch(27.4% 0.006 286.033);
-  --color-stone-900: oklch(21% 0.006 285.885);
-  --color-stone-950: oklch(14.1% 0.005 285.823);
+  --color-gray-50: oklch(98.4% 0.003 250);
+  --color-gray-100: oklch(96.6% 0.006 250);
+  --color-gray-200: oklch(92.7% 0.010 252);
+  --color-gray-300: oklch(87.3% 0.014 254);
+  --color-gray-400: oklch(70.8% 0.020 256);
+  --color-gray-500: oklch(55.4% 0.024 257);
+  --color-gray-600: oklch(44.6% 0.026 258);
+  --color-gray-700: oklch(37.2% 0.027 258);
+  --color-gray-800: oklch(27.9% 0.026 260);
+  --color-gray-900: oklch(20.8% 0.024 264);
+  --color-gray-950: oklch(13.6% 0.020 265);
+  --color-slate-50: oklch(98.4% 0.003 250);
+  --color-slate-100: oklch(96.6% 0.006 250);
+  --color-slate-200: oklch(92.7% 0.010 252);
+  --color-slate-300: oklch(87.3% 0.014 254);
+  --color-slate-400: oklch(70.8% 0.020 256);
+  --color-slate-500: oklch(55.4% 0.024 257);
+  --color-slate-600: oklch(44.6% 0.026 258);
+  --color-slate-700: oklch(37.2% 0.027 258);
+  --color-slate-800: oklch(27.9% 0.026 260);
+  --color-slate-900: oklch(20.8% 0.024 264);
+  --color-slate-950: oklch(13.6% 0.020 265);
+  --color-zinc-50: oklch(98.4% 0.003 250);
+  --color-zinc-100: oklch(96.6% 0.006 250);
+  --color-zinc-200: oklch(92.7% 0.010 252);
+  --color-zinc-300: oklch(87.3% 0.014 254);
+  --color-zinc-400: oklch(70.8% 0.020 256);
+  --color-zinc-500: oklch(55.4% 0.024 257);
+  --color-zinc-600: oklch(44.6% 0.026 258);
+  --color-zinc-700: oklch(37.2% 0.027 258);
+  --color-zinc-800: oklch(27.9% 0.026 260);
+  --color-zinc-900: oklch(20.8% 0.024 264);
+  --color-zinc-950: oklch(13.6% 0.020 265);
+  --color-neutral-50: oklch(98.4% 0.003 250);
+  --color-neutral-100: oklch(96.6% 0.006 250);
+  --color-neutral-200: oklch(92.7% 0.010 252);
+  --color-neutral-300: oklch(87.3% 0.014 254);
+  --color-neutral-400: oklch(70.8% 0.020 256);
+  --color-neutral-500: oklch(55.4% 0.024 257);
+  --color-neutral-600: oklch(44.6% 0.026 258);
+  --color-neutral-700: oklch(37.2% 0.027 258);
+  --color-neutral-800: oklch(27.9% 0.026 260);
+  --color-neutral-900: oklch(20.8% 0.024 264);
+  --color-neutral-950: oklch(13.6% 0.020 265);
+  --color-stone-50: oklch(98.4% 0.003 250);
+  --color-stone-100: oklch(96.6% 0.006 250);
+  --color-stone-200: oklch(92.7% 0.010 252);
+  --color-stone-300: oklch(87.3% 0.014 254);
+  --color-stone-400: oklch(70.8% 0.020 256);
+  --color-stone-500: oklch(55.4% 0.024 257);
+  --color-stone-600: oklch(44.6% 0.026 258);
+  --color-stone-700: oklch(37.2% 0.027 258);
+  --color-stone-800: oklch(27.9% 0.026 260);
+  --color-stone-900: oklch(20.8% 0.024 264);
+  --color-stone-950: oklch(13.6% 0.020 265);
 
   /* Accent: every indigo-* utility follows the selected accent */
   --color-indigo-50: var(--accent-50);
@@ -155,62 +133,64 @@ html[data-accent="violet"] {
 /* ── Dark mode (selected, not auto-inverted) ───────────────── */
 html[data-mode="dark"] {
   color-scheme: dark;
-  --surface: oklch(18.5% 0.006 285.9);
-  --color-gray-50: oklch(14.1% 0.005 285.823);
-  --color-gray-100: oklch(21% 0.006 285.885);
-  --color-gray-200: oklch(27.4% 0.006 286.033);
-  --color-gray-300: oklch(37% 0.013 285.805);
-  --color-gray-400: oklch(44.2% 0.017 285.786);
-  --color-gray-500: oklch(55.2% 0.016 285.938);
-  --color-gray-600: oklch(70.5% 0.015 286.067);
-  --color-gray-700: oklch(87.1% 0.006 286.286);
-  --color-gray-800: oklch(92% 0.004 286.32);
-  --color-gray-900: oklch(96.7% 0.001 286.375);
-  --color-gray-950: oklch(10% 0.004 285.8);
-  --color-slate-50: oklch(14.1% 0.005 285.823);
-  --color-slate-100: oklch(21% 0.006 285.885);
-  --color-slate-200: oklch(27.4% 0.006 286.033);
-  --color-slate-300: oklch(37% 0.013 285.805);
-  --color-slate-400: oklch(44.2% 0.017 285.786);
-  --color-slate-500: oklch(55.2% 0.016 285.938);
-  --color-slate-600: oklch(70.5% 0.015 286.067);
-  --color-slate-700: oklch(87.1% 0.006 286.286);
-  --color-slate-800: oklch(92% 0.004 286.32);
-  --color-slate-900: oklch(96.7% 0.001 286.375);
-  --color-slate-950: oklch(10% 0.004 285.8);
-  --color-zinc-50: oklch(14.1% 0.005 285.823);
-  --color-zinc-100: oklch(21% 0.006 285.885);
-  --color-zinc-200: oklch(27.4% 0.006 286.033);
-  --color-zinc-300: oklch(37% 0.013 285.805);
-  --color-zinc-400: oklch(44.2% 0.017 285.786);
-  --color-zinc-500: oklch(55.2% 0.016 285.938);
-  --color-zinc-600: oklch(70.5% 0.015 286.067);
-  --color-zinc-700: oklch(87.1% 0.006 286.286);
-  --color-zinc-800: oklch(92% 0.004 286.32);
-  --color-zinc-900: oklch(96.7% 0.001 286.375);
-  --color-zinc-950: oklch(10% 0.004 285.8);
-  --color-neutral-50: oklch(14.1% 0.005 285.823);
-  --color-neutral-100: oklch(21% 0.006 285.885);
-  --color-neutral-200: oklch(27.4% 0.006 286.033);
-  --color-neutral-300: oklch(37% 0.013 285.805);
-  --color-neutral-400: oklch(44.2% 0.017 285.786);
-  --color-neutral-500: oklch(55.2% 0.016 285.938);
-  --color-neutral-600: oklch(70.5% 0.015 286.067);
-  --color-neutral-700: oklch(87.1% 0.006 286.286);
-  --color-neutral-800: oklch(92% 0.004 286.32);
-  --color-neutral-900: oklch(96.7% 0.001 286.375);
-  --color-neutral-950: oklch(10% 0.004 285.8);
-  --color-stone-50: oklch(14.1% 0.005 285.823);
-  --color-stone-100: oklch(21% 0.006 285.885);
-  --color-stone-200: oklch(27.4% 0.006 286.033);
-  --color-stone-300: oklch(37% 0.013 285.805);
-  --color-stone-400: oklch(44.2% 0.017 285.786);
-  --color-stone-500: oklch(55.2% 0.016 285.938);
-  --color-stone-600: oklch(70.5% 0.015 286.067);
-  --color-stone-700: oklch(87.1% 0.006 286.286);
-  --color-stone-800: oklch(92% 0.004 286.32);
-  --color-stone-900: oklch(96.7% 0.001 286.375);
-  --color-stone-950: oklch(10% 0.004 285.8);
+  --frame: oklch(12.6% 0.012 260);
+  --chart-in: #3b82f6; /* validated vs the dark surface (lightness band) */
+  --surface: oklch(19.6% 0.014 258);
+  --color-gray-50: oklch(15.6% 0.012 258);
+  --color-gray-100: oklch(21.8% 0.014 258);
+  --color-gray-200: oklch(28.2% 0.016 258);
+  --color-gray-300: oklch(37.6% 0.018 258);
+  --color-gray-400: oklch(46.6% 0.019 258);
+  --color-gray-500: oklch(58.6% 0.019 257);
+  --color-gray-600: oklch(71.6% 0.015 255);
+  --color-gray-700: oklch(86.6% 0.010 254);
+  --color-gray-800: oklch(92.2% 0.007 252);
+  --color-gray-900: oklch(96.6% 0.004 250);
+  --color-gray-950: oklch(10.8% 0.010 260);
+  --color-slate-50: oklch(15.6% 0.012 258);
+  --color-slate-100: oklch(21.8% 0.014 258);
+  --color-slate-200: oklch(28.2% 0.016 258);
+  --color-slate-300: oklch(37.6% 0.018 258);
+  --color-slate-400: oklch(46.6% 0.019 258);
+  --color-slate-500: oklch(58.6% 0.019 257);
+  --color-slate-600: oklch(71.6% 0.015 255);
+  --color-slate-700: oklch(86.6% 0.010 254);
+  --color-slate-800: oklch(92.2% 0.007 252);
+  --color-slate-900: oklch(96.6% 0.004 250);
+  --color-slate-950: oklch(10.8% 0.010 260);
+  --color-zinc-50: oklch(15.6% 0.012 258);
+  --color-zinc-100: oklch(21.8% 0.014 258);
+  --color-zinc-200: oklch(28.2% 0.016 258);
+  --color-zinc-300: oklch(37.6% 0.018 258);
+  --color-zinc-400: oklch(46.6% 0.019 258);
+  --color-zinc-500: oklch(58.6% 0.019 257);
+  --color-zinc-600: oklch(71.6% 0.015 255);
+  --color-zinc-700: oklch(86.6% 0.010 254);
+  --color-zinc-800: oklch(92.2% 0.007 252);
+  --color-zinc-900: oklch(96.6% 0.004 250);
+  --color-zinc-950: oklch(10.8% 0.010 260);
+  --color-neutral-50: oklch(15.6% 0.012 258);
+  --color-neutral-100: oklch(21.8% 0.014 258);
+  --color-neutral-200: oklch(28.2% 0.016 258);
+  --color-neutral-300: oklch(37.6% 0.018 258);
+  --color-neutral-400: oklch(46.6% 0.019 258);
+  --color-neutral-500: oklch(58.6% 0.019 257);
+  --color-neutral-600: oklch(71.6% 0.015 255);
+  --color-neutral-700: oklch(86.6% 0.010 254);
+  --color-neutral-800: oklch(92.2% 0.007 252);
+  --color-neutral-900: oklch(96.6% 0.004 250);
+  --color-neutral-950: oklch(10.8% 0.010 260);
+  --color-stone-50: oklch(15.6% 0.012 258);
+  --color-stone-100: oklch(21.8% 0.014 258);
+  --color-stone-200: oklch(28.2% 0.016 258);
+  --color-stone-300: oklch(37.6% 0.018 258);
+  --color-stone-400: oklch(46.6% 0.019 258);
+  --color-stone-500: oklch(58.6% 0.019 257);
+  --color-stone-600: oklch(71.6% 0.015 255);
+  --color-stone-700: oklch(86.6% 0.010 254);
+  --color-stone-800: oklch(92.2% 0.007 252);
+  --color-stone-900: oklch(96.6% 0.004 250);
+  --color-stone-950: oklch(10.8% 0.010 260);
   --color-red-50: oklch(25.8% 0.092 26.042);
   --color-red-100: oklch(39.6% 0.141 25.723);
   --color-red-200: oklch(44.4% 0.177 26.899);
@@ -387,43 +367,17 @@ html[data-mode="dark"] {
   --color-rose-800: oklch(89.2% 0.058 10.001);
   --color-rose-900: oklch(94.1% 0.03 12.58);
   --color-rose-950: oklch(96.9% 0.015 12.422);
-  --accent-50: oklch(26.2% 0.051 172.552);
-  --accent-100: oklch(37.8% 0.077 168.94);
-  --accent-200: oklch(43.2% 0.095 166.913);
-  --accent-300: oklch(50.8% 0.118 165.612);
-  --accent-400: oklch(59.6% 0.145 163.225);
-  --accent-500: oklch(69.6% 0.17 162.48);
-  --accent-600: oklch(76.5% 0.177 163.223);
-  --accent-700: oklch(84.5% 0.143 164.978);
-  --accent-800: oklch(90.5% 0.093 164.15);
-  --accent-900: oklch(95% 0.052 163.051);
-  --accent-950: oklch(97.9% 0.021 166.113);
-}
-html[data-mode="dark"][data-accent="blue"] {
-  --accent-50: oklch(28.2% 0.091 267.935);
-  --accent-100: oklch(37.9% 0.146 265.522);
-  --accent-200: oklch(42.4% 0.199 265.638);
-  --accent-300: oklch(48.8% 0.243 264.376);
-  --accent-400: oklch(54.6% 0.245 262.881);
-  --accent-500: oklch(62.3% 0.214 259.815);
-  --accent-600: oklch(70.7% 0.165 254.624);
-  --accent-700: oklch(80.9% 0.105 251.813);
-  --accent-800: oklch(88.2% 0.059 254.128);
-  --accent-900: oklch(93.2% 0.032 255.585);
-  --accent-950: oklch(97% 0.014 254.604);
-}
-html[data-mode="dark"][data-accent="violet"] {
-  --accent-50: oklch(28.3% 0.141 291.089);
-  --accent-100: oklch(38% 0.189 293.745);
-  --accent-200: oklch(43.2% 0.232 292.759);
-  --accent-300: oklch(49.1% 0.27 292.581);
-  --accent-400: oklch(54.1% 0.281 293.009);
-  --accent-500: oklch(60.6% 0.25 292.717);
-  --accent-600: oklch(70.2% 0.183 293.541);
-  --accent-700: oklch(81.1% 0.111 293.571);
-  --accent-800: oklch(89.4% 0.057 293.283);
-  --accent-900: oklch(94.3% 0.029 294.588);
-  --accent-950: oklch(96.9% 0.016 293.756);
+  --accent-50: oklch(24% 0.06 258);
+  --accent-100: oklch(31% 0.09 257);
+  --accent-200: oklch(38% 0.12 256);
+  --accent-300: oklch(46% 0.15 255);
+  --accent-400: oklch(56% 0.16 253);
+  --accent-500: oklch(63% 0.16 252);
+  --accent-600: oklch(68% 0.15 251);
+  --accent-700: oklch(78% 0.11 249);
+  --accent-800: oklch(86% 0.07 247);
+  --accent-900: oklch(92% 0.04 246);
+  --accent-950: oklch(96% 0.02 245);
 }
 
 @theme inline {
@@ -470,9 +424,6 @@ button:disabled { cursor: not-allowed; }
 input::placeholder, textarea::placeholder { color: var(--color-gray-400); }
 
 
-.barChart canvas{
-  width: 720px !important;
-}
 
 
 /* Print Styles for Professional Invoice */
@@ -586,14 +537,14 @@ input::placeholder, textarea::placeholder { color: var(--color-gray-400); }
   from { opacity: 0; transform: scale(0.95); }
   to   { opacity: 1; transform: scale(1); }
 }
-.animate-scale-in { animation: scale-in 180ms var(--ease-out) both; }
+.animate-scale-in { animation: scale-in 180ms var(--ease-out) backwards; }
 
 /* ── Tab / section fade-slide-up transition ── */
 @keyframes fade-slide-up {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.animate-tab-in { animation: fade-slide-up 200ms var(--ease-out) both; }
+.animate-tab-in { animation: fade-slide-up 200ms var(--ease-out) backwards; }
 
 /* ── Page fade-in ── */
 @keyframes fade-in {
@@ -601,51 +552,6 @@ input::placeholder, textarea::placeholder { color: var(--color-gray-400); }
   to   { opacity: 1; }
 }
 .animate-fade-in { animation: fade-in 200ms var(--ease-out) both; }
-
-/* ── Active nav dot pulse (constant header animation) ── */
-@keyframes nav-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.55); }
-  50%       { box-shadow: 0 0 0 4px rgba(99,102,241,0); }
-}
-.nav-dot-pulse { animation: none; }
-
-/* Color variants for nav dot per panel */
-@keyframes nav-pulse-amber {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); }
-  50%       { box-shadow: 0 0 0 4px rgba(245,158,11,0); }
-}
-.nav-dot-pulse-amber { animation: none; }
-
-@keyframes nav-pulse-violet {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.55); }
-  50%       { box-shadow: 0 0 0 4px rgba(139,92,246,0); }
-}
-.nav-dot-pulse-violet { animation: none; }
-
-@keyframes nav-pulse-green {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.55); }
-  50%       { box-shadow: 0 0 0 4px rgba(22,163,74,0); }
-}
-.nav-dot-pulse-green { animation: none; }
-
-@keyframes nav-pulse-emerald {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
-  50%       { box-shadow: 0 0 0 4px rgba(16,185,129,0); }
-}
-.nav-dot-pulse-emerald { animation: none; }
-
-@keyframes nav-pulse-purple {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(147,51,234,0.55); }
-  50%       { box-shadow: 0 0 0 4px rgba(147,51,234,0); }
-}
-.nav-dot-pulse-purple { animation: none; }
-
-/* ── Brand icon glow — constant header animation ── */
-@keyframes brand-glow {
-  0%, 100% { box-shadow: 0 0 6px 2px rgba(99,102,241,0.35); }
-  50%       { box-shadow: 0 0 18px 5px rgba(168,85,247,0.5); }
-}
-.brand-glow { animation: none; }
 
 /* ── Button micro-bounce on hover ── */
 .btn-animate {
@@ -660,7 +566,7 @@ input::placeholder, textarea::placeholder { color: var(--color-gray-400); }
   100% { background-position:  600px 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e4e4e4 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--color-gray-100) 25%, var(--color-gray-200) 50%, var(--color-gray-100) 75%);
   background-size: 600px 100%;
   animation: shimmer 1.4s ease-in-out infinite;
   border-radius: 6px;
@@ -701,14 +607,53 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
 .overlay-in { animation: overlay-in 160ms var(--ease-out) both; }
 .overlay-in.items-center > :first-child { animation: pop-in 200ms var(--ease-out) both; transform-origin: center; }
 
+/* Shared <Modal> (components/ui): native dialog in the top layer */
+dialog.ui-modal[open] { animation: pop-in 200ms var(--ease-out) both; transform-origin: center; }
+dialog.ui-modal::backdrop { background: color-mix(in oklab, var(--color-gray-950) 42%, transparent); animation: overlay-in 160ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { dialog.ui-modal[open] { animation-name: fade-in; } }
+
 /* Side drawers (filters, detail panels) */
 @keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 .drawer-in { animation: drawer-in 280ms var(--ease-drawer) both; }
 
-/* Mobile: whatever follows the sidebar clears its floating menu button.
-   Unlayered, so it wins over per-page pt-* utilities (no double padding). */
-@media (max-width: 1023.98px) {
-  .app-sidebar[data-floating] + * { padding-top: 3.75rem; }
+/* ─────────────────────────────────────────────────────────────
+   App shell. Every role renders <AppSidebar/> as the first child of a flex row;
+   whatever follows it is the content column. The sidebar and the fixed header sit
+   on the frame layer; the content column is an inset canvas that scrolls on its own,
+   so page-level `sticky top-0` bars stick just under the header with no offsets.
+   Unlayered on purpose: it must beat the per-page wrapper utilities.
+   ───────────────────────────────────────────────────────────── */
+:has(> .app-sidebar) { background: var(--frame) !important; }
+body:has(.app-sidebar) { background: var(--frame); }
+.app-sidebar + * {
+  --canvas-h: calc(100dvh - var(--header-h));
+  margin-top: var(--header-h);
+  height: var(--canvas-h);
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--canvas);
+  scrollbar-gutter: stable;
+}
+@media (min-width: 1024px) {
+  .app-sidebar + * {
+    --canvas-h: calc(100dvh - var(--header-h) - var(--canvas-gap));
+    margin-right: var(--canvas-gap);
+    border: 1px solid var(--color-gray-200);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  }
+}
+/* Page wrappers written for window scrolling fill the canvas instead of overflowing it */
+.app-sidebar + * .min-h-screen, .app-sidebar + .min-h-screen,
+.app-sidebar + * .h-screen, .app-sidebar + .h-screen { min-height: var(--canvas-h); height: auto; }
+/* Inner scroll areas written for a viewport-height page would nest a second scrollbar
+   inside the canvas: let them grow, the canvas scrolls instead. */
+.app-sidebar + * > :is(.overflow-y-auto, .overflow-auto, .overflow-hidden) { overflow: visible; }
+/* Wrappers that repaint the ground keep the canvas colour, not a second grey */
+.app-sidebar + * :is(.bg-gray-50, .bg-slate-50, .bg-gray-100\/50, .bg-slate-100\/50).min-h-screen { background: transparent; }
+@media print {
+  .app-sidebar + * { height: auto; overflow: visible; margin: 0; border: 0; }
+  .app-header { display: none !important; }
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -717,19 +662,21 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
    ───────────────────────────────────────────────────────────── */
 
 /* Page content settles in on route change (role template.jsx). Seen tens of
-   times a day, so near-imperceptible: 4px over 220ms. */
+   times a day, so near-imperceptible: 4px over 220ms. Fill mode is `backwards`, never
+   `both`: a retained transform (even an identity matrix) makes the wrapper the containing
+   block for position:fixed, which trapped every legacy modal inside the content column. */
 @keyframes page-in {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
-.page-in { animation: page-in 220ms var(--ease-out) both; }
+.page-in { animation: page-in 220ms var(--ease-out) backwards; }
 
 /* Press feedback for clickable tiles that don't use buttonClass */
 .press { transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease; }
 .press:active { transform: scale(0.985); }
 
 /* KPI rows: children settle in with a 40ms stagger on first paint */
-.stagger > * { animation: page-in 240ms var(--ease-out) both; }
+.stagger > * { animation: page-in 240ms var(--ease-out) backwards; }
 .stagger > :nth-child(2) { animation-delay: 40ms; }
 .stagger > :nth-child(3) { animation-delay: 80ms; }
 .stagger > :nth-child(4) { animation-delay: 120ms; }
@@ -757,8 +704,10 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
 
 /* Roles without a shared layout render the sidebar inside each page, so the content
    column after it re-mounts on navigation and gets the same entrance. */
-.app-sidebar + * { animation: page-in 220ms var(--ease-out) both; }
-@media (prefers-reduced-motion: reduce) { .app-sidebar + * { animation-name: fade-in; } }
+/* Animate the column's children, not the column: a transform on the scroll container
+   would re-anchor fixed modals inside it for the length of the entrance. */
+.app-sidebar + * > :not(.page-in) { animation: page-in 220ms var(--ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) { .app-sidebar + * > * { animation-name: fade-in; } }
 
 /* Sidebar nav fades out at the bottom edge so clipped groups read as "scroll for more" */
 .app-sidebar-nav { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
@@ -770,13 +719,23 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
   *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--color-gray-200, currentColor); }
 }
 
-/* Primary actions are graphite: the accent stays for state and focus.
-   Unlayered, so these win over the bg-indigo-* utilities pages already use.
-   In dark mode the gray scale reverses, so primaries become light with dark text. */
-.bg-indigo-600 { background-color: var(--color-gray-900); }
-.hover\:bg-indigo-700:hover, .hover\:bg-indigo-600:hover { background-color: var(--color-gray-800); }
-.active\:bg-indigo-800:active, .active\:bg-indigo-700:active { background-color: var(--color-gray-700); }
-
 /* recharts paints its tooltip with an inline white background */
 .recharts-default-tooltip { background: var(--color-white) !important; color: var(--color-gray-900); }
 html[data-mode="dark"] { --tw-shadow-color: rgb(0 0 0 / 0.5); }
+
+/* Data density: canvas tables set body text at 13px (headers stay 12px). Unlayered so it
+   beats a `text-sm` on the <table>; cells that size themselves keep their own size. */
+.app-sidebar + * table { font-size: 0.8125rem; line-height: 1.25rem; }
+
+/* One page-title scale. Pages hand-roll their h1 in 16–24px variants; inside the canvas
+   they all read at the system size. */
+.app-sidebar + * h1 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.015em; }
+
+/* Inline panels that open in place (filter panels): a short settle, opacity + 4px. */
+@keyframes expand-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.expand-in { animation: expand-in 180ms var(--ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) { .expand-in { animation-name: fade-in; } }
+
+/* Hand-rolled modal overlays (tagged .overlay-in): the dialog never outgrows the viewport;
+   long forms scroll inside it. The shared <Modal> (components/ui) does this itself. */
+.overlay-in.items-center > :first-child { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }

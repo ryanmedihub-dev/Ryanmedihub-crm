@@ -73,7 +73,7 @@ export default function ReceivableLinkField({ patientId, amount, method, value, 
 
   return (
     <div className="md:col-span-2">
-      <label className="block text-sm font-medium text-gray-700 mb-2">
+      <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
         Receivable Allocation{" "}
         <span className="text-gray-400 font-normal">
           ({loading ? "loading…" : `${receivables.length} open`})

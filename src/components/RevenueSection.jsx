@@ -53,7 +53,7 @@ export default function RevenueSection({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 self-start bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
         <TransactionSectionCard title="Patient Information" icon={meta.icon}>
           <PatientPicker
             picker={picker}
@@ -67,7 +67,7 @@ export default function RevenueSection({
           <TransactionSectionCard title="Procedure Details">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Procedure <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -82,7 +82,7 @@ export default function RevenueSection({
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Payment Type <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -112,7 +112,7 @@ export default function RevenueSection({
           <TransactionSectionCard title={category === "SERVICE" ? "Service Details" : "Medicine Details"}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-1">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   {category === "SERVICE" ? "Service Type" : "Medicine"} <span className="text-red-500">*</span>
                 </label>
                 {category === "SERVICE" ? (
@@ -137,7 +137,7 @@ export default function RevenueSection({
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Quantity</label>
                 <input
                   type="number"
                   value={data.quantity}
@@ -147,7 +147,7 @@ export default function RevenueSection({
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   {category === "SERVICE" ? "Per Session Cost" : "Per Unit Cost"}
                 </label>
                 <input
@@ -166,7 +166,7 @@ export default function RevenueSection({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {category === "TRANSPLANT" && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Amount (₹) <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -180,7 +180,7 @@ export default function RevenueSection({
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Discount (₹)</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Discount (₹)</label>
               <input
                 type="number"
                 value={data.discount}
@@ -265,7 +265,7 @@ export function BranchDateRemarks({ data, onChange, branches }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Branch</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Branch</label>
         <select
           value={data.branch}
           onChange={(e) => onChange({ branch: e.target.value })}
@@ -277,7 +277,7 @@ export function BranchDateRemarks({ data, onChange, branches }) {
         </select>
       </div>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>
         <input
           type="date"
           value={data.date}
@@ -292,7 +292,7 @@ export function BranchDateRemarks({ data, onChange, branches }) {
         )}
       </div>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
         <input
           type="text"
           value={data.remarks}

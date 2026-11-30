@@ -108,110 +108,68 @@ export default function HRReportsPage() {
     <div className="flex min-h-screen bg-gray-50">
       <HRSidebar />
 
-      <main className="flex-1 min-w-0 overflow-auto">
-        <div className="p-6 lg:p-8">
-          <div className="mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Reports</h1>
-            <p className="text-gray-600 mt-1">Download HR reports in CSV format</p>
+      <main className="flex-1 min-w-0">
+        <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-5xl">
+          <div className="mb-6">
+            <h1 className="text-xl font-semibold tracking-tight text-gray-900">Reports</h1>
+            <p className="mt-1 text-sm text-gray-500">Download HR reports in CSV format</p>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-8">
-            <h2 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-              <Clock className="w-4 h-4" /> Date Range Filter (optional)
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">From</label>
-                <input
-                  type="date"
-                  value={filters.startDate}
-                  onChange={(e) => setFilters((f) => ({ ...f, startDate: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">To</label>
-                <input
-                  type="date"
-                  value={filters.endDate}
-                  onChange={(e) => setFilters((f) => ({ ...f, endDate: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
-                />
-              </div>
-            </div>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-gray-500 mr-1">Date range</span>
+            <input type="date" aria-label="From" value={filters.startDate}
+              onChange={(e) => setFilters((f) => ({ ...f, startDate: e.target.value }))} className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150" />
+            <span className="text-gray-400 text-sm">to</span>
+            <input type="date" aria-label="To" value={filters.endDate}
+              onChange={(e) => setFilters((f) => ({ ...f, endDate: e.target.value }))} className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150" />
             {(filters.startDate || filters.endDate) && (
-              <button
-                onClick={() => setFilters({ startDate: "", endDate: "" })}
-                className="mt-3 text-sm text-indigo-600 hover:text-indigo-700 font-medium"
-              >
+              <button onClick={() => setFilters({ startDate: "", endDate: "" })}
+                className="h-9 px-2 text-[13px] font-medium text-gray-500 hover:text-gray-900 transition-colors duration-150">
                 Clear dates
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <ul className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
             {reports.map((report, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden"
-              >
-                <div className="p-6">
-                  <div className="flex items-start gap-4 mb-4">
-                    <div className={`p-2.5 rounded-lg shrink-0 ${toneClass(report.color)}`}>
-                      <report.icon className="h-5 w-5" aria-hidden />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-semibold text-gray-900 leading-tight">{report.title}</h3>
-                      <p className="text-sm text-gray-500 mt-1">{report.description}</p>
-                    </div>
-                  </div>
-
-                  <div className="mb-5">
-                    <p className="text-xs font-medium text-gray-500 mb-2">Includes</p>
-                    <ul className="space-y-1">
-                      {report.includes.map((item, i) => (
-                        <li key={i} className="text-sm text-gray-600 flex items-center gap-2">
-                          <div className="w-1 h-1 bg-gray-400 rounded-full shrink-0" />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    onClick={() => downloadReport(report)}
-                    disabled={loading[report.title]}
-                    type="button"
-                    className={buttonClass("secondary", "lg", "w-full justify-center")}
-                  >
-                    {loading[report.title] ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-200 border-t-gray-600" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-4 w-4" />
-                        Download CSV
-                      </>
-                    )}
-                  </button>
+              <li key={idx} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+                <report.icon className="hidden sm:block h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-semibold text-gray-900">{report.title}</h2>
+                  <p className="mt-0.5 text-[13px] text-gray-500">{report.description}</p>
+                  <p className="mt-1.5 text-xs text-gray-400"><span className="text-gray-500">Includes:</span> {report.includes.join(" · ")}</p>
                 </div>
-              </div>
+                <button
+                  onClick={() => downloadReport(report)}
+                  disabled={loading[report.title]}
+                  type="button"
+                  className={buttonClass("secondary", "sm", "shrink-0 self-start sm:self-center")}
+                >
+                  {loading[report.title] ? (
+                    <>
+                      <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-gray-200 border-t-gray-600" />
+                      Generating…
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-3.5 w-3.5" />
+                      Download CSV
+                    </>
+                  )}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="mt-8 bg-indigo-50 border border-indigo-200 rounded-xl p-5">
-            <div className="flex gap-3">
-              <FileText className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold text-gray-800 mb-1">Report Information</p>
-                <ul className="text-sm text-gray-600 space-y-0.5">
-                  <li>• All reports are downloaded in CSV format</li>
-                  <li>• Use the date range filter to scope reports to a specific period</li>
-                  <li>• Leave dates empty to include all records</li>
-                </ul>
-              </div>
+          <div className="mt-5 flex gap-3 text-[13px] text-gray-500">
+            <FileText className="h-4 w-4 shrink-0 mt-0.5 text-gray-400" aria-hidden />
+            <div>
+              <p className="font-medium text-gray-700">Report information</p>
+              <ul className="mt-1 space-y-0.5">
+                <li>All reports are downloaded in CSV format</li>
+                <li>Use the date range filter to scope reports to a specific period</li>
+                <li>Leave dates empty to include all records</li>
+              </ul>
             </div>
           </div>
         </div>

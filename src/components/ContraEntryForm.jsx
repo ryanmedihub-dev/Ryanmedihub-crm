@@ -111,7 +111,7 @@ export default function ContraEntryForm({ onSaved }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 self-start bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
         <TransactionSectionCard
           title="Contra Entry"
           subtitle="Transfer between your own accounts"
@@ -119,7 +119,7 @@ export default function ContraEntryForm({ onSaved }) {
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 From Account <span className="text-red-500">*</span>
               </label>
               <select
@@ -136,7 +136,7 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 To Account <span className="text-red-500">*</span>
               </label>
               <select
@@ -155,7 +155,7 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Amount (₹) <span className="text-red-500">*</span>
               </label>
               <input
@@ -169,7 +169,7 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>
               <input
                 type="date"
                 value={data.date}
@@ -179,7 +179,7 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Branch <span className="text-gray-400 font-normal">(optional)</span>
               </label>
               <select
@@ -200,7 +200,7 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Reference</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Reference</label>
               <input
                 type="text"
                 value={data.reference}
@@ -211,7 +211,7 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
               <input
                 type="text"
                 value={data.remarks}

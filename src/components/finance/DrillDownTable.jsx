@@ -34,6 +34,7 @@ import RevisePayableModal from "./RevisePayableModal";
 import ReviseReceivableModal from "./ReviseReceivableModal";
 import DocumentHistory from "./DocumentHistory";
 import TransactionDetailModal from "./TransactionDetailModal";
+import { confirmAction } from "@/components/ui/confirm";
 import DocumentDetailModal from "./DocumentDetailModal";
 
 const DELETE_ENDPOINTS = {
@@ -366,7 +367,7 @@ export default function DrillDownTable({
       window.alert(`No delete route for "${row.transactionCategory}" — refusing to guess.`);
       return;
     }
-    if (!window.confirm("Delete this transaction? This cannot be undone.")) return;
+    if (!await confirmAction("Delete this transaction? This cannot be undone.")) return;
     const res = await fetch(endpoint, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -462,7 +463,7 @@ export default function DrillDownTable({
 
   const cancelDocument = async (row) => {
     const label = (isPayableSection ? row.payee?.label : row.payer?.label) || "this document";
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Permanently delete ${label}?\n\n${formatCurrency(row.totalAmount)} · nothing has been ${
         isPayableSection ? "paid" : "received"
       } against it yet.\n\nThis cannot be undone.`,
@@ -551,7 +552,7 @@ export default function DrillDownTable({
     { key: "closing", label: columnLabels.closing, numeric: true },
     { key: "count", label: "Count", numeric: true, render: (r) => r.count ?? "—" },
     { key: "go", label: "", render: () => <ChevronRight className="w-4 h-4 text-gray-300 inline" /> },
-  ];
+  ].filter((col) => col.label !== null); // a section passes null to drop a column it has no use for
 
   const documentColumns = [
     {
@@ -779,6 +780,7 @@ export default function DrillDownTable({
 
       {atDocuments ? (
         <AccountingTable
+          bare
           columns={documentColumns}
           rows={rows}
           loading={loading}
@@ -793,6 +795,7 @@ export default function DrillDownTable({
         />
       ) : atLeaf ? (
         <AccountingTable
+          bare
           columns={txColumns}
           rows={rows}
           loading={loading}
@@ -805,6 +808,7 @@ export default function DrillDownTable({
         />
       ) : (
         <AccountingTable
+          bare
           columns={groupColumns}
           rows={rows}
           loading={loading}
@@ -875,7 +879,7 @@ export default function DrillDownTable({
 
       {historyDoc && (
         <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white">
               <h3 className="text-lg font-semibold text-gray-900">
                 History — {(isPayableSection ? historyDoc.payee?.label : historyDoc.payer?.label) || "Document"}

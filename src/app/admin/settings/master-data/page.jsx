@@ -17,6 +17,8 @@ import {
   AlertTriangle,
   ChevronRight,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
+import { Modal as UIModal } from "@/components/ui";
 
 const TABS = [
   { key: "heads", label: "Expense Heads" },
@@ -97,14 +99,16 @@ function Spinner({ className = "" }) {
 
 function StatusFilter({ value, onChange }) {
   return (
-    <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden text-xs">
+    <div role="radiogroup" aria-label="Status" className="inline-flex p-0.5 rounded-lg border border-gray-200 bg-gray-100/70">
       {["all", "active", "retired"].map((v) => (
         <button
           key={v}
           type="button"
           onClick={() => onChange(v)}
-          className={`px-3 py-1.5 capitalize ${
-            value === v ? "bg-indigo-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
+          role="radio"
+          aria-checked={value === v}
+          className={`h-7 px-2.5 rounded-md text-[13px] capitalize transition-[background-color,color,box-shadow] duration-150 ${
+            value === v ? "bg-white text-indigo-700 font-medium shadow-xs ring-1 ring-gray-200" : "text-gray-500 hover:text-gray-900"
           }`}
         >
           {v}
@@ -150,46 +154,34 @@ function Toggle({ checked, disabled, onChange, title }) {
 
 function Badge({ children, tone = "gray" }) {
   const tones = {
-    gray: "bg-gray-100 text-gray-600",
+    gray: "bg-gray-100 text-gray-700",
     green: "bg-emerald-100 text-emerald-700",
     amber: "bg-amber-100 text-amber-700",
-    indigo: "bg-indigo-100 text-indigo-700",
+    indigo: "bg-indigo-50 text-indigo-700",
     rose: "bg-rose-100 text-rose-700",
   };
   return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold ${tones[tone]}`}>
+    <span className={`inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-medium whitespace-nowrap ${tones[tone]}`}>
       {children}
     </span>
   );
 }
 
 function Modal({ title, onClose, children, wide = false }) {
-  return (
-    <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-4">
-      <div className={`bg-white rounded-2xl shadow-2xl w-full ${wide ? "max-w-2xl" : "max-w-md"} max-h-[90vh] flex flex-col`}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h3 className="font-semibold text-gray-900">{title}</h3>
-          <button aria-label="Close" type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
-      </div>
-    </div>
-  );
+  return <UIModal size={wide ? "lg" : "md"} title={title} onClose={onClose}>{children}</UIModal>;
 }
 
 function Field({ label, children }) {
   return (
     <label className="block mb-3">
-      <span className="block text-xs font-semibold text-gray-600 mb-1">{label}</span>
+      <span className="block text-[13px] font-medium text-gray-700 mb-1.5">{label}</span>
       {children}
     </label>
   );
 }
 
 const inputCls =
-  "w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30";
+  "w-full h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150";
 
 export default function MasterDataSettingsPage() {
   const { data: session, status } = useSession();
@@ -209,16 +201,16 @@ export default function MasterDataSettingsPage() {
       <div className="p-10 max-w-lg mx-auto text-center">
         <Lock className="w-8 h-8 mx-auto text-gray-300 mb-3" />
         <h1 className="text-lg font-semibold text-gray-800">Super-admin only</h1>
-        <p className="text-sm text-gray-500 mt-1">Master data can only be managed by a super-admin.</p>
+        <p className="mt-1 text-sm text-gray-500">Master data can only be managed by a super-admin.</p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-6xl">
       <header className="mb-5">
         <h1 className="text-xl font-semibold text-gray-900">Master Data</h1>
-        <p className="text-sm text-gray-500 mt-0.5">
+        <p className="mt-1 text-sm text-gray-500">
           Expense heads, payment methods, receipt modes, accounts and bank-routing rules. Changes
           propagate to every server within ~60s. Retire values instead of deleting — a retired
           value stays valid on the documents that already use it.
@@ -284,7 +276,7 @@ function ExpenseHeadsTab() {
   };
 
   const remove = async (row) => {
-    if (!confirm(`Permanently delete "${row.label}"? Only possible because nothing references it.`)) return;
+    if (!await confirmAction(`Permanently delete "${row.label}"? Only possible because nothing references it.`)) return;
     try {
       await apiSend(`/api/master-data/${row._id}`, "DELETE");
       toast.success("Deleted");
@@ -322,8 +314,9 @@ function ExpenseHeadsTab() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {}
         <div className="border border-gray-200 rounded-xl overflow-hidden">
-          <div className="px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Categories {cats.loading && <Spinner className="inline ml-1" />}
+          <div className="flex items-center justify-between px-3 h-9 bg-gray-50/80 border-b border-gray-100 text-[13px] font-medium text-gray-700">
+            <span>Categories {cats.loading && <Spinner className="inline ml-1" />}</span>
+            <span className="text-xs font-normal text-gray-500">Used</span>
           </div>
           <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
             {shownCats.map((r) => {
@@ -341,9 +334,9 @@ function ExpenseHeadsTab() {
                   <span className={`flex-1 truncate ${r.isActive === false ? "line-through" : ""}`}>
                     {r.label}
                   </span>
-                  {r.settlementType === "DIRECT" && <Badge tone="green">Direct</Badge>}
-                  {r.settlementType === "PAYABLE" && <Badge tone="amber">Payable</Badge>}
-                  {r.ownedElsewhere && <Badge tone="indigo">own flow</Badge>}
+                  {r.settlementType === "DIRECT" && <Badge tone="gray">Direct</Badge>}
+                  {r.settlementType === "PAYABLE" && <Badge tone="indigo">Payable</Badge>}
+                  {r.ownedElsewhere && <Badge tone="gray">Own flow</Badge>}
                   {r.isSystem && <Lock className="w-3 h-3 text-gray-400" />}
                   <span className="text-xs text-gray-400 tabular-nums w-10 text-right">{u}</span>
                   <RowMenu
@@ -371,8 +364,9 @@ function ExpenseHeadsTab() {
 
         {}
         <div className="border border-gray-200 rounded-xl overflow-hidden">
-          <div className="px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            {selectedCat ? `Sub-types of “${selectedCat.label}”` : "Select a category"}
+          <div className="flex items-center justify-between px-3 h-9 bg-gray-50/80 border-b border-gray-100 text-[13px] font-medium text-gray-700">
+            <span className="truncate">{selectedCat ? `Sub-types of “${selectedCat.label}”` : "Sub-types"}</span>
+            {selectedCat && <span className="text-xs font-normal text-gray-500">Used</span>}
           </div>
           <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
             {selectedCat &&
@@ -405,6 +399,12 @@ function ExpenseHeadsTab() {
                   </div>
                 );
               })}
+            {!selectedCat && (
+              <div className="px-6 py-16 text-center">
+                <p className="text-sm font-medium text-gray-900">Pick a category</p>
+                <p className="mt-1 text-sm text-gray-500">Its sub-types appear here, with how often each is used.</p>
+              </div>
+            )}
             {selectedCat && shownSubs.length === 0 && (
               <p className="px-3 py-6 text-center text-sm text-gray-400">No sub-types.</p>
             )}
@@ -734,7 +734,7 @@ function MethodsTab() {
 
       <div className="border border-gray-200 rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+          <thead className="bg-gray-50/80 text-xs font-medium text-gray-500">
             <tr>
               <th className="text-left px-3 py-2">Label</th>
               <th className="text-left px-3 py-2">Value</th>
@@ -805,7 +805,7 @@ function MethodsTab() {
                       retired={retired}
                       canDelete={u === 0 && !r.isSystem}
                       onDelete={async () => {
-                        if (!confirm(`Delete "${r.label}"?`)) return;
+                        if (!await confirmAction(`Delete "${r.label}"?`)) return;
                         try {
                           await apiSend(`/api/master-data/${r._id}`, "DELETE");
                           toast.success("Deleted");
@@ -1051,7 +1051,7 @@ function SimpleListTab({ kind, noun, showRefs = false }) {
 
       <div className="border border-gray-200 rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+          <thead className="bg-gray-50/80 text-xs font-medium text-gray-500">
             <tr>
               <th className="text-left px-3 py-2">Label</th>
               <th className="text-left px-3 py-2">Value</th>
@@ -1103,7 +1103,7 @@ function SimpleListTab({ kind, noun, showRefs = false }) {
                         retired={retired}
                         canDelete={total === 0 && !r.isSystem}
                         onDelete={async () => {
-                          if (!confirm(`Delete "${r.label}"?`)) return;
+                          if (!await confirmAction(`Delete "${r.label}"?`)) return;
                           try {
                             await apiSend(`/api/master-data/${r._id}`, "DELETE");
                             toast.success("Deleted");
@@ -1306,7 +1306,7 @@ function RoutingTab() {
       <div className="space-y-5">
         {ROUTING_CATEGORIES.map((cat) => (
           <div key={cat} className="border border-gray-200 rounded-xl overflow-hidden">
-            <div className="px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <div className="flex items-center justify-between px-3 h-9 bg-gray-50/80 border-b border-gray-100 text-[13px] font-medium text-gray-700">
               {cat}
             </div>
             <table className="w-full text-sm">

@@ -36,7 +36,7 @@ export default function MethodField({
   return (
     <>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Payment Method</label>
         <select
           value={value.method}
           onChange={(e) => onChange({ method: e.target.value })}
@@ -74,7 +74,7 @@ export default function MethodField({
       />
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Transaction ID {idConfig.required && <span className="text-red-500">*</span>}
         </label>
         <input
@@ -83,7 +83,7 @@ export default function MethodField({
           onChange={(e) => onChange({ paymentId: e.target.value })}
           placeholder={idConfig.placeholder}
           disabled={disabled || value.method === "including-package"}
-          className={`w-full px-3 py-2 border border-gray-300 rounded-lg ${
+          className={`w-full h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 ${
             value.method === "including-package" ? "bg-gray-50 cursor-not-allowed text-gray-400" : ""
           }`}
         />

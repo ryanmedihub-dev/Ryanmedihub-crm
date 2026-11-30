@@ -19,9 +19,9 @@ const TILE_TONES = {
 
 function Tile({ label, value, tone = "gray" }) {
   return (
-    <div className="flex-1 min-w-[126px] bg-gray-50 rounded-xl border border-gray-100 px-3.5 py-2.5">
-      <p className="text-[11px] font-medium text-gray-400 truncate">{label}</p>
-      <p className={`text-sm font-semibold mt-0.5 ${TILE_TONES[tone] || TILE_TONES.gray}`}>{formatCurrency(value)}</p>
+    <div className="flex-1 min-w-[132px] bg-white px-4 py-3">
+      <p className="text-xs text-gray-500 truncate">{label}</p>
+      <p className={`mt-1 text-sm font-semibold tabular-nums whitespace-nowrap ${value < 0 ? "text-rose-700" : "text-gray-900"}`}>{formatCurrency(value)}</p>
     </div>
   );
 }
@@ -94,7 +94,7 @@ export default function CashReconciliation({ from, to, branch }) {
         </div>
       ) : recon ? (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-px bg-gray-200 border border-gray-200 rounded-lg overflow-hidden">
             <Tile label="Opening" value={recon.opening} />
             <Tile label="+ Receipts" value={receiptsTotal} tone="emerald" />
             <Tile label="− Payments" value={paymentsTotal} tone="rose" />

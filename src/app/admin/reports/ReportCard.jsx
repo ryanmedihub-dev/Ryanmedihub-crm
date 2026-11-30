@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui";
  * apply and the download on the right. Rows scan faster than a wall of cards and
  * keep the download in the same place for every report.
  */
-export default function ReportCard({ report, filters, loadingId, favorites, onDownload, onToggleFavorite }) {
+export default function ReportCard({ report, filters, loadingId, favorites, onDownload, onToggleFavorite, compact }) {
   const Icon = report.icon;
   const isLoading = loadingId === report.id;
   const isFav = favorites.includes(report.id);
@@ -20,6 +20,38 @@ export default function ReportCard({ report, filters, loadingId, favorites, onDo
     report.filters.includes("paymentType") && filters.paymentType,
     report.filters.includes("payableType") && filters.payableType && payablePurposeLabel(filters.payableType),
   ].filter(Boolean);
+
+  // Compact: one row inside a category box (the box already names the category).
+  if (compact) {
+    return (
+      <li className="group flex items-center gap-2 pl-4 pr-2 py-2.5 transition-colors duration-150 hover:bg-gray-50/70">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[13px] font-medium text-gray-900 truncate" title={report.name}>{report.name}</h3>
+          <p className="text-xs leading-5 text-gray-500 truncate" title={report.description}>{report.description}</p>
+        </div>
+        <button
+          onClick={() => onToggleFavorite(report.id)}
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors ${isFav ? "text-amber-500 hover:bg-amber-50" : "text-gray-300 hover:text-gray-500 hover:bg-gray-100"}`}
+          title={isFav ? "Unpin" : "Pin to top"}
+          aria-label={isFav ? `Unpin ${report.name}` : `Pin ${report.name}`}
+          aria-pressed={isFav}
+          type="button"
+        >
+          <Star className={`h-4 w-4 ${isFav ? "fill-amber-400" : ""}`} />
+        </button>
+        <button
+          onClick={() => onDownload(report)}
+          disabled={isLoading}
+          type="button"
+          title="Download Excel"
+          aria-label={`Download ${report.name} as Excel`}
+          className={buttonClass("secondary", "icon-sm", "shrink-0")}
+        >
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 text-gray-500" />}
+        </button>
+      </li>
+    );
+  }
 
   return (
     <li className="group flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5 transition-colors duration-150 hover:bg-gray-50/70">

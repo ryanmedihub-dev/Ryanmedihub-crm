@@ -36,7 +36,7 @@ export default function PatientPicker({
       {allowWalkIn && value.isWalkIn ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Patient Name {required && <span className="text-red-500">*</span>}
             </label>
             <input
@@ -48,7 +48,7 @@ export default function PatientPicker({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Phone Number {required && <span className="text-red-500">*</span>}
             </label>
             <input
@@ -62,7 +62,7 @@ export default function PatientPicker({
         </div>
       ) : (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Select Patient {required && <span className="text-red-500">*</span>}
           </label>
           <SearchableSelect

@@ -139,55 +139,66 @@ export default function StockDashboard({ config = {} }) {
       />
 
       {locationStats.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {locationStats.map((ls) => {
-            const active = selectedLoc === ls.location;
-            return (
-              <button
-                key={ls.location}
-                onClick={() => !branchLocked && handleLocationChange(active ? "All" : ls.location)}
-                disabled={branchLocked}
-                className={`rounded-xl border bg-white p-4 text-left transition-colors ${
-                  active ? "border-emerald-700 ring-1 ring-emerald-700/20" : "border-slate-200"
-                } ${branchLocked ? "cursor-default" : "hover:border-slate-300"}`}
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                    {ls.location}
-                  </span>
-                  {!branchLocked && (
-                    <span className={`text-xs ${active ? "text-emerald-700" : "text-slate-400"}`}>
-                      {active ? "Filtering" : "View"}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-baseline gap-5">
-                  <div>
-                    <p className="text-lg font-semibold tabular-nums text-slate-900">{num(ls.totalItems)}</p>
-                    <p className="text-xs text-slate-500">products</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-semibold tabular-nums text-slate-900">{num(ls.availableQty)}</p>
-                    <p className="text-xs text-slate-500">units</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-semibold tabular-nums text-slate-900">{compact(ls.stockValue)}</p>
-                    <p className="text-xs text-slate-500">value</p>
-                  </div>
-                  <div className="ml-auto flex gap-3 self-end">
-                    {ls.lowStockCount > 0 && <Status tone="low">{ls.lowStockCount} low</Status>}
-                    {ls.expiredCount > 0 && <Status tone="bad">{ls.expiredCount} expired</Status>}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <Card
+          flush
+          title="Branches"
+          note={branchLocked ? undefined : selectedLoc === "All" ? "Select a branch to filter the products below" : `Showing ${selectedLoc} · select it again to clear`}
+        >
+          <div className="max-h-[22rem] overflow-y-auto">
+            <table className="min-w-full">
+              <thead className="sticky top-0 z-10 bg-gray-50 text-xs text-gray-500">
+                <tr className="border-b border-gray-200">
+                  <th className="px-5 h-9 text-left font-medium">Branch</th>
+                  <th className="px-4 h-9 text-right font-medium">Products</th>
+                  <th className="px-4 h-9 text-right font-medium">Units</th>
+                  <th className="px-4 h-9 text-right font-medium">Value</th>
+                  <th className="px-5 h-9 text-right font-medium">Attention</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {locationStats.map((ls) => {
+                  const active = selectedLoc === ls.location;
+                  const pick = () => !branchLocked && handleLocationChange(active ? "All" : ls.location);
+                  return (
+                    <tr
+                      key={ls.location}
+                      onClick={pick}
+                      aria-selected={active}
+                      className={`transition-colors duration-150 ${branchLocked ? "" : "cursor-pointer"} ${active ? "bg-indigo-50/60" : branchLocked ? "" : "hover:bg-gray-50"}`}
+                    >
+                      <td className="px-5 py-2">
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); pick(); }}
+                          disabled={branchLocked}
+                          aria-pressed={active}
+                          className="flex items-center gap-2 text-left text-gray-900 font-medium disabled:cursor-default"
+                        >
+                          <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${active ? "bg-indigo-600" : "bg-gray-300"}`} />
+                          {ls.location}
+                        </button>
+                      </td>
+                      <td className="px-4 py-2 text-right tabular-nums text-gray-700">{num(ls.totalItems)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-gray-700">{num(ls.availableQty)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-gray-900">{inr(ls.stockValue)}</td>
+                      <td className="px-5 py-2">
+                        <div className="flex justify-end gap-3">
+                          {ls.lowStockCount > 0 && <Status tone="low">{ls.lowStockCount} low</Status>}
+                          {ls.expiredCount > 0 && <Status tone="bad">{ls.expiredCount} expired</Status>}
+                          {!ls.lowStockCount && !ls.expiredCount && <span className="text-gray-300">—</span>}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
 
       <Card flush>
-        <div className="flex flex-wrap items-end gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-2 p-3">
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -206,13 +217,13 @@ export default function StockDashboard({ config = {} }) {
             <select
               value={selectedLoc}
               onChange={(e) => handleLocationChange(e.target.value)}
-              className={`${input} w-36`}
+              className={`${input} sm:w-44 sm:shrink-0`}
             >
               {BRANCHES.map((b) => <option key={b} value={b}>{b === "All" ? "All branches" : b}</option>)}
             </select>
           )}
 
-          <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-500">
+          <label className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-500 shadow-xs">
             Low at
             <input
               type="number"
@@ -225,7 +236,7 @@ export default function StockDashboard({ config = {} }) {
 
           <button
             onClick={() => { const n = !filterLow; setFilterLow(n); fetchStocks({ lowStock: n }); }}
-            className={`h-10 rounded-lg border px-3 text-sm font-medium transition-colors ${
+            className={`h-9 rounded-lg border px-3 text-sm font-medium shadow-xs transition-colors duration-150 ${
               filterLow ? "border-amber-300 bg-amber-50 text-amber-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
             }`}
           >
@@ -233,7 +244,7 @@ export default function StockDashboard({ config = {} }) {
           </button>
           <button
             onClick={() => { const n = !filterExpired; setFilterExp(n); fetchStocks({ expired: n }); }}
-            className={`h-10 rounded-lg border px-3 text-sm font-medium transition-colors ${
+            className={`h-9 rounded-lg border px-3 text-sm font-medium shadow-xs transition-colors duration-150 ${
               filterExpired ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
             }`}
           >
@@ -302,15 +313,10 @@ export default function StockDashboard({ config = {} }) {
             return (
               <tr key={stock._id} className={tr}>
                 <td className={`${td} font-medium text-slate-900`}>
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-600">
-                      {stock.name?.charAt(0).toUpperCase()}
-                    </span>
-                    <span className="whitespace-nowrap">{stock.name}</span>
-                  </div>
+                  <span className="whitespace-nowrap">{stock.name}</span>
                 </td>
                 <td className={td}>
-                  {stock.location ? <Chip icon={MapPin}>{stock.location}</Chip> : <span className="text-slate-300">—</span>}
+                  {stock.location ? <span className="whitespace-nowrap text-gray-600">{stock.location}</span> : <span className="text-gray-300">—</span>}
                 </td>
                 <td className={`${td} text-right font-semibold tabular-nums ${low ? "text-amber-600" : "text-slate-900"}`}>
                   {num(stock.totalQuantity)}

@@ -530,7 +530,7 @@ export default function LandingPage() {
           <RevealDiv>
             <SectionTag>Trust & Compliance</SectionTag>
             <SectionH2>Full <span className="italic text-[#b8862e]">transparency</span><br />with every change</SectionH2>
-            <p className="text-[#6b5f4e] text-lg leading-[1.7] max-w-xl mb-8">Every financial and patient record change is logged with the editor's identity, timestamp, branch, and exact field-level differences.</p>
+            <p className="text-[#6b5f4e] text-lg leading-[1.7] max-w-xl mb-8">Every financial and patient record change is logged with the editor&apos;s identity, timestamp, branch, and exact field-level differences.</p>
             <div className="flex flex-col gap-4">
               {auditFeatures.map((a) => (
                 <div key={a.title} className="flex gap-4 p-4 bg-white rounded-xl border border-black/7 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:border-[#9a6f2a]/20 hover:bg-[#fdfbf7] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)] transition-all duration-300">
@@ -660,7 +660,7 @@ export default function LandingPage() {
                 className="bg-white border border-black/7 rounded-2xl p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)] hover:border-[#9a6f2a]/20 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,0,0,0.08)] transition-all duration-300"
               >
                 <div className="text-[#9a6f2a] text-sm mb-2">★★★★★</div>
-                <div className="font-cormorant text-5xl text-[#9a6f2a] opacity-35 leading-none mb-2">"</div>
+                <div className="font-cormorant text-5xl text-[#9a6f2a] opacity-35 leading-none mb-2">&ldquo;</div>
                 <p className="text-sm text-[#6b5f4e] leading-[1.8] mb-6">{t.text}</p>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full bg-linear-to-br ${t.grad} flex items-center justify-center text-xs font-bold text-white shrink-0`}>{t.initials}</div>
@@ -719,7 +719,7 @@ export default function LandingPage() {
               Ready to run your clinic<br />with <em className="not-italic text-[#b8862e]">total clarity?</em>
             </h2>
             <p className="text-[#f8f5ef]/60 text-lg max-w-120 mx-auto mb-10 leading-[1.7]">
-              Join clinics across Delhi, Mumbai, Hyderabad, Noida, and Gurgaon who've replaced spreadsheets and scattered tools with RyanCRM.
+              Join clinics across Delhi, Mumbai, Hyderabad, Noida, and Gurgaon who&apos;ve replaced spreadsheets and scattered tools with RyanCRM.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link href="/login" className="no-underline inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-linear-to-r from-[#9a6f2a] to-[#7a5218] text-white font-bold tracking-wide hover:shadow-xl hover:shadow-[#9a6f2a]/30 hover:-translate-y-0.5 transition-all duration-300">

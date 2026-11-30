@@ -11,7 +11,7 @@ import { formatCurrency } from "@/lib/financeUI";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { AGEING_BUCKET_ORDER, iso, periodRange } from "./dashboardMath";
-import { AttentionRow, BasisTag, KpiCell, KpiStrip, SectionHead } from "./DashboardCards";
+import { AttentionRow, BasisTag, SplitBar, StatementPanel, StatementRow } from "./DashboardCards";
 import { buttonClass } from "@/components/ui";
 import { useDashboardData } from "./useDashboardData";
 
@@ -139,19 +139,28 @@ export default function AdminDashboard() {
     "h-9 pl-3 pr-8 border border-gray-200 rounded-lg text-sm text-gray-800 bg-white hover:border-gray-300 transition-colors focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15";
   const asOfDate = new Date(to).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
+  const status = batchStatus;
+  const ready = status === "ready";
+
   return (
     <div className="min-h-screen">
       <main className="min-w-0 px-4 pb-10 sm:px-6 lg:px-8">
-        {/* Header + filters (sticky) */}
-        <div className="lg:sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-gray-50 border-b border-gray-200/70">
-          <div className="flex flex-col gap-4 min-[1360px]:flex-row min-[1360px]:items-end min-[1360px]:justify-between">
-            <div className="min-w-0 flex-1">
+        {/* Header + filters. Sticky inside the canvas, so the period stays in view while scrolling. */}
+        <div className="lg:sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-(--canvas)">
+          <div className="flex flex-col gap-4 min-[1280px]:flex-row min-[1280px]:items-center min-[1280px]:justify-between">
+            <div className="min-w-0">
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Financial dashboard</h1>
               <p className="mt-1 text-sm text-gray-500">
-                Select any figure to see the records behind it.
+                {periodLabel}
+                {appliedBranch ? ` · ${appliedBranch}` : " · All branches"}
+                {lastRefreshed && (
+                  <span className="text-gray-400 tabular-nums">
+                    {" "}· Updated {lastRefreshed.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                )}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap min-[1360px]:flex-nowrap shrink-0">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               <select aria-label="Branch" value={draftBranch} onChange={(e) => setDraftBranch(e.target.value)} className={selectCls}>
                 <option value="">All branches</option>
                 {ALL_BRANCHES.map((b) => (
@@ -184,21 +193,16 @@ export default function AdminDashboard() {
                   />
                 </>
               )}
-              <button
-                onClick={applyFilters}
-                disabled={!isDirty}
-                type="button"
-                className={buttonClass(isDirty ? "primary" : "secondary", "md")}
-              >
+              <button onClick={applyFilters} disabled={!isDirty} type="button" className={buttonClass(isDirty ? "primary" : "secondary", "md")}>
                 Apply
               </button>
               <button onClick={refresh} type="button" title="Refresh" aria-label="Refresh" className={buttonClass("secondary", "icon")}>
-                <RefreshCw className={`w-4 h-4 text-gray-500 ${batchStatus === "loading" ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-4 h-4 text-gray-500 ${status === "loading" ? "animate-spin" : ""}`} />
               </button>
             </div>
           </div>
-          {(activeFilterChips.length > 0 || lastRefreshed) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 min-h-6">
+          {activeFilterChips.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               {activeFilterChips.map((chip) => (
                 <span key={chip.key} className="inline-flex items-center gap-1 h-6 pl-2 pr-1 bg-white text-gray-700 rounded-md text-xs font-medium border border-gray-200">
                   {chip.label}
@@ -207,168 +211,123 @@ export default function AdminDashboard() {
                   </button>
                 </span>
               ))}
-              {activeFilterChips.length > 0 && (
-                <button type="button" onClick={resetFilters} className="text-xs font-medium text-gray-500 hover:text-gray-800">
-                  Reset all
-                </button>
-              )}
-              {lastRefreshed && (
-                <span className="ml-auto text-xs text-gray-400 tabular-nums">
-                  Updated {lastRefreshed.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
-                </span>
-              )}
+              <button type="button" onClick={resetFilters} className="text-xs font-medium text-gray-500 hover:text-gray-900">
+                Reset all
+              </button>
             </div>
           )}
         </div>
 
-        {/* Balance sheet */}
-        <section className="mt-6" aria-label="Balance sheet">
-          <SectionHead title="Balance sheet" aside={`As of ${asOfDate}`} />
-          <KpiStrip cols="lg:grid-cols-3">
-            <KpiCell
-              size="lg"
-              onDrill={() => openDrill("assets", "Total Assets", assets?.total)}
-              title="Total assets"
-              value={assets ? formatCurrency(assets.total) : null}
-              subtitle="Cash & bank + receivables outstanding"
-              status={batchStatus}
-              onRetry={refresh}
-            />
-            <KpiCell
-              size="lg"
-              onDrill={() => openDrill("liabilities", "Total Liabilities", liabilities?.total)}
-              title="Total liabilities"
-              value={liabilities ? formatCurrency(liabilities.total) : null}
-              subtitle="Payables outstanding + open suspense"
-              status={batchStatus}
-              onRetry={refresh}
-            />
-            <KpiCell
-              size="lg"
-              onDrill={() => openDrill("net-position", "Net Position", netPosition)}
-              title="Net position"
-              value={netPosition != null ? formatCurrency(netPosition) : null}
-              subtitle="Assets minus liabilities"
-              tone={netPosition < 0 ? "negative" : undefined}
-              status={batchStatus}
-              onRetry={refresh}
-            />
-          </KpiStrip>
-          <KpiStrip cols="lg:grid-cols-5" className="mt-3">
-            <KpiCell
-              onDrill={() => openDrill("cash-bank", "Cash & Bank", assets?.cashTotal)}
-              title="Cash & bank"
-              value={assets ? formatCurrency(assets.cashTotal) : null}
-              subtitle="Excludes Bajaj / Fibe"
-              status={batchStatus}
-            />
-            <KpiCell
-              onDrill={() => openDrill("loans", "Loan / financing", assets?.loanTotal)}
-              title="Loan / financing"
-              value={assets ? formatCurrency(assets.loanTotal) : null}
-              subtitle="Bajaj + Fibe balances"
-              tone={assets?.loanTotal < 0 ? "negative" : undefined}
-              status={batchStatus}
-            />
-            <KpiCell
-              onDrill={() => openDrill("receivables", "Receivables", assets?.receivablesTotal)}
-              title="Receivables"
-              value={assets ? formatCurrency(assets.receivablesTotal) : null}
-              subtitle={obligationNote || "Outstanding"}
-              status={batchStatus}
-            />
-            <KpiCell
-              onDrill={() => openDrill("payables", "Payables", liabilities?.payablesTotal)}
-              title="Payables"
-              value={liabilities ? formatCurrency(liabilities.payablesTotal) : null}
-              subtitle={obligationNote || "Outstanding"}
-              status={batchStatus}
-            />
-            <KpiCell
-              onDrill={() => openDrill("suspense", "Suspense", liabilities?.suspenseTotal)}
-              title="Suspense"
-              value={liabilities ? formatCurrency(liabilities.suspenseTotal) : null}
-              subtitle="Open entries"
-              status={batchStatus}
-            />
-          </KpiStrip>
-        </section>
+        {/* Balance sheet: the net position leads, the statement explains it */}
+        <section aria-label="Balance sheet" className="mt-2 bg-white border border-gray-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="p-6 lg:p-7 flex flex-col border-b lg:border-b-0 lg:border-r border-gray-200">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-gray-900">Balance sheet</h2>
+              <span className="text-xs text-gray-400">As of {asOfDate}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openDrill("net-position", "Net Position", netPosition)}
+              className="group mt-6 -mx-2 px-2 py-1.5 rounded-lg text-left transition-colors duration-150 hover:bg-gray-50 active:bg-gray-100"
+            >
+              <span className="block text-[13px] text-gray-500">Net position</span>
+              {ready ? (
+                <span className={`block mt-1 text-[34px] leading-10 font-semibold tracking-[-0.025em] tabular-nums whitespace-nowrap ${netPosition < 0 ? "text-rose-700" : "text-gray-900"}`}>
+                  {netPosition != null ? formatCurrency(netPosition) : "—"}
+                </span>
+              ) : status === "error" ? (
+                <span className="block mt-2 text-sm text-rose-600">Failed to load</span>
+              ) : (
+                <span className="block mt-2 h-9 w-56 bg-gray-100 rounded animate-pulse" />
+              )}
+              <span className="block mt-1 text-xs text-gray-500">Assets minus liabilities</span>
+            </button>
 
-        {/* P&L + cash flow */}
-        <div className="mt-8 grid grid-cols-1 2xl:grid-cols-7 gap-x-6 gap-y-8">
-          <section className="2xl:col-span-4" aria-label="Profit and loss">
-            <SectionHead
-              title={`Profit & loss · ${periodLabel}`}
-              basis="Accrual"
-              explain={
-                <>
-                  Income = direct sales + receivables raised this period, minus what&apos;s double-counted against them.
-                  Expense = direct expenses + payables raised this period, minus what&apos;s double-counted against them.
-                  Gross sales = transplant + service + medicine booked this period (cash + credit).
-                  {accountFilterActive && " The account filter narrows the transaction half only; receivables and payables have no account of their own."}
-                </>
-              }
-            />
-            <KpiStrip cols="lg:grid-cols-4">
-              <KpiCell
-                onDrill={() => openDrill("gross-sales", `Gross Sales — ${periodLabel}`, grossSales?.total)}
-                title="Gross sales"
-                value={grossSales ? formatCurrency(grossSales.total) : null}
-                subtitle="Booked, cash + credit"
-                status={batchStatus}
-              />
+            {/* Assets vs liabilities, to scale */}
+            <div className="mt-auto pt-8 space-y-3">
               {[
-                { label: "Income", value: pnl?.income, prior: priorPnl?.income, metric: "pnl-income" },
-                { label: "Expense", value: pnl?.expense, prior: priorPnl?.expense, metric: "pnl-expense" },
-                { label: "Profit", value: profit, prior: priorProfit, metric: null },
-              ].map((row) => {
-                const g = growth(row.value, row.prior);
+                { label: "Assets", value: assets?.total, color: "var(--chart-in)" },
+                { label: "Liabilities", value: liabilities?.total, color: "var(--chart-out)" },
+              ].map((r) => {
+                const max = Math.max(assets?.total || 0, liabilities?.total || 0, 1);
                 return (
-                  <KpiCell
-                    key={row.label}
-                    onDrill={row.metric ? () => openDrill(row.metric, `${row.label} — ${periodLabel}`, row.value) : undefined}
-                    title={row.label}
-                    value={row.value != null ? formatCurrency(row.value) : null}
-                    tone={row.label === "Profit" && row.value < 0 ? "negative" : undefined}
-                    subtitle={
-                      row.prior != null
-                        ? `Prior ${formatCurrency(row.prior)}${g == null ? "" : ` · ${g >= 0 ? "+" : ""}${g}%`}`
-                        : undefined
-                    }
-                    status={batchStatus}
-                  />
+                  <div key={r.label}>
+                    <div className="flex items-baseline justify-between text-xs">
+                      <span className="text-gray-500">{r.label}</span>
+                      <span className="tabular-nums font-medium text-gray-700">{ready && r.value != null ? formatCurrency(r.value) : "—"}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-500 ease-(--ease-out)"
+                        style={{ width: ready ? `${Math.max(0, ((r.value || 0) / max) * 100)}%` : "0%", background: r.color }}
+                      />
+                    </div>
+                  </div>
                 );
               })}
-            </KpiStrip>
-          </section>
+            </div>
+          </div>
 
-          <section className="2xl:col-span-3" aria-label="Cash flow">
-            <SectionHead
-              title={`Cash flow · ${periodLabel}`}
-              basis="Cash"
-              explain="Every receipt and payment posted to your bank and further-mode accounts, excluding contra transfers between your own accounts. Net is receipts minus payments for the period. It is not the closing Cash & Bank balance, which also carries the opening balance, transfers, suspense and borrowings."
-            />
-            <KpiStrip cols="lg:grid-cols-3">
-              {[
-                { label: "Receipts", metric: "receipts", value: cashFlow?.receipts },
-                { label: "Payments", metric: "payments", value: cashFlow?.payments },
-                { label: "Net for period", metric: null, value: cashFlow?.balanceLeft },
-              ].map((row) => (
-                <KpiCell
-                  key={row.label}
-                  onDrill={row.metric ? () => openDrill(row.metric, `${row.label} — ${periodLabel}`, row.value) : undefined}
-                  title={row.label}
-                  value={cashFlow ? formatCurrency(row.value) : null}
-                  tone={row.metric === null && row.value < 0 ? "negative" : undefined}
-                  status={batchStatus}
-                />
-              ))}
-            </KpiStrip>
-          </section>
+          <div className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-gray-100">
+            <div className="flex flex-col py-2">
+              <p className="px-5 pt-3 pb-1 text-xs font-medium text-gray-500">Assets</p>
+              <StatementRow label="Cash & bank" hint="Excludes Bajaj / Fibe" value={assets?.cashTotal} status={status} onDrill={() => openDrill("cash-bank", "Cash & Bank", assets?.cashTotal)} />
+              <StatementRow label="Loan / financing" hint="Bajaj + Fibe balances" value={assets?.loanTotal} tone={assets?.loanTotal < 0 ? "negative" : undefined} status={status} onDrill={() => openDrill("loans", "Loan / financing", assets?.loanTotal)} />
+              <StatementRow label="Receivables" hint={obligationNote || "Outstanding"} value={assets?.receivablesTotal} status={status} onDrill={() => openDrill("receivables", "Receivables", assets?.receivablesTotal)} />
+              <div className="mt-auto">
+                <StatementRow total label="Total assets" value={assets?.total} status={status} onDrill={() => openDrill("assets", "Total Assets", assets?.total)} />
+              </div>
+            </div>
+            <div className="flex flex-col py-2 border-t sm:border-t-0 border-gray-100">
+              <p className="px-5 pt-3 pb-1 text-xs font-medium text-gray-500">Liabilities</p>
+              <StatementRow label="Payables" hint={obligationNote || "Outstanding"} value={liabilities?.payablesTotal} status={status} onDrill={() => openDrill("payables", "Payables", liabilities?.payablesTotal)} />
+              <StatementRow label="Suspense" hint="Open entries" value={liabilities?.suspenseTotal} status={status} onDrill={() => openDrill("suspense", "Suspense", liabilities?.suspenseTotal)} />
+              <div className="mt-auto">
+                <StatementRow total label="Total liabilities" value={liabilities?.total} status={status} onDrill={() => openDrill("liabilities", "Total Liabilities", liabilities?.total)} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* P&L + cash flow, side by side */}
+        <div className="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <StatementPanel
+            title={`Profit & loss · ${periodLabel}`}
+            basis="Accrual"
+            explain={
+              <>
+                Income = direct sales + receivables raised this period, minus what&apos;s double-counted against them.
+                Expense = direct expenses + payables raised this period, minus what&apos;s double-counted against them.
+                Gross sales = transplant + service + medicine booked this period (cash + credit). Percentages compare with the previous period of the same length.
+                {accountFilterActive && " The account filter narrows the transaction half only; receivables and payables have no account of their own."}
+              </>
+            }
+          >
+            <StatementRow label="Gross sales" hint="Booked, cash + credit" value={grossSales?.total} status={status} onDrill={() => openDrill("gross-sales", `Gross Sales — ${periodLabel}`, grossSales?.total)} />
+            <StatementRow label="Income" hint={priorPnl ? `Prior ${formatCurrency(priorPnl.income)}` : undefined} value={pnl?.income} delta={growth(pnl?.income, priorPnl?.income)} status={status} onDrill={() => openDrill("pnl-income", `Income — ${periodLabel}`, pnl?.income)} />
+            <StatementRow label="Expense" hint={priorPnl ? `Prior ${formatCurrency(priorPnl.expense)}` : undefined} value={pnl?.expense} delta={growth(pnl?.expense, priorPnl?.expense)} deltaGood="down" status={status} onDrill={() => openDrill("pnl-expense", `Expense — ${periodLabel}`, pnl?.expense)} />
+            <div className="mt-auto">
+              <StatementRow total label="Profit" hint={priorProfit != null ? `Prior ${formatCurrency(priorProfit)}` : undefined} value={profit} tone={profit < 0 ? "negative" : undefined} delta={growth(profit, priorProfit)} status={status} />
+              <SplitBar a={pnl?.income} b={pnl?.expense} aLabel="Income" bLabel="Expense" status={status} />
+            </div>
+          </StatementPanel>
+
+          <StatementPanel
+            title={`Cash flow · ${periodLabel}`}
+            basis="Cash"
+            explain="Every receipt and payment posted to your bank and further-mode accounts, excluding contra transfers between your own accounts. Net is receipts minus payments for the period. It is not the closing Cash & Bank balance, which also carries the opening balance, transfers, suspense and borrowings."
+          >
+            <StatementRow label="Receipts" hint="Money in" value={cashFlow?.receipts} status={status} onDrill={() => openDrill("receipts", `Receipts — ${periodLabel}`, cashFlow?.receipts)} />
+            <StatementRow label="Payments" hint="Money out" value={cashFlow?.payments} status={status} onDrill={() => openDrill("payments", `Payments — ${periodLabel}`, cashFlow?.payments)} />
+            <div className="mt-auto">
+              <StatementRow total label="Net for period" value={cashFlow?.balanceLeft} tone={cashFlow?.balanceLeft < 0 ? "negative" : undefined} status={status} />
+              <SplitBar a={cashFlow?.receipts} b={cashFlow?.payments} aLabel="Receipts" bLabel="Payments" status={status} />
+            </div>
+          </StatementPanel>
         </div>
 
         {/* Trends, attention, breakdowns */}
-        <div className="mt-8">
+        <div className="mt-5">
           <DashboardCharts
             expenseByHead={expenseByHead}
             expenseHeadMeta={expenseHeadMeta}
@@ -383,7 +342,7 @@ export default function AdminDashboard() {
             attention={
               <section className="bg-white rounded-xl border border-gray-200 h-full flex flex-col" aria-label="Needs attention">
                 <header className="px-5 pt-4 pb-3 border-b border-gray-100">
-                  <h2 className="text-[15px] font-semibold text-gray-900">Needs attention</h2>
+                  <h2 className="text-sm font-semibold text-gray-900">Needs attention</h2>
                 </header>
                 <div className="divide-y divide-gray-100 flex-1">
                   <AttentionRow

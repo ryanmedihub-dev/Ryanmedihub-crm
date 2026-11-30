@@ -128,85 +128,56 @@ export default function SalesReports() {
         setActivePage={setActivePage}
       />
 
-      <main className="flex-1 min-w-0 overflow-auto">
-
-        <div className="p-4 lg:p-8">
-          <div className="mb-8">
-            <h1 className="text-2xl font-semibold tracking-tight text-gray-900 mb-2">Reports</h1>
-            <p className="text-gray-600">Download comprehensive reports for your sales data</p>
+      <main className="flex-1 min-w-0">
+        <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-5xl">
+          <div className="mb-6">
+            <h1 className="text-xl font-semibold tracking-tight text-gray-900">Reports</h1>
+            <p className="mt-1 text-sm text-gray-500">Download comprehensive reports for your sales data</p>
           </div>
 
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <ul className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
             {reports.map((report) => (
-              <div
-                key={report.id}
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden"
-              >
-                <div className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-4">
-                      <div className={`p-2.5 rounded-lg ${toneClass(report.color)}`}>
-                        <report.icon className="h-5 w-5" aria-hidden />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">{report.title}</h3>
-                        <p className="text-sm text-gray-600 mt-1">{report.description}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-4">
-                    <p className="text-sm font-semibold text-gray-700 mb-2">Includes:</p>
-                    <ul className="space-y-1">
-                      {report.includes.map((item, idx) => (
-                        <li key={idx} className="text-sm text-gray-600 flex items-center gap-2">
-                          <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    onClick={() => downloadReport(report.id)}
-                    disabled={loading[report.id]}
-                    type="button"
-                    className={buttonClass("secondary", "lg", "w-full justify-center")}
-                  >
-                    {loading[report.id] ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-200 border-t-gray-600"></div>
-                        <span>Generating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-4 w-4" aria-hidden />
-                        <span>Download Report</span>
-                      </>
-                    )}
-                  </button>
+              <li key={report.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+                <report.icon className="hidden sm:block h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-semibold text-gray-900">{report.title}</h2>
+                  <p className="mt-0.5 text-[13px] text-gray-500">{report.description}</p>
+                  <p className="mt-1.5 text-xs text-gray-400">
+                    <span className="text-gray-500">Includes:</span> {report.includes.join(" · ")}
+                  </p>
                 </div>
-              </div>
+                <button
+                  onClick={() => downloadReport(report.id)}
+                  disabled={loading[report.id]}
+                  type="button"
+                  className={buttonClass("secondary", "sm", "shrink-0 self-start sm:self-center")}
+                >
+                  {loading[report.id] ? (
+                    <>
+                      <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-gray-200 border-t-gray-600"></div>
+                      <span>Generating…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-3.5 w-3.5" aria-hidden />
+                      <span>Download</span>
+                    </>
+                  )}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="mt-8 bg-blue-50 border border-blue-200 rounded-xl p-6">
-            <div className="flex gap-4">
-              <div className="shrink-0">
-                <div className="p-2 bg-blue-100 rounded-lg">
-                  <FileText className="h-6 w-6 text-blue-600" />
-                </div>
-              </div>
-              <div>
-                <h4 className="text-sm font-semibold text-gray-900 mb-2">Report Information</h4>
-                <ul className="space-y-1 text-sm text-gray-600">
-                  <li>• All reports are generated in CSV format for easy analysis</li>
-                  <li>• Use the date range and branch filters above to customize your reports</li>
-                  <li>• Reports only include data that is accessible to sales team</li>
-                  <li>• Medical, surgery, and payment details are not included for privacy</li>
-                </ul>
-              </div>
+          <div className="mt-5 flex gap-3 text-[13px] text-gray-500">
+            <FileText className="h-4 w-4 shrink-0 mt-0.5 text-gray-400" aria-hidden />
+            <div>
+              <p className="font-medium text-gray-700">Report information</p>
+              <ul className="mt-1 space-y-0.5">
+                <li>All reports are generated in CSV format for easy analysis</li>
+                <li>Use the date range and branch filters above to customize your reports</li>
+                <li>Reports only include data that is accessible to sales team</li>
+                <li>Medical, surgery, and payment details are not included for privacy</li>
+              </ul>
             </div>
           </div>
         </div>

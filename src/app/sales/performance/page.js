@@ -82,10 +82,15 @@ export default function PerformancePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="flex min-h-screen bg-gray-50">
+      <SalesSidebar />
+      <main className="flex-1 min-w-0 grid place-items-center">
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-6 w-6 border-2 border-gray-200 border-t-gray-600"></div>
       </div>
-    );
+      </main>
+    </div>
+  );
   }
 
   // ~260 agents cannot be read as bars; show the top 15 for each measure.
@@ -136,7 +141,7 @@ export default function PerformancePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Top 15 agents by revenue
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -159,7 +164,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Top 15 agents by patients
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -181,7 +186,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Revenue by Branch
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -213,7 +218,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Revenue by Procedure
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -236,7 +241,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3 lg:col-span-2">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Monthly Revenue Trend
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -267,7 +272,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Patient Status Distribution
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -297,7 +302,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3">
-            <h3 className="text-[15px] font-semibold text-gray-900 mb-3">
+            <h3 className="text-sm font-semibold text-gray-900 mb-3">
               Conversion Funnel
             </h3>
             <ResponsiveContainer width="100%" height={300}>

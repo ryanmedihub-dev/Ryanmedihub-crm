@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { Pagination } from "@/components/ui";
 import { useSession } from "next-auth/react";
 import {
   ClipboardList, Download, RefreshCw, Search, ChevronDown, ChevronUp,
@@ -44,7 +45,7 @@ function Party({ party }) {
 function Profit({ value }) {
   if (value === null || value === undefined) return <span className="text-slate-300">—</span>;
   return (
-    <span className={`font-medium tabular-nums ${value >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
+    <span className={`font-medium tabular-nums whitespace-nowrap ${value >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
       {value < 0 && "−"}{inr(Math.abs(value))}
     </span>
   );
@@ -121,9 +122,9 @@ const PRESETS = [
 ];
 
 const filterInput =
-  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30/15 disabled:bg-slate-50 disabled:text-slate-400";
+  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 disabled:bg-slate-50 disabled:text-slate-400";
 const filterSelect =
-  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30/15 cursor-pointer disabled:bg-slate-50 disabled:text-slate-400";
+  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 cursor-pointer disabled:bg-slate-50 disabled:text-slate-400";
 const filterLabel = "mb-1.5 block text-xs font-medium text-slate-600";
 
 export default function StockAuditPage() {
@@ -134,6 +135,12 @@ export default function StockAuditPage() {
   const [summary, setSummary] = useState(null);
   const [events, setEvents] = useState([]);
   const [stockSummaries, setStockSummaries] = useState([]);
+  const [filteredFigures, setFilteredFigures] = useState(null);
+  const [options, setOptions] = useState({ vendors: [], patients: [], products: [] });
+  const [pageInfo, setPageInfo] = useState({ page: 1, total: 0, pages: 1 });
+  const [pageSize, setPageSize] = useState(50);
+  const [loaded, setLoaded] = useState(false);
+  const reqId = useRef(0);
 
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("All");
@@ -169,156 +176,80 @@ export default function StockAuditPage() {
     if (branchRestricted && userBranch) {
       setLocation(userBranch);
       setAppliedFilters((prev) => ({ ...prev, location: userBranch }));
-      fetchAudit({ location: userBranch, eventType: "ALL", from: "", to: "" });
     }
   }, [branchRestricted, userBranch]);
 
-  const fetchAudit = async (overrideParams = null) => {
+  // The page number belongs to one filter + sort set (changing either goes back to page 1, one request).
+  const filterKey = JSON.stringify([appliedFilters, sortField, sortDir, pageSize]);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (p) => setPageState({ key: filterKey, page: p });
+
+  const auditParams = (withPage) => {
+    const a = appliedFilters;
+    const params = new URLSearchParams({ sortField, sortDir });
+    if (a.location && a.location !== "All") params.set("location", a.location);
+    if (a.eventType && a.eventType !== "ALL") params.set("eventType", a.eventType);
+    if (a.from) params.set("from", a.from);
+    if (a.to) params.set("to", a.to);
+    if (a.search) params.set("search", a.search);
+    if (a.vendor) params.set("vendor", a.vendor);
+    if (a.product) params.set("product", a.product);
+    if (a.patient) params.set("patient", a.patient);
+    if (withPage) { params.set("page", String(page)); params.set("limit", String(pageSize)); }
+    return params;
+  };
+
+  const fetchAudit = async () => {
+    const id = ++reqId.current;
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams();
-      const loc = overrideParams?.location ?? appliedFilters.location;
-      const evType = overrideParams?.eventType ?? appliedFilters.eventType;
-      const f = overrideParams?.from ?? appliedFilters.from;
-      const t = overrideParams?.to ?? appliedFilters.to;
-
-      if (loc && loc !== "All") params.set("location", loc);
-      if (evType && evType !== "ALL") params.set("eventType", evType);
-      if (f) params.set("from", f);
-      if (t) params.set("to", t);
-
-      const res = await fetch(`/api/stocks/audit?${params}`);
+      const res = await fetch(`/api/stocks/audit?${auditParams(true)}`);
       const data = await res.json();
+      if (id !== reqId.current) return;
       if (!data.success) throw new Error(data.message);
       setSummary(data.summary);
       setEvents(data.events || []);
       setStockSummaries(data.stockSummaries || []);
+      setFilteredFigures(data.filtered || null);
+      setOptions(data.options || { vendors: [], patients: [], products: [] });
+      setPageInfo(data.pageInfo || { page: 1, total: (data.events || []).length, pages: 1 });
     } catch (err) {
-      setError(err.message || "Could not load the audit");
+      if (id === reqId.current) setError(err.message || "Could not load the audit");
     } finally {
-      setLoading(false);
+      if (id === reqId.current) { setLoading(false); setLoaded(true); }
     }
   };
 
   useEffect(() => {
     fetchAudit();
-  }, []);
+  }, [filterKey, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const vendorOptions = useMemo(() => {
-    const set = new Set();
-    events.forEach((e) => {
-      if (e.party?.type === "vendor" && e.party?.name) {
-        set.add(e.party.name);
-      }
-    });
-    return Array.from(set).sort();
-  }, [events]);
-
-  const productOptions = useMemo(() => {
-    const set = new Set();
-    stockSummaries.forEach((s) => {
-      if (s.name) set.add(s.name);
-    });
-    events.forEach((e) => {
-      if (e.stockName) set.add(e.stockName);
-    });
-    return Array.from(set).sort();
-  }, [stockSummaries, events]);
-
-  const patientOptions = useMemo(() => {
-    const set = new Set();
-    events.forEach((e) => {
-      if (e.party?.type === "patient" && e.party?.name) {
-        set.add(e.party.name);
-      }
-    });
-    return Array.from(set).sort();
-  }, [events]);
-
-  const filteredEvents = useMemo(() => {
-    let arr = [...events];
-    const q = (appliedFilters.search || "").toLowerCase();
-    if (q) {
-      arr = arr.filter((e) =>
-        e.stockName?.toLowerCase().includes(q) ||
-        e.party?.name?.toLowerCase().includes(q) ||
-        e.by?.name?.toLowerCase().includes(q) ||
-        e.location?.toLowerCase().includes(q)
-      );
-    }
-    if (appliedFilters.eventType !== "ALL") {
-      arr = arr.filter((e) => e.type === appliedFilters.eventType);
-    }
-    if (appliedFilters.vendor) {
-      arr = arr.filter((e) => e.party?.type === "vendor" && e.party?.name === appliedFilters.vendor);
-    }
-    if (appliedFilters.product) {
-      arr = arr.filter((e) => e.stockName === appliedFilters.product);
-    }
-    if (appliedFilters.patient) {
-      arr = arr.filter((e) => e.party?.type === "patient" && e.party?.name === appliedFilters.patient);
-    }
-
-    arr.sort((a, b) => {
-      let va = a[sortField], vb = b[sortField];
-      if (sortField === "date") { va = new Date(va || 0); vb = new Date(vb || 0); }
-      if (sortField === "totalAmount") { va = va || 0; vb = vb || 0; }
-      if (va < vb) return sortDir === "asc" ? -1 : 1;
-      if (va > vb) return sortDir === "asc" ? 1 : -1;
-      return 0;
-    });
-    return arr;
-  }, [events, appliedFilters, sortField, sortDir]);
+  const vendorOptions = options.vendors;
+  const productOptions = options.products;
+  const patientOptions = options.patients;
+  const filteredEvents = events; // one server page, already filtered and sorted
 
   const filteredSummaries = useMemo(() => {
     let list = stockSummaries;
     const q = (appliedFilters.search || "").toLowerCase();
-    if (q) {
-      list = list.filter((s) =>
-        s.name?.toLowerCase().includes(q) || s.location?.toLowerCase().includes(q)
-      );
-    }
-    if (appliedFilters.product) {
-      list = list.filter((s) => s.name === appliedFilters.product);
-    }
+    if (q) list = list.filter((s) => s.name?.toLowerCase().includes(q) || s.location?.toLowerCase().includes(q));
+    if (appliedFilters.product) list = list.filter((s) => s.name === appliedFilters.product);
     return list;
   }, [stockSummaries, appliedFilters.search, appliedFilters.product]);
 
   const activeSummary = useMemo(() => {
     if (!summary) return null;
-    const hasClientFilter = Boolean(
-      appliedFilters.search ||
-      appliedFilters.vendor ||
-      appliedFilters.product ||
-      appliedFilters.patient
-    );
-    if (!hasClientFilter) {
-      return summary;
-    }
-    let rev = 0, cost = 0, profit = 0, sold = 0;
-    filteredEvents.forEach((e) => {
-      if (e.type === "SALE") {
-        sold += e.quantity || 0;
-        rev += e.totalAmount || 0;
-        profit += e.profit || 0;
-      } else if (e.type === "PURCHASE") {
-        cost += e.totalAmount || 0;
-      }
-    });
-    return {
-      totalRevenue: rev,
-      totalCost: cost,
-      totalProfit: profit,
-      unitsSold: sold,
-    };
-  }, [summary, filteredEvents, appliedFilters]);
+    const narrowed = Boolean(appliedFilters.search || appliedFilters.vendor || appliedFilters.product || appliedFilters.patient);
+    return narrowed && filteredFigures ? filteredFigures : summary;
+  }, [summary, filteredFigures, appliedFilters]);
 
-  const counts = useMemo(() => ({
-    purchases: filteredEvents.filter((e) => e.type === "PURCHASE").length,
-    sales:     filteredEvents.filter((e) => e.type === "SALE").length,
-    transfers: filteredEvents.filter((e) => e.type === "TRANSFER").length,
-  }), [filteredEvents]);
+  const counts = {
+    purchases: filteredFigures?.purchases || 0,
+    sales: filteredFigures?.sales || 0,
+    transfers: filteredFigures?.transfers || 0,
+  };
 
   const toggleSort = (field) => {
     if (sortField === field) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -387,7 +318,6 @@ export default function StockAuditPage() {
       patient: "",
     };
     setAppliedFilters(resetApplied);
-    fetchAudit({ location: defaultLoc, eventType: "ALL", from: "", to: "" });
   };
 
   const handleApply = () => {
@@ -402,11 +332,13 @@ export default function StockAuditPage() {
       patient: selectedPatient,
     };
     setAppliedFilters(newApplied);
-    fetchAudit({ location, eventType, from, to });
   };
 
   const exportExcel = async () => {
-    const { utils, writeFile } = await import("xlsx");
+    const [{ utils, writeFile }, res] = await Promise.all([import("xlsx"), fetch(`/api/stocks/audit?${auditParams(false)}`)]);
+    const all = await res.json();
+    if (!all.success) { setError(all.message || "Export failed"); return; }
+    const filteredEvents = all.events || [];
 
     const evRows = filteredEvents.map((e) => ({
       "Date":           when(e.date),
@@ -470,7 +402,7 @@ export default function StockAuditPage() {
       actions={
         <>
           <Btn icon={RefreshCw} onClick={() => fetchAudit()} disabled={loading}>Refresh</Btn>
-          <Btn variant="primary" icon={Download} onClick={exportExcel} disabled={!filteredEvents.length}>
+          <Btn variant="primary" icon={Download} onClick={exportExcel} disabled={!pageInfo.total}>
             Export
           </Btn>
         </>
@@ -499,11 +431,8 @@ export default function StockAuditPage() {
         {/* Filter Card Header */}
         <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <Filter className="h-5 w-5" />
-            </div>
             <div>
-              <h2 className="text-[16px] font-semibold tracking-tight text-slate-900">Filters</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Filters</h2>
               <p className="text-xs text-slate-500">Search and filter stock movements</p>
             </div>
           </div>
@@ -748,7 +677,7 @@ export default function StockAuditPage() {
       {activeTab === "events" && (
         <Card
           flush
-          title={loading ? "Events" : `${num(filteredEvents.length)} events`}
+          title={!loaded ? "Events" : `${num(pageInfo.total)} events`}
           note={
             loading
               ? null
@@ -757,7 +686,7 @@ export default function StockAuditPage() {
         >
           <DataTable
             minWidth={1080}
-            loading={loading && "Loading audit"}
+            loading={!loaded && "Loading audit"}
             head={[
               { label: "Date", onClick: () => toggleSort("date"), sortMark: sortMark("date") },
               "Type",
@@ -824,7 +753,7 @@ export default function StockAuditPage() {
 
                   {isExpanded && (
                     <tr className="bg-slate-50/80">
-                      <td colSpan={11} className="px-6 py-3 text-xs text-slate-600">
+                      <td colSpan={11} className="px-4 py-2.5 text-xs text-slate-600">
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
                           {e.by?.email && <span>Email: <strong className="font-medium text-slate-800">{e.by.email}</strong></span>}
                           {e.by?.branch && <span>Staff branch: <strong className="font-medium text-slate-800">{e.by.branch}</strong></span>}
@@ -840,6 +769,9 @@ export default function StockAuditPage() {
               );
             })}
           </DataTable>
+          {pageInfo.total > 0 && (
+            <Pagination page={page} pageSize={pageSize} total={pageInfo.total} sizes={[25, 50, 100, 200]} onPage={setPage} onPageSize={setPageSize} loading={loading} />
+          )}
         </Card>
       )}
 
@@ -851,7 +783,7 @@ export default function StockAuditPage() {
         >
           <DataTable
             minWidth={980}
-            loading={loading && "Loading audit"}
+            loading={!loaded && "Loading audit"}
             head={[
               "Product", "Branch",
               { label: "On hand", align: "right" },

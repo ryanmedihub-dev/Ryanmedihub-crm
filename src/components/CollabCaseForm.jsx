@@ -185,7 +185,7 @@ export default function CollabCaseForm({
     <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Patient <span className="text-red-500">*</span>
           </label>
           <SearchableSelect
@@ -203,7 +203,7 @@ export default function CollabCaseForm({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Partner Clinic <span className="text-red-500">*</span>
           </label>
           <select
@@ -262,7 +262,7 @@ export default function CollabCaseForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Clinic Share</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Clinic Share</label>
           <input
             type="number"
             min="0"
@@ -277,7 +277,7 @@ export default function CollabCaseForm({
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Discount</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Discount</label>
           <input
             type="number"
             min="0"
@@ -292,7 +292,7 @@ export default function CollabCaseForm({
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Procedure</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Procedure</label>
           <select
             value={procedure}
             onChange={(e) => setProcedure(e.target.value)}
@@ -308,7 +308,7 @@ export default function CollabCaseForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Who did the patient pay?
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -330,7 +330,7 @@ export default function CollabCaseForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Amount paid {paymentSource === "us" ? "to us" : `to ${clinic || "the clinic"}`} (₹)
         </label>
         <input
@@ -429,7 +429,7 @@ export default function CollabCaseForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             {paymentSource === "us" ? "Payment Method" : "Collection Mode"}
           </label>
           <select
@@ -448,7 +448,7 @@ export default function CollabCaseForm({
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>
           <input
             type="date"
             value={date}
@@ -457,7 +457,7 @@ export default function CollabCaseForm({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Transaction ID / Reference{" "}
             {method === "cash" ? (
               <span className="text-gray-400 font-normal">(optional)</span>
@@ -498,7 +498,7 @@ export default function CollabCaseForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
         <textarea
           value={remarks}
           onChange={(e) => setRemarks(e.target.value)}

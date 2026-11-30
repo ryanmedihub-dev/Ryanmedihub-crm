@@ -8,6 +8,7 @@ import { formatCurrency, formatDate } from "@/lib/financeUI";
 import {
   Loader2, Edit2, Trash2, Ban, RotateCcw, X, ArrowLeftRight, ArrowRight, FileDown, CheckCircle2,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
 
 const STATUS_TABS = [
   { value: "active", label: "Active" },
@@ -86,7 +87,7 @@ export default function ContraManager() {
     act(row, { action: "reinstate" }, "Reinstated — moving balances again");
 
   const remove = async (row) => {
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Permanently delete this contra entry?\n\n` +
         `  ${row.fromAccount} → ${row.toAccount}\n  ${formatCurrency(row.amount)} · ${formatDate(row.date)}\n\n` +
         (!row.isCancelled
@@ -189,7 +190,7 @@ export default function ContraManager() {
           </div>
           <button
             onClick={exportExcel}
-            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
+            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
           >
             <FileDown className="w-4 h-4" />
             Download Excel
@@ -398,7 +399,7 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
   const sameAccount = form.fromAccount && form.fromAccount === form.toAccount;
   return (
     <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
           <h3 className="text-lg font-semibold text-gray-900">Edit Contra Entry</h3>
           <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg">
@@ -459,11 +460,11 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
 
           <div className="flex gap-2 pt-2">
             <button onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg font-semibold text-gray-700 hover:bg-gray-50">
+              className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
               Cancel
             </button>
             <button onClick={onSave} disabled={busy || sameAccount}
-              className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
+              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               Save changes
             </button>

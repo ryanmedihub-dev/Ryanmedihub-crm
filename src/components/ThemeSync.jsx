@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { applyTheme, clearTheme, readTheme, themedPath } from "@/lib/theme";
 
-// Keeps html[data-mode]/[data-accent] in step with client-side navigation and the OS setting.
+// Keeps html[data-mode] in step with client-side navigation and the OS setting.
 export default function ThemeSync() {
   const pathname = usePathname();
   useEffect(() => {

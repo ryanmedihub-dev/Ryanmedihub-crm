@@ -346,7 +346,7 @@ const DeletedData = () => {
                 placeholder="Search by patient name, payment ID, branch, procedure, remarks..."
                 value={filters.search}
                 onChange={handleFilterChange}
-                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+                className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               />
             </div>
 
@@ -362,7 +362,7 @@ const DeletedData = () => {
                     name="dateFrom"
                     value={filters.dateFrom}
                     onChange={handleFilterChange}
-                    className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500/30 transition-all"
+                    className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
                   />
                 </div>
               </div>
@@ -378,7 +378,7 @@ const DeletedData = () => {
                     name="dateTo"
                     value={filters.dateTo}
                     onChange={handleFilterChange}
-                    className="w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500/30 transition-all"
+                    className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
                   />
                 </div>
               </div>
@@ -391,14 +391,14 @@ const DeletedData = () => {
             <table className="w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Date</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Type</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Patient</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Procedure</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Branch</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Amount</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Method</th>
-                  <th className="py-3 px-4 text-left text-sm font-medium text-gray-700">Details</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Date</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Type</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Patient</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Procedure</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Branch</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Amount</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Method</th>
+                  <th className="py-2 px-4 text-left text-sm font-medium text-gray-700">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -414,21 +414,17 @@ const DeletedData = () => {
                   currentData.map((item) => (
                     <React.Fragment key={item._id}>
                       <tr className="hover:bg-gray-50 transition-colors">
-                        <td className="py-3 px-4">
+                        <td className="py-2 px-4">
                           <div className="text-sm text-gray-900">
                             {formatDate(item.date)}
                           </div>
                         </td>
-                        <td className="py-3 px-4">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            item.costType === "Revenue"
-                              ? "bg-green-100 text-green-800"
-                              : "bg-red-100 text-red-800"
-                          }`}>
+                        <td className="py-2 px-4">
+                          <span className="text-[13px] text-gray-700">
                             {item.costType}
                           </span>
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-2 px-4">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-gray-400 shrink-0" />
                             <div className="min-w-0">
@@ -439,26 +435,24 @@ const DeletedData = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-2 px-4">
                           <div className="text-sm">{item.procedure || "N/A"}</div>
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-2 px-4">
                           <div className="flex items-center gap-2">
                             <Building className="h-4 w-4 text-gray-400 shrink-0" />
                             <span className="text-sm">{item.branch || "N/A"}</span>
                           </div>
                         </td>
-                        <td className="py-3 px-4">
-                          <div className={`text-sm font-medium ${
-                            item.costType === "Revenue" ? "text-green-600" : "text-red-600"
-                          }`}>
+                        <td className="py-2 px-4">
+                          <div className={`text-[13px] font-medium tabular-nums ${item.costType === "Revenue" ? "text-gray-900" : "text-rose-700"}`}>
                             {formatCurrency(item.amount)}
                           </div>
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-2 px-4">
                           <div className="text-sm capitalize">{item.method || "N/A"}</div>
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-2 px-4">
                           <button
                             onClick={() => toggleRowExpand(item._id)}
                             className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 transition-colors"

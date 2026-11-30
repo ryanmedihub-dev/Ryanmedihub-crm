@@ -44,7 +44,7 @@ function ViewModal({ candidate: c, onClose }) {
   ];
   return (
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center p-4 bg-gray-950/40">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
@@ -208,10 +208,10 @@ export default function RejectedPage() {
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-xl font-semibold tracking-tight text-gray-900">Rejected Candidates</h1>
           </div>
-          <p className="text-sm text-gray-500">Candidates who did not clear the interview process</p>
+          <p className="mt-1 text-sm text-gray-500">Candidates who did not clear the interview process</p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden mb-6">
           <KpiTile label="Total Rejected" value={filtered.length} accent="red" />
           <KpiTile label="Freshers"       value={filtered.filter(c => c.experienceType === "Fresher").length} accent="blue" />
           <KpiTile label="Experienced"    value={filtered.filter(c => c.experienceType === "Experienced").length} accent="violet" />
@@ -230,7 +230,7 @@ export default function RejectedPage() {
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search by name, position, HR…"
-                className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent"
+                className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-3 focus:ring-red-400 focus:border-transparent"
               />
             </div>
             <span className="text-xs text-gray-500 font-medium">{filtered.length} candidates</span>
@@ -268,22 +268,22 @@ export default function RejectedPage() {
                     const avg = avgRating(c);
                     return (
                       <tr key={c._id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3 text-gray-400 text-xs tabular-nums">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2 text-gray-400 text-xs tabular-nums">{(page - 1) * PAGE_SIZE + i + 1}</td>
+                        <td className="px-4 py-2">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                              <span className="text-red-700 font-semibold text-xs">{c.name?.slice(0,2).toUpperCase()}</span>
+                            <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+                              <span className="text-gray-600 font-semibold text-[11px]">{c.name?.slice(0,2).toUpperCase()}</span>
                             </div>
                             <div>
-                              <p className="font-semibold text-gray-800 text-sm leading-none">{c.name}</p>
+                              <p className="font-medium text-gray-900 leading-tight">{c.name}</p>
                               {c.email && <p className="text-xs text-gray-400 mt-0.5 truncate max-w-37.5">{c.email}</p>}
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2">
                           <span className="text-xs font-medium text-gray-700 bg-gray-100 px-2 py-1 rounded-md">{c.position || "—"}</span>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td className="px-4 py-2 whitespace-nowrap">
                           {c.source === "qr" ? (
                             <span className="inline-flex items-center gap-1 text-xs h-5 px-2 rounded-md bg-gray-100 text-gray-700 font-medium">
                               <QrCode className="w-3 h-3" />Visited
@@ -294,23 +294,23 @@ export default function RejectedPage() {
                             </span>
                           ) : <span className="text-gray-400 text-xs">—</span>}
                         </td>
-                        <td className="px-4 py-3 text-gray-600 text-sm">{c.phone || "—"}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2 text-gray-600 text-sm">{c.phone || "—"}</td>
+                        <td className="px-4 py-2">
                           {c.experienceType === "Experienced"
-                            ? <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">{c.yearsOfExperience || 0}y exp</span>
+                            ? <span className="text-[13px] text-gray-700">{c.yearsOfExperience || 0}y exp</span>
                             : <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-medium">Fresher</span>
                           }
                         </td>
-                        <td className="px-4 py-3 text-gray-600 text-sm">{c.previousCompany || "—"}</td>
-                        <td className="px-4 py-3 text-gray-600 text-sm">{fmtDate(c.interviewDate)}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2 text-gray-600 text-sm">{c.previousCompany || "—"}</td>
+                        <td className="px-4 py-2 text-gray-600 text-sm">{fmtDate(c.interviewDate)}</td>
+                        <td className="px-4 py-2">
                           {c.assignedHr?.name
-                            ? <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">{c.assignedHr.name}</span>
+                            ? <span className="text-[13px] text-gray-700">{c.assignedHr.name}</span>
                             : <span className="text-gray-400 text-xs">—</span>
                           }
                         </td>
-                        <td className="px-4 py-3"><RatingBar value={avg} /></td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2"><RatingBar value={avg} /></td>
+                        <td className="px-4 py-2">
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => setViewing(c)}
@@ -375,8 +375,8 @@ function KpiTile({ label, value, accent }) {
     blue: "bg-blue-500", violet: "bg-indigo-500", amber: "bg-amber-500",
   };
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1">
+    <div className="bg-white px-5 py-4">
+      <p className="flex items-center gap-1.5 text-[13px] text-gray-500 mb-1.5">
         <span className={`w-1.5 h-1.5 rounded-full ${dots[accent] || dots.indigo}`} aria-hidden />
         {label}
       </p>

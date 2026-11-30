@@ -12,7 +12,7 @@ const currentMode = () =>
   typeof document !== "undefined" && document.documentElement.dataset.mode === "dark" ? "dark" : "light";
 
 /*
- * The owner panel follows the CRM-wide appearance (lib/theme: html[data-mode] / [data-accent]).
+ * The owner panel follows the CRM-wide appearance (lib/theme: html[data-mode]).
  * `data-theme` on .owner-app is kept in step for the few owner rules that still key off it,
  * and the cookie lets the server render that attribute without a flash.
  */

@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import SearchableMultiSelect from "@/components/SearchableMultiSelect";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { ALL_STATUSES, FOCUS_STATUSES, ISSUE_SECTIONS } from "@/lib/entryAudit";
 import { exportWorkbook, fetchAllPages, filterProvenanceRows } from "@/lib/exportToExcel";
+import { Badge, Button, EmptyState, ErrorState, Pagination, Skeleton, buttonClass, inputClass, table } from "@/components/ui";
 import {
   AlertTriangle,
   AlertOctagon,
@@ -32,6 +32,7 @@ import {
 const PRIORITY_META = {
   high: {
     label: "High",
+    caption: "Urgent correction",
     bar: "bg-red-500",
     chip: "bg-red-100 text-red-700 border-red-200",
     soft: "bg-red-50 border-red-200",
@@ -40,6 +41,7 @@ const PRIORITY_META = {
   },
   medium: {
     label: "Medium",
+    caption: "Incomplete details",
     bar: "bg-amber-500",
     chip: "bg-amber-100 text-amber-700 border-amber-200",
     soft: "bg-amber-50 border-amber-200",
@@ -48,6 +50,7 @@ const PRIORITY_META = {
   },
   low: {
     label: "Low",
+    caption: "Optional fields missing",
     bar: "bg-slate-400",
     chip: "bg-slate-100 text-slate-700 border-slate-200",
     soft: "bg-slate-50 border-slate-200",
@@ -56,6 +59,7 @@ const PRIORITY_META = {
   },
   clean: {
     label: "Clean",
+    caption: "Fully compliant",
     bar: "bg-emerald-500",
     chip: "bg-emerald-100 text-emerald-700 border-emerald-200",
     soft: "bg-emerald-50 border-emerald-200",
@@ -95,6 +99,7 @@ const SORTS = [
   { value: "status", label: "Status" },
 ];
 
+const statusLabel = (s = "") => s.replace(/_/g, " ").toLowerCase().replace(/^./, (m) => m.toUpperCase());
 const opts = (arr) => arr.map((v) => ({ value: v, label: v.replace(/_/g, " ") }));
 
 const fmtDate = (d) =>
@@ -129,7 +134,7 @@ function PriorityBar({ counts, priority }) {
     <div className="min-w-[150px]">
       <div className="flex items-center gap-1.5 mb-1.5">
         <Icon className={`w-3.5 h-3.5 ${meta.text}`} />
-        <span className={`text-[11px] font-semibold uppercase tracking-wide ${meta.text}`}>
+        <span className={`text-xs font-medium ${meta.text}`}>
           {meta.label}
         </span>
         <span className="text-[11px] text-slate-400 font-medium">
@@ -137,7 +142,7 @@ function PriorityBar({ counts, priority }) {
           {counts.high + counts.medium + counts.low === 1 ? "" : "s"}
         </span>
       </div>
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-gray-100">
         {["high", "medium", "low"].map((s) =>
           counts[s] ? (
             <div
@@ -152,9 +157,9 @@ function PriorityBar({ counts, priority }) {
           <div className="bg-emerald-500 w-full" />
         )}
       </div>
-      <div className="flex gap-2 mt-1 text-[11px] font-semibold">
-        {counts.high > 0 && <span className="text-red-600">{counts.high} high</span>}
-        {counts.medium > 0 && <span className="text-amber-600">{counts.medium} med</span>}
+      <div className="flex gap-2 mt-1 text-[11px] text-gray-500 tabular-nums">
+        {counts.high > 0 && <span>{counts.high} high</span>}
+        {counts.medium > 0 && <span>{counts.medium} med</span>}
         {counts.low > 0 && <span className="text-slate-500">{counts.low} low</span>}
       </div>
     </div>
@@ -173,23 +178,17 @@ function IssueDetails({ row }) {
     }, {});
 
   return (
-    <div className="px-5 py-4 bg-slate-50/80 border-t border-slate-200 space-y-4">
+    <div className="px-5 py-4 bg-gray-50/70 border-t border-gray-100 space-y-4">
       {alerts.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-red-700 mb-2.5">
-            <FileWarning className="w-4 h-4" />
-            Red alert — wrong entry / wrong file format
+        <div>
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-red-700 mb-2">
+            <FileWarning className="w-4 h-4" aria-hidden />
+            Wrong entry or wrong file format
           </p>
           <ul className="space-y-2">
             {alerts.map((i, idx) => (
               <li key={idx} className="flex items-start gap-2.5">
-                <span
-                  className={`mt-0.5 shrink-0 px-1.5 py-0.5 rounded-md border text-[11px] font-semibold uppercase ${
-                    PRIORITY_META[i.severity].chip
-                  }`}
-                >
-                  {i.severity}
-                </span>
+                <span className={`mt-1.5 w-1.5 h-1.5 shrink-0 rounded-full ${PRIORITY_META[i.severity].bar}`} aria-hidden />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-800">{i.label}</p>
                   {i.detail && <p className="text-xs text-slate-600 mt-0.5">{i.detail}</p>}
@@ -203,14 +202,14 @@ function IssueDetails({ row }) {
 
       {Object.keys(bySection).length > 0 && (
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2.5">
-            <ClipboardList className="w-4 h-4" />
-            Missing for status “{row.status.replace(/_/g, " ")}”
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-gray-700 mb-2">
+            <ClipboardList className="w-4 h-4" aria-hidden />
+            Missing for status “{statusLabel(row.status)}”
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(bySection).map(([section, items]) => (
-              <div key={section} className="rounded-xl border border-slate-200 bg-white p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">
+              <div key={section} className="rounded-lg border border-gray-200 bg-white p-3">
+                <p className="text-xs font-medium text-gray-500 mb-2">
                   {section}
                 </p>
                 <ul className="space-y-1.5">
@@ -228,18 +227,8 @@ function IssueDetails({ row }) {
       )}
 
       <div className="flex gap-2 pt-1">
-        <Link
-          href={`/admin/patients/${row._id}`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <Eye className="w-3.5 h-3.5" /> View record
-        </Link>
-        <Link
-          href={`/admin/patients/edit/${row._id}`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-700"
-        >
-          <Pencil className="w-3.5 h-3.5" /> Fix entry
-        </Link>
+        <Button size="sm" href={`/admin/patients/${row._id}`} icon={Eye}>View record</Button>
+        <Button size="sm" variant="primary" href={`/admin/patients/edit/${row._id}`} icon={Pencil}>Fix entry</Button>
       </div>
     </div>
   );
@@ -383,493 +372,309 @@ export default function EntriesReportPage() {
 
   const summary = data?.summary;
   const rows = data?.rows || [];
-  const totalPages = Math.max(1, Math.ceil((data?.total || 0) / (applied.limit || 50)));
+  const scanned = summary?.scanned || 0;
+  const pct = (n) => (scanned ? Math.round((n / scanned) * 1000) / 10 : 0);
+  const firstLoad = loading && !data;
+  const topIssues = data?.topIssues || [];
+  const topMax = Math.max(1, ...topIssues.map((t) => t.count));
+  const dirty = JSON.stringify(filters) !== JSON.stringify(applied);
 
-  const cards = useMemo(
-    () => [
-      { key: "high", value: summary?.high ?? 0, caption: "patients need urgent correction" },
-      { key: "medium", value: summary?.medium ?? 0, caption: "patients with incomplete details" },
-      { key: "low", value: summary?.low ?? 0, caption: "patients missing optional fields" },
-      { key: "clean", value: summary?.clean ?? 0, caption: "patients fully compliant" },
-    ],
-    [summary]
-  );
+  const setPriorityApplied = (key) => {
+    const next = applied.priority.includes(key) ? applied.priority.filter((x) => x !== key) : [...applied.priority, key];
+    setFilters((f) => ({ ...f, priority: next }));
+    setApplied((a) => ({ ...a, priority: next }));
+    setPage(1);
+  };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen">
       <SuperAdminSidebar />
 
-      <main className="flex-1 min-w-0 p-5 lg:p-7 space-y-5">
-        {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900 flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center">
-                <FileWarning className="w-5 h-5 text-gray-600" />
-              </span>
-              Entries Report
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Major patient fields audited against what each status requires — personal,
-              counselling, HIV/HCV, surgery team and documents uploaded in the wrong format.
-            </p>
-          </div>
+      <main className="flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <div className="max-w-[1500px] space-y-5">
+          <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-gray-900">Entries report</h1>
+              <p className="mt-1 max-w-3xl text-sm text-gray-500">
+                Patient records checked against what each status requires: personal details, counselling, HIV/HCV,
+                surgery team, and documents uploaded in the wrong format.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="icon" aria-label="Refresh" title="Refresh" onClick={() => setApplied({ ...applied })} disabled={loading}>
+                <RefreshCw className={`w-4 h-4 ${loading && data ? "animate-spin" : ""}`} aria-hidden />
+              </Button>
+              <Button variant="primary" icon={Download} loading={exporting} disabled={loading} onClick={exportExcel}>
+                Export
+              </Button>
+            </div>
+          </header>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowFilters((s) => !s)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              {showFilters ? "Hide" : "Filters"}
-            </button>
-            <button
-              onClick={() => setApplied({ ...applied })}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
-            <button
-              onClick={exportExcel}
-              disabled={exporting || loading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {exporting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+          {/* ── Overview grid ── */}
+          <section aria-label="Overview" className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div className="xl:col-span-8 bg-white border border-gray-200 rounded-xl p-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-sm font-semibold text-gray-900">Data quality</h2>
+                <p className="text-xs text-gray-500">
+                  {firstLoad ? "Auditing…" : <><span className="font-medium text-gray-900 tabular-nums">{scanned.toLocaleString("en-IN")}</span> patients scanned</>}
+                </p>
+              </div>
+              {/* Composition of the scanned set */}
+              <div className="mt-4 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-gray-100" aria-hidden>
+                {!firstLoad && ["high", "medium", "low", "clean"].map((k) =>
+                  summary?.[k] ? <div key={k} className={PRIORITY_META[k].bar} style={{ width: `${pct(summary[k])}%` }} /> : null
+                )}
+              </div>
+              <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100 rounded-lg overflow-hidden border border-gray-100">
+                {["high", "medium", "low", "clean"].map((k) => {
+                  const meta = PRIORITY_META[k];
+                  const Icon = meta.icon;
+                  const active = applied.priority.includes(k);
+                  const interactive = k !== "clean";
+                  const Tag = interactive ? "button" : "div";
+                  return (
+                    <Tag
+                      key={k}
+                      {...(interactive ? { type: "button", onClick: () => setPriorityApplied(k), "aria-pressed": active } : {})}
+                      className={`text-left px-4 py-3 transition-colors duration-150 ${active ? "bg-indigo-50" : "bg-white"} ${interactive ? "hover:bg-gray-50 press" : ""}`}
+                    >
+                      <p className="flex items-center gap-1.5 text-[13px] text-gray-600">
+                        <span className={`w-2 h-2 rounded-full ${meta.bar}`} aria-hidden />
+                        {meta.label}{k !== "clean" && " priority"}
+                        {active && <span className="ml-auto text-[11px] font-medium text-indigo-700">Filtered</span>}
+                      </p>
+                      {firstLoad ? <Skeleton className="h-6 w-14 mt-1.5" /> : (
+                        <p className="mt-1 flex items-baseline gap-2">
+                          <span className="text-xl font-semibold tracking-tight tabular-nums text-gray-900">{(summary?.[k] ?? 0).toLocaleString("en-IN")}</span>
+                          <span className="text-xs text-gray-500 tabular-nums">{pct(summary?.[k] ?? 0)}%</span>
+                        </p>
+                      )}
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500"><Icon className={`w-3 h-3 ${meta.text}`} aria-hidden />{meta.caption}</p>
+                    </Tag>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="xl:col-span-4 bg-white border border-gray-200 rounded-xl p-5">
+              <div className="flex items-baseline justify-between gap-3 mb-4">
+                <h2 className="text-sm font-semibold text-gray-900">Most common gaps</h2>
+                <p className="text-xs text-gray-500">In this selection</p>
+              </div>
+              {firstLoad ? (
+                <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-6 w-full" />)}</div>
+              ) : topIssues.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-500">No recurring gaps.</p>
               ) : (
-                <Download className="w-4 h-4" />
+                <ol className="space-y-2.5">
+                  {topIssues.slice(0, 5).map((t) => (
+                    <li key={`${t.label}-${t.severity}`}>
+                      <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                        <span className="flex items-center gap-1.5 min-w-0 text-gray-700">
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${PRIORITY_META[t.severity].bar}`} aria-hidden />
+                          <span className="truncate">{t.label}</span>
+                          <span className="sr-only">({t.severity} priority)</span>
+                        </span>
+                        <span className="tabular-nums font-medium text-gray-900">{t.count.toLocaleString("en-IN")}</span>
+                      </div>
+                      <div className="mt-1 h-1 rounded-full bg-gray-100 overflow-hidden" aria-hidden>
+                        <div className="h-full rounded-full bg-gray-400" style={{ width: `${(t.count / topMax) * 100}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               )}
-              Export
-            </button>
-          </div>
-        </div>
+            </div>
+          </section>
 
-        {/* Summary cards */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map(({ key, value, caption }) => {
-            const meta = PRIORITY_META[key];
-            const Icon = meta.icon;
-            const active = applied.priority.includes(key);
-            const clean = key === "clean";
-            return (
-              <button
-                key={key}
-                disabled={clean}
-                onClick={() => {
-                  const next = active
-                    ? applied.priority.filter((x) => x !== key)
-                    : [...applied.priority, key];
-                  setFilters((f) => ({ ...f, priority: next }));
-                  setApplied((a) => ({ ...a, priority: next }));
-                  setPage(1);
-                }}
-                className={`text-left rounded-2xl border p-4 transition-all ${
-                  clean ? "bg-white border-slate-200 cursor-default" : "hover:shadow-sm"
-                } ${
-                  active ? `${meta.soft} ring-2 ring-offset-1 ring-slate-300` : "bg-white border-slate-200"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-semibold uppercase tracking-wide ${meta.text}`}>
-                    {meta.label} priority
-                  </span>
-                  <Icon className={`w-4 h-4 ${meta.text}`} />
-                </div>
-                <p className="text-xl font-semibold tracking-tight text-slate-900 mt-2 tabular-nums">{value}</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">{caption}</p>
-                <div className="mt-2.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className={meta.bar}
-                    style={{
-                      width: `${summary?.scanned ? (value / summary.scanned) * 100 : 0}%`,
-                      height: "100%",
-                    }}
-                  />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Filters */}
-        {showFilters && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:p-5 space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <SearchableMultiSelect
-                label="Branch"
-                icon={Building2}
-                value={filters.branches}
-                onChange={(branches) => setFilters((f) => ({ ...f, branches }))}
-                options={opts(ALL_BRANCHES)}
-                allLabel="All branches"
-              />
-              <SearchableMultiSelect
-                label="Patient Status"
-                icon={ClipboardList}
-                value={filters.statuses}
-                onChange={(statuses) => setFilters((f) => ({ ...f, statuses }))}
-                options={opts(ALL_STATUSES)}
-                allLabel="Booking / Surgery / Closed"
-              />
-              <SearchableMultiSelect
-                label="Issue Area"
-                icon={MapPin}
-                value={filters.sections}
-                onChange={(sections) => setFilters((f) => ({ ...f, sections }))}
-                options={opts(ISSUE_SECTIONS)}
-                allLabel="All areas"
-              />
-              <div>
-                <label className="text-xs font-semibold text-slate-500 block mb-2">
-                  Search
-                </label>
+          {/* ── List ── */}
+          <section className="bg-white border border-gray-200 rounded-xl">
+            {/* Toolbar: the frequent filters inline, the rest behind "More filters" */}
+            <form
+              onSubmit={(e) => { e.preventDefault(); apply(); }}
+              className="flex flex-wrap items-end gap-3 px-4 py-3 border-b border-gray-200"
+            >
+              <label className="block w-full sm:w-64">
+                <span className="sr-only">Search patients</span>
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden />
                   <input
+                    type="search"
                     value={filters.search}
                     onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-                    onKeyDown={(e) => e.key === "Enter" && apply()}
                     placeholder="Name or phone"
-                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className={inputClass(false, "pl-9")}
                   />
                 </div>
+              </label>
+              <div className="w-full sm:w-52">
+                <SearchableMultiSelect label="Branch" icon={Building2} value={filters.branches} onChange={(branches) => setFilters((f) => ({ ...f, branches }))} options={opts(ALL_BRANCHES)} allLabel="All branches" />
               </div>
-            </div>
+              <div className="w-full sm:w-60">
+                <SearchableMultiSelect label="Status" icon={ClipboardList} value={filters.statuses} onChange={(statuses) => setFilters((f) => ({ ...f, statuses }))} options={opts(ALL_STATUSES)} allLabel="Booking / surgery / closed" />
+              </div>
+              <Button onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters} icon={SlidersHorizontal} className={showFilters ? "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-50" : ""}>
+                More filters
+              </Button>
+              <div className="flex items-center gap-2 ml-auto">
+                <Button variant="ghost" onClick={reset}>Reset</Button>
+                <Button type="submit" variant="primary" disabled={!dirty}>Apply</Button>
+              </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className="text-xs font-semibold text-slate-500 block mb-2">
-                  Date Field
-                </label>
-                <select
-                  value={filters.dateField}
-                  onChange={(e) => setFilters((f) => ({ ...f, dateField: e.target.value }))}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white"
-                >
-                  {DATE_FIELDS.map((d) => (
-                    <option key={d.value} value={d.value}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-500 block mb-2">
-                  From
-                </label>
-                <input
-                  type="date"
-                  value={filters.dateFrom}
-                  onChange={(e) => setFilters((f) => ({ ...f, dateFrom: e.target.value }))}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-500 block mb-2">
-                  To
-                </label>
-                <input
-                  type="date"
-                  value={filters.dateTo}
-                  onChange={(e) => setFilters((f) => ({ ...f, dateTo: e.target.value }))}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-500 block mb-2">
-                  Sort
-                </label>
-                <select
-                  value={filters.sort}
-                  onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-200 text-sm bg-white"
-                >
-                  {SORTS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="flex flex-wrap gap-4">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
-                    Priority
-                  </p>
-                  <div className="flex gap-1.5">
-                    {["high", "medium", "low"].map((p) => (
-                      <button
-                        key={p}
-                        onClick={() => togglePriority(p)}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                          filters.priority.includes(p)
-                            ? PRIORITY_META[p].chip
-                            : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                        }`}
-                      >
-                        {PRIORITY_META[p].label}
-                      </button>
-                    ))}
+              {showFilters && (
+                <div className="expand-in basis-full grid gap-3 pt-3 border-t border-gray-100 sm:grid-cols-2 lg:grid-cols-6">
+                  <div className="lg:col-span-2">
+                    <SearchableMultiSelect label="Issue area" icon={MapPin} value={filters.sections} onChange={(sections) => setFilters((f) => ({ ...f, sections }))} options={opts(ISSUE_SECTIONS)} allLabel="All areas" />
                   </div>
+                  <label className="block">
+                    <span className="block mb-1.5 text-xs font-medium text-gray-600">Date field</span>
+                    <select value={filters.dateField} onChange={(e) => setFilters((f) => ({ ...f, dateField: e.target.value }))} className={inputClass(false, "pr-8")}>
+                      {DATE_FIELDS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="block mb-1.5 text-xs font-medium text-gray-600">From</span>
+                    <input type="date" value={filters.dateFrom} max={filters.dateTo || undefined} onChange={(e) => setFilters((f) => ({ ...f, dateFrom: e.target.value }))} className={inputClass(false)} />
+                  </label>
+                  <label className="block">
+                    <span className="block mb-1.5 text-xs font-medium text-gray-600">To</span>
+                    <input type="date" value={filters.dateTo} min={filters.dateFrom || undefined} onChange={(e) => setFilters((f) => ({ ...f, dateTo: e.target.value }))} className={inputClass(false)} />
+                  </label>
+                  <label className="block">
+                    <span className="block mb-1.5 text-xs font-medium text-gray-600">Sort</span>
+                    <select value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))} className={inputClass(false, "pr-8")}>
+                      {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </select>
+                  </label>
+                  <fieldset className="lg:col-span-3">
+                    <legend className="mb-1.5 text-xs font-medium text-gray-600">Priority</legend>
+                    <div className="flex gap-1.5">
+                      {["high", "medium", "low"].map((p) => (
+                        <button key={p} type="button" aria-pressed={filters.priority.includes(p)} onClick={() => togglePriority(p)}
+                          className={`h-8 px-3 rounded-lg border text-[13px] transition-colors duration-150 ${filters.priority.includes(p) ? "border-indigo-200 bg-indigo-50 text-indigo-700 font-medium" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"}`}>
+                          {PRIORITY_META[p].label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="lg:col-span-3">
+                    <legend className="mb-1.5 text-xs font-medium text-gray-600">Issue type</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      {Object.entries(TYPE_META).map(([t, m]) => (
+                        <button key={t} type="button" aria-pressed={filters.types.includes(t)} onClick={() => toggleType(t)}
+                          className={`h-8 px-3 rounded-lg border text-[13px] transition-colors duration-150 ${filters.types.includes(t) ? "border-indigo-200 bg-indigo-50 text-indigo-700 font-medium" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"}`}>
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
                 </div>
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
-                    Issue Type
-                  </p>
-                  <div className="flex gap-1.5">
-                    {Object.entries(TYPE_META).map(([t, m]) => (
-                      <button
-                        key={t}
-                        onClick={() => toggleType(t)}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                          filters.types.includes(t)
-                            ? m.chip
-                            : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              )}
+            </form>
 
-              <div className="flex items-center gap-2">
-                <select
-                  value={filters.limit}
-                  onChange={(e) => setFilters((f) => ({ ...f, limit: Number(e.target.value) }))}
-                  className="min-h-[40px] px-3 rounded-xl border border-slate-200 text-sm bg-white"
-                >
-                  {[25, 50, 100, 200].map((n) => (
-                    <option key={n} value={n}>
-                      {n} / page
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={reset}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  <X className="w-4 h-4" /> Reset
-                </button>
-                <button
-                  onClick={apply}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700"
-                >
-                  Apply
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Top recurring issues */}
-        {data?.topIssues?.length > 0 && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2.5">
-              Most common gaps in this selection
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {data.topIssues.map((t) => (
-                <span
-                  key={`${t.label}-${t.severity}`}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
-                    PRIORITY_META[t.severity].chip
-                  }`}
-                >
-                  {t.label}
-                  <span className="font-semibold tabular-nums">{t.count}</span>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {err && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
-            {err}
-          </div>
-        )}
-
-        {/* Table */}
-        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
-            <p className="text-sm font-semibold text-slate-700">
-              {loading ? "Auditing…" : `${(data?.total || 0).toLocaleString("en-IN")} patients flagged`}
-              {summary?.scanned ? (
-                <span className="text-slate-400 font-normal">
-                  {" "}
-                  of {summary.scanned.toLocaleString("en-IN")} scanned
-                </span>
-              ) : null}
-            </p>
-            {!loading && rows.length > 0 && (
-              <p className="text-xs text-slate-400">
-                Page {page} of {totalPages}
+            <div className="flex items-center justify-between px-4 h-11 border-b border-gray-100 text-[13px]">
+              <p className="text-gray-600">
+                {firstLoad ? "Auditing…" : <><span className="font-medium text-gray-900 tabular-nums">{(data?.total || 0).toLocaleString("en-IN")}</span> patients need attention</>}
               </p>
-            )}
-          </div>
+              {dirty && <p className="text-xs text-amber-700">Filters changed. Apply to update.</p>}
+            </div>
 
-          {loading ? (
-            <div className="py-20 flex items-center justify-center">
-              <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
-            </div>
-          ) : rows.length === 0 ? (
-            <div className="py-20 text-center">
-              <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
-              <p className="text-sm font-semibold text-slate-700">No entry problems found</p>
-              <p className="text-xs text-slate-400 mt-1">
-                Every patient in this selection matches what their status requires.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="w-8" />
-                    <th className="text-left px-3 py-2.5 font-medium">Patient</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Branch</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Status</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Priority</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Missing / wrong</th>
-                    <th className="text-left px-3 py-2.5 font-medium">Dates</th>
-                    <th className="text-right px-3 py-2.5 font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {rows.map((r) => {
-                    const isOpen = !!open[r._id];
-                    const alerts = r.issues.filter((i) => i.type !== "missing");
-                    const missing = r.issues.filter((i) => i.type === "missing");
-                    return (
-                      <Fragment key={r._id}>
-                        <tr
-                          className={`hover:bg-slate-50/70 cursor-pointer ${
-                            r.priority === "high" ? "bg-red-50/30" : ""
-                          }`}
-                          onClick={() => setOpen((o) => ({ ...o, [r._id]: !o[r._id] }))}
-                        >
-                          <td className="pl-3">
-                            {isOpen ? (
-                              <ChevronDown className="w-4 h-4 text-slate-400" />
-                            ) : (
-                              <ChevronRight className="w-4 h-4 text-slate-400" />
-                            )}
-                          </td>
-                          <td className="px-3 py-3">
-                            <p className="font-semibold text-slate-800">{r.name || "—"}</p>
-                            <p className="text-xs text-slate-500">{r.phone || "—"}</p>
-                            {r.counsellor && (
-                              <p className="text-[11px] text-slate-400 mt-0.5">
-                                Counsellor: {r.counsellor}
-                              </p>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-slate-600">{r.branch || "—"}</td>
-                          <td className="px-3 py-3">
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold ${
-                                STATUS_CHIP[r.status] || STATUS_CHIP.NEW
-                              }`}
-                            >
-                              {r.status.replace(/_/g, " ")}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3">
-                            <PriorityBar counts={r.counts} priority={r.priority} />
-                          </td>
-                          <td className="px-3 py-3 max-w-xs">
-                            <div className="flex flex-wrap gap-1">
-                              {alerts.slice(0, 2).map((i, idx) => (
-                                <span
-                                  key={`a${idx}`}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-red-200 bg-red-50 text-[11px] font-semibold text-red-700"
-                                >
-                                  <AlertOctagon className="w-3 h-3" />
-                                  {i.label}
-                                </span>
-                              ))}
-                              {missing.slice(0, alerts.length ? 2 : 4).map((i, idx) => (
-                                <span
-                                  key={`m${idx}`}
-                                  className={`px-1.5 py-0.5 rounded-md border text-[11px] font-medium ${
-                                    PRIORITY_META[i.severity].chip
-                                  }`}
-                                >
-                                  {i.label}
-                                </span>
-                              ))}
-                              {r.issues.length >
-                                alerts.slice(0, 2).length + missing.slice(0, alerts.length ? 2 : 4).length && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-600">
-                                  +
-                                  {r.issues.length -
-                                    alerts.slice(0, 2).length -
-                                    missing.slice(0, alerts.length ? 2 : 4).length}{" "}
-                                  more
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">
-                            <p className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" /> {fmtDate(r.visitDate)}
-                            </p>
-                            {r.surgeryDate && (
-                              <p className="text-slate-400 mt-0.5">Sx {fmtDate(r.surgeryDate)}</p>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-right whitespace-nowrap">
-                            <Link
-                              href={`/admin/patients/edit/${r._id}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-[11px] font-semibold text-white hover:bg-indigo-700"
-                            >
-                              <Pencil className="w-3 h-3" /> Fix
-                            </Link>
-                          </td>
-                        </tr>
-                        {isOpen && (
-                          <tr>
-                            <td colSpan={8} className="p-0">
-                              <IssueDetails row={r} />
+            {err ? (
+              <ErrorState description={err} onRetry={() => setApplied({ ...applied })} />
+            ) : firstLoad ? (
+              <div className="divide-y divide-gray-100" aria-busy="true">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-6 px-4 h-14"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-24" /><Skeleton className="h-2 w-36" /><Skeleton className="h-4 w-48 ml-auto" /></div>
+                ))}
+              </div>
+            ) : rows.length === 0 ? (
+              <EmptyState icon={CheckCircle2} title="No entry problems found" description="Every patient in this selection has what their status requires." />
+            ) : (
+              <div className={`${table.wrap} transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading || undefined}>
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50/80 border-b border-gray-200">
+                    <tr>
+                      <th className="w-10"><span className="sr-only">Expand</span></th>
+                      <th className={table.th}>Patient</th>
+                      <th className={table.th}>Branch</th>
+                      <th className={table.th}>Status</th>
+                      <th className={table.th}>Priority</th>
+                      <th className={table.th}>Missing or wrong</th>
+                      <th className={table.th}>Dates</th>
+                      <th className={table.th}><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {rows.map((r) => {
+                      const isOpen = !!open[r._id];
+                      const alerts = r.issues.filter((i) => i.type !== "missing");
+                      const missing = r.issues.filter((i) => i.type === "missing");
+                      const shown = [...alerts.slice(0, 2), ...missing.slice(0, alerts.length ? 2 : 4)];
+                      return (
+                        <Fragment key={r._id}>
+                          <tr className="hover:bg-gray-50/70 transition-colors">
+                            <td className="pl-3">
+                              <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                aria-label={`${isOpen ? "Hide" : "Show"} issues for ${r.name || "patient"}`}
+                                onClick={() => setOpen((o) => ({ ...o, [r._id]: !o[r._id] }))}
+                                className={buttonClass("ghost", "icon-sm")}
+                              >
+                                <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`} aria-hidden />
+                              </button>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <p className="font-medium text-gray-900">{r.name || "—"}</p>
+                              <p className="text-xs text-gray-500 tabular-nums">{r.phone || "—"}{r.counsellor ? ` · ${r.counsellor}` : ""}</p>
+                            </td>
+                            <td className={table.td}>{r.branch || "—"}</td>
+                            <td className={table.td}>{statusLabel(r.status)}</td>
+                            <td className="px-4 py-2.5"><PriorityBar counts={r.counts} priority={r.priority} /></td>
+                            <td className="px-4 py-2.5 max-w-sm">
+                              <div className="flex flex-wrap gap-1">
+                                {shown.map((i, idx) => (
+                                  <Badge key={idx} tone={i.type !== "missing" ? "red" : i.severity === "high" ? "red" : i.severity === "medium" ? "amber" : "gray"}>
+                                    {i.type !== "missing" && <AlertOctagon className="w-3 h-3" aria-hidden />}
+                                    {i.label}
+                                  </Badge>
+                                ))}
+                                {r.issues.length > shown.length && <Badge>+{r.issues.length - shown.length} more</Badge>}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">
+                              <p>Visit {fmtDate(r.visitDate)}</p>
+                              {r.surgeryDate && <p className="mt-0.5">Surgery {fmtDate(r.surgeryDate)}</p>}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <Button size="sm" href={`/admin/patients/edit/${r._id}`} icon={Pencil}>Fix</Button>
                             </td>
                           </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                          {isOpen && (
+                            <tr>
+                              <td colSpan={8} className="p-0"><IssueDetails row={r} /></td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-          {!loading && totalPages > 1 && (
-            <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200">
-              <button
-                disabled={page === 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 disabled:opacity-40 hover:bg-slate-50"
-              >
-                Previous
-              </button>
-              <span className="text-xs text-slate-500">
-                Page {page} of {totalPages}
-              </span>
-              <button
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 disabled:opacity-40 hover:bg-slate-50"
-              >
-                Next
-              </button>
-            </div>
-          )}
+            {!err && data && (data.total || 0) > 0 && (
+              <Pagination
+                page={page}
+                pageSize={applied.limit}
+                total={data.total || 0}
+                sizes={[25, 50, 100, 200]}
+                loading={loading}
+                onPage={(p) => { setOpen({}); setPage(p); }}
+                onPageSize={(n) => { setFilters((f) => ({ ...f, limit: n })); setApplied((a) => ({ ...a, limit: n })); setPage(1); setOpen({}); }}
+              />
+            )}
+          </section>
         </div>
       </main>
     </div>

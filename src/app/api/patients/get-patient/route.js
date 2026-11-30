@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { withDB } from "@/lib/withDB";
 import Patient from "@/models/Patient";
+import { escapeRegex } from "@/lib/escapeRegex";
 // side-effect import: registers the Employee schema for the populate() calls below
 import "@/models/Employee";
 import { COLLAB_BRANCHES } from "@/lib/branches";
@@ -101,9 +102,9 @@ const handler = async (req) => {
     if (search) {
       andClauses.push({
         $or: [
-          { "personal.name":  { $regex: search, $options: "i" } },
-          { "personal.phone": { $regex: search, $options: "i" } },
-          { "personal.email": { $regex: search, $options: "i" } },
+          { "personal.name":  { $regex: escapeRegex(search), $options: "i" } },
+          { "personal.phone": { $regex: escapeRegex(search), $options: "i" } },
+          { "personal.email": { $regex: escapeRegex(search), $options: "i" } },
         ],
       });
     }

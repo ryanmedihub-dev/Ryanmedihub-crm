@@ -30,7 +30,7 @@ Each layer reaches every route; later layers refine page by page.
 ## Design decisions
 
 - **Mode:** Operate. Light theme. Clinic front desk, finance and management staff on office monitors in daylight, all day.
-- **Color:** Restrained. Cool neutral ground (`gray-50` page, white surfaces, `gray-200` borders), one accent (`indigo-600`). Semantic hues only for meaning: emerald = paid / positive, rose = error / overdue / negative, amber = pending / warning, blue / purple / teal for status categories that already exist.
+- **Color (session 7):** Light-blue identity. Clean grey-blue neutrals (`gray-50` canvas, white surfaces, `gray-200` borders), one brand blue (`indigo-*` = accent): primary buttons, focus, selected and active states, links, charts. Semantic hues only for meaning: emerald = paid / positive, rose = error / overdue / negative, amber = pending / warning. No accent picker; light/dark/system kept.
 - **Type:** Geist (next/font). Page title `text-xl font-semibold tracking-tight`. Panel title `text-sm font-semibold`. Body `text-sm`. Meta `text-xs text-gray-500`. Numbers `tabular-nums`.
 - **Surfaces:** `bg-white border border-gray-200 rounded-xl`, no shadow at rest. Shadows only for floating layers (menus, modals, drawers).
 - **Motion:** 150–200ms, ease-out `cubic-bezier(0.23,1,0.32,1)`; drawers `cubic-bezier(0.32,0.72,0,1)`. Press feedback `active:scale-[0.98]`. No hover lifts, no infinite animations.
@@ -173,6 +173,285 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - `components/owner/ThemeContext.js`: the topbar light/dark toggle now writes the shared preference (lib/theme). `data-theme` on .owner-app mirrors html[data-mode]. `themedPath` / boot script now theme `/owner` too; only "/" (landing) is excluded.
 - **Verified:** dashboard, finance and employees in light, dark and the blue accent; a dark sweep of all 59 static owner routes. "Something went wrong" panels there are external Callby API failures in local dev.
 
+## Session 6 (2026-11-26): structural rebuild of the shell + representative pages
+
+**Why.** The user judged the previous redesign generic: every page was title + KPI strip + table card on a near-white ground, the sidebar sat on the same surface as the content, there was no app header, and only 5 pages used the primitives. Skills read and applied: Impeccable (Operate mode, craft floor), Emil Kowalski's `animate`, Taste (`design-taste-frontend`: marketing-site workflow, so only its general rules applied). Direction chosen by the user: "Evolve graphite".
+
+**Shell (one component, every role):** `AppSidebar.jsx` now renders the sidebar *and* a fixed app header.
+- Three surface layers: `--frame` (sidebar + header) < `--canvas` (page ground, = gray-50) < `--surface` (cards). Neutrals warmed slightly (hue ~70, very low chroma) via `scratchpad neutrals.mjs` (gray/slate/zinc/neutral/stone, light + dark).
+- The element after `<aside.app-sidebar>` is the content column: an inset, rounded canvas that **scrolls on its own** (globals.css "App shell"). Consequences handled globally: page `sticky top-0` bars stick under the header; `min-h-screen`/`h-screen` inside the canvas become canvas height; direct-child `overflow-*` wrappers are flattened (no double scrollbars); print resets it.
+- Header: breadcrumb (derived from the nav config), page search (Ctrl K, unchanged palette), theme popover, account menu (name, email, role, log out). Popovers stay mounted and transition in/out (150ms, strong ease-out, origin top-right). No notification bell: there is no notifications backend.
+- Sidebar: active item = raised surface on the frame; sentence-case group labels that collapse (grid-rows, persisted in localStorage); rail mode unchanged. The sidebar must stay the **last** element the component renders (the column is its next sibling).
+- Canvas-wide normalisers: h1 = 20/28 semibold; tables = 13px body.
+
+**Pages rebuilt (screenshotted):**
+- Admin dashboard: balance sheet as a statement (net position leads, assets vs liabilities to scale, ledger rows); P&L and cash flow as side-by-side statement panels with delta chips and proportion bars (`DashboardCards.jsx`: StatementRow / StatementPanel / SplitBar).
+- Employees (StaffTable, 3 roles): KPI strip, profile tabs inside the table card (underline), plain profile/status cells, hover-revealed row actions.
+- Transactions (all roles): single-line rows with an expand column, meta folded into Details, neutral income amounts (expenses rose with a minus), hover-revealed actions; fixed a stray "0" in expanded details (`hasCollab` falsy-zero).
+- Patient record (5 roles, `scratchpad record.mjs`): patient name as title with status/branch/phone meta, duplicate in-card "MEDICAL RECORD" header removed (the PDF has its own HTML template, untouched), quiet labels, "—" instead of N/A.
+- Patient forms (8): labelled numbered stepper replaces unlabeled icon circles.
+- Codemods: white sticky header bars → plain canvas headers, icon tiles beside h1 removed (8), subtitles normalised (43), `lg:px-12 py-4` → system padding, panel titles 15px → 14px.
+- Shared patient status vocabulary: `lib/patientStatus.js` (PatientTable, reception + collab dashboards).
+- Stocks module header (`stocks/ui.jsx`) and ledger metrics (`LedgerMetrics.jsx`) brought onto the standard header / hairline strip.
+
+## Session 6b (2026-11-26): remaining pages
+
+- **Create/edit transaction (all roles):** sections now live in one form surface divided by hairlines (`TransactionSectionCard` is a section, its parent column is the surface; Revenue, Contra, Direct expense, Suspense forms + LineItemsEditor). Back is an icon button beside the title. Summary panel neutral (no emerald total).
+- **Form controls:** 43 hand-rolled inputs/selects/textareas normalised to the system control (`scratchpad inputs.mjs`, keeps `${}` expressions); field labels 13px/medium. Fixed broken `ring-indigo-500/30/15`-style classes (no focus ring rendered) in stocks, HR and the candidate modal.
+- **Stock module:** branch card grid → branches table (click a row to filter, same behaviour); stat strip label-first; input token 36px with a working focus ring; `${input} w-NN` width conflicts fixed (toolbar no longer stacks); product rows without initial tiles/chips; stock transactions de-chipped.
+- **Shell-less loading states fixed** on sales/collab/reception/stock transactions, sales performance and counsellor errors (early returns now render the role sidebar).
+- **Role transactions (reception, collab, stock):** procedure/payment/method chips → text, 48px rows, KPI strip.
+- **PRP ×3:** KPI strip, plain type text, no initial avatars, Export as secondary.
+- **Close book:** standard underline tabs, neutral stat strip. **Receipts/Payments:** reconciliation strip neutral (negatives rose); `AccountingTable` normal-case headers, `formatCurrency` (no 3-decimal amounts), `bare` mode so DrillDownTable no longer nests a bordered table in a card.
+- **HR:** KPI strips (applied, visited, selected, rejected, candidates), neutral avatars, plain experience/HR text, segmented status filter, duplicated header count removed; candidate modal fields on the system control. **HR + sales reports:** card grid → row list (copy unchanged).
+- **Manage users:** neutral role chips (role is a category, not a status), role filter strip of real buttons, neutral avatars and row actions.
+- **Alignment pass:** all pages on the 32px canvas edge; narrow forms left-aligned instead of centred.
+
+## Session 7 (2026-11-29): light-blue identity, functional fixes, pagination, performance
+
+**Brief.** The user's "final refinement" brief: a light-blue identity, real functional fixes, pagination, page speed, popups, grid layouts for the reports pages. Their decisions in this session:
+- Blue only, keep dark mode. The accent picker is removed.
+- Primary buttons are solid blue.
+- Users are office desktops, all day.
+
+PRODUCT.md was written (Impeccable init gate).
+
+**Skills read and applied:**
+- Impeccable: Operate mode and the craft floor.
+- Emil Kowalski `animate`: easing and duration tables, reduced motion.
+- dataviz: chart form and the palette validator.
+- Taste (`design-taste-frontend`): marketing-site workflow, so only its "one system" rules apply (one button pair, one card style, one radius scale).
+
+### Phase 2: tokens (global, done)
+- `globals.css` header regenerated (script `scratchpad/tokens.mjs`):
+  - Neutrals are clean grey-blue (hue about 250, low chroma), light and dark.
+  - Accent is a professional blue (`--accent-600` = oklch(55% .18 255)), so every `indigo-*` utility follows it. The frame (sidebar + header) is a faint blue-grey.
+- The graphite primary override is removed: `bg-indigo-600` is the blue primary again.
+- The accent attribute blocks are removed (`html[data-accent]`). Dark mode is blue-slate with its own accent steps.
+- Charts: inflow `#2563eb` light / `#3b82f6` dark, outflow `#d97706`. Validated with the dataviz script; `#60a5fa` failed the dark lightness band.
+- `.skeleton` uses tokens. Dead CSS removed: nav-pulse / brand-glow keyframes, `.barChart`.
+- `lib/theme.js`, `themeBoot.js`, ThemeSync and owner ThemeContext: no accent. Old saved prefs are harmless (no data-accent is written any more).
+
+### Phase 3: shell (done)
+- AppSidebar: blue brand mark, light-blue active item (`bg-indigo-50 text-indigo-700` + inset ring), blue-tint avatar and search highlight, cool shadows. The appearance popover is mode only (light, dark, system).
+
+### New shared primitives (`components/ui`)
+- `Modal`: native `<dialog>`. Top layer, so it's never clipped. Focus trap and Esc are native. Sizes sm/md/lg/xl. The body scrolls; header and footer are fixed. `busy` blocks closing mid-save. Entrance pop-in 200ms, backdrop fade, reduced motion = fade.
+- `ConfirmDialog`: replaces `window.confirm` and hand-rolled delete popups.
+- `Pagination`: server-driven, with range text, rows-per-page, "Page n of m", prev/next and loading.
+- `stocks/ui` Modal now delegates to the shared Modal.
+- `.expand-in` animation for panels that open in place.
+
+### PRP (admin, reception, collab): rebuilt, with pagination
+- **Problems:**
+  - One day only, no pagination; status and type were filtered client-side.
+  - A full-page spinner with no shell while loading.
+  - A dynamic Tailwind class (`bg-${…}`) that never rendered.
+  - Emoji as icons; `window.confirm` for delete; three hand-rolled modals.
+  - Three ~1,100-line copies of the same page.
+- **Now:** one `components/prp/PrpSessionsPage.jsx` (pages are 10-line wrappers).
+  - Periods: Today, Yesterday, 7 days, This month, Custom.
+  - Server-side status, type and search filters. Pagination with 25/50/100 rows per page.
+  - The page number is keyed to the filter set, so a filter change goes back to page 1 with one request.
+  - A stale-response guard; skeleton on first load, dimmed table while paging.
+  - ErrorState with retry; empty states that teach.
+  - Add session, Mark paid and Export are shared Modals with inline validation; delete uses ConfirmDialog.
+- **API:** `lib/prpSessions.js` is shared by both routes.
+  - IST day bounds (were server-local `setHours`).
+  - Parallel queries; only the fields the page shows are selected.
+  - `?page=` returns one filtered page plus the period summary. Without it, the full lists still come back for the Excel export.
+- **Fixes found on the way:**
+  - The revenue calc checked `t.isSettlement`, but the mapping dropped that field, so settlement entries counted as PRP revenue. The field is now carried through.
+  - PRP POST/PATCH/DELETE created or removed revenue transactions without invalidating the finance cache, so dashboards and transactions could be stale. They now call `cacheInvalidate("finance","owner","patients")`.
+  - New index `Patient { "afterSurgery.prp.date": 1 }`: the unpaid-session lookup was a full collection scan.
+- **Old PRP:** checked. It is a single add form (no list), so pagination doesn't apply.
+
+### Transactions (admin + super-admin, shared `TransactionsListPage`)
+- **Problems:**
+  - Every filter, sort or page change replaced the whole page with a full-screen loader (toolbar and filters vanished).
+  - A filter change after page 1 fired two requests; no stale-response guard.
+  - An error replaced the page.
+  - The delete popup had no busy state (double submit).
+  - Date inputs were hidden in the panel; nested card-in-card filter panel with an icon tile and a black Apply button.
+  - Active-filter chips showed only while the panel was open.
+- **Now:**
+  - Skeleton only before the first response; afterwards the table dims (`aria-busy`). Inline ErrorState with retry. Keyed page plus a request guard.
+  - Shared Pagination (10/25/50/100, default 25). ConfirmDialog delete with a busy state.
+  - Toolbar: search, date presets plus inline From/To (applied at once, invalid range flagged), "Pending approval" (expense), "More filters" with a count, "Reset all".
+  - The panel is a flat band of multi-selects with Apply/Reset. The chips row (`ActiveFilterChips`) is always visible; each chip has the label "Remove filter: …".
+- **API:** search text is now regex-escaped. It was raw `$regex`, so typing `(` returned 500. The same bug was fixed in 10 more routes through `lib/escapeRegex.js`: patients, sales patients, stocks, vendors, payables, receivables, HR candidates, leads, interviews, collab cases.
+- Verified that the finance cache (30s) is invalidated by every transaction write route.
+
+### Reports (admin + super-admin): grid layout
+- Shared `components/reports/ReportsLayout.jsx` (`ReportsScope`, `ReportLibrary`) and `ReportsSnapshot.jsx`.
+- The scope (branch and period) drives both the snapshot and the exports.
+- **Snapshot grid:**
+  - KPI strip: revenue, appointments, ready for surgery (with % of appointments), surgeries. Deltas vs the previous equal period come from `/api/admin/dashboard`.
+  - Daily revenue chart (8 cols): recharts, loaded with `next/dynamic`, one hue, no legend, tooltip. The API only has fixed windows, and the label says which window is shown.
+  - Revenue by procedure (4 cols): proportion bars with amount and share.
+- **Library:** a grid of category boxes (with a Pinned box first) of compact report rows (star plus icon download). Export filters sit behind a toggle.
+
+### Entries report: grid layout
+- **Overview grid:** a "Data quality" composition bar plus four priority cells (the counts double as filters, % of scanned) in 8 cols, and "Most common gaps" as a ranked list with bars in 4 cols.
+- **List:**
+  - Toolbar with search, branch and status inline; area, dates, sort, priority and type under "More filters"; a "changed, not applied" hint.
+  - Skeleton on first load, dimmed while paging, ErrorState with retry.
+  - Shared Pagination with page size, sentence-case statuses, a real expand button (`aria-expanded`), and Badge chips. No uppercase micro-labels; the h1 icon tile is gone.
+
+### Create transaction: line items (medicine + service, every role)
+- `LineItemsEditor` rebuilt:
+  - Quantity stepper (−/+), ₹-prefixed rate.
+  - Stock, MRP and selling price shown under the picked medicine.
+  - Non-blocking warnings: "Only N in stock", "Already added on another line".
+  - Line count, units and subtotal. The remove button is disabled on the last line (the `alert()` is gone). The layout stacks on mobile.
+- Fixed: picking a medicine filled the rate but left the line total at ₹0 until another edit, so the summary panel read ₹0. Stored amounts were always right, because the server recomputes `qty × rate`.
+
+### Verification status
+- A syntax and undeclared-component check (`scratchpad/jsxcheck.mjs`, TypeScript parser) passes on every edited file. ESLint's config only covers `.js`, so `.jsx` files are never linted (pre-existing gap).
+- The edited API routes compile on the dev server (401 when signed out, no 500s).
+- **Browser QA pending:** the saved super-admin session expired. A login window was opened for the user; screenshots follow once they sign in.
+
+### Still to do (this brief)
+- Super-admin dashboard + interviews.
+- Patient list / record / edit.
+- Assets and liabilities pages, close-book, receipts, payments.
+- Stocks dashboard, add stock, audits.
+- Master data, reception dashboard, incentives.
+- Remaining hand-rolled popups → `Modal` (about 60 overlays).
+- Role transaction pages (reception, collab, sales, stock) still have their own filters and pagination.
+- Visual QA in light and dark at 1440 and 390.
+
+## Session 7b (2026-11-29): browser QA of batch 1, measured performance work, more pages
+
+Signed-in QA restored: the user signed in through a visible Chrome window on the QA profile, which was then closed gracefully and relaunched headless.
+
+### QA fixes (from screenshots)
+- `inputClass` always added `w-full`, so every width override lost. It now skips `w-full` when the caller passes a base `w-*`. This also fixed the PRP treatment select and the transaction toolbar dates.
+- Dates saved as a bare day (UTC midnight) showed a fake "05:30 am". `formatTime` (transactions) and the PRP date column now hide a time that is exactly UTC midnight.
+- `formatCurrency`: amounts with paise print two decimals (`₹8,18,155.10`, not `.1`); whole rupees print bare. Edge cases checked.
+- Reports: scope row (presets plus branch) moved under the title. The chart fills its panel. The library boxes use CSS columns (no ragged gaps).
+- The dashboard no longer draws a one-bar chart for a single day: it states the day's total and offers 7- or 30-day buttons. Entries report: gaps list trimmed to 5 so both panels end together.
+- Line items: one-row layout only at `2xl`. Below that, the picker gets a full row and qty/rate/amount/remove sit in a second row. The SearchableSelect trigger is the 36px system control.
+- PRP modal: fieldset/legend replaced (the legend sat on the border). Mobile KPI grid had no empty cell.
+- SearchableMultiSelect trigger 44px → 36px system control (blue focus, blue count badge).
+- Verified: dark-mode primary button is dark text on light blue (about 6:1).
+
+### Performance (measured from the signed-in browser; Redis bypassed locally)
+| Endpoint | Before | After | Fix |
+|---|---|---|---|
+| `/api/payables/summary` | 6.1 s | 2.3 s | Advance lookup rewritten (see below) |
+| `/api/close-book/overview?side=liabilities` | 10.7 s | 3.9 s | Same (it uses the grouped stages) |
+| `/api/payables/grouped` stages | 6.0 s | 2.4 s | Same |
+| `/api/stocks/get` (every transaction form's medicine picker) | 995 KB | 146 KB | List omits `editors` history |
+| `/api/hr/candidates` (HR lists) | 8.2 MB, 3.0 s | 19 KB, 155 ms | Server pagination + counts; `.lean()`; indexes |
+
+- **Payables root cause** (profiled, not guessed): the `advances` `$lookup` evaluated a `$map` over every advance's settlements for every payable (2,307 × 611). The transactions lookup was already indexed (470 ms).
+  - Replaced by two indexed equality lookups (`settlements.payableId`, legacy `settlesPayableId`, deduped) in `lib/payableAggregation.js` (`advanceSettlementLookups`, `advancePaymentRowLookups`).
+  - **Equivalence verified payable by payable against the previous code:** 0 differences across 2,307 payables and 4 grouped modes. Totals match to the paisa.
+- **HR candidates API:** `?page=` mode filters, sorts, counts and pages on the server.
+  - Supported: experience, source, position, assigned HR / unassigned, applied and interview ranges, salary range, min rating, all 6 sorts including rating (same average-of-set-scores rule).
+  - Returns tab counts, filtered status split, and position/source lists. The old full-list mode is kept for callers without `page`.
+  - New indexes `Interviewer { createdAt }`, `{ source, createdAt }`, `{ status, createdAt }` (the collection had none).
+  - `/hr/candidates`, `/hr/applied` and `/hr/visited` converted (shared Pagination, skeleton, dim while paging, ErrorState). `/hr/selected` and `/hr/rejected` stay client-side: small status-filtered sets, and their average-rating KPI needs the full set.
+
+### More pages
+- **Super-admin interviews:**
+  - One six-cell KPI strip; the two source cells filter. The duplicate QR/online cards with icon tiles are gone.
+  - Underline tabs, Badge statuses, readable source column.
+  - Candidate detail is a shared Modal with sectioned definitions. Shared Pagination replaces buttons that only reached pages 1–5.
+  - Stale-response guard, skeleton, error state.
+- **Assets and Liabilities overview** (`LedgerOverview`, shared): grid with total + composition, a ledger list with share bars ("Not in total" badge for borrowings, which the total excludes by existing design), an ageing panel with bars (90+ in rose), and top outstanding. A failed load now shows an error with retry; it used to fail silently.
+- **Master data:**
+  - The local Modal delegates to the shared native-dialog Modal.
+  - Segmented status filter; sentence-case panel headers with a "Used" column label; empty sub-type panel teaches; category-type badges neutral/blue (were warning amber/green).
+  - System inputs and labels.
+- **Confirmations app-wide:**
+  - `components/ui/confirm.jsx` `confirmAction()` is a promise-based ConfirmDialog.
+  - All 31 `window.confirm` calls in 25 files are converted: a codemod changed 29 in async handlers, and 2 were changed by hand (stock/vendor edit "discard changes").
+- **All 53 legacy `.overlay-in` modals:** the dialog is capped to the viewport height and scrolls inside (global CSS), so none can run off-screen.
+
+### Session 7c (same day)
+- **Reception dashboard:** 8 recent patients (was 5). The Shortcuts panel, which duplicated the sidebar, is removed.
+- **Close book:** stat hints sit under the figure.
+- **Patient record/edit (10 files, every role):**
+  - The edit title is the patient name; readable status plus a short ID; dates in en-IN.
+  - No glyph icons (✓ ✗ ⚠).
+  - The record header has an "Edit patient" primary action; Download PDF is secondary.
+  - Steppers use the blue current/done states and wrap instead of clipping step 6.
+- **Graphite leftovers:** login/register brand mark, financing tabs, role transaction category tabs, transaction page numbers, bulk import, lead-funnel button → brand blue.
+- **Verified:** crawl of 25 changed routes shows no error overlay, an h1 on each, and no sideways scroll.
+  - The ConfirmDialog opens from the PRP delete.
+  - PRP filtered totals equal the summary (unpaid 65/65, paid 16/16, GFC 28/28), and paging returns all 81 rows exactly once.
+
+### Session 7d (same day)
+- **Stock audit:** the server applies the search, vendor, product and patient filters and the sort, and returns one page.
+  - Response 3 MB → 132 KB. The KPI figures and type counts come from the server over the full filtered set, as do the dropdown options.
+  - Before, all 6,765 events were rendered at once; now it uses shared Pagination (25/50/100/200).
+  - Excel export fetches the full filtered list on demand. Sale transactions are fetched with only the fields the audit uses.
+  - Fake 05:30 times hidden (`when()` in stocks/ui); profit cells don't wrap; decorative filter icon tile removed.
+- **Sales transactions:** used to download every transaction (`limit=10000`). It now pages on the server like the other roles, with a request guard and keyed page.
+  - KPI totals now come from server stats, which exclude credit methods, settlements and pending items. They match the admin transactions page.
+- **Receipts and Payments:** the meaningless "—" (settled) column is dropped. `DrillDownTable` now drops any column whose label is null. The duplicate section headings are gone.
+- **Legacy modals (36 files):** 11 decorative header icon tiles removed; titles 15px; dialog radius xl.
+  - `components/OverlayEscape.jsx` (root layout) lets Escape close the top-most legacy overlay through its own Close button. Tested on HR Add Candidate.
+- **Dark (7 pages) and 390px (10 pages) sweeps:** coherent; no sideways scroll.
+
+### Still open
+- `/stocks/dashboard` lists 363 products client-paged (payload now small).
+- Remaining hand-rolled popups → shared Modal (they now at least fit the viewport).
+- Pages not yet given a design pass this session: patients record/edit, reception dashboard, incentives (4 roles), close-book ledger, receipts/payments, stocks add/transfer, role transaction pages.
+
+### Session 7e (2026-11-30): role transaction lists unified
+- Reception, collab, sales and stock `/transactions` are now thin wrappers over the shared `TransactionsListPage`. About 4,700 lines of four near-duplicate pages were removed (backups in that session's scratchpad `role-tx-backup/`).
+- **New props:**
+  - `basePath`: create and edit links per role.
+  - `categories`: role pages show Transplant, Service, Medicine and Expense; admin keeps All, Contra and Suspense.
+  - `allowReverse`: false on role pages, as before. Reverse renders only when a handler is passed.
+  - `branchOptions`: null hides the filter for reception (the server scopes the branch); collab gets its 19 cities.
+  - `description`.
+- **Privacy kept:** the shared table, mobile card and CSV export now mask phones with `maskPhone(phone, role)`, exactly as the role pages did (full number for admin and super-admin only).
+- Role pages therefore gain the admin list's fixes: server paging, no full-page reloads, inline dates, filter chips, ConfirmDialog delete, skeleton and error states.
+- **Verified in the browser (2026-11-30):**
+  - All four role pages render with Transplant/Service/Medicine/Expense tabs and no Reverse.
+  - Reception loads yesterday's 25-row page, and Edit opens `/reception/transactions/edit/<id>`.
+  - Masking can only be fully confirmed with a non-admin login.
+  - `/stocks/transactions` first hit a stale Turbopack chunk ("default export is not a React Component"); a content edit forced a recompile.
+
+### Session 7f (2026-11-30): legacy overlay keyboard behaviour
+- `components/OverlayEscape.jsx` (root layout) gives every legacy `.overlay-in` popup what the native-dialog Modal has: Escape closes it (via its own Close button), focus moves into it on open (first form field), Tab/Shift+Tab cycle inside it, and focus returns to the trigger on close. Native dialogs are skipped.
+  - One MutationObserver, batched to one check per animation frame.
+- **Verified:** on HR Add Candidate, focus lands in Full name, Tab from the last control wraps to the first, Escape closes, and focus returns to the trigger.
+
+### Session 7g (2026-11-30): incentives
+- **`IncentiveEntryForm`** (4 incentives pages + the Incentive tab on collab/sales create transaction and IncentiveTabSwitcher):
+  - System controls and labels; "New incentive" title (the duplicate gift-icon heading is gone).
+  - A divider between the who-fields and the amount/date fields; alert-role error.
+  - Standard primary button with a required-fields note.
+- The four role pages lose their redundant Back link (the sidebar navigates); subtitle styling normalised.
+- **Verified:** /hr/incentives screenshot.
+
+### Session 7h (2026-11-30): popups were trapped in the content column, fixed
+- **Bug** (introduced in 7780eb5): the route-entrance animations (`.page-in` on admin/template.jsx and `.app-sidebar + * > :not(.page-in)` for every role) used `animation-fill-mode: both`.
+  - After finishing they kept `transform: matrix(1,0,0,1,0,0)`. Any non-none transform makes the element the containing block for `position: fixed`.
+  - So every legacy `.overlay-in` popup rendered inside the content column: the scrim covered only the canvas, and tall dialogs were cut off at the bottom (seen on Financing, Record borrowing).
+- **Fix:** entrance animations whose end state is the natural state (`page-in`, `stagger`, `animate-tab-in`, `expand-in`, `animate-scale-in`) now use `backwards` fill. There is a comment at `.page-in`.
+- **Verified:** the overlay box is 0,0 1440×900, `.page-in` computes to `transform: none`, and a forced red scrim covers the whole viewport, sidebar included.
+  - Note: headless captures don't render the 40% oklab scrim on that page, though the computed colour is correct.
+
+### Session 7i (2026-11-30): legacy popups brought to the shared-dialog look
+- **Header icon tiles:** an AST pass (`scratchpad tile-ast.mjs`) removed 5 more decorative tiles; it only matches a square tile whose next sibling holds the popup title. Contra and Suspense detail tiles are kept, as they are not headers.
+- **14 finance popups:** frame matched to `<Modal>`: white body (the grey tint is gone), header `px-5 pt-4 pb-3.5` with a gray-100 rule, footer `bg-gray-50/70 px-5 py-3`, 13px subtitle, xl radius with a hairline border.
+- **85 class replacements in 13 finance components:**
+  - Inputs and selects are system controls (~36–38px, gray-200 border, blue focus ring); `py-2` rather than a fixed height, so textareas still grow.
+  - Labels 13px medium. Buttons are 36px rounded-lg, with rose for danger.
+- **Verified** on Financing, Record borrowing: control heights 36/38 (42 = party-type toggle chips).
+
+### Session 7j (2026-11-30): non-finance popups and pages
+- An AST token pass (`scratchpad control-tokens.mjs`) touched only `button`, `input`, `select` and `textarea` className strings, including template-literal parts and nested strings. It changes size and shape tokens (radius, padding, weight, shadow, focus ring, border grey) and never colours.
+  - 157 class strings across the 27 non-finance files that hold legacy overlays (HR, collab, stock, patient forms, transactions, manage users).
+  - Tested on a sample first; every file passes the syntax check.
+- **Verified:** HR Add Candidate (centred, no header tile, standard controls), the patient edit form and collab settlement render with no errors. Add stock and Transfer stock reviewed; no changes needed.
+
 ## Next session — suggested order
 
 1. Visual QA of the shell and tokens (log in as each role).
@@ -193,7 +472,7 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 
 ### admin (40)
 
-- [ ] `/admin/assets`
+- [x] `/admin/assets` — overview grid (session 7)
 - [ ] `/admin/assets/advances`
 - [ ] `/admin/assets/cash-book`
 - [ ] `/admin/assets/loan-accounts`
@@ -209,7 +488,7 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - [ ] `/admin/employees/merge`
 - [ ] `/admin/employees/update/[id]`
 - [ ] `/admin/financing`
-- [ ] `/admin/liabilities`
+- [x] `/admin/liabilities` — overview grid + 2.7x faster API (session 7)
 - [ ] `/admin/liabilities/borrowings`
 - [ ] `/admin/liabilities/payables`
 - [ ] `/admin/liabilities/payables/employees`
@@ -218,16 +497,16 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - [ ] `/admin/liabilities/suspense`
 - [ ] `/admin/patient-bulk-import`
 - [x] `/admin/patients` — via PatientTable pass (session 3)
-- [ ] `/admin/patients/[id]`
-- [ ] `/admin/patients/edit/[id]`
-- [ ] `/admin/payments`
-- [ ] `/admin/prp`
-- [ ] `/admin/receipts`
-- [ ] `/admin/reports`
-- [ ] `/admin/settings/master-data`
+- [x] `/admin/patients/[id]` — header + edit action (session 7)
+- [x] `/admin/patients/edit/[id]` — header + stepper (session 7)
+- [x] `/admin/payments` — session 7d
+- [x] `/admin/prp` — rebuilt, server pagination (session 7)
+- [x] `/admin/receipts` — session 7d
+- [x] `/admin/reports` — grid + snapshot (session 7)
+- [x] `/admin/settings/master-data` — session 7
 - [ ] `/admin/stocks`
 - [x] `/admin/transactions` — via transactions components pass (session 3)
-- [ ] `/admin/transactions/create`
+- [x] `/admin/transactions/create` — line items rebuilt (session 7)
 - [ ] `/admin/transactions/edit/[id]`
 - [ ] `/admin/uploads`
 - [ ] `/admin/vendors`
@@ -250,7 +529,7 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - [ ] `/collab/patients/[id]`
 - [ ] `/collab/patients/[id]/consultation-form`
 - [ ] `/collab/patients/edit/[id]`
-- [ ] `/collab/prp`
+- [x] `/collab/prp` — rebuilt, server pagination (session 7)
 - [ ] `/collab/reports`
 - [ ] `/collab/transactions`
 - [ ] `/collab/transactions/create`
@@ -263,8 +542,8 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 
 ### hr (11)
 
-- [ ] `/hr/applied`
-- [ ] `/hr/candidates`
+- [x] `/hr/applied` — server pagination (session 7)
+- [x] `/hr/candidates` — server pagination (session 7)
 - [x] `/hr/dashboard` — polished pass 1
 - [ ] `/hr/employees`
 - [ ] `/hr/employees/add-employee`
@@ -273,7 +552,7 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - [ ] `/hr/rejected`
 - [ ] `/hr/reports`
 - [ ] `/hr/selected`
-- [ ] `/hr/visited`
+- [x] `/hr/visited` — server pagination (session 7)
 
 ### login (1)
 
@@ -360,7 +639,7 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - [ ] `/reception/patients/[id]`
 - [ ] `/reception/patients/[id]/consultation-form`
 - [ ] `/reception/patients/edit/[id]`
-- [ ] `/reception/prp`
+- [x] `/reception/prp` — rebuilt, server pagination (session 7)
 - [ ] `/reception/reports`
 - [ ] `/reception/transactions`
 - [ ] `/reception/transactions/create`
@@ -381,14 +660,14 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 - [ ] `/sales/performance`
 - [ ] `/sales/reports`
 - [ ] `/sales/revenue`
-- [ ] `/sales/transactions`
+- [x] `/sales/transactions` — server paging, was limit=10000 (session 7d)
 - [ ] `/sales/transactions/create`
 - [ ] `/sales/transactions/edit/[id]`
 
 ### stocks (13)
 
 - [ ] `/stocks/addStock`
-- [ ] `/stocks/audit`
+- [x] `/stocks/audit` — server filters + paging, 3 MB → 132 KB (session 7d)
 - [ ] `/stocks/create`
 - [ ] `/stocks/dashboard`
 - [ ] `/stocks/edit/[id]`
@@ -405,14 +684,14 @@ The user disliked the indigo theme and chose **graphite + emerald**, plus a user
 
 - [x] `/super-admin/dashboard` — polished pass 1
 - [ ] `/super-admin/employees`
-- [ ] `/super-admin/entries-report`
-- [ ] `/super-admin/interviews`
+- [x] `/super-admin/entries-report` — grid (session 7)
+- [x] `/super-admin/interviews` — rebuilt (session 7)
 - [ ] `/super-admin/lead-funnel`
 - [ ] `/super-admin/leads`
 - [ ] `/super-admin/manage-users`
 - [x] `/super-admin/patients` — via PatientTable pass (session 3)
 - [ ] `/super-admin/performance`
-- [ ] `/super-admin/reports`
+- [x] `/super-admin/reports` — grid + snapshot (session 7)
 - [ ] `/super-admin/stocks`
 - [x] `/super-admin/transactions` — via transactions components pass (session 3)
 

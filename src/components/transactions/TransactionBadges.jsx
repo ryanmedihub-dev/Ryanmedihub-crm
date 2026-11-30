@@ -57,7 +57,7 @@ export function FilterChip({ label, onRemove }) {
     <span className="inline-flex items-center gap-1 h-6 pl-2 pr-1 bg-white border border-gray-200 text-gray-700 rounded-md text-xs font-medium">
       {label}
 
-      <button aria-label="Close"
+      <button aria-label={`Remove filter: ${label}`}
         type="button"
         onClick={onRemove}
         className="p-0.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100"

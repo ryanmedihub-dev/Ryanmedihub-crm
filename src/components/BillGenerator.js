@@ -570,7 +570,7 @@ export default function BillGenerator({ transactionId, onClose }) {
   if (loading) {
     return (
       <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
+        <div className="bg-white rounded-xl shadow-2xl p-8">
           <Loader2 className="w-12 h-12 animate-spin text-indigo-600 mx-auto mb-4" />
           <p className="text-gray-600 font-medium">Loading invoice data...</p>
         </div>
@@ -581,14 +581,14 @@ export default function BillGenerator({ transactionId, onClose }) {
   if (error || !invoiceData) {
     return (
       <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md">
           <div className="text-center">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <CloseIcon className="w-8 h-8 text-red-500" />
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">Error Loading Invoice</h3>
             <p className="text-gray-600 mb-4">{error || "Transaction not found"}</p>
-            <button onClick={onClose} className="px-6 py-2.5 bg-indigo-500 text-white rounded-xl hover:bg-indigo-600 transition-all font-medium">
+            <button onClick={onClose} className="px-6 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-all font-medium">
               Close
             </button>
           </div>
@@ -649,7 +649,7 @@ export default function BillGenerator({ transactionId, onClose }) {
               <><Download className="w-5 h-5" />Download PDF</>
             )}
           </button>
-          <button onClick={onClose} className="px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl hover:bg-gray-100 transition-all font-semibold">
+          <button onClick={onClose} className="px-6 py-2 border-2 border-gray-200 text-gray-700 rounded-lg hover:bg-gray-100 transition-all font-medium">
             Close
           </button>
         </div>

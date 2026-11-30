@@ -21,7 +21,7 @@ export default function LiabilitiesLayout({ children }) {
         <div className="max-w-7xl mx-auto space-y-4">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">Liabilities</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
+            <p className="mt-1 text-sm text-gray-500">
               Everything the business owes — payables, suspense entries and borrowings.
             </p>
           </div>

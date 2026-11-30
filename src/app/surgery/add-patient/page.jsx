@@ -20,6 +20,7 @@ import {
   CheckCircle,
   UserPlus,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
 
 const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
   const predefinedBenefits = [
@@ -50,15 +51,15 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
         {predefinedBenefits.map((benefit) => (
           <label key={benefit} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors duration-200">
-            <input type="checkbox" checked={benefits.includes(benefit)} onChange={() => handleBenefitToggle(benefit)} className="h-4 w-4 text-blue-600 focus:ring-indigo-500/30 border-gray-300 rounded" />
+            <input type="checkbox" checked={benefits.includes(benefit)} onChange={() => handleBenefitToggle(benefit)} className="h-4 w-4 text-blue-600 focus:ring-indigo-500/15 border-gray-200 rounded" />
             <span className="text-sm font-medium text-gray-700">{benefit}</span>
           </label>
         ))}
       </div>
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-2">Add Custom Benefit</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Add Custom Benefit</label>
         <div className="flex space-x-3">
-          <input type="text" className="flex-1 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500/30 focus:border-transparent transition-all duration-200 shadow-sm" placeholder="Enter custom benefit"
+          <input type="text" className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 flex-1" placeholder="Enter custom benefit"
             onKeyPress={(e) => { if (e.key === "Enter") { handleCustomBenefitAdd(e.target.value); e.target.value = ""; } }} />
           <button type="button" className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors duration-200 font-medium"
             onClick={(e) => { const input = e.target.previousElementSibling; handleCustomBenefitAdd(input.value); input.value = ""; }}>
@@ -68,7 +69,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
       </div>
       {benefits.length > 0 && (
         <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">Selected Benefits ({benefits.length})</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Selected Benefits ({benefits.length})</label>
           <div className="flex flex-wrap gap-2">
             {benefits.map((benefit, index) => (
               <div key={index} className="flex items-center space-x-2 bg-blue-100 text-blue-800 px-3 py-2 rounded-lg">
@@ -100,7 +101,7 @@ const MultiSelectEmployee = ({ label, options, selectedIds, onChange }) => {
           <div className="space-y-2">
             {options.map((employee) => (
               <label key={employee._id} className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
-                <input type="checkbox" checked={selectedIds.includes(employee._id)} onChange={() => handleToggle(employee._id)} className="h-4 w-4 text-indigo-600 focus:ring-indigo-500/30 border-gray-300 rounded" />
+                <input type="checkbox" checked={selectedIds.includes(employee._id)} onChange={() => handleToggle(employee._id)} className="h-4 w-4 text-indigo-600 focus:ring-indigo-500/15 border-gray-200 rounded" />
                 <span className="text-sm text-gray-700">{employee.name}</span>
               </label>
             ))}
@@ -154,7 +155,7 @@ const DocumentUpload = ({ title, icon: Icon, files, onUpload, onRemove, accept, 
           <div className="relative bg-white rounded-lg w-full max-w-6xl h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b bg-gray-50">
               <h3 className="font-semibold text-gray-900">{getFileName(viewingFile)}</h3>
-              <button onClick={() => setViewingFile(null)} className="text-gray-600 hover:text-gray-900 text-xl font-semibold tracking-tight px-3 hover:bg-gray-200 rounded">✕</button>
+              <button onClick={() => setViewingFile(null)} className="text-gray-600 hover:text-gray-900 text-xl font-medium tracking-tight px-3 hover:bg-gray-200 rounded">✕</button>
             </div>
             <div className="flex-1 overflow-hidden bg-gray-100">
               {isPDF(viewingFile) ? <iframe src={viewingFile} className="w-full h-full border-0" title="PDF Viewer" /> : <div className="w-full h-full flex items-center justify-center p-4"><img src={viewingFile} alt="Document" className="max-w-full max-h-full object-contain" /></div>}
@@ -242,7 +243,7 @@ export default function SurgeryAddPatient() {
   };
 
   const removeFile = async (section, index) => {
-    if (!confirm("Remove this file?")) return;
+    if (!await confirmAction("Remove this file?")) return;
     const filePath = formData.documents[section][index];
     try {
       await fetch("/api/upload", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filePath }) });
@@ -276,30 +277,40 @@ export default function SurgeryAddPatient() {
   return (
     <section className="flex min-h-screen">
       <SurgerySidebar />
-      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-12 py-4">
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6">
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-200">
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-gray-900">Patient Registration</h1>
-                <p className="text-sm text-gray-500 mt-1">Complete all steps to register a new patient</p>
+                <p className="mt-1 text-sm text-gray-500">Complete all steps to register a new patient</p>
               </div>
             </div>
           </div>
 
           <div className="px-4 py-4 sm:px-8 sm:py-5 border-b border-gray-200">
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between sm:items-center">
-              <div className="flex flex-wrap gap-2">
-                {stepConfig.map((s) => {
-                  const Icon = s.icon;
+              <ol aria-label="Form steps" className="flex flex-wrap items-center gap-x-1 gap-y-2">
+                {stepConfig.map((stepInfo, i) => {
+                  const state = stepInfo.number === step ? "current" : stepInfo.number < step ? "done" : "todo";
                   return (
-                    <button type="button" key={s.number} onClick={() => setStep(s.number)} aria-label={`Step ${s.number}: ${s.title}`} aria-current={s.number === step ? "step" : undefined} className={`flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-colors ${s.number === step ? "bg-indigo-600 text-white ring-4 ring-indigo-100" : s.number < step ? "bg-indigo-50 text-indigo-700 hover:bg-indigo-100" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`} >
-                      <Icon size={18} aria-hidden />
-                    </button>
+                    <li key={stepInfo.number} className="flex items-center gap-1 shrink-0">
+                      {i > 0 && <span aria-hidden className={`w-4 xl:w-8 h-px transition-colors duration-200 ${stepInfo.number <= step ? "bg-indigo-600" : "bg-gray-200"}`} />}
+                      <button
+                        type="button"
+                        onClick={() => setStep(stepInfo.number)}
+                        aria-current={state === "current" ? "step" : undefined}
+                        className={`group flex items-center gap-2 h-8 pl-1 pr-2.5 rounded-full text-[13px] transition-colors duration-150 ${state === "current" ? "bg-indigo-50 text-indigo-700 font-medium" : state === "done" ? "text-gray-700 hover:bg-gray-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`}
+                      >
+                        <span className={`grid place-items-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums transition-colors duration-200 ${state === "todo" ? "bg-white border border-gray-300 text-gray-500" : "bg-indigo-600 text-white"}`}>
+                          {state === "done" ? <svg aria-hidden viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg> : stepInfo.number}
+                        </span>
+                        <span className="whitespace-nowrap">{stepInfo.title}</span>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
-              <div className="text-sm text-gray-500">Step {step} of {stepConfig.length}: {stepConfig[step - 1].title}</div>
+              </ol>
             </div>
           </div>
 
@@ -338,7 +349,7 @@ export default function SurgeryAddPatient() {
                     <div className="space-y-2 flex flex-wrap space-x-7">
                       {[{value:"male_pattern",label:"Male Pattern Baldness"},{value:"female_pattern",label:"Female Pattern Baldness"},{value:"receding_hairline",label:"Receding Hairline"},{value:"crown_thinning",label:"Crown Thinning"},{value:"diffuse_thinning",label:"Diffuse Thinning"},{value:"frontal_loss",label:"Frontal Hair Loss"},{value:"traction_alopecia",label:"Traction Alopecia"},{value:"other",label:"Other"}].map((o) => (
                         <label key={o.value} className="flex items-center align-middle space-x-1">
-                          <input type="radio" name="hairlossType" value={o.value} checked={formData.counselling.hairlossType===o.value} onChange={createChangeHandler("counselling","hairlossType")} className="text-blue-600 focus:ring-indigo-500/30" />
+                          <input type="radio" name="hairlossType" value={o.value} checked={formData.counselling.hairlossType===o.value} onChange={createChangeHandler("counselling","hairlossType")} className="text-blue-600 focus:ring-indigo-500/15" />
                           <span className="text-md text-gray-700">{o.label}</span>
                         </label>
                       ))}
@@ -349,7 +360,7 @@ export default function SurgeryAddPatient() {
                     <div className="space-y-2 flex flex-wrap space-x-7">
                       {[{value:"frontal",label:"Frontal Area"},{value:"mid_scalp",label:"Mid Scalp"},{value:"crown",label:"Crown/Vortex"},{value:"hairline",label:"Hairline Correction"},{value:"temples",label:"Temples"},{value:"beard",label:"Beard/Moustache"},{value:"multiple_areas",label:"Multiple Areas"}].map((o) => (
                         <label key={o.value} className="flex items-center align-baseline space-x-1">
-                          <input type="radio" name="areaofConcern" value={o.value} checked={formData.counselling.areaofConcern===o.value} onChange={createChangeHandler("counselling","areaofConcern")} className="text-blue-600 focus:ring-indigo-500/30" />
+                          <input type="radio" name="areaofConcern" value={o.value} checked={formData.counselling.areaofConcern===o.value} onChange={createChangeHandler("counselling","areaofConcern")} className="text-blue-600 focus:ring-indigo-500/15" />
                           <span className="text-md text-gray-700">{o.label}</span>
                         </label>
                       ))}
@@ -360,7 +371,7 @@ export default function SurgeryAddPatient() {
                     <div className="flex flex-wrap space-x-7 space-y-2">
                       {[{value:"genetic",label:"Genetic/Hereditary"},{value:"hormonal",label:"Hormonal Changes"},{value:"stress",label:"Stress Related"},{value:"nutritional",label:"Nutritional Deficiency"},{value:"medical",label:"Medical Condition"},{value:"medication",label:"Medication Side Effects"},{value:"lifestyle",label:"Lifestyle Factors"},{value:"ageing",label:"Ageing Process"},{value:"unknown",label:"Unknown/Idiopathic"}].map((o) => (
                         <label key={o.value} className="flex items-center align-middle space-x-1">
-                          <input type="radio" name="hairlossreason" value={o.value} checked={formData.counselling.hairlossreason===o.value} onChange={createChangeHandler("counselling","hairlossreason")} className="text-blue-600 focus:ring-indigo-500/30" />
+                          <input type="radio" name="hairlossreason" value={o.value} checked={formData.counselling.hairlossreason===o.value} onChange={createChangeHandler("counselling","hairlossreason")} className="text-blue-600 focus:ring-indigo-500/15" />
                           <span className="text-md text-gray-700">{o.label}</span>
                         </label>
                       ))}
@@ -371,7 +382,7 @@ export default function SurgeryAddPatient() {
                     <div className="space-y-2 flex flex-wrap space-x-5">
                       {[{value:"less_than_1_year",label:"Less than 1 year"},{value:"1_2_years",label:"1-2 years"},{value:"2_5_years",label:"2-5 years"},{value:"5_10_years",label:"5-10 years"},{value:"more_than_10_years",label:"More than 10 years"},{value:"progressive",label:"Progressive (ongoing)"},{value:"recent_accelerated",label:"Recent accelerated loss"}].map((o) => (
                         <label key={o.value} className="flex items-center space-x-1">
-                          <input type="radio" name="hairlossduration" value={o.value} checked={formData.counselling.hairlossduration===o.value} onChange={createChangeHandler("counselling","hairlossduration")} className="text-blue-600 focus:ring-indigo-500/30" />
+                          <input type="radio" name="hairlossduration" value={o.value} checked={formData.counselling.hairlossduration===o.value} onChange={createChangeHandler("counselling","hairlossduration")} className="text-blue-600 focus:ring-indigo-500/15" />
                           <span className="text-md text-gray-700">{o.label}</span>
                         </label>
                       ))}
@@ -438,12 +449,12 @@ export default function SurgeryAddPatient() {
 
             <div className="mt-12 flex justify-between items-center pt-6 border-t border-gray-200">
               {step > 1 ? (
-                <button type="button" className="inline-flex items-center px-6 py-3 border border-gray-300 shadow-sm text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 transition-colors duration-200" onClick={() => setStep((s) => s - 1)}>← Previous</button>
+                <button type="button" className="inline-flex items-center px-6 py-2 border border-gray-200 shadow-xs text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 transition-colors duration-200" onClick={() => setStep((s) => s - 1)}>← Previous</button>
               ) : <div />}
               <div className="flex space-x-4">
-                {step < 5 && <button type="button" className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition-colors duration-200" onClick={() => setStep((s) => s + 1)}>Next →</button>}
+                {step < 5 && <button type="button" className="inline-flex items-center px-6 py-2 border border-transparent text-base font-medium rounded-md shadow-xs text-white bg-indigo-600 hover:bg-indigo-700 transition-colors duration-200" onClick={() => setStep((s) => s + 1)}>Next →</button>}
                 {step === 5 && (
-                  <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="inline-flex items-center px-8 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200">
+                  <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="inline-flex items-center px-8 py-2 border border-transparent text-base font-medium rounded-md shadow-xs text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200">
                     {isSubmitting ? (<><div className="animate-spin mr-2 h-5 w-5 border-2 border-white border-t-transparent rounded-full" />Submitting...</>) : (<><CheckCircle className="mr-2" size={20} />Complete Registration</>)}
                   </button>
                 )}

@@ -77,12 +77,20 @@ const CONFIG = {
 
 function Toast({ type, message, title, duration, onClose }) {
   const [paused, setPaused] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // Exit the way it entered (lift + fade), then unmount. Reduced motion: the CSS keeps only the fade.
+  const dismiss = useCallback(() => setLeaving(true), []);
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(onClose, 160);
+    return () => clearTimeout(t);
+  }, [leaving, onClose]);
 
   useEffect(() => {
-    if (!(duration > 0) || paused) return;
-    const timer = setTimeout(onClose, duration);
+    if (!(duration > 0) || paused || leaving) return;
+    const timer = setTimeout(dismiss, duration);
     return () => clearTimeout(timer);
-  }, [duration, onClose, paused]);
+  }, [duration, dismiss, paused, leaving]);
 
   const { icon: Icon, color } = CONFIG[type] || CONFIG.info;
 
@@ -91,7 +99,7 @@ function Toast({ type, message, title, duration, onClose }) {
       role={type === "error" ? "alert" : "status"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="toast-in pointer-events-auto w-full bg-white border border-gray-200 rounded-xl shadow-lg px-4 py-3 flex items-start gap-3"
+      className={`${leaving ? "" : "toast-in"} pointer-events-auto w-full bg-white border border-gray-200 rounded-xl shadow-lg px-4 py-3 flex items-start gap-3 transition-[opacity,transform] duration-150 ease-(--ease-out) ${leaving ? "opacity-0 -translate-y-1.5 scale-[0.98]" : ""}`}
     >
       <Icon className={`w-[18px] h-[18px] mt-px shrink-0 ${color}`} aria-hidden />
       <div className="flex-1 min-w-0">
@@ -100,7 +108,7 @@ function Toast({ type, message, title, duration, onClose }) {
       </div>
       <button
         type="button"
-        onClick={onClose}
+        onClick={dismiss}
         aria-label="Dismiss notification"
         className="shrink-0 -mr-1 p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
       >

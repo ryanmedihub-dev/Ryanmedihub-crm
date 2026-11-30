@@ -150,10 +150,6 @@ function PaymentsPageInner() {
           <CashReconciliation from={from} to={to} branch={branch} />
 
           <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-rose-500" />
-              <h2 className="text-sm font-medium text-gray-700">Payments</h2>
-            </div>
             <DrillDownTable
               levels={3}
               sectionConfig={{
@@ -164,7 +160,7 @@ function PaymentsPageInner() {
                 columnLabels: {
                   opening: "Before this period",
                   movement: "This period",
-                  settled: "—",
+                  settled: null,
                   closing: "Total to date",
                 },
               }}

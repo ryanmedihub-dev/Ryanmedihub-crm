@@ -259,10 +259,10 @@ function VouchersPageInner() {
   return (
     <div className="flex min-h-screen bg-gray-50">
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-2xl mx-auto space-y-6">
+        <div className="max-w-2xl space-y-6">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">New Voucher</h1>
-            <p className="text-sm text-gray-500 mt-1">Raise a payable or receivable obligation.</p>
+            <p className="mt-1 text-sm text-gray-500">Raise a payable or receivable obligation.</p>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-5">

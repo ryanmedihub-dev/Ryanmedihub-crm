@@ -306,7 +306,7 @@ function AdvanceSettle({ row, onClose, onSuccess, toast }) {
       <button
         onClick={submit}
         disabled={!canSubmit}
-        className="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
+        className="flex-1 h-9 rounded-lg bg-indigo-600 px-3.5 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
       >
         {submitting ? (
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -570,7 +570,7 @@ function BorrowingSettle({ row, onClose, onSuccess, toast }) {
       <button
         onClick={() => act({ action: "settle", settlesReceivableId: selectedId }, "Settlement linked")}
         disabled={submitting || !selectedId}
-        className="flex-1 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
+        className="flex-1 h-9 rounded-lg bg-indigo-600 px-3.5 text-sm font-medium text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
       >
         {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Link settlement"}
       </button>

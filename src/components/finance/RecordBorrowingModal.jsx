@@ -166,41 +166,20 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-3 sm:p-5">
 
       {}
-      <div className="flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
 
         {
 
 }
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 pt-4 pb-3.5">
 
           <div className="flex min-w-0 items-center gap-3">
 
-            {}
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                isRepayment ? "bg-rose-100 text-rose-600" : "bg-indigo-100 text-indigo-600"
-              }`}
-            >
-              {isRepayment ? (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8c-2.21 0-4 1.343-4 3s1.79 3 4 3 4 1.343 4 3-1.79 3-4 3m0-14v2m0 12v2"
-                  />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-              )}
-            </div>
 
             <div className="min-w-0">
-              <h3 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h3>
+              <h3 className="truncate text-[15px] font-semibold text-slate-900">{title}</h3>
 
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+              <p className="mt-0.5 text-[13px] text-slate-500">
                 {isRepayment
                   ? "Record money paid back against a borrowing"
                   : isTranche
@@ -223,7 +202,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
         {
 
 }
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50">
+        <div className="min-h-0 flex-1 overflow-y-auto">
 
           <div className="space-y-5 p-4 sm:p-6">
 
@@ -301,7 +280,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                 {}
                 {partyKind === "OTHER" ? (
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                       Name <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -309,12 +288,12 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                       value={partyLabel}
                       onChange={(e) => setPartyLabel(e.target.value)}
                       placeholder="Enter the person or organization name"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                     />
                   </div>
                 ) : (
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                       Select Party <span className="text-red-500">*</span>
                     </label>
                     <SearchableSelect
@@ -345,14 +324,14 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                   <p className="mt-0.5 text-xs text-slate-500">Specify what this borrowing is for</p>
                 </div>
 
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                   Borrowing Type <span className="text-red-500">*</span>
                 </label>
 
                 <select
                   value={subType}
                   onChange={(e) => setSubType(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                 >
                   <option value="">Select borrowing type...</option>
                   {SUBTYPES.map((type) => (
@@ -379,13 +358,13 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     {isRepayment ? "Paid From" : "Received In"} <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={account}
                     onChange={(e) => setAccount(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   >
                     <option value="">Select account...</option>
                     {accounts.map((acc) => (
@@ -398,7 +377,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     Amount <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -411,7 +390,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder="0"
-                      className="w-full rounded-xl border border-slate-300 py-2.5 pl-8 pr-3 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                      className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-8 pr-3 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                     />
                   </div>
 
@@ -455,22 +434,22 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">Date</label>
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">Date</label>
                   <DebouncedDateInput
                     value={date}
                     onCommit={setDate}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   />
                 </div>
 
                 {}
                 {!partyLocked && (
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">Branch</label>
+                    <label className="mb-1.5 block text-[13px] font-medium text-gray-700">Branch</label>
                     <select
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                     >
                       <option value="">Company-level</option>
                       {ALL_BRANCHES.map((b) => (
@@ -501,7 +480,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     Reference <span className="font-normal text-slate-400">(optional)</span>
                   </label>
                   <input
@@ -509,19 +488,19 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
                     placeholder="UTR / cheque number / transaction ID"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   />
                 </div>
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">Remarks</label>
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">Remarks</label>
                   <textarea
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
                     rows={3}
                     placeholder="Add any additional information..."
-                    className="w-full resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   />
                 </div>
 
@@ -561,13 +540,13 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
         {
 
 }
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
 
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="w-full h-9 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
@@ -576,7 +555,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto ${
+            className={`flex w-full items-center justify-center gap-2 h-9 rounded-lg px-3.5 text-sm font-medium text-white shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto ${
               isRepayment
                 ? "bg-rose-600 hover:bg-rose-700 focus:ring-rose-500"
                 : "bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500/30"

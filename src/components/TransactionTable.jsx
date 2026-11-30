@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import BillGenerator from "@/components/BillGenerator";
+import { confirmAction } from "@/components/ui/confirm";
 import SharedStatCard from "@/components/dashboard/StatCard";
 
 const DATE_RANGES = ["Today", "Yesterday", "Last 7 Days", "This Month", "Custom"];
@@ -310,7 +311,7 @@ export default function TransactionTable({ config = {} }) {
   }, [apiEndpoint, refreshKey]);
 
   const handleDelete = async (tx) => {
-    if (!confirm(`Delete this ${tx.transactionCategory?.toLowerCase()} transaction of ₹${tx.amount}? This cannot be undone.`)) return;
+    if (!await confirmAction(`Delete this ${tx.transactionCategory?.toLowerCase()} transaction of ₹${tx.amount}? This cannot be undone.`)) return;
     const categoryEndpointMap = {
       TRANSPLANT: "/api/transactions/transplant/delete",
       SERVICE:    "/api/transactions/service/delete",
@@ -434,7 +435,7 @@ export default function TransactionTable({ config = {} }) {
           <div className="flex items-start justify-between mb-6">
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">{title}</h1>
-              <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>
+              <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
             </div>
             <div className="flex gap-2">
               {createPath && (
@@ -520,7 +521,7 @@ export default function TransactionTable({ config = {} }) {
                       aria-pressed={isActive}
                       className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-medium transition-colors ${
                         isActive
-                          ? "bg-gray-900 text-white"
+                          ? "bg-indigo-600 text-white"
                           : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                       }`}
                     >

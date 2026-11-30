@@ -129,7 +129,7 @@ export default function VendorsPage() {
       />
 
       <Card flush>
-        <div className="flex flex-wrap items-end gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-2 p-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -149,7 +149,7 @@ export default function VendorsPage() {
             value={filterDealsIn}
             onChange={(e) => setFilterDealsIn(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && fetchVendors()}
-            className={`${input} w-48`}
+            className={`${input} sm:w-48 sm:shrink-0`}
           />
           <datalist id="vendor-categories">
             {categories.map((c) => <option key={c} value={c} />)}

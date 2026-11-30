@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
+import { cacheInvalidate } from "@/lib/cache";
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
+import { PRP_PROCEDURES, prpRange, loadPrpSessions, pagePrpSessions } from "@/lib/prpSessions";
 import { resolveBranchFilter } from "@/lib/branches";
-import { unsettledMethodsSync } from "@/lib/masterData";
-const PROCEDURES = ["PRP", "GFC", "Canacot", "Biotin"];
+const PROCEDURES = PRP_PROCEDURES;
 
 export async function GET(req) {
   try {
@@ -18,120 +19,22 @@ export async function GET(req) {
     await connectDB();
 
     const { searchParams } = new URL(req.url);
-    const fromParam = searchParams.get("from");
-    const toParam   = searchParams.get("to");
-    const dateParam = searchParams.get("date");
-
-    let dayStart, dayEnd;
-    if (fromParam && toParam) {
-      dayStart = new Date(fromParam);
-      dayStart.setHours(0, 0, 0, 0);
-      dayEnd = new Date(toParam);
-      dayEnd.setHours(23, 59, 59, 999);
-    } else {
-      dayStart = dateParam ? new Date(dateParam) : new Date();
-      dayStart.setHours(0, 0, 0, 0);
-      dayEnd = new Date(dayStart);
-      dayEnd.setHours(23, 59, 59, 999);
-    }
-
+    const { start, end } = prpRange(searchParams);
     const branchFilter = resolveBranchFilter(session, null, "branch");
     const patientBranchFilter = resolveBranchFilter(session, null, "personal.branch");
 
-    const paidTransactions = await Transactions.find({
-      procedure: { $in: PROCEDURES },
-      date: { $gte: dayStart, $lte: dayEnd },
-      ...branchFilter,
-    })
-      .populate("patient", "personal.name personal.phone personal.branch")
-      .sort({ date: -1 })
-      .lean();
+    const data = await loadPrpSessions({ start, end, branchFilter, patientBranchFilter });
 
-    const patientsWithSessions = await Patient.find(
-      {
-        "afterSurgery.prp": {
-          $elemMatch: { date: { $gte: dayStart, $lte: dayEnd } },
-        },
-        ...patientBranchFilter,
-      },
-      {
-        "personal.name": 1,
-        "personal.phone": 1,
-        "personal.branch": 1,
-        "afterSurgery.prp": 1,
-      }
-    ).lean();
-
-    const paidKeys = new Set(
-      paidTransactions
-        .filter((t) => t.patient?._id)
-        .map((t) => `${t.patient._id}-${t.procedure}`)
-    );
-
-    const unpaidSessions = patientsWithSessions.flatMap((p) => {
-      const todaySessions = (p.afterSurgery?.prp || []).filter((s) => {
-        const d = new Date(s.date);
-        return d >= dayStart && d <= dayEnd;
-      });
-      return todaySessions
-        .filter((s) => {
-          const proc = s.type || "PRP";
-          return !paidKeys.has(`${p._id}-${proc}`);
-        })
-        .map((s) => ({
-          patientId: p._id,
-          patientName: p.personal?.name || "",
-          patientPhone: p.personal?.phone || "",
-          branch: p.personal?.branch || "",
-          sessionNumber: s.prpNumber,
-          sessionId: s._id,
-          procedure: s.type || "PRP",
-          date: s.date,
-          status: "unpaid",
-        }));
-    });
-
-    const paidList = paidTransactions.map((t) => ({
-      transactionId: t._id,
-      patientId: t.patient?._id || null,
-      patientName: t.patient?.personal?.name || t.patientName || "Walk-in",
-      patientPhone: t.patient?.personal?.phone || t.patientPhone || "",
-      branch: t.branch || "",
-      procedure: t.procedure || "PRP",
-      amount: t.amount || 0,
-      discount: t.discount || 0,
-      method: t.method || "",
-      paymentId: t.paymentId || "",
-      remarks: t.remarks || "",
-      date: t.date,
-      status: "paid",
-    }));
-
-    const settledPaidList = paidList.filter(
-      (t) => !unsettledMethodsSync().includes(t.method) && t.isSettlement !== true,
-    );
-    const totalRevenue = settledPaidList.reduce((s, t) => s + (t.amount || 0), 0);
-    const byType = {};
-    PROCEDURES.forEach((proc) => {
-      byType[proc] = {
-        paid:    paidList.filter((r) => r.procedure === proc).length,
-        unpaid:  unpaidSessions.filter((r) => r.procedure === proc).length,
-        revenue: settledPaidList.filter((r) => r.procedure === proc).reduce((s, t) => s + (t.amount || 0), 0),
-      };
-    });
-
+    // ?page= → one filtered page for the list; without it, the full lists (Excel export).
+    if (searchParams.has("page")) {
+      return NextResponse.json({ success: true, summary: data.summary, ...pagePrpSessions(data, searchParams) });
+    }
     return NextResponse.json({
       success: true,
-      date: dayStart.toISOString().split("T")[0],
-      paid: paidList,
-      unpaid: unpaidSessions,
-      summary: {
-        total:   paidList.length + unpaidSessions.length,
-        paid:    paidList.length,
-        unpaid:  unpaidSessions.length,
-        revenue: totalRevenue,
-        byType,
-      },
+      date: searchParams.get("date") || null,
+      paid: data.paid,
+      unpaid: data.unpaid,
+      summary: data.summary,
     });
   } catch (error) {
     console.error("PRP/GFC GET error:", error);
@@ -282,6 +185,7 @@ export async function POST(req) {
       }
     }
 
+    await cacheInvalidate("finance", "owner", "patients");
     return NextResponse.json(
       {
         success: true,
@@ -389,6 +293,7 @@ export async function PATCH(req) {
 
     await patient.save();
 
+    await cacheInvalidate("finance", "owner", "patients");
     return NextResponse.json({
       success: true,
       message: `${procedure} marked as paid`,

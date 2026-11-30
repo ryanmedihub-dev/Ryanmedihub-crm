@@ -72,14 +72,14 @@ export default function LoginPage() {
       <main className="flex-1 min-w-0 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm animate-fade-in">
           <div className="flex items-center gap-2.5 mb-10">
-            <span className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center text-sm font-semibold">
+            <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-semibold">
               R
             </span>
             <span className="text-sm font-semibold text-gray-900">RyanCRM</span>
           </div>
 
           <h1 className="text-xl font-semibold tracking-tight text-gray-900">Sign in to your account</h1>
-          <p className="text-sm text-gray-500 mt-1">Your session stays active for 9 hours.</p>
+          <p className="mt-1 text-sm text-gray-500">Your session stays active for 9 hours.</p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-4">
             {error && (

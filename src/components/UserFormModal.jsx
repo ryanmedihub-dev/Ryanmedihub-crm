@@ -140,7 +140,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
           )}
 
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="name" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Full Name *
             </label>
             <input
@@ -150,14 +150,14 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
               required
               value={formData.name}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               placeholder="Enter full name"
               disabled={loading}
             />
           </div>
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="email" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Email Address *
             </label>
             <input
@@ -167,14 +167,14 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
               required
               value={formData.email}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               placeholder="user@example.com"
               disabled={loading}
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="password" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Password {isEditMode ? '(leave empty to keep current)' : '*'}
             </label>
             <input
@@ -185,7 +185,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
               minLength={6}
               value={formData.password}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               placeholder={isEditMode ? "Leave empty to keep current password" : "Minimum 6 characters"}
               disabled={loading}
             />
@@ -193,7 +193,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
           </div>
 
           <div>
-            <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="role" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Role *
             </label>
             <select
@@ -202,7 +202,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
               required
               value={formData.role}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               disabled={loading}
             >
               {ROLES.map((role) => (
@@ -214,7 +214,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
           </div>
 
           <div>
-            <label htmlFor="branch" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="branch" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Branch *
             </label>
             <select
@@ -223,7 +223,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
               required
               value={formData.branch}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               disabled={loading}
             >
               {BRANCHES.map((branch) => (
@@ -246,7 +246,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {loading ? 'Saving...' : isEditMode ? 'Update User' : 'Create User'}
             </button>

@@ -2,6 +2,7 @@
 
 import SharedStatCard from "@/components/dashboard/StatCard";
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
+import { ErrorState, Pagination, Skeleton } from "@/components/ui";
 import { useSearchParams } from "next/navigation";
 import HRSidebar from "@/components/Sidebars/HRSidebar";
 import { byName } from "@/lib/sortOptions";
@@ -12,6 +13,7 @@ import {
   Users, Briefcase, CalendarDays, IndianRupee, Building2,
   SlidersHorizontal, CheckCircle, UserCog, User, QrCode, Globe,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
 import { formatDate as fmtDate } from "@/lib/financeUI";
 
 const STATUSES  = ["Applied", "Interview Scheduled", "Selected", "Rejected", "On Hold"];
@@ -86,22 +88,22 @@ function KPICard({ label, value, total, icon, accent }) {
 }
 
 function Field({ label, name, value, onChange, type = "text", required, textarea, options, placeholder }) {
-  const cls = "w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30/50 focus:border-indigo-500 transition-all bg-white placeholder:text-gray-400";
+  const cls = "w-full px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150";
   return (
     <div>
-      <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+      <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
         {label}{required && <span className="text-red-400 ml-0.5">*</span>}
       </label>
       {options ? (
-        <select name={name} value={value} onChange={onChange} className={cls}>
+        <select name={name} value={value} onChange={onChange} className={`${cls} h-9`}>
           {options.map((o) => typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : textarea ? (
         <textarea name={name} value={value} onChange={onChange} rows={3} placeholder={placeholder}
-          className={`${cls} resize-none`} />
+          className={`${cls} min-h-20 py-2 resize-none`} />
       ) : (
         <input type={type} name={name} value={value} onChange={onChange} required={required}
-          placeholder={placeholder} className={cls} />
+          placeholder={placeholder} className={`${cls} h-9`} />
       )}
     </div>
   );
@@ -125,7 +127,7 @@ function RatingBoxes({ label, name, value, onChange }) {
           return (
             <button key={v} type="button"
               onClick={() => onChange({ target: { name, value: v === n ? 0 : v } })}
-              className={`flex-1 h-7 rounded-lg text-xs font-semibold border transition-all ${active ? activeColor : "border-gray-200 bg-white text-gray-400 hover:border-indigo-300 hover:text-indigo-500"}`}>
+              className={`flex-1 h-7 rounded-lg text-xs font-medium border transition-all ${active ? activeColor : "border-gray-200 bg-white text-gray-400 hover:border-indigo-300 hover:text-indigo-500"}`}>
               {v}
             </button>
           );
@@ -150,7 +152,7 @@ function StatusSelector({ value, onChange }) {
         {opts.map(({ val, idle, active }) => (
           <button key={val} type="button"
             onClick={() => onChange({ target: { name: "status", value: val } })}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${value === val ? active : idle}`}>
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${value === val ? active : idle}`}>
             {val}
           </button>
         ))}
@@ -236,14 +238,11 @@ function CandidateModal({ mode, initial, onClose, onSaved, hrEmployees }) {
 
   return (
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[94vh] flex flex-col">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[94vh] flex flex-col">
 
         <div className="bg-white border-b border-gray-200 rounded-t-2xl px-6 py-4 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center">
-                {isEdit ? <Pencil className="w-4 h-4 text-gray-600" /> : <Plus className="w-4 h-4 text-gray-600" />}
-              </div>
               <div>
                 <h2 className="text-base font-semibold text-gray-900 leading-tight">
                   {isEdit ? "Edit Candidate" : "Add New Candidate"}
@@ -319,11 +318,11 @@ function CandidateModal({ mode, initial, onClose, onSaved, hrEmployees }) {
 
         <div className="border-t border-gray-100 px-6 py-4 flex items-center justify-between shrink-0 bg-gray-50/80 rounded-b-2xl">
           <button type="button" onClick={onClose}
-            className="px-5 py-2.5 text-sm rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors font-medium">
+            className="px-5 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors font-medium">
             Cancel
           </button>
           <button onClick={handleSubmit} disabled={saving}
-            className="px-6 py-2.5 text-sm rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-60 flex items-center gap-2 shadow-sm ">
+            className="px-6 py-2 text-sm rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors disabled:opacity-60 flex items-center gap-2 shadow-xs ">
             {saving
               ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Saving…</>
               : <><CheckCircle className="w-4 h-4" />{isEdit ? "Save Changes" : "Add Candidate"}</>
@@ -369,14 +368,11 @@ function ViewModal({ candidate: c, onClose, onEdit, hrEmployees }) {
 
   return (
     <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col animate-scale-in">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col animate-scale-in">
 
         <div className="px-6 py-4 border-b border-gray-100 shrink-0">
           <div className="flex items-start justify-between">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center shrink-0">
-                <span className="text-sm font-semibold text-indigo-600">{(c.name || "?")[0].toUpperCase()}</span>
-              </div>
               <div>
                 <h2 className="text-base font-semibold text-gray-900 leading-tight">{c.name}</h2>
                 <p className="text-xs text-gray-500">{c.position}</p>
@@ -453,8 +449,8 @@ function ViewModal({ candidate: c, onClose, onEdit, hrEmployees }) {
 }
 
 function FilterDrawer({ filters, setFilters, positions, sources, hrEmployees, onClose }) {
-  const sel = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30/50 focus:border-indigo-500 bg-white transition-all";
-  const inp = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30/50 focus:border-indigo-500 transition-all";
+  const sel = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition-all";
+  const inp = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all";
 
   const F = ({ label, children }) => (
     <div>
@@ -556,11 +552,11 @@ function FilterDrawer({ filters, setFilters, positions, sources, hrEmployees, on
 
         <div className="px-5 py-4 border-t border-gray-100 flex gap-3 shrink-0">
           <button onClick={reset}
-            className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-colors btn-animate">
+            className="flex-1 py-2 rounded-lg border border-gray-200 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-colors btn-animate">
             Reset All
           </button>
           <button onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors btn-animate">
+            className="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors btn-animate">
             Apply Filters
           </button>
         </div>
@@ -585,7 +581,6 @@ function CandidatesContent() {
   const searchParams  = useSearchParams();
   const initialStatus = searchParams.get("status") || "";
 
-  const [candidates, setCandidates] = useState([]);
   const [hrEmployees, setHrEmployees] = useState([]);
   const [loading, setLoading]       = useState(true);
   const [modal, setModal]           = useState(null);
@@ -609,95 +604,61 @@ function CandidatesContent() {
     salaryMin: "", salaryMax: "",
     minRating: "", sortBy: "newest",
   });
-  const [page, setPage]       = useState(1);
   const [perPage, setPerPage] = useState(25);
+  const [data, setData] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+  const reqId = useRef(0);
 
+  // The page number belongs to one filter set (a filter change goes back to page 1, one request).
+  const filterKey = JSON.stringify([search, activeStatus, filters, perPage]);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (p) => setPageState({ key: filterKey, page: p });
+
+  // Everything is filtered, sorted and paged on the server (10k+ candidates).
   const fetchCandidates = useCallback(async () => {
+    const id = ++reqId.current;
     setLoading(true);
+    setError("");
     try {
-      const res  = await fetch("/api/hr/candidates");
-      const data = await res.json();
-      if (data.success) setCandidates(data.candidates);
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
-  }, []);
+      const p = new URLSearchParams({ page: String(page), limit: String(perPage), sortBy: filters.sortBy || "newest" });
+      if (activeStatus) p.set("status", activeStatus);
+      if (search) p.set("search", search);
+      const map = {
+        experienceType: "experienceType", source: "source", position: "position", assignedHr: "assignedHr",
+        appliedFrom: "from", appliedTo: "to", interviewFrom: "interviewFrom", interviewTo: "interviewTo",
+        salaryMin: "salaryMin", salaryMax: "salaryMax", minRating: "minRating",
+      };
+      for (const [k, param] of Object.entries(map)) if (filters[k]) p.set(param, filters[k]);
+      const res = await fetch(`/api/hr/candidates?${p}`);
+      const json = await res.json();
+      if (id !== reqId.current) return;
+      if (!res.ok || !json.success) throw new Error(json.message || "Couldn't load candidates");
+      setData(json);
+    } catch (err) {
+      if (id === reqId.current) setError(err.message);
+    } finally {
+      if (id === reqId.current) { setLoading(false); setLoaded(true); }
+    }
+  }, [page, perPage, activeStatus, search, filters]);
 
+  useEffect(() => { fetchCandidates(); }, [fetchCandidates]);
   useEffect(() => {
-    fetchCandidates();
     fetch("/api/hr/employees")
       .then((r) => r.json())
       .then((d) => { if (d.success) setHrEmployees(d.employees); })
       .catch(() => {});
-  }, [fetchCandidates]);
+  }, []);
 
-  useEffect(() => { setPage(1); }, [search, activeStatus, filters]);
-
-  const positions = useMemo(() => [...new Set(candidates.map((c) => c.position).filter(Boolean))].sort(byName), [candidates]);
-  const sources   = useMemo(() => [...new Set(candidates.map((c) => c.source).filter(Boolean))].sort(byName), [candidates]);
-
-  const statusCounts = useMemo(() => {
-    const counts = { "": candidates.length };
-    STATUSES.forEach((s) => { counts[s] = candidates.filter((c) => c.status === s).length; });
-    return counts;
-  }, [candidates]);
-
-  const filtered = useMemo(() => {
-    let list = [...candidates];
-
-    if (activeStatus) list = list.filter((c) => c.status === activeStatus);
-    if (search) {
-      const q = search.toLowerCase();
-      list = list.filter((c) =>
-        c.name?.toLowerCase().includes(q) ||
-        c.email?.toLowerCase().includes(q) ||
-        c.phone?.includes(q) ||
-        c.position?.toLowerCase().includes(q) ||
-        c.previousCompany?.toLowerCase().includes(q)
-      );
-    }
-    if (filters.experienceType) list = list.filter((c) => c.experienceType === filters.experienceType);
-    if (filters.source)         list = list.filter((c) => c.source === filters.source);
-    if (filters.position)       list = list.filter((c) => c.position === filters.position);
-    if (filters.assignedHr === "unassigned") {
-      list = list.filter((c) => !c.assignedHr);
-    } else if (filters.assignedHr) {
-      list = list.filter((c) => {
-        const id = c.assignedHr?._id || c.assignedHr;
-        return String(id) === filters.assignedHr;
-      });
-    }
-    if (filters.appliedFrom)    list = list.filter((c) => c.createdAt && new Date(c.createdAt) >= new Date(filters.appliedFrom));
-    if (filters.appliedTo)      list = list.filter((c) => c.createdAt && new Date(c.createdAt) <= new Date(filters.appliedTo));
-    if (filters.interviewFrom)  list = list.filter((c) => c.interviewDate && new Date(c.interviewDate) >= new Date(filters.interviewFrom));
-    if (filters.interviewTo)    list = list.filter((c) => c.interviewDate && new Date(c.interviewDate) <= new Date(filters.interviewTo));
-    if (filters.salaryMin)      list = list.filter((c) => Number(c.expectedSalary) >= Number(filters.salaryMin));
-    if (filters.salaryMax)      list = list.filter((c) => Number(c.expectedSalary) <= Number(filters.salaryMax));
-    if (filters.minRating)      list = list.filter((c) => { const a = avgRating(c); return a !== null && parseFloat(a) >= Number(filters.minRating); });
-
-    switch (filters.sortBy) {
-      case "oldest":        list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)); break;
-      case "name":          list.sort((a, b) => (a.name || "").localeCompare(b.name || "")); break;
-      case "salary_asc":    list.sort((a, b) => Number(a.expectedSalary || 0) - Number(b.expectedSalary || 0)); break;
-      case "salary_desc":   list.sort((a, b) => Number(b.expectedSalary || 0) - Number(a.expectedSalary || 0)); break;
-      case "rating":        list.sort((a, b) => parseFloat(avgRating(b) || 0) - parseFloat(avgRating(a) || 0)); break;
-      case "interview_asc": list.sort((a, b) => new Date(a.interviewDate || 0) - new Date(b.interviewDate || 0)); break;
-      default:              list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    }
-
-    return list;
-  }, [candidates, activeStatus, search, filters]);
-
-  const kpi = useMemo(() => ({
-    total:     filtered.length,
-    selected:  filtered.filter((c) => c.status === "Selected").length,
-    rejected:  filtered.filter((c) => c.status === "Rejected").length,
-    scheduled: filtered.filter((c) => c.status === "Interview Scheduled").length,
-  }), [filtered]);
-
-  const totalPages  = Math.max(1, Math.ceil(filtered.length / perPage));
-  const currentPage = Math.min(page, totalPages);
-  const pageStart   = (currentPage - 1) * perPage;
-  const rows        = filtered.slice(pageStart, pageStart + perPage);
+  const rows = data?.candidates || [];
+  const total = data?.total || 0;
+  const positions = data?.positions || [];
+  const sources = data?.sources || [];
+  const statusCounts = { "": data?.counts?.all || 0, ...(data?.counts?.byStatus || {}) };
+  const fb = data?.filteredByStatus || {};
+  const kpi = { total, selected: fb.Selected || 0, rejected: fb.Rejected || 0, scheduled: fb["Interview Scheduled"] || 0 };
+  const pageStart = (page - 1) * perPage;
 
   const activeFilterCount = [
     filters.experienceType, filters.source, filters.position, filters.assignedHr,
@@ -707,7 +668,7 @@ function CandidatesContent() {
   ].filter(Boolean).length;
 
   const handleDelete = async (id) => {
-    if (!confirm("Delete this candidate? This cannot be undone.")) return;
+    if (!await confirmAction("Delete this candidate? This cannot be undone.")) return;
     setDeleting(id);
     try { await fetch(`/api/hr/candidates/${id}`, { method: "DELETE" }); fetchCandidates(); }
     finally { setDeleting(null); }
@@ -720,26 +681,26 @@ function CandidatesContent() {
 
       <main className="flex-1 flex flex-col min-w-0 overflow-auto">
 
-        <header className="bg-white border-b border-gray-100 px-6 py-4 sticky top-0 z-10 shadow-xs">
+        <header className="px-4 sm:px-6 lg:px-8 pt-6 pb-1">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Candidates</h1>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {loading ? "Loading…" : `${filtered.length} of ${candidates.length} candidates`}
+              <p className="mt-1 text-sm text-gray-500">
+                {!loaded ? "Loading…" : `${total.toLocaleString("en-IN")} of ${(data?.counts?.all || 0).toLocaleString("en-IN")} candidates`}
               </p>
             </div>
             <button
               onClick={() => setModal({ mode: "add" })}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors press">
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors press">
               <Plus className="w-4 h-4" /> Add Candidate
             </button>
           </div>
         </header>
 
-        <div className="p-5 lg:p-6 space-y-5 flex-1">
+        <div className="px-4 sm:px-6 lg:px-8 pt-5 pb-8 space-y-5 flex-1">
 
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <KPICard label="Showing"             value={kpi.total}     total={candidates.length} icon={Users}        accent="violet" />
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none! [&>*]:border-0!">
+            <KPICard label="Showing"             value={kpi.total}     total={data?.counts?.all || 0} icon={Users}        accent="violet" />
             <KPICard label="Selected"            value={kpi.selected}  total={kpi.total}         icon={UserCheck}    accent="emerald" />
             <KPICard label="Rejected"            value={kpi.rejected}  total={kpi.total}         icon={UserX}        accent="red" />
             <KPICard label="Interview Scheduled" value={kpi.scheduled} total={kpi.total}         icon={CalendarDays} accent="blue" />
@@ -756,13 +717,13 @@ function CandidatesContent() {
                   onClick={() => setActiveStatus(s)}
                   className={`press flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors duration-150 shrink-0 ${
                     isActive
-                      ? "bg-gray-900 text-white border border-gray-900"
+                      ? "bg-indigo-50 text-indigo-700 border border-indigo-200 font-medium"
                       : "bg-white text-gray-600 border border-gray-200 hover:border-gray-300 hover:text-gray-900"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {label}
-                  <span className={`text-xs tabular-nums ${isActive ? "text-gray-300" : "text-gray-400"}`}>
+                  <span className={`text-xs tabular-nums ${isActive ? "text-indigo-500" : "text-gray-400"}`}>
                     {count}
                   </span>
                 </button>
@@ -778,7 +739,7 @@ function CandidatesContent() {
                 placeholder="Search by name, email, phone, position, company…"
                 value={searchInput}
                 onChange={(e) => handleSearch(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30/40 focus:border-indigo-500 bg-white transition-all"
+                className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 bg-white transition-all"
               />
               {searchInput && (
                 <button aria-label="Clear search" onClick={() => { setSearchInput(""); setSearch(""); }}
@@ -789,7 +750,7 @@ function CandidatesContent() {
             </div>
             <button
               onClick={() => setDrawerOpen(true)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all btn-animate shrink-0 ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all btn-animate shrink-0 ${
                 activeFilterCount > 0
                   ? "border-indigo-400 bg-indigo-50 text-indigo-700"
                   : "border-gray-200 bg-white text-gray-600 hover:border-indigo-300 hover:text-indigo-700"
@@ -809,10 +770,13 @@ function CandidatesContent() {
             key={`${activeStatus}-${filters.sortBy}`}
             className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden animate-tab-in"
           >
-            {loading ? (
-              <div className="flex items-center justify-center h-52 gap-3">
-                <div className="w-6 h-6 border-2 border-gray-200 border-t-indigo-600 rounded-full animate-spin" />
-                <span className="text-sm text-gray-500 font-medium">Loading candidates…</span>
+            {error ? (
+              <ErrorState description={error} onRetry={fetchCandidates} />
+            ) : !loaded ? (
+              <div className="divide-y divide-gray-100" aria-busy="true">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-6 px-4 h-12"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-24" /><Skeleton className="h-5 w-16 ml-auto" /></div>
+                ))}
               </div>
             ) : rows.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-52 gap-3">
@@ -825,7 +789,7 @@ function CandidatesContent() {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className={`overflow-x-auto transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading || undefined}>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-200">
@@ -854,10 +818,10 @@ function CandidatesContent() {
                       const assignedHrName = c.assignedHr?.name || hrEmployees.find((e) => String(e._id) === String(c.assignedHr))?.name || null;
                       return (
                         <tr key={c._id} className="hover:bg-gray-50/70 transition-colors group">
-                          <td className="px-4 py-3 text-xs text-gray-400 font-semibold tabular-nums">
+                          <td className="px-4 py-2 text-xs text-gray-400 font-semibold tabular-nums">
                             {pageStart + idx + 1}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2">
                             <div className="flex items-center gap-2.5">
                               <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
                                 <span className="text-[11px] font-semibold text-gray-600">{(c.name || "?")[0].toUpperCase()}</span>
@@ -868,8 +832,8 @@ function CandidatesContent() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-gray-700 whitespace-nowrap font-medium">{c.position || "—"}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-2 text-gray-700 whitespace-nowrap font-medium">{c.position || "—"}</td>
+                          <td className="px-4 py-2 whitespace-nowrap">
                             {c.source === "qr" ? (
                               <span className="inline-flex items-center gap-1 text-xs h-5 px-2 rounded-md bg-gray-100 text-gray-700 font-medium">
                                 <QrCode className="w-3 h-3" />Visited
@@ -882,8 +846,8 @@ function CandidatesContent() {
                               <span className="text-gray-400 text-xs">—</span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-gray-600 whitespace-nowrap text-xs">{c.phone || "—"}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-2 text-gray-600 whitespace-nowrap text-xs">{c.phone || "—"}</td>
+                          <td className="px-4 py-2 whitespace-nowrap">
                             {assignedHrName ? (
                               <span className="inline-flex items-center gap-1 text-xs h-5 px-2 rounded-md bg-gray-100 text-gray-700 font-medium">
                                 <UserCog className="w-3 h-3" />{assignedHrName}
@@ -892,25 +856,25 @@ function CandidatesContent() {
                               <span className="text-gray-400 text-xs">—</span>
                             )}
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`inline-flex items-center text-xs h-5 px-2 rounded-md font-medium bg-gray-100 text-gray-700`}>
                               {c.experienceType}
                             </span>
                             {c.yearsOfExperience ? <span className="ml-1 text-xs text-gray-400">{c.yearsOfExperience}y</span> : null}
                           </td>
-                          <td className="px-4 py-3 text-gray-700 whitespace-nowrap font-semibold text-xs">
+                          <td className="px-4 py-2 text-gray-700 whitespace-nowrap font-semibold text-xs">
                             {c.expectedSalary ? fmt(c.expectedSalary) : <span className="text-gray-400">—</span>}
                           </td>
-                          <td className="px-4 py-3 text-gray-600 whitespace-nowrap text-xs">
+                          <td className="px-4 py-2 text-gray-600 whitespace-nowrap text-xs">
                             {c.interviewDate ? fmtDate(c.interviewDate) : <span className="text-gray-400">—</span>}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2">
                             <RatingBar value={avgRating(c)} />
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2">
                             <StatusBadge status={c.status} />
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2">
                             <div className="flex items-center justify-end gap-0.5">
                               <button onClick={() => setModal({ mode: "view", data: c })}
                                 className="p-1.5 hover:bg-gray-100 text-gray-400 hover:text-gray-800 rounded-md transition-colors" title="View">
@@ -934,52 +898,8 @@ function CandidatesContent() {
               </div>
             )}
 
-            {!loading && filtered.length > 0 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-gray-100 bg-gray-50/60">
-                <p className="text-xs text-gray-500">
-                  Showing{" "}
-                  <span className="font-semibold text-gray-700">{pageStart + 1}</span>–
-                  <span className="font-semibold text-gray-700">{Math.min(pageStart + perPage, filtered.length)}</span>
-                  {" "}of{" "}
-                  <span className="font-semibold text-gray-700">{filtered.length}</span> candidates
-                </p>
-                <div className="flex items-center gap-2.5">
-                  <select
-                    value={perPage}
-                    onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}
-                    className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
-                  >
-                    {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
-                  </select>
-                  <div className="flex items-center gap-1">
-                    <button aria-label="Previous page"
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage <= 1}
-                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors btn-animate">
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const p = Math.max(1, Math.min(totalPages - 4, currentPage - 2)) + i;
-                      return (
-                        <button key={p} onClick={() => setPage(p)}
-                          className={`w-7 h-7 rounded-lg text-xs font-semibold transition-all btn-animate ${
-                            p === currentPage
-                              ? "bg-indigo-600 text-white shadow-sm"
-                              : "border border-gray-200 bg-white hover:bg-gray-50 text-gray-600"
-                          }`}>
-                          {p}
-                        </button>
-                      );
-                    })}
-                    <button aria-label="Next page"
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={currentPage >= totalPages}
-                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors btn-animate">
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+            {!error && loaded && total > 0 && (
+              <Pagination page={page} pageSize={perPage} total={total} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={setPerPage} loading={loading} />
             )}
           </div>
         </div>

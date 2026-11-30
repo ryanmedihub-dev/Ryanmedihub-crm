@@ -6,7 +6,9 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { formatCurrency } from "@/lib/financeUI";
+import { maskPhone } from "@/utils/phoneUtils";
 import {
   calculateNetAmount,
   formatDateForDisplay,
@@ -30,6 +32,8 @@ export default function MobileTransactionCard({
   linkedInfo,
   linkedLoading,
 }) {
+  const { data: session } = useSession();
+  const role = session?.user?.role;
   const rowCategory =
     row.transactionCategory ||
     row.category ||
@@ -82,7 +86,7 @@ export default function MobileTransactionCard({
 
             {!isExpense && getPatientPhone(row) && (
               <p className="text-xs text-slate-400 mt-1">
-                {getPatientPhone(row)}
+                {maskPhone(getPatientPhone(row), role)}
               </p>
             )}
           </div>
@@ -92,7 +96,7 @@ export default function MobileTransactionCard({
               className={`text-lg font-semibold ${
                 isExpense
                   ? "text-rose-600"
-                  : "text-emerald-600"
+                  : "text-gray-900"
               }`}
             >
               {formatCurrency(amount)}
@@ -120,7 +124,7 @@ export default function MobileTransactionCard({
           <div className="flex items-center gap-1">
             <button
               onClick={() => onBill(row)}
-              className="p-2 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-600"
+              className="p-2 rounded-lg text-slate-500 hover:bg-gray-100 hover:text-gray-900"
               title="Bill"
             >
               <FileText className="w-4 h-4" />
@@ -134,6 +138,7 @@ export default function MobileTransactionCard({
               <Edit2 className="w-4 h-4" />
             </button>
 
+            {onReverse && (
             <button
               onClick={() => onReverse(row)}
               disabled={
@@ -146,6 +151,7 @@ export default function MobileTransactionCard({
             >
               <RotateCcw className="w-4 h-4" />
             </button>
+            )}
 
             <button
               onClick={() => onDelete(row)}

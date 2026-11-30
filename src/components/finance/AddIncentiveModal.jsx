@@ -63,7 +63,7 @@ export default function AddIncentiveModal({ patientId, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
         <div className="flex items-center justify-between p-5 border-b border-gray-100">
           <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
             <Gift className="w-5 h-5 text-indigo-600" /> Add Incentive

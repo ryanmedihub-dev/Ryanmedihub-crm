@@ -1231,23 +1231,22 @@ function AdminCreateTransactionPageInner() {
     <div className="flex min-h-screen bg-gray-50">
       <main className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-auto">
-          <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <div className="mb-6 flex justify-between">
+          <div className="max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+            <div className="mb-6 flex items-start gap-2">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                aria-label="Back"
+                className="-ml-2 mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-400 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-gray-900">
                   Create Transaction
                 </h1>
-                <p className="text-gray-600 mt-1">
-                  Create new transaction record
-                </p>
+                <p className="mt-1 text-sm text-gray-500">Create new transaction record</p>
               </div>
-              <button
-                onClick={() => router.back()}
-                className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back
-              </button>
             </div>
 
             <div className="mb-6 border-b border-gray-200 overflow-x-auto scrollbar-hide">
@@ -1401,7 +1400,7 @@ function AdminCreateTransactionPageInner() {
                           ))}
                         </div>
 
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Employee <span className="text-red-500">*</span>
                         </label>
                         <SearchableSelect
@@ -1511,7 +1510,7 @@ function AdminCreateTransactionPageInner() {
                         {expenseData.agentSubTab === "salary" && (
                           <div className="mt-4 grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Salary Month
                               </label>
                               <select
@@ -1537,7 +1536,7 @@ function AdminCreateTransactionPageInner() {
                               </select>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Salary Year
                               </label>
                               <input
@@ -1556,7 +1555,7 @@ function AdminCreateTransactionPageInner() {
                         )}
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Amount (₹) <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1617,7 +1616,7 @@ function AdminCreateTransactionPageInner() {
                           ))}
                         </div>
 
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Patient <span className="text-red-500">*</span>
                         </label>
                         <SearchableSelect
@@ -1637,7 +1636,7 @@ function AdminCreateTransactionPageInner() {
                         {expenseData.patientSubTab === "commission" && (
                           <>
                             <div className="mt-4">
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Commission Type{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -1661,7 +1660,7 @@ function AdminCreateTransactionPageInner() {
                             </div>
 
                             <div className="mt-4">
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Paid To
                               </label>
                               <div className="flex gap-2 mb-2">
@@ -1745,7 +1744,7 @@ function AdminCreateTransactionPageInner() {
 
                         {expenseData.patientSubTab === "expense" && (
                           <div className="mt-4">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                               Expense Type{" "}
                               <span className="text-red-500">*</span>
                             </label>
@@ -1794,7 +1793,7 @@ function AdminCreateTransactionPageInner() {
                           )}
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Amount (₹) <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1826,7 +1825,7 @@ function AdminCreateTransactionPageInner() {
 
                     {expenseData.expenseSection === "rent" && (
                       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Category <span className="text-red-500">*</span>
                         </label>
                         <select
@@ -1847,7 +1846,7 @@ function AdminCreateTransactionPageInner() {
                           ))}
                         </select>
 
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           {expenseData.payableCategory} Sub-type <span className="text-red-500">*</span>
                         </label>
                         <select
@@ -1869,7 +1868,7 @@ function AdminCreateTransactionPageInner() {
                         </select>
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Vendor <span className="text-gray-400 font-normal">(optional — leave blank for the shared bucket)</span>
                           </label>
                           <SearchableSelect
@@ -1912,7 +1911,7 @@ function AdminCreateTransactionPageInner() {
                         )}
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Amount (₹) <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1968,7 +1967,7 @@ function AdminCreateTransactionPageInner() {
                           </div>
                           {expenseData.isVendor ? (
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Select Vendor{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -1985,7 +1984,7 @@ function AdminCreateTransactionPageInner() {
                             </div>
                           ) : (
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Payee Name{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -2011,7 +2010,7 @@ function AdminCreateTransactionPageInner() {
                           </h3>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Expense Category{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -2035,7 +2034,7 @@ function AdminCreateTransactionPageInner() {
                               </select>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Expense Type{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -2061,7 +2060,7 @@ function AdminCreateTransactionPageInner() {
                               </select>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Amount (₹){" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -2135,7 +2134,7 @@ function AdminCreateTransactionPageInner() {
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Payment Method
                           </label>
                           <select
@@ -2182,7 +2181,7 @@ function AdminCreateTransactionPageInner() {
                           collapsible
                         />
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Transaction ID
                             {getPaymentIdConfig(expenseData.method)
                               .required && (
@@ -2207,7 +2206,7 @@ function AdminCreateTransactionPageInner() {
                         </div>
                         {(
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                               Branch
                             </label>
                             <select
@@ -2248,7 +2247,7 @@ function AdminCreateTransactionPageInner() {
                           </div>
                         )}
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Date
                           </label>
                           <input
@@ -2264,7 +2263,7 @@ function AdminCreateTransactionPageInner() {
                           />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Remarks
                           </label>
                           <textarea

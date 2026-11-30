@@ -122,7 +122,7 @@ export default function SuspenseEntryForm({ onSaved }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 self-start bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
         <TransactionSectionCard title="Unexplained Bank Entry" icon={HelpCircle}>
           <div className="mb-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
             For money on the bank statement that isn&apos;t in the CRM and whose source you
@@ -132,7 +132,7 @@ export default function SuspenseEntryForm({ onSaved }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Account <span className="text-red-500">*</span>
               </label>
               <select
@@ -146,7 +146,7 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Direction</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Direction</label>
               <select
                 value={data.direction}
                 onChange={(e) => set({ direction: e.target.value })}
@@ -158,7 +158,7 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Amount (₹) <span className="text-red-500">*</span>
               </label>
               <input
@@ -172,7 +172,7 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date on statement</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date on statement</label>
               <input
                 type="date"
                 value={data.date}
@@ -182,7 +182,7 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Branch <span className="text-gray-400 font-normal">(optional)</span>
               </label>
               <select
@@ -196,7 +196,7 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Bank reference <span className="text-gray-400 font-normal">(optional)</span>
               </label>
               <input
@@ -212,7 +212,7 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
               <input
                 type="text"
                 value={data.remarks}

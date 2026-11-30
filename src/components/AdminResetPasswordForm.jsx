@@ -93,7 +93,7 @@ export default function AdminResetPasswordForm({ users }) {
         )}
 
         <div>
-          <label htmlFor="user" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="user" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Select User
           </label>
           <select
@@ -118,7 +118,7 @@ export default function AdminResetPasswordForm({ users }) {
         </div>
 
         <div>
-          <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="newPassword" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             New Password
           </label>
           <input
@@ -139,7 +139,7 @@ export default function AdminResetPasswordForm({ users }) {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="confirmPassword" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Confirm New Password
           </label>
           <input

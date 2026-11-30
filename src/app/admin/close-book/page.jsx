@@ -111,7 +111,7 @@ export default function CloseBookPage() {
             </div>
             <button
               onClick={() => setShowOpeningModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl font-semibold text-sm text-gray-700 hover:bg-gray-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg font-medium text-sm text-gray-700 hover:bg-gray-50"
             >
               <Settings2 className="w-4 h-4" />
               Opening Balances
@@ -119,7 +119,7 @@ export default function CloseBookPage() {
           </div>
 
           <div className="mb-6 border-b border-gray-200">
-            <div className="flex gap-4">
+            <div className="flex gap-6">
               {[
                 { id: "ledger", label: "Account Ledger", icon: BookOpen },
                 { id: "sheet", label: "Balance Sheet", icon: Scale },
@@ -127,10 +127,10 @@ export default function CloseBookPage() {
                 <button
                   key={id}
                   onClick={() => setTab(id)}
-                  className={`px-5 py-3 font-medium border-b-2 transition-colors ${
+                  className={`-mb-px h-10 px-1 text-sm border-b-2 transition-colors duration-150 ${
                     tab === id
-                      ? "border-indigo-600 text-indigo-600"
-                      : "border-transparent text-gray-500 hover:text-gray-700"
+                      ? "border-gray-900 text-gray-900 font-medium"
+                      : "border-transparent text-gray-500 hover:text-gray-900"
                   }`}
                 >
                   <span className="flex items-center gap-2">
@@ -349,7 +349,7 @@ function AccountLedger({ toast }) {
       </div>
 
       {data && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden">
           <Stat
             label="Opening Balance"
             value={data.openingBalance}
@@ -749,7 +749,7 @@ function BalanceSheet({ toast }) {
                         ) : (
                           <button
                             onClick={() => setCloseTarget(a.account)}
-                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                           >
                             Close Period
                           </button>
@@ -768,7 +768,7 @@ function BalanceSheet({ toast }) {
                       <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => setCloseTarget("ALL")}
-                          className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
                         >
                           Close All
                         </button>
@@ -941,13 +941,13 @@ function ClosePeriodModal({ toast, from, to, accounts, onClose, onDone }) {
         )}
 
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">
+          <button onClick={onClose} className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
             Cancel
           </button>
           <button
             onClick={confirm}
             disabled={saving || loading || blocked}
-            className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
             Close &amp; Freeze
@@ -981,7 +981,7 @@ function ClosedPeriodsPanel({ periods, onReopen }) {
             </div>
             <button
               onClick={() => onReopen(p)}
-              className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
             >
               Reopen
             </button>
@@ -1042,13 +1042,13 @@ function ReopenModal({ toast, period, onClose, onDone }) {
         </Field>
 
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">
+          <button onClick={onClose} className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
             Cancel
           </button>
           <button
             onClick={submit}
             disabled={saving || !reason.trim()}
-            className="flex-1 px-4 py-2.5 bg-amber-600 text-white rounded-xl font-semibold hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2 bg-amber-600 text-white rounded-lg font-medium hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
             Reopen &amp; Recompute
@@ -1062,7 +1062,7 @@ function ReopenModal({ toast, period, onClose, onDone }) {
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
           <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
           <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg">
@@ -1130,7 +1130,7 @@ function OpeningBalancesModal({ toast, onClose }) {
 
   return (
     <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
           <div>
             <h3 className="text-lg font-semibold text-gray-900">Opening Balances</h3>
@@ -1204,12 +1204,12 @@ function OpeningBalancesModal({ toast, onClose }) {
                           value={drafts[r.account] ?? ""}
                           onChange={(e) => setDrafts((x) => ({ ...x, [r.account]: e.target.value }))}
                           placeholder="0.00"
-                          className="w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm text-right"
+                          className="w-36 px-3 py-2 border border-gray-200 rounded-lg text-sm text-right"
                         />
                         <button
                           onClick={() => save(r.account)}
                           disabled={saving === r.account}
-                          className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
+                          className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
                         >
                           {saving === r.account ? <Loader2 className="w-4 h-4 animate-spin" /> : "Set"}
                         </button>
@@ -1252,7 +1252,7 @@ function ExportButton({ onClick, busy, label, hint }) {
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50 transition-colors shrink-0"
+      className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50 transition-colors shrink-0"
     >
       {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
       {busy ? "Preparing…" : label}
@@ -1272,17 +1272,14 @@ function Field({ label, children }) {
 
 function Stat({ label, value, tone, strong, icon: Icon, hint }) {
   const color =
-    tone === "emerald" ? "text-emerald-700" : tone === "rose" ? "text-rose-600" : "text-gray-900";
+    value < 0 ? "text-rose-700" : "text-gray-900";
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-      <p className="text-xs text-gray-500 flex items-center gap-1.5">
-        {Icon && <Icon className="w-3.5 h-3.5" />}
-        {label}
-        {hint && <span className="text-[11px] text-amber-600">({hint})</span>}
-      </p>
-      <p className={`mt-1 ${strong ? "text-xl font-semibold tracking-tight text-indigo-700" : `text-xl font-semibold ${color}`}`}>
+    <div className="bg-white px-5 py-4">
+      <p className="text-[13px] text-gray-500">{label}</p>
+      <p className={`mt-1 text-xl font-semibold tracking-tight tabular-nums ${color}`}>
         {formatCurrency(value)}
       </p>
+      {hint && <p className="mt-0.5 text-xs text-gray-500">{hint.charAt(0).toUpperCase() + hint.slice(1)}</p>}
     </div>
   );
 }

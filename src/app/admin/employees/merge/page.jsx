@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import EmployeeComparePanel from "@/components/employees/EmployeeComparePanel";
 import MergeImpactTable from "@/components/employees/MergeImpactTable";
 import ConflictResolver from "@/components/employees/ConflictResolver";
+import { confirmAction } from "@/components/ui/confirm";
 
 export default function EmployeeMergePage() {
   return (
@@ -176,7 +177,7 @@ function Inner() {
 
   const doRevert = async () => {
     if (!result?.mergeId) return;
-    if (!confirm("Undo this merge? Both records go back to exactly how they were.")) return;
+    if (!await confirmAction("Undo this merge? Both records go back to exactly how they were.")) return;
     setSubmitting(true);
     try {
       const json = await fetch(`/api/employees/merge/${result.mergeId}/revert`, { method: "POST" }).then((r) => r.json());
@@ -195,7 +196,7 @@ function Inner() {
 
   return (
     <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto space-y-5">
+      <div className="max-w-4xl space-y-5">
         <button onClick={() => router.push("/admin/employees")} className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
           <ArrowLeft className="w-4 h-4" /> Back to employees
         </button>
@@ -203,7 +204,7 @@ function Inner() {
         <div className="flex items-center gap-3">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">Merge duplicate employees</h1>
-            <p className="text-sm text-gray-500">Repoint every reference from the duplicate onto the survivor. Reversible.</p>
+            <p className="mt-1 text-sm text-gray-500">Repoint every reference from the duplicate onto the survivor. Reversible.</p>
           </div>
         </div>
 

@@ -65,7 +65,7 @@ export default function StatCard({ title, value, trend, subtitle, onClick, href 
     </>
   );
 
-  const cls = "group block w-full h-full min-w-0 text-left bg-white rounded-xl border border-gray-200 px-4 py-3.5 sm:px-5 sm:py-4";
+  const cls = "group flex flex-col justify-start w-full h-full min-w-0 text-left bg-white rounded-xl border border-gray-200 px-4 py-3.5 sm:px-5 sm:py-4";
   const hover = " transition-[border-color,background-color] duration-150 hover:border-gray-300 hover:bg-gray-50/50 cursor-pointer";
 
   if (href) return <Link href={href} className={cls + hover}>{body}</Link>;

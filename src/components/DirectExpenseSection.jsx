@@ -28,7 +28,7 @@ export default function DirectExpenseSection({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 self-start bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
         <TransactionSectionCard title="Vendor Information">
           <div className="mb-4">
             <label className="flex items-center gap-2">
@@ -44,7 +44,7 @@ export default function DirectExpenseSection({
 
           {data.isVendor ? (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Select Vendor <span className="text-red-500">*</span>
               </label>
               <SearchableSelect
@@ -58,7 +58,7 @@ export default function DirectExpenseSection({
             </div>
           ) : (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Payee Name <span className="text-red-500">*</span>
               </label>
               <input
@@ -75,7 +75,7 @@ export default function DirectExpenseSection({
         <TransactionSectionCard title="Expense Details">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Expense Category <span className="text-red-500">*</span>
               </label>
               <select
@@ -93,7 +93,7 @@ export default function DirectExpenseSection({
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Expense Type <span className="text-red-500">*</span>
               </label>
               <select
@@ -113,7 +113,7 @@ export default function DirectExpenseSection({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Amount (₹) <span className="text-red-500">*</span>
               </label>
               <input

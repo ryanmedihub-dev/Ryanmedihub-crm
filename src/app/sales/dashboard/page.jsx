@@ -258,7 +258,7 @@ export default function SalesDashboard() {
                 <div className="px-5 py-3.5 border-b border-gray-100">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-[15px] font-semibold text-gray-900">
+                      <h2 className="text-sm font-semibold text-gray-900">
                         Agent performance
                       </h2>
                       <p className="text-xs text-gray-500 mt-0.5">

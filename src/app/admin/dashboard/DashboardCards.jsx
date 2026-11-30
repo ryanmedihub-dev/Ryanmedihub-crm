@@ -87,7 +87,7 @@ export function SectionHead({ title, basis, aside, explain }) {
   return (
     <div className="mb-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="text-[15px] font-semibold text-gray-900">{title}</h2>
+        <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
         {basis && <BasisTag>{basis}</BasisTag>}
         {explain && (
           <button
@@ -110,6 +110,108 @@ export function SectionHead({ title, basis, aside, explain }) {
         </div>
       )}
     </div>
+  );
+}
+
+/* ── Statement layout: figures read as a ledger, label left, amount right ── */
+
+function Figure({ status, value, className = "", tone }) {
+  if (status === "loading") return <span className="inline-block h-4 w-24 bg-gray-100 rounded animate-pulse align-middle" />;
+  if (status === "error") return <span className="text-xs text-rose-600">Failed</span>;
+  return (
+    <span className={`tabular-nums whitespace-nowrap ${tone === "negative" ? "text-rose-700" : ""} ${className}`}>
+      {value == null ? "—" : formatCurrency(value)}
+    </span>
+  );
+}
+
+/* One statement line. `total` rows sit on a hairline and carry weight; `indent` rows are components. */
+export function StatementRow({ label, hint, value, status, onDrill, total, tone, delta, deltaGood = "up" }) {
+  const deltaTone =
+    delta == null ? "" : delta === 0 ? "text-gray-500 bg-gray-100"
+    : (delta > 0) === (deltaGood === "up") ? "text-emerald-700 bg-emerald-50" : "text-rose-700 bg-rose-50";
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate ${total ? "text-[13px] font-semibold text-gray-900" : "text-[13px] text-gray-700"}`}>{label}</span>
+        {hint && <span className="block truncate text-xs text-gray-500 mt-0.5">{hint}</span>}
+      </span>
+      {delta != null && status === "ready" && (
+        <span className={`shrink-0 inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-medium tabular-nums ${deltaTone}`}>
+          {delta > 0 ? "+" : ""}{delta}%
+        </span>
+      )}
+      <Figure status={status} value={value} tone={tone} className={total ? "text-[15px] font-semibold text-gray-900" : "text-[13px] font-medium text-gray-900"} />
+      {onDrill ? (
+        <ChevronRight className="w-3.5 h-3.5 shrink-0 text-gray-300 transition-[color,transform] duration-150 group-hover:text-gray-500 group-hover:translate-x-0.5" aria-hidden />
+      ) : (
+        <span className="w-3.5 shrink-0" aria-hidden />
+      )}
+    </>
+  );
+  const cls = `group flex items-center gap-3 w-full min-h-11 px-5 py-2 text-left ${total ? "border-t border-gray-200" : ""}`;
+  return onDrill ? (
+    <button type="button" onClick={onDrill} className={`${cls} transition-colors duration-150 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-offset-[-2px]`}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/* Two-part proportion bar (income vs expense, receipts vs payments). */
+export function SplitBar({ a, b, aLabel, bLabel, status }) {
+  const total = (a || 0) + (b || 0);
+  const pa = total > 0 ? ((a || 0) / total) * 100 : 50;
+  return (
+    <div className="px-5 pt-1 pb-4">
+      <div className="flex h-1.5 rounded-full overflow-hidden bg-gray-100" aria-hidden>
+        {status === "ready" && total > 0 && (
+          <>
+            <span className="h-full transition-[width] duration-500 ease-(--ease-out)" style={{ width: `${pa}%`, background: "var(--chart-in)" }} />
+            <span className="h-full flex-1 ml-0.5" style={{ background: "var(--chart-out)" }} />
+          </>
+        )}
+      </div>
+      <div className="mt-2 flex justify-between text-[11px] text-gray-500">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ background: "var(--chart-in)" }} />{aLabel}</span>
+        <span className="inline-flex items-center gap-1.5">{bLabel}<span className="w-2 h-2 rounded-sm" style={{ background: "var(--chart-out)" }} /></span>
+      </div>
+    </div>
+  );
+}
+
+export function StatementPanel({ title, basis, explain, aside, children, className = "" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={`bg-white border border-gray-200 rounded-xl overflow-hidden flex flex-col ${className}`}>
+      <header className="px-5 pt-4 pb-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h2 className="text-sm font-semibold text-gray-900 truncate">{title}</h2>
+          {basis && <BasisTag>{basis}</BasisTag>}
+          {aside && <span className="ml-auto text-xs text-gray-400 whitespace-nowrap">{aside}</span>}
+          {explain && (
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              className={`${aside ? "" : "ml-auto"} inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 transition-colors duration-150`}
+            >
+              How it&apos;s calculated
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ease-(--ease-out) ${open ? "rotate-180" : ""}`} aria-hidden />
+            </button>
+          )}
+        </div>
+        {explain && (
+          <div className="expand" data-open={open}>
+            <div>
+              <p className="pt-2 text-xs leading-relaxed text-gray-500">{explain}</p>
+            </div>
+          </div>
+        )}
+      </header>
+      <div className="flex-1 flex flex-col">{children}</div>
+    </section>
   );
 }
 

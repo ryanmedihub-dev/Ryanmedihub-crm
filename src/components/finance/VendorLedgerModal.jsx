@@ -12,6 +12,7 @@ import RecordPaymentModal from "./RecordPaymentModal";
 import RevisePayableModal from "./RevisePayableModal";
 import DocumentHistory from "./DocumentHistory";
 import DocumentDetailModal from "./DocumentDetailModal";
+import { confirmAction } from "@/components/ui/confirm";
 import TransactionDetailModal from "./TransactionDetailModal";
 
 export default function VendorLedgerModal({ vendor, scope, onClose }) {
@@ -80,7 +81,7 @@ export default function VendorLedgerModal({ vendor, scope, onClose }) {
   };
 
   const cancelBill = async (row) => {
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Permanently delete this bill?\n\n${formatCurrency(row.totalAmount)} · nothing has been paid against it yet.\n\nThis cannot be undone.`,
     );
     if (!ok) return;
@@ -181,7 +182,7 @@ export default function VendorLedgerModal({ vendor, scope, onClose }) {
 
   return (
     <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full my-8">
+      <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full my-8">
         <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white rounded-t-2xl">
           <div className="flex items-center gap-2 min-w-0">
             {level === 2 && (
@@ -263,7 +264,7 @@ export default function VendorLedgerModal({ vendor, scope, onClose }) {
 
       {historyDoc && (
         <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-[60] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white">
               <h3 className="text-lg font-semibold text-gray-900">History — {historyDoc.payee?.label || vendor.name}</h3>
               <button type="button" onClick={() => setHistoryDoc(null)} aria-label="Close" className="p-1.5 hover:bg-gray-100 rounded-lg">

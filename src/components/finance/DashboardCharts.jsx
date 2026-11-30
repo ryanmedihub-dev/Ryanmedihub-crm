@@ -28,7 +28,7 @@ function ChartCard({ title, subtitle, children, extra, className = "" }) {
     <section className={`bg-white rounded-xl border border-gray-200 px-5 pt-4 pb-3 min-w-0 ${className}`}>
       <header className="mb-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-[15px] font-semibold text-gray-900">{title}</h3>
+          <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
           {extra}
         </div>
         {subtitle && <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>}

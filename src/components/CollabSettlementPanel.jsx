@@ -116,7 +116,7 @@ export default function CollabSettlementPanel({ onSaved }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Clinic <span className="text-red-500">*</span>
               </label>
               <select
@@ -136,7 +136,7 @@ export default function CollabSettlementPanel({ onSaved }) {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Outstanding to this clinic
               </label>
               <div className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg font-semibold text-rose-600">
@@ -147,7 +147,7 @@ export default function CollabSettlementPanel({ onSaved }) {
 
           {clinic && (
             <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Settle against <span className="text-red-500">*</span>
               </label>
               {loadingPayables ? (
@@ -182,7 +182,7 @@ export default function CollabSettlementPanel({ onSaved }) {
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Payment Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Amount <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -195,7 +195,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Method</label>
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Method</label>
                 <select
                   value={method}
                   onChange={(e) => setMethod(e.target.value)}
@@ -209,7 +209,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Transaction ID
                 </label>
                 <input
@@ -220,7 +220,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>
                 <input
                   type="date"
                   value={date}
@@ -231,7 +231,7 @@ export default function CollabSettlementPanel({ onSaved }) {
             </div>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
               <textarea
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}

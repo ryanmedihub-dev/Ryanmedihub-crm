@@ -61,12 +61,9 @@ function StatCard({ label, value, sub, accent, icon: Icon, href, pct, pctLabel }
     <div className={`bg-white rounded-xl border border-gray-200 h-full transition-colors ${href ? "group-hover:border-gray-300 group-hover:bg-gray-50/60" : ""}`}>
       <div className="p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-gray-600">{label}</p>
-          <div className={`w-8 h-8 rounded-lg ${s.icon} flex items-center justify-center`}>
-            <Icon className="w-4 h-4" aria-hidden />
-          </div>
+          <p className="text-[13px] text-gray-500">{label}</p>
         </div>
-        <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900 tabular-nums leading-none">{value}</p>
+        <p className="mt-3 text-[28px] font-semibold tracking-tight text-gray-900 tabular-nums leading-none">{value}</p>
         <div className="mt-2 flex items-center gap-2 text-xs">
           {sub && <span className="text-gray-500">{sub}</span>}
           {href && <ArrowRight className="ml-auto w-4 h-4 text-gray-300 group-hover:text-gray-500 transition-colors" aria-hidden />}
@@ -77,7 +74,7 @@ function StatCard({ label, value, sub, accent, icon: Icon, href, pct, pctLabel }
               <span>{pctLabel}</span><span>{pct}%</span>
             </div>
             <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <div className={`h-full rounded-full ${s.bar}`} style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-full bg-indigo-500 transition-[width] duration-500 ease-(--ease-out)" style={{ width: `${pct}%` }} />
             </div>
           </div>
         )}
@@ -142,25 +139,27 @@ export default function HRDashboard() {
       <HRSidebar />
       <main className="flex-1 flex flex-col min-w-0 overflow-auto">
 
-        <header className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10 shrink-0">
+        <header className="px-4 sm:px-6 lg:px-8 pt-6 pb-1">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3">
               <div>
                 <h1 className="text-lg font-semibold tracking-tight text-gray-900 leading-none">HR Dashboard</h1>
-                <p className="text-xs text-gray-500 mt-0.5">Recruitment overview & analytics</p>
+                <p className="mt-1 text-sm text-gray-500">Recruitment overview & analytics</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Period" className="inline-flex p-0.5 rounded-lg bg-gray-100">
               {PRESETS.map(({ key, label }) => (
                 <button key={key} type="button" aria-pressed={preset === key} onClick={() => setPreset(key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`h-7 px-2.5 rounded-md text-[13px] transition-[background-color,color,box-shadow] duration-150 ${
                     preset === key
-                      ? "bg-indigo-600 text-white"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200 active:bg-gray-300"
+                      ? "bg-white text-gray-900 font-medium shadow-xs ring-1 ring-gray-900/5"
+                      : "text-gray-600 hover:text-gray-900"
                   }`}>
                   {label}
                 </button>
               ))}
+              </div>
               {preset === "custom" && (
                 <div className="flex gap-1.5">
                   <input type="date" value={custom.from}
@@ -179,7 +178,7 @@ export default function HRDashboard() {
           </div>
         </header>
 
-        <div className="flex-1 p-5 lg:p-6 space-y-5 overflow-auto">
+        <div className="flex-1 px-4 sm:px-6 lg:px-8 pt-5 pb-8 space-y-5">
 
           {loading && !data ? (
             <div className="flex items-center justify-center h-64">
@@ -216,28 +215,28 @@ export default function HRDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-5">
                   <div className="flex items-center gap-2 mb-4">
-                    <h2 className="text-base font-semibold text-gray-900">Visited vs Applied — Daily Trend</h2>
+                    <h2 className="text-sm font-semibold text-gray-900">Visited vs Applied — Daily Trend</h2>
                   </div>
                   {(data?.perDay?.filter(d => d.visited > 0 || d.applied > 0).length ?? 0) > 0 ? (
                     <ResponsiveContainer width="100%" height={200}>
                       <AreaChart data={data.perDay} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                         <defs>
                           <linearGradient id="gVisited" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25} />
-                            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                            <stop offset="5%" stopColor="var(--chart-out)" stopOpacity={0.25} />
+                            <stop offset="95%" stopColor="var(--chart-out)" stopOpacity={0} />
                           </linearGradient>
                           <linearGradient id="gApplied" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#6366f1" stopOpacity={0.2} />
-                            <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                            <stop offset="5%" stopColor="var(--chart-in)" stopOpacity={0.2} />
+                            <stop offset="95%" stopColor="var(--chart-in)" stopOpacity={0} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                        <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="date" tickFormatter={fmtDay} tick={{ fontSize: 10, fill: "#9ca3af" }} />
                         <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} allowDecimals={false} />
                         <Tooltip labelFormatter={fmtDay} contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: 11 }} />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Area type="monotone" dataKey="visited" name="Visited (QR)" stroke="#f59e0b" strokeWidth={2} fill="url(#gVisited)" dot={false} />
-                        <Area type="monotone" dataKey="applied" name="Applied Online" stroke="#6366f1" strokeWidth={2} fill="url(#gApplied)" dot={false} />
+                        <Area type="monotone" dataKey="visited" name="Visited (QR)" stroke="var(--chart-out)" strokeWidth={2} fill="url(#gVisited)" dot={false} />
+                        <Area type="monotone" dataKey="applied" name="Applied Online" stroke="var(--chart-in)" strokeWidth={2} fill="url(#gApplied)" dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
                   ) : (
@@ -246,7 +245,7 @@ export default function HRDashboard() {
                 </div>
 
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
-                  <h2 className="text-base font-semibold text-gray-900 mb-4">Status Breakdown</h2>
+                  <h2 className="text-sm font-semibold text-gray-900 mb-4">Status Breakdown</h2>
                   <div className="space-y-3">
                     {(data?.byStatus || []).map(({ _id, count }) => {
                       const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -274,16 +273,16 @@ export default function HRDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <div className="flex items-center gap-2 mb-4">
-                    <h2 className="text-base font-semibold text-gray-900">Positions Applied For</h2>
+                    <h2 className="text-sm font-semibold text-gray-900">Positions Applied For</h2>
                   </div>
                   {(data?.positions?.length ?? 0) > 0 ? (
                     <ResponsiveContainer width="100%" height={200}>
                       <BarChart data={data.positions.slice(0, 8)} layout="vertical" margin={{ left: 5, right: 15 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                         <XAxis type="number" tick={{ fontSize: 10, fill: "#9ca3af" }} allowDecimals={false} />
                         <YAxis dataKey="_id" type="category" tick={{ fontSize: 10, fill: "#374151" }} width={90} />
                         <Tooltip formatter={(v) => [v, "Applicants"]} contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: 11 }} />
-                        <Bar dataKey="count" fill="#3d50e0" radius={[0, 4, 4, 0]} maxBarSize={16} />
+                        <Bar dataKey="count" fill="var(--chart-in)" radius={[0, 4, 4, 0]} maxBarSize={16} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -293,7 +292,7 @@ export default function HRDashboard() {
 
                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-base font-semibold text-gray-900">Recent Candidates</h2>
+                    <h2 className="text-sm font-semibold text-gray-900">Recent Candidates</h2>
                     <Link href="/hr/candidates" className="text-xs text-indigo-600 font-semibold hover:underline flex items-center gap-1">
                       View all <ArrowRight className="w-3 h-3" />
                     </Link>
@@ -302,7 +301,7 @@ export default function HRDashboard() {
                     <div className="space-y-2.5">
                       {data.recentCandidates.map((c) => (
                         <div key={c._id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gray-50 transition-colors">
-                          <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
                             <span className="text-indigo-700 font-semibold text-[11px]">{c.name?.slice(0,2).toUpperCase()}</span>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -324,7 +323,7 @@ export default function HRDashboard() {
               {(data?.byHr?.length ?? 0) > 0 && (
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                   <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-                    <h2 className="text-base font-semibold text-gray-900">HR Performance</h2>
+                    <h2 className="text-sm font-semibold text-gray-900">HR Performance</h2>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
@@ -340,7 +339,7 @@ export default function HRDashboard() {
                           const conv = hr.total > 0 ? Math.round((hr.selected / hr.total) * 100) : 0;
                           return (
                             <tr key={hr._id} className="hover:bg-gray-50 transition-colors">
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-2">
                                 <div className="flex items-center gap-2.5">
                                   <div className="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
                                     <span className="text-indigo-700 font-semibold text-[11px]">{(hr._id || "?").slice(0,2).toUpperCase()}</span>
@@ -353,7 +352,7 @@ export default function HRDashboard() {
                                   <span className={`text-sm tabular-nums ${i === 0 ? "font-semibold text-gray-900" : "text-gray-700"}`}>{v}</span>
                                 </td>
                               ))}
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-2">
                                 <div className="flex items-center gap-2 justify-center">
                                   <div className="w-20 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                                     <div className={`h-full rounded-full ${conv >= 50 ? "bg-emerald-500" : conv >= 25 ? "bg-amber-400" : "bg-red-400"}`}

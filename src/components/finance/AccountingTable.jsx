@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatCurrency } from "@/lib/financeUI";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { STATUS_STYLES } from "@/lib/financeUI";
 import { ALL_BRANCHES } from "@/lib/branches";
 
 export default function AccountingTable({
+  bare = false,
   columns,
   rows = [],
   loading = false,
@@ -93,7 +95,7 @@ export default function AccountingTable({
     showDateRange = true,
   } = filterConfig;
 
-  const money = (v) => `₹${Number(v || 0).toLocaleString("en-IN")}`;
+  const money = (v) => formatCurrency(v);
 
   return (
     <div className="space-y-3">
@@ -164,14 +166,14 @@ export default function AccountingTable({
         )}
       </div>
 
-      <div className="hidden sm:block bg-white border border-gray-200 rounded-xl overflow-x-auto">
+      <div className={bare ? "hidden sm:block overflow-x-auto border-y border-gray-200 -mx-4 sm:-mx-5" : "hidden sm:block bg-white border border-gray-200 rounded-xl overflow-x-auto"}>
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200">
               {columns.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide ${
+                  className={`px-4 h-9 font-medium text-gray-500 text-xs whitespace-nowrap ${
                     c.numeric ? "text-right" : "text-left"
                   }`}
                 >

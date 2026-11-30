@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
 import vendor from "@/models/Vendor";
 import { cacheKey, cached } from "@/lib/cache";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 
 const SAFETY_LIMIT = 2000;
@@ -73,11 +74,11 @@ export async function GET(req) {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { contact: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { DealsIn: { $regex: search, $options: "i" } },
-        { gstNumber: { $regex: search, $options: "i" } },
+        { name: { $regex: escapeRegex(search), $options: "i" } },
+        { contact: { $regex: escapeRegex(search), $options: "i" } },
+        { email: { $regex: escapeRegex(search), $options: "i" } },
+        { DealsIn: { $regex: escapeRegex(search), $options: "i" } },
+        { gstNumber: { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
 
@@ -171,11 +172,11 @@ export async function POST(req) {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { contact: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { DealsIn: { $regex: search, $options: "i" } },
-        { gstNumber: { $regex: search, $options: "i" } },
+        { name: { $regex: escapeRegex(search), $options: "i" } },
+        { contact: { $regex: escapeRegex(search), $options: "i" } },
+        { email: { $regex: escapeRegex(search), $options: "i" } },
+        { DealsIn: { $regex: escapeRegex(search), $options: "i" } },
+        { gstNumber: { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
 

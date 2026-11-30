@@ -75,7 +75,7 @@ export default function SurgeryReports() {
           <div className="flex items-end justify-between gap-4 mb-4">
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Surgery Reports</h1>
-              <p className="text-sm text-gray-500 mt-1">Surgeries by technique and location for the selected period</p>
+              <p className="mt-1 text-sm text-gray-500">Surgeries by technique and location for the selected period</p>
             </div>
             <button
               onClick={handleExportReport}
@@ -147,7 +147,7 @@ export default function SurgeryReports() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl border border-gray-200 px-5 py-4">
-                <h3 className="text-[15px] font-semibold text-gray-900 mb-4">
+                <h3 className="text-sm font-semibold text-gray-900 mb-4">
                   Surgeries by technique
                 </h3>
                 <div className="space-y-3">
@@ -172,7 +172,7 @@ export default function SurgeryReports() {
               </div>
 
               <div className="bg-white rounded-xl border border-gray-200 px-5 py-4">
-                <h3 className="text-[15px] font-semibold text-gray-900 mb-4">
+                <h3 className="text-sm font-semibold text-gray-900 mb-4">
                   Surgeries by location
                 </h3>
                 <div className="space-y-3">
@@ -199,7 +199,7 @@ export default function SurgeryReports() {
 
             <div className="bg-white rounded-xl border border-gray-200">
               <div className="px-5 py-3.5 border-b border-gray-100">
-                <h3 className="text-[15px] font-semibold text-gray-900">
+                <h3 className="text-sm font-semibold text-gray-900">
                   Recent surgeries
                 </h3>
               </div>

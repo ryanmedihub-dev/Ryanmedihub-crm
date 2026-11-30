@@ -57,7 +57,7 @@ function Label({ children, required }) {
 function Input({ className = "", ...props }) {
   return (
     <input
-      className={`w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition-all bg-white ${className}`}
+      className={`h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full ${className}`}
       {...props}
     />
   );
@@ -66,7 +66,7 @@ function Input({ className = "", ...props }) {
 function Select({ children, className = "", ...props }) {
   return (
     <select
-      className={`w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition-all bg-white ${className}`}
+      className={`h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full ${className}`}
       {...props}
     >
       {children}
@@ -221,15 +221,12 @@ export default function OldPRPPatientsPage() {
 
       <div className="flex-1 overflow-auto">
         <div className="p-4 sm:p-6 lg:p-8">
-          <div className="max-w-3xl mx-auto space-y-6">
+          <div className="max-w-3xl space-y-6">
 
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center">
-                <Droplets className="w-5 h-5 text-gray-600" />
-              </div>
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-gray-900">Add Old PRP Patient</h1>
-                <p className="text-sm text-gray-500">
+                <p className="mt-1 text-sm text-gray-500">
                   Register patients from before the CRM was set up — status will be set to <span className="font-semibold text-indigo-600">CLOSED</span>
                 </p>
               </div>

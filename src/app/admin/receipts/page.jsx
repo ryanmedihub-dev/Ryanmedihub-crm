@@ -138,10 +138,7 @@ function ReceiptsPageInner() {
 
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <HandCoins className="w-4 h-4 text-emerald-500" />
-                <h2 className="text-sm font-medium text-gray-700">Receipts</h2>
-              </div>
+              <h2 className="text-sm font-medium text-gray-700">Group by</h2>
               <div className="inline-flex rounded-lg border border-gray-200 p-1 bg-gray-50">
                 {[
                   { v: "account", l: "By Account" },
@@ -151,7 +148,7 @@ function ReceiptsPageInner() {
                     key={o.v}
                     onClick={() => setGroupBy(o.v)}
                     className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
-                      groupBy === o.v ? "bg-white shadow-sm text-emerald-700" : "text-gray-500"
+                      groupBy === o.v ? "bg-white shadow-xs ring-1 ring-gray-200 text-indigo-700" : "text-gray-500 hover:text-gray-900"
                     }`}
                   >
                     {o.l}
@@ -169,7 +166,7 @@ function ReceiptsPageInner() {
                 columnLabels: {
                   opening: "Before this period",
                   movement: "This period",
-                  settled: "—",
+                  settled: null,
                   closing: "Total to date",
                 },
               }}

@@ -501,24 +501,22 @@ export default function AllTransactionsPage() {
 
       <main className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-auto">
-          <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <div className="mb-6 flex justify-between">
+          <div className="max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+            <div className="mb-6 flex items-start gap-2">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                aria-label="Back"
+                className="-ml-2 mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-400 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-gray-900">
                   Create Transaction
                 </h1>
-                <p className="text-gray-600 mt-1">
-                  Create new transaction record
-                </p>
+                <p className="mt-1 text-sm text-gray-500">Create new transaction record</p>
               </div>
-
-              <button
-                onClick={() => router.back()}
-                className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back
-              </button>
             </div>
 
             <div className="mb-6 border-b border-gray-200">

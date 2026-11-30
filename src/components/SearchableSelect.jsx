@@ -106,8 +106,8 @@ export default function SearchableSelect({
     <div ref={dropdownRef} className="relative w-full">
       <div
         onClick={handleToggle}
-        className={`w-full px-3 py-2 border border-gray-300 rounded-lg bg-white cursor-pointer flex items-center justify-between ${
-          disabled ? "opacity-50 cursor-not-allowed" : "hover:border-gray-400"
+        className={`w-full h-9 px-3 border border-gray-200 rounded-lg bg-white shadow-xs cursor-pointer flex items-center justify-between transition-colors duration-150 ${
+          disabled ? "opacity-50 cursor-not-allowed" : "hover:border-gray-300"
         }`}
       >
         <div className="flex items-center gap-2 flex-1 min-w-0">

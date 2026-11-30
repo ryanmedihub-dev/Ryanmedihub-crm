@@ -62,8 +62,11 @@ export const formatDateForDisplay = (date) => {
   });
 };
 
+// Entry dates are usually saved as a bare day (UTC midnight = 05:30 IST); that is not a real time.
 export const formatTime = (date) => {
   if (!date) return "";
+  const d = new Date(date);
+  if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0) return "";
 
   return new Date(date).toLocaleTimeString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -276,3 +279,4 @@ export const getMethodStyle = (method) => {
     "bg-slate-50 text-slate-700"
   );
 };
+
