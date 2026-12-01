@@ -5,6 +5,7 @@ import { AlertTriangle, Link2 } from "lucide-react";
 import AccountingTable from "@/components/finance/AccountingTable";
 import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
 import { settlementLinesFor } from "@/lib/advanceSettlements";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const CONFIG = {
   advance: {
@@ -81,7 +82,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
       label: "Direction",
       render: (r) => (
         <span
-          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
             r.direction === "OUT"
               ? "bg-rose-50 text-rose-700 border-rose-200"
               : "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -102,7 +103,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
       render: (r) => {
         if (kind !== "advance") {
           return r[cfg.settlesField] ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
               <Link2 className="w-3 h-3" /> {cfg.settlesLabel}
             </span>
           ) : (
@@ -113,7 +114,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
         if (lines.length === 0) return "—";
         const total = lines.reduce((sum, l) => sum + (l.amount || 0), 0);
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
             <Link2 className="w-3 h-3" />{" "}
             {lines.length > 1
               ? `Settling ${lines.length} payables · ${formatCurrency(total)}`
@@ -132,7 +133,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
-        <select
+        <SmartSelect
           value={direction}
           onChange={(e) => setDirection(e.target.value)}
           className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -142,7 +143,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
               {d.label}
             </option>
           ))}
-        </select>
+        </SmartSelect>
       </div>
       {error ? (
         <div className="flex items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">

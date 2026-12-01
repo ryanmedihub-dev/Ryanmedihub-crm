@@ -1,45 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
-import { maskPhone } from "@/utils/phoneUtils";
 import CollabSidebar from "@/components/Sidebars/CollabSidebar";
-import { useToast } from "@/components/Toast";
-import BillGenerator from "@/components/BillGenerator";
+import TransactionsListPage from "@/components/transactions/TransactionsListPage";
 import { COLLAB_BRANCHES } from "@/lib/branches";
-import {
-  Filter,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Plus,
-  User,
-  Calendar,
-  IndianRupee,
-  CreditCard,
-  Building2,
-  AlertCircle,
-  Trash2,
-  RefreshCw,
-  Loader2,
-  Menu,
-  Tag,
-  ArrowUpDown,
-  ChevronDown,
-  Package,
-  FileText as Bill,
-  Clock,
-  XCircle,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
 
-const calculateNetAmount = (transaction) => {
-  if (!transaction) return 0;
-  const amount = parseFloat(transaction.amount) || 0;
-  return Math.max(0, amount);
-};
+const CATEGORIES = ["TRANSPLANT", "SERVICE", "MEDICINE", "EXPENSE"];
 
+<<<<<<< HEAD
 const getTodayDate = () => {
   const now = new Date();
   return now.toISOString().split("T")[0];
@@ -1733,5 +1700,17 @@ export default function AllTransactionsPage() {
         />
       )}
     </div>
+=======
+export default function CollabTransactionsPage() {
+  return (
+    <TransactionsListPage
+      Sidebar={CollabSidebar}
+      basePath="/collab"
+      categories={CATEGORIES}
+      allowReverse={false}
+      branchOptions={COLLAB_BRANCHES}
+      description="Revenue and expenses across the collab cities."
+    />
+>>>>>>> redesign/graphite-theme
   );
 }

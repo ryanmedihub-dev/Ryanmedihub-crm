@@ -1,5 +1,6 @@
 "use client";
 
+import CounsellorSidebar from "@/components/Sidebars/CounsellorSidebar";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/Toast";
@@ -8,11 +9,10 @@ import { useParams } from "next/navigation";
 import { X, FileText, User, Save, ArrowLeft, Edit3 } from "lucide-react";
 import InputField from "@/components/InputField";
 
-const StepHeader = ({ icon: Icon, title, description, color }) => (
-  <div className="text-center mb-8">
-    <Icon className={`mx-auto h-16 w-16 text-${color}-500 mb-4`} />
-    <h3 className="text-2xl font-bold text-gray-900">{title}</h3>
-    <p className="text-gray-600">{description}</p>
+const StepHeader = ({ title, description }) => (
+  <div className="pb-4 border-b border-gray-100">
+    <h3 className="text-base font-semibold text-gray-900">{title}</h3>
+    {description && <p className="mt-0.5 text-sm text-gray-500">{description}</p>}
   </div>
 );
 
@@ -59,7 +59,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
               type="checkbox"
               checked={benefits.includes(benefit)}
               onChange={() => handleBenefitToggle(benefit)}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="h-4 w-4 text-blue-600 focus:ring-indigo-500/30 border-gray-300 rounded"
             />
             <span className="text-sm font-medium text-gray-700">{benefit}</span>
           </label>
@@ -67,13 +67,13 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
       </div>
 
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Add Custom Benefit
         </label>
         <div className="flex space-x-3">
           <input
             type="text"
-            className="flex-1 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 shadow-sm"
+            className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 flex-1"
             placeholder="Enter custom benefit"
             onKeyPress={(e) => {
               if (e.key === "Enter") {
@@ -98,7 +98,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
 
       {benefits.length > 0 && (
         <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Selected Benefits ({benefits.length})
           </label>
           <div className="flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
                 className="flex items-center space-x-2 bg-blue-100 text-blue-800 px-3 py-2 rounded-lg"
               >
                 <span className="text-sm font-medium">{benefit}</span>
-                <button
+                <button aria-label="Close"
                   type="button"
                   className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
                   onClick={() => onRemove(index)}
@@ -419,34 +419,33 @@ export default function PatientEditDetails() {
   const prevStep = () => setStep(Math.max(step - 1, 1));
 
   return (
-    <section className="flex min-h-screen px-24">
-      <main className="flex-1 px-12 py-4">
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          <div className="px-8 py-6 bg-linear-to-r from-blue-600 to-indigo-600 text-white">
-            <div className="flex items-center justify-between">
+    <section className="flex min-h-screen bg-gray-50">
+      <CounsellorSidebar />
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-200">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="flex items-center space-x-4">
                 <button
-                  className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                  className="p-2 -ml-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors"
+                  aria-label="Back"
                   onClick={() => router.back()}
                 >
-                  <ArrowLeft size={24} />
+                  <ArrowLeft size={20} />
                 </button>
                 <div>
-                  <h1 className="text-2xl font-bold flex items-center space-x-2">
-                    <Edit3 size={28} />
-                    <span>Edit Patient Details</span>
-                  </h1>
-                  <p className="text-blue-100 mt-1">
-                    Patient ID: {formData.ops.patientId} | Status:{" "}
-                    {formData.ops.status}
+                  <h1 className="text-xl font-semibold tracking-tight text-gray-900">Edit {formData.personal?.name || "patient"}</h1>
+                  <p className="mt-1 text-sm text-gray-500">
+                    {String(formData.ops.status || "").replace(/_/g, " ").toLowerCase().replace(/^./, (s) => s.toUpperCase()) || "No status"}
+                    <span className="text-gray-400"> · ID {String(formData.ops.patientId || "").slice(-6)}</span>
                   </p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-sm text-blue-100">Last Updated</p>
-                <p className="font-medium">
+                <p className="text-xs text-gray-500">Last updated</p>
+                <p className="text-sm font-medium text-gray-900">
                   {formData.ops.lastUpdated
-                    ? new Date(formData.ops.lastUpdated).toLocaleDateString()
+                    ? new Date(formData.ops.lastUpdated).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })
                     : "Not available"}
                 </p>
               </div>
@@ -457,13 +456,13 @@ export default function PatientEditDetails() {
             <div
               className={`px-8 py-4 ${
                 updateStatus.type === "success"
-                  ? "bg-green-50 text-green-800 border-l-4 border-green-400"
-                  : "bg-red-50 text-red-800 border-l-4 border-red-400"
+                  ? "bg-green-50 text-green-800 border border-green-200 rounded-lg"
+                  : "bg-red-50 text-red-800 border border-red-200 rounded-lg"
               }`}
             >
               <div className="flex">
                 <div className="shrink-0">
-                  {updateStatus.type === "success" ? "✓" : "⚠"}
+                  
                 </div>
                 <div className="ml-3">
                   <p className="text-sm font-medium">{updateStatus.message}</p>
@@ -472,35 +471,33 @@ export default function PatientEditDetails() {
             </div>
           )}
 
-          <div className="px-8 py-6 border-b border-gray-200">
-            <div className="flex justify-between items-center">
-              <div className="flex space-x-2">
-                {stepConfig.map((stepInfo) => {
-                  const Icon = stepInfo.icon;
+          <div className="px-4 py-4 sm:px-8 sm:py-5 border-b border-gray-200">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between sm:items-center">
+              <ol aria-label="Form steps" className="flex flex-wrap items-center gap-x-1 gap-y-2">
+                {stepConfig.map((stepInfo, i) => {
+                  const state = stepInfo.number === step ? "current" : stepInfo.number < step ? "done" : "todo";
                   return (
-                    <button
-                      key={stepInfo.number}
-                      onClick={() => setStep(stepInfo.number)}
-                      className={`flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300 ${
-                        stepInfo.number === step
-                          ? `bg-${stepInfo.color}-600 text-white shadow-lg scale-110`
-                          : stepInfo.number < step
-                          ? "bg-green-500 text-white shadow-md hover:scale-105"
-                          : "bg-gray-200 text-gray-500 hover:bg-gray-300"
-                      }`}
-                    >
-                      <Icon size={20} />
-                    </button>
+                    <li key={stepInfo.number} className="flex items-center gap-1 shrink-0">
+                      {i > 0 && <span aria-hidden className={`w-4 xl:w-8 h-px transition-colors duration-200 ${stepInfo.number <= step ? "bg-indigo-600" : "bg-gray-200"}`} />}
+                      <button
+                        type="button"
+                        onClick={() => setStep(stepInfo.number)}
+                        aria-current={state === "current" ? "step" : undefined}
+                        className={`group flex items-center gap-2 h-8 pl-1 pr-2.5 rounded-full text-[13px] transition-colors duration-150 ${state === "current" ? "bg-indigo-50 text-indigo-700 font-medium" : state === "done" ? "text-gray-700 hover:bg-gray-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-800"}`}
+                      >
+                        <span className={`grid place-items-center w-6 h-6 rounded-full text-xs font-semibold tabular-nums transition-colors duration-200 ${state === "todo" ? "bg-white border border-gray-300 text-gray-500" : "bg-indigo-600 text-white"}`}>
+                          {state === "done" ? <svg aria-hidden viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg> : stepInfo.number}
+                        </span>
+                        <span className="whitespace-nowrap">{stepInfo.title}</span>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
-              <div className="text-sm text-gray-600 font-medium">
-                Step {step} of {stepConfig.length}: {stepConfig[step - 1].title}
-              </div>
+              </ol>
             </div>
           </div>
 
-          <div className="px-8 py-8">
+          <div className="px-4 py-6 sm:px-8 sm:py-8">
             {step === 1 && (
               <div className="space-y-8">
                 <StepHeader
@@ -695,7 +692,7 @@ export default function PatientEditDetails() {
                   />
 
                   <div className="space-y-3 my-3">
-                    <label className="block mb-4 text-md underline font-bold text-gray-700">
+                    <label className="block mb-4 text-md underline font-semibold text-gray-700">
                       Hair Loss Type *
                     </label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
@@ -739,7 +736,7 @@ export default function PatientEditDetails() {
                               "counselling",
                               "hairlossType"
                             )}
-                            className="text-blue-600 focus:ring-blue-500"
+                            className="text-blue-600 focus:ring-indigo-500/30"
                           />
                           <span className="text-md text-gray-700">
                             {option.label}
@@ -750,7 +747,7 @@ export default function PatientEditDetails() {
                   </div>
 
                   <div className="space-y-3 my-3">
-                    <label className="block mb-4 text-md underline font-bold text-gray-700">
+                    <label className="block mb-4 text-md underline font-semibold text-gray-700">
                       Area of Concern *
                     </label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
@@ -779,7 +776,7 @@ export default function PatientEditDetails() {
                               "counselling",
                               "areaofConcern"
                             )}
-                            className="text-blue-600 focus:ring-blue-500"
+                            className="text-blue-600 focus:ring-indigo-500/30"
                           />
                           <span className="text-md text-gray-700">
                             {option.label}
@@ -790,7 +787,7 @@ export default function PatientEditDetails() {
                   </div>
 
                   <div className="space-y-3">
-                    <label className="block mb-4 text-lg underline font-bold text-gray-700">
+                    <label className="block mb-4 text-lg underline font-semibold text-gray-700">
                       Hair Loss Reason *
                     </label>
                     <div className="flex flex-wrap space-x-7 space-y-2">
@@ -827,7 +824,7 @@ export default function PatientEditDetails() {
                               "counselling",
                               "hairlossreason"
                             )}
-                            className="text-blue-600 focus:ring-blue-500"
+                            className="text-blue-600 focus:ring-indigo-500/30"
                           />
                           <span className="text-md text-gray-700">
                             {option.label}
@@ -838,7 +835,7 @@ export default function PatientEditDetails() {
                   </div>
 
                   <div className="space-y-3">
-                    <label className="block mb-4 text-md underline font-bold text-gray-700">
+                    <label className="block mb-4 text-md underline font-semibold text-gray-700">
                       Hair Loss Duration *
                     </label>
                     <div className="space-y-2 flex flex-wrap space-x-5">
@@ -879,7 +876,7 @@ export default function PatientEditDetails() {
                               "counselling",
                               "hairlossduration"
                             )}
-                            className="text-blue-600 focus:ring-blue-500"
+                            className="text-blue-600 focus:ring-indigo-500/30"
                           />
                           <span className="text-md text-gray-700">
                             {option.label}
@@ -964,7 +961,7 @@ export default function PatientEditDetails() {
                 <button
                   type="button"
                   onClick={handleUpdate}
-                  className="inline-flex items-center px-8 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200"
+                  className="inline-flex items-center px-8 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200"
                   disabled={isUpdating}
                 >
                   {isUpdating ? (

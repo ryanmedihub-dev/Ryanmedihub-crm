@@ -1,44 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
-import { maskPhone } from "@/utils/phoneUtils";
-import AdminSidebar from "@/components/Sidebars/ReceptionSidebar";
-import { useToast } from "@/components/Toast";
-import BillGenerator from "@/components/BillGenerator";
-import {
-  Filter,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Plus,
-  User,
-  Calendar,
-  IndianRupee,
-  CreditCard,
-  Building2,
-  AlertCircle,
-  Trash2,
-  RefreshCw,
-  Loader2,
-  Menu,
-  Tag,
-  ArrowUpDown,
-  ChevronDown,
-  Package,
-  FileText as Bill,
-  Clock,
-  XCircle,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
+import ReceptionSidebar from "@/components/Sidebars/ReceptionSidebar";
+import TransactionsListPage from "@/components/transactions/TransactionsListPage";
 
-const calculateNetAmount = (transaction) => {
-  if (!transaction) return 0;
-  const amount = parseFloat(transaction.amount) || 0;
-  return Math.max(0, amount);
-};
+const CATEGORIES = ["TRANSPLANT", "SERVICE", "MEDICINE", "EXPENSE"];
 
+<<<<<<< HEAD
 const getTodayDate = () => {
   const now = new Date();
   return now.toISOString().split("T")[0];
@@ -1732,5 +1699,17 @@ export default function AllTransactionsPage() {
         />
       )}
     </div>
+=======
+export default function ReceptionTransactionsPage() {
+  return (
+    <TransactionsListPage
+      Sidebar={ReceptionSidebar}
+      basePath="/reception"
+      categories={CATEGORIES}
+      allowReverse={false}
+      branchOptions={null}
+      description="Revenue and expenses recorded at your branch."
+    />
+>>>>>>> redesign/graphite-theme
   );
 }

@@ -4,6 +4,7 @@ import Patient from "@/models/Patient";
 import Employee from "@/models/Employee";
 import Transactions from "@/models/Transactions";
 import { requireSession, resolveBranchScope } from "@/lib/apiGuard";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 const ALLOWED_ROLES = ["super-admin", "admin", "sales", "owner"];
 
@@ -25,8 +26,8 @@ const handler = async (req) => {
 
     if (search) {
       query.$or = [
-        { "personal.name": { $regex: search, $options: "i" } },
-        { "personal.phone": { $regex: search, $options: "i" } },
+        { "personal.name": { $regex: escapeRegex(search), $options: "i" } },
+        { "personal.phone": { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
 

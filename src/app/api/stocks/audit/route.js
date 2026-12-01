@@ -41,7 +41,7 @@ export async function GET(req) {
     };
     if (!isAdmin && userBranch) txQuery.branch = userBranch;
 
-    const saleTxns = await Transactions.find(txQuery)
+    const saleTxns = await Transactions.find(txQuery, "medicineId date quantity perUnitCost amount patient patientName patientPhone branch discount method createdBy")
       .populate("patient", "personal.name personal.phone")
       .lean();
 
@@ -252,10 +252,56 @@ export async function GET(req) {
     );
     summary.totalStocks = stocks.length;
 
+    // Dropdown options come from the whole period, before the narrowing filters below.
+    const options = {
+      vendors: [...new Set(events.filter((e) => e.party?.type === "vendor" && e.party?.name).map((e) => e.party.name))].sort(),
+      patients: [...new Set(events.filter((e) => e.party?.type === "patient" && e.party?.name).map((e) => e.party.name))].sort(),
+      products: [...new Set([...stocks.map((s) => s.name), ...events.map((e) => e.stockName)].filter(Boolean))].sort(),
+    };
+
+    // Narrowing filters (same rules the page used to apply in the browser).
+    const q = (searchParams.get("search") || "").trim().toLowerCase();
+    const vendor = searchParams.get("vendor") || "";
+    const product = searchParams.get("product") || "";
+    const patient = searchParams.get("patient") || "";
+    let list = events;
+    if (q) list = list.filter((e) =>
+      e.stockName?.toLowerCase().includes(q) || e.party?.name?.toLowerCase().includes(q) ||
+      e.by?.name?.toLowerCase().includes(q) || e.location?.toLowerCase().includes(q));
+    if (vendor) list = list.filter((e) => e.party?.type === "vendor" && e.party?.name === vendor);
+    if (product) list = list.filter((e) => e.stockName === product);
+    if (patient) list = list.filter((e) => e.party?.type === "patient" && e.party?.name === patient);
+
+    const sortField = ["date", "stockName", "totalAmount"].includes(searchParams.get("sortField")) ? searchParams.get("sortField") : "date";
+    const dir = searchParams.get("sortDir") === "asc" ? 1 : -1;
+    const keyOf = (e) => (sortField === "date" ? new Date(e.date || 0).getTime() : sortField === "totalAmount" ? e.totalAmount || 0 : e.stockName || "");
+    list = [...list].sort((a, b) => (keyOf(a) < keyOf(b) ? -dir : keyOf(a) > keyOf(b) ? dir : 0));
+
+    // Figures for the filtered set (what the KPI strip shows when a narrowing filter is on).
+    const filtered = { totalRevenue: 0, totalCost: 0, totalProfit: 0, unitsSold: 0, purchases: 0, sales: 0, transfers: 0 };
+    for (const e of list) {
+      if (e.type === "SALE") { filtered.sales++; filtered.unitsSold += e.quantity || 0; filtered.totalRevenue += e.totalAmount || 0; filtered.totalProfit += e.profit || 0; }
+      else if (e.type === "PURCHASE") { filtered.purchases++; filtered.totalCost += e.totalAmount || 0; }
+      else filtered.transfers++;
+    }
+
+    // ?page= → one page of events (the full history was ~3 MB); without it the whole filtered list (Excel export).
+    let pageInfo = null;
+    if (searchParams.has("page")) {
+      const limit = Math.min(200, Math.max(1, parseInt(searchParams.get("limit") || "50", 10)));
+      const pages = Math.max(1, Math.ceil(list.length / limit));
+      const page = Math.min(pages, Math.max(1, parseInt(searchParams.get("page") || "1", 10)));
+      pageInfo = { page, limit, total: list.length, pages };
+      list = list.slice((page - 1) * limit, page * limit);
+    }
+
     return NextResponse.json({
       success: true,
       summary,
-      events,
+      events: list,
+      filtered,
+      options,
+      pageInfo,
       stockSummaries,
       currentUser: {
         name:   session.user.name   || "",

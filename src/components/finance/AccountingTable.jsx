@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatCurrency } from "@/lib/financeUI";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { STATUS_STYLES } from "@/lib/financeUI";
 import { ALL_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AccountingTable({
+  bare = false,
   columns,
   rows = [],
   loading = false,
@@ -93,7 +96,7 @@ export default function AccountingTable({
     showDateRange = true,
   } = filterConfig;
 
-  const money = (v) => `₹${Number(v || 0).toLocaleString("en-IN")}`;
+  const money = (v) => formatCurrency(v);
 
   return (
     <div className="space-y-3">
@@ -111,7 +114,7 @@ export default function AccountingTable({
           </div>
         )}
         {showStatus && (
-          <select
+          <SmartSelect
             value={draft.status}
             onChange={(e) => apply({ status: e.target.value })}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
@@ -120,10 +123,10 @@ export default function AccountingTable({
             {statusOptions.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
-          </select>
+          </SmartSelect>
         )}
         {showCategory && (
-          <select
+          <SmartSelect
             value={draft.category}
             onChange={(e) => apply({ category: e.target.value })}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
@@ -132,10 +135,10 @@ export default function AccountingTable({
             {categoryOptions.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
             ))}
-          </select>
+          </SmartSelect>
         )}
         {showBranch && (
-          <select
+          <SmartSelect
             value={draft.branch}
             onChange={(e) => apply({ branch: e.target.value })}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
@@ -144,7 +147,7 @@ export default function AccountingTable({
             {ALL_BRANCHES.map((b) => (
               <option key={b} value={b}>{b}</option>
             ))}
-          </select>
+          </SmartSelect>
         )}
         {showDateRange && (
           <>
@@ -164,14 +167,14 @@ export default function AccountingTable({
         )}
       </div>
 
-      <div className="hidden sm:block bg-white border border-gray-200 rounded-xl overflow-x-auto">
+      <div className={bare ? "hidden sm:block overflow-x-auto border-y border-gray-200 -mx-4 sm:-mx-5" : "hidden sm:block bg-white border border-gray-200 rounded-xl overflow-x-auto"}>
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200">
               {columns.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide ${
+                  className={`px-4 h-9 font-medium text-gray-500 text-xs whitespace-nowrap ${
                     c.numeric ? "text-right" : "text-left"
                   }`}
                 >
@@ -244,7 +247,7 @@ export default function AccountingTable({
             >
               {columns.map((c) => (
                 <div key={c.key} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-gray-400 text-xs uppercase tracking-wide">{c.label}</span>
+                  <span className="text-gray-400 text-xs">{c.label}</span>
                   <span className={c.numeric ? "font-semibold text-gray-900" : "text-gray-700 text-right"}>
                     {c.render ? c.render(row) : c.numeric ? money(row[c.key]) : (row[c.key] ?? "—")}
                   </span>

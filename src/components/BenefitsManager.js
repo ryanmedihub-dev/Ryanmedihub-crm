@@ -46,7 +46,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
               type="checkbox"
               checked={benefits.includes(benefit)}
               onChange={() => handleBenefitToggle(benefit)}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="h-4 w-4 text-blue-600 focus:ring-indigo-500/30 border-gray-300 rounded"
             />
             <span className="text-sm font-medium text-gray-700">{benefit}</span>
           </label>
@@ -54,13 +54,13 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
       </div>
 
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Add Custom Benefit
         </label>
         <div className="flex space-x-3">
           <input
             type="text"
-            className="flex-1 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 shadow-sm"
+            className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 flex-1"
             placeholder="Enter custom benefit"
             onKeyPress={(e) => {
               if (e.key === "Enter") {
@@ -85,7 +85,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
 
       {benefits.length > 0 && (
         <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Selected Benefits ({benefits.length})
           </label>
           <div className="flex flex-wrap gap-2">
@@ -95,7 +95,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
                 className="flex items-center space-x-2 bg-blue-100 text-blue-800 px-3 py-2 rounded-lg"
               >
                 <span className="text-sm font-medium">{benefit}</span>
-                <button
+                <button aria-label="Close"
                   type="button"
                   className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
                   onClick={() => onRemove(index)}

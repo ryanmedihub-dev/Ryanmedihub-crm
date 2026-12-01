@@ -5,6 +5,7 @@ import dbConnect from "@/lib/db";
 import Stock from "@/models/Stock";
 import { NAME_COLLATION } from "@/lib/sortOptions";
 import { cacheKey, cached } from "@/lib/cache";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 async function buildResponse(query, threshold, restrictedLocation = null) {
   const statsQuery = restrictedLocation ? { location: restrictedLocation } : {};
@@ -24,7 +25,8 @@ async function buildResponse(query, threshold, restrictedLocation = null) {
   const [result] = await Stock.aggregate([
     {
       $facet: {
-        list: [{ $match: query }, { $sort: { name: 1 } }],
+        // The list never shows the edit history; it was ~90% of the payload (pickers load this on every form).
+        list: [{ $match: query }, { $sort: { name: 1 } }, { $project: { editors: 0 } }],
         overall: [{ $match: statsQuery }, { $group: { _id: null, ...statAccumulators } }],
         byLocation: [
           { $match: statsQuery },
@@ -114,8 +116,8 @@ export async function GET(req) {
     }
     if (search) {
       query.$or = [
-        { name:     { $regex: search, $options: "i" } },
-        { location: { $regex: search, $options: "i" } },
+        { name:     { $regex: escapeRegex(search), $options: "i" } },
+        { location: { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
     if (lowStock === "true") query.totalQuantity = { $lte: threshold };
@@ -188,8 +190,8 @@ export async function POST(req) {
     }
     if (search) {
       query.$or = [
-        { name:     { $regex: search, $options: "i" } },
-        { location: { $regex: search, $options: "i" } },
+        { name:     { $regex: escapeRegex(search), $options: "i" } },
+        { location: { $regex: escapeRegex(search), $options: "i" } },
       ];
     }
     if (lowStock === true) query.totalQuantity = { $lte: threshold };

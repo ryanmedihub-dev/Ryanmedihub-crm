@@ -2,13 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
-import {
-  Users, UserCheck, UserX, Target, IndianRupee,
-  Search, RefreshCw, Calendar, ChevronDown, ChevronLeft,
-  ChevronRight, X, QrCode, Globe, Briefcase, Clock,
-  CheckCircle2, XCircle, AlertCircle, Loader2, Eye,
-  Phone, Mail, MapPin, Star, Building2,
-} from "lucide-react";
+import { Eye, RefreshCw, Search, Star } from "lucide-react";
+import { Badge, Button, EmptyState, ErrorState, Modal, Pagination, Skeleton, inputClass, table } from "@/components/ui";
+import { useDebounced } from "@/lib/useDebounced";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DATE_RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "All Time", "Custom"];
 
@@ -20,14 +17,6 @@ const HR_STATUSES = [
   { value: "Rejected",             label: "Rejected" },
   { value: "On Hold",              label: "On Hold" },
 ];
-
-const STATUS_META = {
-  "Applied":             { color: "bg-indigo-100 text-indigo-700", dot: "bg-indigo-500",  icon: Clock       },
-  "Interview Scheduled": { color: "bg-amber-100  text-amber-700",  dot: "bg-amber-500",   icon: Calendar    },
-  "Selected":            { color: "bg-emerald-100 text-emerald-700",dot: "bg-emerald-500", icon: CheckCircle2},
-  "Rejected":            { color: "bg-red-100    text-red-700",     dot: "bg-red-500",     icon: XCircle     },
-  "On Hold":             { color: "bg-gray-100   text-gray-600",    dot: "bg-gray-400",    icon: AlertCircle },
-};
 
 const fmt    = (n) => new Intl.NumberFormat("en-IN").format(n || 0);
 const fmtPay = (n) => n ? `₹${new Intl.NumberFormat("en-IN").format(n)}` : "—";
@@ -54,568 +43,300 @@ function buildDateRange(range, custom) {
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-const COLOR_MAP = {
-  amber:  { accent: "bg-amber-500",   soft: "bg-amber-50",   text: "text-amber-600",   border: "border-amber-100"   },
-  blue:   { accent: "bg-blue-500",    soft: "bg-blue-50",    text: "text-blue-600",    border: "border-blue-100"    },
-  green:  { accent: "bg-emerald-500", soft: "bg-emerald-50", text: "text-emerald-600", border: "border-emerald-100" },
-  red:    { accent: "bg-red-500",     soft: "bg-red-50",     text: "text-red-600",     border: "border-red-100"     },
-  purple: { accent: "bg-purple-500",  soft: "bg-purple-50",  text: "text-purple-600",  border: "border-purple-100"  },
-  indigo: { accent: "bg-indigo-500",  soft: "bg-indigo-50",  text: "text-indigo-600",  border: "border-indigo-100"  },
-  teal:   { accent: "bg-teal-500",    soft: "bg-teal-50",    text: "text-teal-600",    border: "border-teal-100"    },
-};
+const STATUS_TONE = { Applied: "indigo", "Interview Scheduled": "amber", Selected: "green", Rejected: "red", "On Hold": "gray" };
+const fmtDay = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "—");
+const sourceLabel = (s) => (s === "qr" ? "Visited (QR)" : s === "direct" ? "Applied online" : s || "—");
 
-function KpiCard({ title, value, subtitle, icon: Icon, color = "amber" }) {
-  const c = COLOR_MAP[color];
+function Detail({ label, children, wide }) {
   return (
-    <div className={`bg-white rounded-2xl border ${c.border} shadow-sm overflow-hidden`}>
-      <div className={`h-1 ${c.accent}`} />
-      <div className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className={`w-9 h-9 rounded-xl ${c.soft} flex items-center justify-center`}>
-            <Icon className={`w-4 h-4 ${c.text}`} />
-          </div>
-          <span className={`text-[10px] font-semibold uppercase tracking-widest ${c.text} opacity-70`}>{subtitle}</span>
-        </div>
-        <p className="text-2xl font-bold text-gray-900 leading-none">{value}</p>
-        <p className="text-xs font-medium text-gray-500 mt-1.5">{title}</p>
-      </div>
+    <div className={wide ? "col-span-2" : ""}>
+      <dt className="text-xs text-gray-500">{label}</dt>
+      <dd className="mt-0.5 text-sm text-gray-900 break-words">{children || "—"}</dd>
     </div>
   );
 }
 
 function CandidateModal({ candidate, onClose }) {
-  if (!candidate) return null;
-  const meta = STATUS_META[candidate.status] || STATUS_META["Applied"];
-  const StatusIcon = meta.icon;
-
   const scoreFields = [
-    { key: "communication",      label: "Communication"      },
-    { key: "technicalKnowledge", label: "Technical Knowledge"},
-    { key: "personality",        label: "Personality"        },
-    { key: "motivation",         label: "Motivation"         },
-    { key: "stability",          label: "Stability"          },
-  ];
-  const scores = scoreFields.filter((f) => candidate[f.key] != null);
-  const avgScore = scores.length
-    ? (scores.reduce((s, f) => s + candidate[f.key], 0) / scores.length).toFixed(1)
-    : null;
+    ["communication", "Communication"],
+    ["technicalKnowledge", "Technical knowledge"],
+    ["personality", "Personality"],
+    ["motivation", "Motivation"],
+    ["stability", "Stability"],
+  ].filter(([k]) => candidate[k] != null);
+  const avg = scoreFields.length ? (scoreFields.reduce((s, [k]) => s + candidate[k], 0) / scoreFields.length).toFixed(1) : null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-6 border-b border-gray-100 flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-linear-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-xl shadow-md">
-              {candidate.name?.slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">{candidate.name}</h2>
-              <p className="text-sm text-gray-500">{candidate.position}</p>
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${meta.color}`}>
-                  <StatusIcon className="w-3 h-3" />
-                  {candidate.status}
-                </span>
-                <span className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                  candidate.source === "qr"
-                    ? "bg-amber-100 text-amber-700"
-                    : "bg-indigo-100 text-indigo-700"
-                }`}>
-                  {candidate.source === "qr" ? <><QrCode className="w-3 h-3" /> Visited (QR)</> : <><Globe className="w-3 h-3" /> Applied Online</>}
-                </span>
-              </div>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
-            <X className="w-5 h-5 text-gray-400" />
-          </button>
+    <Modal
+      size="lg"
+      onClose={onClose}
+      title={candidate.name}
+      description={[candidate.position, sourceLabel(candidate.source)].filter(Boolean).join(" · ")}
+      footer={<Button onClick={onClose}>Close</Button>}
+    >
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={STATUS_TONE[candidate.status] || "gray"}>{candidate.status}</Badge>
+          {avg && <Badge tone="amber"><Star className="w-3 h-3 fill-current" aria-hidden />{avg}/10 average</Badge>}
         </div>
 
-        <div className="p-6 space-y-5">
-          <div className="grid grid-cols-2 gap-3">
-            {candidate.phone && (
-              <div className="flex items-center gap-2.5 p-3 bg-gray-50 rounded-xl">
-                <Phone className="w-4 h-4 text-gray-400 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide">Phone</p>
-                  <p className="text-sm font-semibold text-gray-900">{candidate.phone}</p>
-                </div>
-              </div>
-            )}
-            {candidate.email && (
-              <div className="flex items-center gap-2.5 p-3 bg-gray-50 rounded-xl">
-                <Mail className="w-4 h-4 text-gray-400 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide">Email</p>
-                  <p className="text-sm font-semibold text-gray-900 truncate">{candidate.email}</p>
-                </div>
-              </div>
-            )}
-            {candidate.address && (
-              <div className="flex items-center gap-2.5 p-3 bg-gray-50 rounded-xl col-span-2">
-                <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide">Address</p>
-                  <p className="text-sm font-semibold text-gray-900">{candidate.address}</p>
-                </div>
-              </div>
-            )}
-          </div>
+        <section aria-label="Contact">
+          <h3 className="text-[13px] font-semibold text-gray-900 mb-3">Contact</h3>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+            <Detail label="Phone">{candidate.phone}</Detail>
+            <Detail label="Email">{candidate.email}</Detail>
+            {candidate.address && <Detail label="Address" wide>{candidate.address}</Detail>}
+          </dl>
+        </section>
 
-          <div>
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Experience & Salary</p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: "Type",        value: candidate.experienceType || "—"           },
-                { label: "Years",       value: candidate.yearsOfExperience ? `${candidate.yearsOfExperience} yrs` : "—" },
-                { label: "Prev Salary", value: fmtPay(candidate.previousSalary)          },
-                { label: "Expected",    value: fmtPay(candidate.expectedSalary)          },
-                { label: "Final Salary",value: fmtPay(candidate.finalSalary), highlight: !!candidate.finalSalary },
-              ].map((item) => (
-                <div key={item.label} className={`p-3 rounded-xl text-center ${item.highlight ? "bg-emerald-50 border border-emerald-200" : "bg-gray-50"}`}>
-                  <p className={`text-sm font-bold ${item.highlight ? "text-emerald-700" : "text-gray-900"}`}>{item.value}</p>
-                  <p className="text-[10px] text-gray-500 mt-0.5">{item.label}</p>
-                </div>
+        <section aria-label="Experience and salary" className="pt-5 border-t border-gray-100">
+          <h3 className="text-[13px] font-semibold text-gray-900 mb-3">Experience and salary</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+            <Detail label="Experience">{candidate.experienceType}</Detail>
+            <Detail label="Years">{candidate.yearsOfExperience ? `${candidate.yearsOfExperience} yrs` : null}</Detail>
+            <Detail label="Previous company">{[candidate.previousCompany, candidate.previousPosition].filter(Boolean).join(" · ")}</Detail>
+            <Detail label="Previous salary">{fmtPay(candidate.previousSalary)}</Detail>
+            <Detail label="Expected">{fmtPay(candidate.expectedSalary)}</Detail>
+            <Detail label="Final salary"><span className={candidate.finalSalary ? "font-medium text-emerald-700" : ""}>{fmtPay(candidate.finalSalary)}</span></Detail>
+          </dl>
+        </section>
+
+        {scoreFields.length > 0 && (
+          <section aria-label="Evaluation" className="pt-5 border-t border-gray-100">
+            <h3 className="text-[13px] font-semibold text-gray-900 mb-3">Evaluation</h3>
+            <ul className="space-y-2.5">
+              {scoreFields.map(([k, label]) => (
+                <li key={k} className="grid grid-cols-[9rem_minmax(0,1fr)_3rem] items-center gap-3 text-[13px]">
+                  <span className="text-gray-600">{label}</span>
+                  <span className="h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden>
+                    <span className="block h-full rounded-full bg-indigo-500" style={{ width: `${candidate[k] * 10}%` }} />
+                  </span>
+                  <span className="text-right tabular-nums font-medium text-gray-900">{candidate[k]}/10</span>
+                </li>
               ))}
-              {candidate.previousCompany && (
-                <div className="p-3 bg-gray-50 rounded-xl col-span-2 flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-gray-400" />
-                  <div>
-                    <p className="text-[10px] text-gray-400">Previous Company</p>
-                    <p className="text-sm font-semibold text-gray-900">{candidate.previousCompany}</p>
-                    {candidate.previousPosition && <p className="text-xs text-gray-500">{candidate.previousPosition}</p>}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+            </ul>
+          </section>
+        )}
 
-          {scores.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Evaluation Scores</p>
-                {avgScore && (
-                  <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-200 rounded-xl">
-                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                    <span className="text-sm font-bold text-amber-700">{avgScore}/10 avg</span>
-                  </div>
-                )}
-              </div>
-              <div className="space-y-2.5">
-                {scores.map(({ key, label }) => {
-                  const val = candidate[key];
-                  return (
-                    <div key={key}>
-                      <div className="flex justify-between text-xs mb-1">
-                        <span className="font-medium text-gray-700">{label}</span>
-                        <span className="font-bold text-gray-900">{val}/10</span>
-                      </div>
-                      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${val * 10}%`,
-                            backgroundColor: val >= 7 ? "#10b981" : val >= 5 ? "#f59e0b" : "#ef4444",
-                          }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+        {(candidate.hrComments || candidate.finalRemarks || candidate.reasonForLeaving) && (
+          <section aria-label="Notes" className="pt-5 border-t border-gray-100">
+            <h3 className="text-[13px] font-semibold text-gray-900 mb-3">Notes</h3>
+            <dl className="space-y-3">
+              {candidate.hrComments && <Detail label="HR comments">{candidate.hrComments}</Detail>}
+              {candidate.finalRemarks && <Detail label="Final remarks">{candidate.finalRemarks}</Detail>}
+              {candidate.reasonForLeaving && <Detail label="Reason for leaving">{candidate.reasonForLeaving}</Detail>}
+            </dl>
+          </section>
+        )}
 
-          {(candidate.hrComments || candidate.finalRemarks || candidate.reasonForLeaving) && (
-            <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Notes</p>
-              <div className="space-y-2">
-                {candidate.hrComments && (
-                  <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
-                    <p className="text-[10px] font-semibold text-blue-600 uppercase mb-1">HR Comments</p>
-                    <p className="text-sm text-gray-700">{candidate.hrComments}</p>
-                  </div>
-                )}
-                {candidate.finalRemarks && (
-                  <div className="p-3 bg-purple-50 rounded-xl border border-purple-100">
-                    <p className="text-[10px] font-semibold text-purple-600 uppercase mb-1">Final Remarks</p>
-                    <p className="text-sm text-gray-700">{candidate.finalRemarks}</p>
-                  </div>
-                )}
-                {candidate.reasonForLeaving && (
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-100">
-                    <p className="text-[10px] font-semibold text-amber-600 uppercase mb-1">Reason for Leaving</p>
-                    <p className="text-sm text-gray-700">{candidate.reasonForLeaving}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3 text-xs text-gray-500">
-            {candidate.interviewDate && (
-              <div>
-                <span className="font-semibold text-gray-700">Interview Date: </span>
-                {new Date(candidate.interviewDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-              </div>
-            )}
-            {candidate.assignedHr?.name && (
-              <div>
-                <span className="font-semibold text-gray-700">Assigned HR: </span>
-                {candidate.assignedHr.name}
-              </div>
-            )}
-            {candidate.source && (
-              <div>
-                <span className="font-semibold text-gray-700">Source: </span>
-                {candidate.source === "qr" ? "Visited via QR" : candidate.source === "direct" ? "Applied Online" : candidate.source}
-              </div>
-            )}
-            <div>
-              <span className="font-semibold text-gray-700">Applied On: </span>
-              {new Date(candidate.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-            </div>
-          </div>
-        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 pt-5 border-t border-gray-100">
+          <Detail label="Applied on">{fmtDay(candidate.createdAt)}</Detail>
+          <Detail label="Interview date">{candidate.interviewDate ? fmtDay(candidate.interviewDate) : null}</Detail>
+          <Detail label="Assigned HR">{candidate.assignedHr?.name}</Detail>
+        </dl>
       </div>
-    </div>
-  );
-}
-
-function CandidateRow({ candidate, onView }) {
-  const meta = STATUS_META[candidate.status] || STATUS_META["Applied"];
-  const StatusIcon = meta.icon;
-  const isQR = candidate.source === "qr";
-
-  return (
-    <tr className="hover:bg-gray-50 transition-colors group">
-      <td className="px-4 py-3.5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-linear-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
-            {candidate.name?.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900 truncate">{candidate.name}</p>
-            <p className="text-xs text-gray-400 truncate">{candidate.email || candidate.phone}</p>
-          </div>
-        </div>
-      </td>
-      <td className="px-4 py-3.5 text-sm text-gray-700">{candidate.position || "—"}</td>
-      <td className="px-4 py-3.5">
-        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${meta.color}`}>
-          <StatusIcon className="w-3 h-3" />
-          {candidate.status}
-        </span>
-      </td>
-      <td className="px-4 py-3.5">
-        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
-          isQR ? "bg-amber-100 text-amber-700" : "bg-indigo-100 text-indigo-700"
-        }`}>
-          {isQR ? <QrCode className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
-          {isQR ? "Visited" : "Applied"}
-        </span>
-      </td>
-      <td className="px-4 py-3.5 text-sm text-gray-700">
-        {candidate.experienceType || "—"}
-        {candidate.yearsOfExperience ? ` · ${candidate.yearsOfExperience}y` : ""}
-      </td>
-      <td className="px-4 py-3.5 text-sm text-gray-700">{fmtPay(candidate.expectedSalary)}</td>
-      <td className="px-4 py-3.5 text-sm font-semibold text-emerald-700">{fmtPay(candidate.finalSalary) || "—"}</td>
-      <td className="px-4 py-3.5 text-xs text-gray-400">
-        {new Date(candidate.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
-      </td>
-      <td className="px-4 py-3.5">
-        <button onClick={() => onView(candidate)}
-          className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100">
-          <Eye className="w-4 h-4" />
-        </button>
-      </td>
-    </tr>
+    </Modal>
   );
 }
 
 export default function InterviewsPage() {
-  const [activeTab,  setActiveTab]  = useState("all");
+  const [activeTab, setActiveTab] = useState("all");
   const [candidates, setCandidates] = useState([]);
-  const [stats,      setStats]      = useState({});
+  const [stats, setStats] = useState({});
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 25, pages: 1 });
-  const [loading,    setLoading]    = useState(true);
-  const [search,     setSearch]     = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [status,     setStatus]     = useState("");
-  const [dateRange,  setDateRange]  = useState("Last 30 Days");
-  const [custom,     setCustom]     = useState({ from: "", to: "" });
-  const [selected,   setSelected]   = useState(null);
-  const searchTimer = useRef(null);
-
-  useEffect(() => {
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => setDebouncedSearch(search), 400);
-    return () => clearTimeout(searchTimer.current);
-  }, [search]);
+  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounced(search.trim(), 350);
+  const [status, setStatus] = useState("");
+  const [dateRange, setDateRange] = useState("Last 30 Days");
+  const [custom, setCustom] = useState({ from: "", to: "" });
+  const [limit, setLimit] = useState(25);
+  const [selected, setSelected] = useState(null);
+  const reqId = useRef(0);
 
   const sourceParam = activeTab === "visited" ? "qr" : activeTab === "applied" ? "direct" : "";
 
   const fetchCandidates = useCallback(async (page = 1) => {
     if (dateRange === "Custom" && !custom.from) return;
+    const id = ++reqId.current;
     setLoading(true);
+    setError("");
     try {
       const { from, to } = buildDateRange(dateRange, custom);
-      const params = new URLSearchParams({ page, limit: pagination.limit });
+      const params = new URLSearchParams({ page, limit });
       if (sourceParam) params.append("source", sourceParam);
       if (status) params.append("status", status);
-      if (from)   params.append("from", from);
-      if (to)     params.append("to", to);
+      if (from) params.append("from", from);
+      if (to) params.append("to", to);
       if (debouncedSearch) params.append("search", debouncedSearch);
-
-      const res  = await fetch(`/api/super-admin/interviews?${params}`);
+      const res = await fetch(`/api/super-admin/interviews?${params}`);
       const json = await res.json();
-      if (json.success) {
-        setCandidates(json.candidates);
-        setStats(json.stats || {});
-        setPagination(json.pagination);
-      }
+      if (id !== reqId.current) return;
+      if (!res.ok || !json.success) throw new Error(json.message || json.error || "Couldn't load candidates");
+      setCandidates(json.candidates);
+      setStats(json.stats || {});
+      setPagination(json.pagination);
     } catch (err) {
-      console.error(err);
+      if (id === reqId.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (id === reqId.current) { setLoading(false); setLoaded(true); }
     }
-  }, [sourceParam, status, dateRange, custom, debouncedSearch, pagination.limit]);
+  }, [sourceParam, status, dateRange, custom, debouncedSearch, limit]);
 
-  useEffect(() => {
-    fetchCandidates(1);
-  }, [fetchCandidates]);
+  useEffect(() => { fetchCandidates(1); }, [fetchCandidates]);
 
-  const TABS = [
-    { id: "all",     label: "All Candidates", icon: Users,     color: "text-gray-700"    },
-    { id: "visited", label: "Visited (QR)",   icon: QrCode,    color: "text-amber-600"   },
-    { id: "applied", label: "Applied Online", icon: Globe,     color: "text-indigo-600"  },
+  const total = stats.total || 0;
+  const kpis = [
+    { label: "Candidates", value: fmt(total), sub: dateRange },
+    { label: "Visited (QR)", value: fmt(stats.visitedCount), sub: total ? `${Math.round(((stats.visitedCount || 0) / total) * 100)}% of candidates` : "—", tab: "visited" },
+    { label: "Applied online", value: fmt(stats.appliedCount), sub: total ? `${Math.round(((stats.appliedCount || 0) / total) * 100)}% of candidates` : "—", tab: "applied" },
+    { label: "Selected", value: fmt(stats.selected), sub: `${stats.selectionRate || 0}% selection rate` },
+    { label: "Scheduled", value: fmt(stats.scheduled), sub: "Interviews upcoming" },
+    { label: "Rejected", value: fmt(stats.rejected), sub: "Not hired" },
   ];
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen">
       <SuperAdminSidebar />
 
-      <div className="flex-1 overflow-auto">
-        <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-linear-to-br from-amber-400 via-orange-500 to-red-500 flex items-center justify-center shadow-md">
-                <Briefcase className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h1 className="text-base font-bold text-gray-900 leading-tight">Interview Candidates</h1>
-                <p className="text-[11px] text-gray-400 mt-0.5">Applied online (direct) & Visited via QR (qr)</p>
-              </div>
+      <main className="flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <div className="max-w-[1500px] space-y-5">
+          <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-gray-900">Interview candidates</h1>
+              <p className="mt-1 text-sm text-gray-500">People who applied online or walked in after scanning the QR code.</p>
             </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="relative">
-                <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                <select value={dateRange} onChange={(e) => setDateRange(e.target.value)}
-                  className="pl-7 pr-7 py-2 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-amber-300 appearance-none cursor-pointer shadow-sm">
-                  {DATE_RANGES.map((r) => <option key={r}>{r}</option>)}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-              </div>
-
+            <div className="flex flex-wrap items-center gap-2">
+              <SmartSelect aria-label="Date range" value={dateRange} onChange={(e) => setDateRange(e.target.value)} className={inputClass(false, "w-auto pr-8")}>
+                {DATE_RANGES.map((r) => <option key={r}>{r}</option>)}
+              </SmartSelect>
               {dateRange === "Custom" && (
                 <>
-                  <input type="date" value={custom.from}
-                    onChange={(e) => setCustom((p) => ({ ...p, from: e.target.value }))}
-                    className="border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-sm" />
-                  <input type="date" value={custom.to} min={custom.from}
-                    onChange={(e) => setCustom((p) => ({ ...p, to: e.target.value }))}
-                    className="border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-sm" />
+                  <input type="date" aria-label="From" value={custom.from} onChange={(e) => setCustom((p) => ({ ...p, from: e.target.value }))} className={inputClass(false, "w-auto")} />
+                  <input type="date" aria-label="To" value={custom.to} min={custom.from} onChange={(e) => setCustom((p) => ({ ...p, to: e.target.value }))} className={inputClass(false, "w-auto")} />
                 </>
               )}
-
-              <div className="relative">
-                <select value={status} onChange={(e) => setStatus(e.target.value)}
-                  className="pl-3 pr-7 py-2 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-amber-300 appearance-none cursor-pointer shadow-sm">
-                  {HR_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-              </div>
-
-              <button onClick={() => fetchCandidates(1)} disabled={loading}
-                className="w-9 h-9 flex items-center justify-center border border-gray-200 rounded-xl bg-white hover:bg-gray-50 shadow-sm transition-colors">
-                <RefreshCw className={`w-4 h-4 text-gray-500 ${loading ? "animate-spin" : ""}`} />
-              </button>
+              <SmartSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass(false, "w-auto pr-8")}>
+                {HR_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </SmartSelect>
+              <Button size="icon" aria-label="Refresh" title="Refresh" onClick={() => fetchCandidates(pagination.page)} disabled={loading}>
+                <RefreshCw className={`w-4 h-4 ${loading && loaded ? "animate-spin" : ""}`} aria-hidden />
+              </Button>
             </div>
-          </div>
-        </div>
+          </header>
 
-        <div className="p-6 space-y-6">
+          {/* One hairline strip; the two source cells also filter the list */}
+          <section aria-label="Summary" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden">
+            {kpis.map((k) => {
+              const active = k.tab && activeTab === k.tab;
+              const Tag = k.tab ? "button" : "div";
+              return (
+                <Tag
+                  key={k.label}
+                  {...(k.tab ? { type: "button", "aria-pressed": active, onClick: () => setActiveTab(active ? "all" : k.tab) } : {})}
+                  className={`text-left px-4 py-3.5 min-w-0 transition-colors duration-150 ${active ? "bg-indigo-50" : "bg-white"} ${k.tab ? "press hover:bg-gray-50" : ""}`}
+                >
+                  <p className={`text-[13px] truncate ${active ? "text-indigo-700 font-medium" : "text-gray-500"}`}>{k.label}</p>
+                  {!loaded ? <Skeleton className="h-7 w-16 mt-1.5" /> : <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-gray-900">{k.value}</p>}
+                  <p className="mt-0.5 text-xs text-gray-500 truncate">{k.sub}</p>
+                </Tag>
+              );
+            })}
+          </section>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-            <KpiCard title="Total Candidates"   value={fmt(stats.total)}              icon={Users}     color="blue"   subtitle="Filtered" />
-            <KpiCard title="Visited (QR)"       value={fmt(stats.visitedCount || 0)}  icon={QrCode}    color="amber"  subtitle="source: qr" />
-            <KpiCard title="Applied Online"     value={fmt(stats.appliedCount || 0)}  icon={Globe}     color="indigo" subtitle="source: direct" />
-            <KpiCard title="Selected"           value={fmt(stats.selected)}           icon={UserCheck} color="green"  subtitle="Hired" />
-            <KpiCard title="Rejected"           value={fmt(stats.rejected)}           icon={UserX}     color="red"    subtitle="Not Hired" />
-            <KpiCard title="Scheduled"          value={fmt(stats.scheduled)}          icon={Calendar}  color="purple" subtitle="Upcoming" />
-            <KpiCard title="Selection Rate"
-              value={stats.selectionRate ? `${stats.selectionRate}%` : "0%"}          icon={Target}    color="teal"   subtitle="Success" />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div
-              onClick={() => setActiveTab(activeTab === "visited" ? "all" : "visited")}
-              className={`cursor-pointer rounded-2xl border-2 p-5 transition-all ${
-                activeTab === "visited"
-                  ? "border-amber-400 bg-amber-50 shadow-md"
-                  : "border-gray-200 bg-white hover:border-amber-300 hover:shadow-sm"
-              }`}
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-                  <QrCode className="w-5 h-5 text-amber-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-sm">Visited via QR</h3>
-                  <p className="text-xs text-gray-500">Candidates who scanned QR and came in</p>
-                </div>
-                {activeTab === "visited" && (
-                  <span className="ml-auto px-2 py-1 bg-amber-500 text-white text-[10px] font-bold rounded-lg">Active</span>
-                )}
-              </div>
-              <div className="flex items-end justify-between mt-1">
-                <p className="text-3xl font-bold text-amber-600">{fmt(stats.visitedCount || 0)}</p>
-                {(stats.total > 0) && (
-                  <span className="text-sm font-semibold text-amber-500 mb-1">
-                    {Math.round(((stats.visitedCount || 0) / stats.total) * 100)}%
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-gray-400 mt-1">Click to filter by Visited (QR) candidates</p>
-            </div>
-
-            <div
-              onClick={() => setActiveTab(activeTab === "applied" ? "all" : "applied")}
-              className={`cursor-pointer rounded-2xl border-2 p-5 transition-all ${
-                activeTab === "applied"
-                  ? "border-indigo-400 bg-indigo-50 shadow-md"
-                  : "border-gray-200 bg-white hover:border-indigo-300 hover:shadow-sm"
-              }`}
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center">
-                  <Globe className="w-5 h-5 text-indigo-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-sm">Applied Online</h3>
-                  <p className="text-xs text-gray-500">Candidates who applied via direct link</p>
-                </div>
-                {activeTab === "applied" && (
-                  <span className="ml-auto px-2 py-1 bg-indigo-500 text-white text-[10px] font-bold rounded-lg">Active</span>
-                )}
-              </div>
-              <div className="flex items-end justify-between mt-1">
-                <p className="text-3xl font-bold text-indigo-600">{fmt(stats.appliedCount || 0)}</p>
-                {(stats.total > 0) && (
-                  <span className="text-sm font-semibold text-indigo-500 mb-1">
-                    {Math.round(((stats.appliedCount || 0) / stats.total) * 100)}%
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-gray-400 mt-1">Click to filter by Applied Online candidates</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-gray-100">
-              <div className="flex gap-1">
-                {TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-                        active
-                          ? "bg-amber-500 text-white shadow-sm"
-                          : "text-gray-600 hover:bg-gray-100"
-                      }`}>
-                      <Icon className="w-3.5 h-3.5" />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search name, phone, position..."
-                  className="pl-9 pr-8 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 w-64" />
-                {search && (
-                  <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                    <X className="w-3 h-3" />
+          <section className="bg-white border border-gray-200 rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 border-b border-gray-200">
+              <div role="tablist" aria-label="Source" className="flex gap-1 -mb-px">
+                {[["all", "All candidates"], ["visited", "Visited (QR)"], ["applied", "Applied online"]].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === id}
+                    onClick={() => setActiveTab(id)}
+                    className={`h-11 px-3 border-b-2 text-sm whitespace-nowrap transition-colors duration-150 ${activeTab === id ? "border-indigo-600 text-gray-900 font-medium" : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"}`}
+                  >
+                    {label}
                   </button>
-                )}
+                ))}
+              </div>
+              <div className="relative w-full sm:w-72 py-2">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" aria-hidden />
+                <input type="search" aria-label="Search candidates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, phone or position" className={inputClass(false, "pl-9")} />
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              {loading ? (
-                <div className="flex items-center justify-center py-24">
-                  <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
-                </div>
-              ) : candidates.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-24 gap-3">
-                  <Users className="w-12 h-12 text-gray-200" />
-                  <p className="text-sm text-gray-500 font-medium">No candidates found</p>
-                  <p className="text-xs text-gray-400">Try changing the filters or date range</p>
-                </div>
-              ) : (
+            {error ? (
+              <ErrorState description={error} onRetry={() => fetchCandidates(pagination.page)} />
+            ) : !loaded ? (
+              <div className="divide-y divide-gray-100" aria-busy="true">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-6 px-4 h-14"><Skeleton className="h-4 w-44" /><Skeleton className="h-4 w-24" /><Skeleton className="h-5 w-20" /><Skeleton className="h-4 w-20 ml-auto" /></div>
+                ))}
+              </div>
+            ) : candidates.length === 0 ? (
+              <EmptyState
+                title="No candidates match"
+                description="Change the date range, status or source to see more."
+                action={(status || search || activeTab !== "all") ? <Button size="sm" onClick={() => { setStatus(""); setSearch(""); setActiveTab("all"); }}>Clear filters</Button> : null}
+              />
+            ) : (
+              <div className={`${table.wrap} transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading || undefined}>
                 <table className="w-full text-left">
-                  <thead>
-                    <tr className="bg-gray-50 border-b border-gray-100">
-                      {["Candidate", "Position", "Status", "Source", "Experience", "Expected", "Final Salary", "Date", ""].map((h) => (
-                        <th key={h} className="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
-                      ))}
+                  <thead className="bg-gray-50/80 border-b border-gray-200">
+                    <tr>
+                      <th className={table.th}>Candidate</th>
+                      <th className={table.th}>Position</th>
+                      <th className={table.th}>Status</th>
+                      <th className={table.th}>Source</th>
+                      <th className={table.th}>Experience</th>
+                      <th className={table.thNum}>Expected</th>
+                      <th className={table.thNum}>Final salary</th>
+                      <th className={table.th}>Applied</th>
+                      <th className={table.th}><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody className="divide-y divide-gray-100">
                     {candidates.map((c) => (
-                      <CandidateRow key={c._id} candidate={c} onView={setSelected} />
+                      <tr key={c._id} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="px-4 py-2.5">
+                          <button type="button" onClick={() => setSelected(c)} className="text-left">
+                            <span className="block font-medium text-gray-900 hover:text-indigo-700">{c.name}</span>
+                            <span className="block text-xs text-gray-500 truncate max-w-60">{c.email || c.phone}</span>
+                          </button>
+                        </td>
+                        <td className={table.td}>{c.position || "—"}</td>
+                        <td className={table.td}><Badge tone={STATUS_TONE[c.status] || "gray"}>{c.status}</Badge></td>
+                        <td className={`${table.td} text-gray-600`}>{sourceLabel(c.source)}</td>
+                        <td className={`${table.td} text-gray-600`}>{c.experienceType || "—"}{c.yearsOfExperience ? ` · ${c.yearsOfExperience}y` : ""}</td>
+                        <td className={table.tdNum}>{fmtPay(c.expectedSalary)}</td>
+                        <td className={table.tdNum}>{c.finalSalary ? <span className="text-emerald-700 font-medium">{fmtPay(c.finalSalary)}</span> : <span className="text-gray-400">—</span>}</td>
+                        <td className={`${table.td} text-gray-500`}>{new Date(c.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" })}</td>
+                        <td className="px-4 py-2 text-right">
+                          <Button size="sm" variant="ghost" icon={Eye} onClick={() => setSelected(c)} aria-label={`View ${c.name}`}>View</Button>
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
-              )}
-            </div>
-
-            {pagination.pages > 1 && (
-              <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100">
-                <p className="text-xs text-gray-500">
-                  Showing {((pagination.page - 1) * pagination.limit) + 1}–
-                  {Math.min(pagination.page * pagination.limit, pagination.total)} of{" "}
-                  <span className="font-semibold text-gray-900">{fmt(pagination.total)}</span> candidates
-                </p>
-                <div className="flex items-center gap-1">
-                  <button onClick={() => fetchCandidates(pagination.page - 1)} disabled={pagination.page <= 1}
-                    className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                    <ChevronLeft className="w-4 h-4 text-gray-600" />
-                  </button>
-                  {[...Array(Math.min(pagination.pages, 5))].map((_, i) => {
-                    const pg = i + 1;
-                    return (
-                      <button key={pg} onClick={() => fetchCandidates(pg)}
-                        className={`w-8 h-8 rounded-lg text-xs font-semibold transition-all ${
-                          pg === pagination.page ? "bg-amber-500 text-white" : "text-gray-600 hover:bg-gray-100"
-                        }`}>
-                        {pg}
-                      </button>
-                    );
-                  })}
-                  <button onClick={() => fetchCandidates(pagination.page + 1)} disabled={pagination.page >= pagination.pages}
-                    className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                    <ChevronRight className="w-4 h-4 text-gray-600" />
-                  </button>
-                </div>
               </div>
             )}
-          </div>
+
+            {!error && loaded && pagination.total > 0 && (
+              <Pagination
+                page={pagination.page}
+                pageSize={limit}
+                total={pagination.total}
+                loading={loading}
+                onPage={(p) => fetchCandidates(p)}
+                onPageSize={setLimit}
+              />
+            )}
+          </section>
         </div>
-      </div>
+      </main>
 
       {selected && <CandidateModal candidate={selected} onClose={() => setSelected(null)} />}
     </div>

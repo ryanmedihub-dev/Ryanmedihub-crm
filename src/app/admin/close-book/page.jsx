@@ -21,6 +21,7 @@ import {
   FileDown,
   X,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 
 async function writeSheet({ filename, sheets }) {
@@ -99,11 +100,11 @@ export default function CloseBookPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 min-w-0 overflow-auto">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
           <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Close Book</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-gray-900">Close Book</h1>
               <p className="text-gray-600 mt-1 text-sm">
                 Every rupee attributed to one of the {ACCOUNTS.length} accounts. Closing a period
                 freezes its figures and locks edits to transactions dated inside it.
@@ -111,7 +112,7 @@ export default function CloseBookPage() {
             </div>
             <button
               onClick={() => setShowOpeningModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl font-semibold text-sm text-gray-700 hover:bg-gray-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg font-medium text-sm text-gray-700 hover:bg-gray-50"
             >
               <Settings2 className="w-4 h-4" />
               Opening Balances
@@ -119,7 +120,7 @@ export default function CloseBookPage() {
           </div>
 
           <div className="mb-6 border-b border-gray-200">
-            <div className="flex gap-4">
+            <div className="flex gap-6">
               {[
                 { id: "ledger", label: "Account Ledger", icon: BookOpen },
                 { id: "sheet", label: "Balance Sheet", icon: Scale },
@@ -127,10 +128,10 @@ export default function CloseBookPage() {
                 <button
                   key={id}
                   onClick={() => setTab(id)}
-                  className={`px-5 py-3 font-medium border-b-2 transition-colors ${
+                  className={`-mb-px h-10 px-1 text-sm border-b-2 transition-colors duration-150 ${
                     tab === id
-                      ? "border-indigo-600 text-indigo-600"
-                      : "border-transparent text-gray-500 hover:text-gray-700"
+                      ? "border-gray-900 text-gray-900 font-medium"
+                      : "border-transparent text-gray-500 hover:text-gray-900"
                   }`}
                 >
                   <span className="flex items-center gap-2">
@@ -309,9 +310,9 @@ function AccountLedger({ toast }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <Field label="Account">
-            <select value={account} onChange={(e) => onFilter(setAccount)(e.target.value)} className={inputCls}>
+            <SmartSelect value={account} onChange={(e) => onFilter(setAccount)(e.target.value)} className={inputCls}>
               {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
           <Field label="From">
             <input type="date" value={from} onChange={(e) => onFilter(setFrom)(e.target.value)} className={inputCls} />
@@ -320,22 +321,22 @@ function AccountLedger({ toast }) {
             <input type="date" value={to} onChange={(e) => onFilter(setTo)(e.target.value)} className={inputCls} />
           </Field>
           <Field label="Category">
-            <select value={category} onChange={(e) => onFilter(setCategory)(e.target.value)} className={inputCls}>
+            <SmartSelect value={category} onChange={(e) => onFilter(setCategory)(e.target.value)} className={inputCls}>
               <option value="">All</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
           <Field label="Method">
-            <select value={method} onChange={(e) => onFilter(setMethod)(e.target.value)} className={inputCls}>
+            <SmartSelect value={method} onChange={(e) => onFilter(setMethod)(e.target.value)} className={inputCls}>
               <option value="">All</option>
               {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABELS[m] || m}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
           <Field label="Branch">
-            <select value={branch} onChange={(e) => onFilter(setBranch)(e.target.value)} className={inputCls}>
+            <SmartSelect value={branch} onChange={(e) => onFilter(setBranch)(e.target.value)} className={inputCls}>
               <option value="">All</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
         </div>
         <div className="flex justify-end mt-3">
@@ -349,7 +350,7 @@ function AccountLedger({ toast }) {
       </div>
 
       {data && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden">
           <Stat
             label="Opening Balance"
             value={data.openingBalance}
@@ -392,7 +393,7 @@ function AccountLedger({ toast }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+            <thead className="bg-gray-50 text-left text-xs text-gray-500">
               <tr>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Description</th>
@@ -429,7 +430,7 @@ function AccountLedger({ toast }) {
                       <td className="px-4 py-2 text-gray-800">
                         {r.isSuspense ? (
                           <span className="inline-flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 border border-amber-200">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-700 border border-amber-200">
                               Suspense
                             </span>
                             <span>
@@ -440,7 +441,7 @@ function AccountLedger({ toast }) {
                           </span>
                         ) : r.isContra ? (
                           <span className="inline-flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-100 text-violet-700 border border-violet-200">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-violet-100 text-violet-700 border border-violet-200">
                               Contra
                             </span>
                             <span>
@@ -493,8 +494,8 @@ function AccountLedger({ toast }) {
                   ))}
                   <tr className="bg-gray-50 border-t-2 border-gray-200">
                     <td className="px-4 py-2.5 text-gray-500">{formatDate(to)}</td>
-                    <td className="px-4 py-2.5 font-bold text-gray-900" colSpan={6}>Closing balance</td>
-                    <td className="px-4 py-2.5 text-right font-bold text-indigo-700">
+                    <td className="px-4 py-2.5 font-semibold text-gray-900" colSpan={6}>Closing balance</td>
+                    <td className="px-4 py-2.5 text-right font-semibold text-indigo-700">
                       {formatCurrency(data.closingBalance)}
                     </td>
                   </tr>
@@ -670,10 +671,10 @@ function BalanceSheet({ toast }) {
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputCls} />
           </Field>
           <Field label="Branch">
-            <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
+            <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
               <option value="">All branches</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
         </div>
         <div className="flex items-center justify-between gap-3 mt-2">
@@ -708,7 +709,7 @@ function BalanceSheet({ toast }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+            <thead className="bg-gray-50 text-left text-xs text-gray-500">
               <tr>
                 <th className="px-4 py-3">Account</th>
                 <th className="px-4 py-3 text-right">Opening</th>
@@ -731,7 +732,7 @@ function BalanceSheet({ toast }) {
                       <td className="px-4 py-3 font-medium text-gray-900">
                         {a.account}
                         {!a.openingBalanceSeeded && (
-                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-200">
+                          <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-200">
                             no opening set
                           </span>
                         )}
@@ -739,7 +740,7 @@ function BalanceSheet({ toast }) {
                       <td className="px-4 py-3 text-right text-gray-700">{formatCurrency(a.openingBalance)}</td>
                       <td className="px-4 py-3 text-right text-emerald-700">{formatCurrency(a.totalIn)}</td>
                       <td className="px-4 py-3 text-right text-rose-600">{formatCurrency(a.totalOut)}</td>
-                      <td className="px-4 py-3 text-right font-bold text-gray-900">{formatCurrency(a.closingBalance)}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-gray-900">{formatCurrency(a.closingBalance)}</td>
                       <td className="px-4 py-3 text-right text-gray-500">{a.transactionCount}</td>
                       <td className="px-4 py-3 text-right">
                         {closedFor(closedPeriods, a.account, from, to) ? (
@@ -749,7 +750,7 @@ function BalanceSheet({ toast }) {
                         ) : (
                           <button
                             onClick={() => setCloseTarget(a.account)}
-                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+                            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                           >
                             Close Period
                           </button>
@@ -758,7 +759,7 @@ function BalanceSheet({ toast }) {
                     </tr>
                   ))}
                   {data?.grandTotal && (
-                    <tr className="bg-gray-50 border-t-2 border-gray-200 font-bold">
+                    <tr className="bg-gray-50 border-t-2 border-gray-200 font-semibold">
                       <td className="px-4 py-3 text-gray-900">Grand Total</td>
                       <td className="px-4 py-3 text-right text-gray-900">{formatCurrency(data.grandTotal.openingBalance)}</td>
                       <td className="px-4 py-3 text-right text-emerald-700">{formatCurrency(data.grandTotal.totalIn)}</td>
@@ -768,7 +769,7 @@ function BalanceSheet({ toast }) {
                       <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => setCloseTarget("ALL")}
-                          className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
                         >
                           Close All
                         </button>
@@ -894,7 +895,7 @@ function ClosePeriodModal({ toast, from, to, accounts, onClose, onDone }) {
         ) : (
           <div className="border border-gray-200 rounded-lg overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 text-left">
+              <thead className="bg-gray-50 text-xs text-gray-500 text-left">
                 <tr>
                   <th className="px-3 py-2">Account</th>
                   <th className="px-3 py-2 text-right">Opening</th>
@@ -908,16 +909,16 @@ function ClosePeriodModal({ toast, from, to, accounts, onClose, onDone }) {
                   <tr key={a.account} className={a.alreadyClosed ? "opacity-50" : ""}>
                     <td className="px-3 py-2 font-medium text-gray-900">
                       {a.account}
-                      {a.alreadyClosed && <span className="ml-2 text-[10px] text-rose-600">already closed</span>}
+                      {a.alreadyClosed && <span className="ml-2 text-[11px] text-rose-600">already closed</span>}
                     </td>
                     <td className="px-3 py-2 text-right text-gray-700">{formatCurrency(a.openingBalance)}</td>
                     <td className="px-3 py-2 text-right text-emerald-700">{formatCurrency(a.totalIn)}</td>
                     <td className="px-3 py-2 text-right text-rose-600">{formatCurrency(a.totalOut)}</td>
-                    <td className="px-3 py-2 text-right font-bold text-indigo-700">{formatCurrency(a.closingBalance)}</td>
+                    <td className="px-3 py-2 text-right font-semibold text-indigo-700">{formatCurrency(a.closingBalance)}</td>
                   </tr>
                 ))}
                 {preview?.grandTotal && preview.accounts.length > 1 && (
-                  <tr className="bg-gray-50 font-bold">
+                  <tr className="bg-gray-50 font-semibold">
                     <td className="px-3 py-2 text-gray-900">Total</td>
                     <td className="px-3 py-2 text-right">{formatCurrency(preview.grandTotal.openingBalance)}</td>
                     <td className="px-3 py-2 text-right text-emerald-700">{formatCurrency(preview.grandTotal.totalIn)}</td>
@@ -941,13 +942,13 @@ function ClosePeriodModal({ toast, from, to, accounts, onClose, onDone }) {
         )}
 
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">
+          <button onClick={onClose} className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
             Cancel
           </button>
           <button
             onClick={confirm}
             disabled={saving || loading || blocked}
-            className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
             Close &amp; Freeze
@@ -981,7 +982,7 @@ function ClosedPeriodsPanel({ periods, onReopen }) {
             </div>
             <button
               onClick={() => onReopen(p)}
-              className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
+              className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
             >
               Reopen
             </button>
@@ -1042,13 +1043,13 @@ function ReopenModal({ toast, period, onClose, onDone }) {
         </Field>
 
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl font-semibold text-gray-700 hover:bg-gray-50">
+          <button onClick={onClose} className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
             Cancel
           </button>
           <button
             onClick={submit}
             disabled={saving || !reason.trim()}
-            className="flex-1 px-4 py-2.5 bg-amber-600 text-white rounded-xl font-semibold hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2 bg-amber-600 text-white rounded-lg font-medium hover:bg-amber-700 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
             Reopen &amp; Recompute
@@ -1061,11 +1062,11 @@ function ReopenModal({ toast, period, onClose, onDone }) {
 
 function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
-          <h3 className="text-lg font-bold text-gray-900">{title}</h3>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+          <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -1129,17 +1130,17 @@ function OpeningBalancesModal({ toast, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
           <div>
-            <h3 className="text-lg font-bold text-gray-900">Opening Balances</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Opening Balances</h3>
             <p className="text-xs text-gray-500 mt-0.5">
               Entered by hand — historical transactions carry no account, so per-account
               history before this feature can&apos;t be derived.
             </p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+          <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -1147,12 +1148,12 @@ function OpeningBalancesModal({ toast, onClose }) {
         <div className="p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Scope">
-              <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
+              <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
                 <option value="">All branches (total)</option>
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </Field>
             <Field label="As of date (balances count forward from here)">
               <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className={inputCls} />
@@ -1204,12 +1205,12 @@ function OpeningBalancesModal({ toast, onClose }) {
                           value={drafts[r.account] ?? ""}
                           onChange={(e) => setDrafts((x) => ({ ...x, [r.account]: e.target.value }))}
                           placeholder="0.00"
-                          className="w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm text-right"
+                          className="w-36 px-3 py-2 border border-gray-200 rounded-lg text-sm text-right"
                         />
                         <button
                           onClick={() => save(r.account)}
                           disabled={saving === r.account}
-                          className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
+                          className="px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
                         >
                           {saving === r.account ? <Loader2 className="w-4 h-4 animate-spin" /> : "Set"}
                         </button>
@@ -1252,7 +1253,7 @@ function ExportButton({ onClick, busy, label, hint }) {
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50 transition-colors shrink-0"
+      className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 disabled:opacity-50 transition-colors shrink-0"
     >
       {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
       {busy ? "Preparing…" : label}
@@ -1272,17 +1273,14 @@ function Field({ label, children }) {
 
 function Stat({ label, value, tone, strong, icon: Icon, hint }) {
   const color =
-    tone === "emerald" ? "text-emerald-700" : tone === "rose" ? "text-rose-600" : "text-gray-900";
+    value < 0 ? "text-rose-700" : "text-gray-900";
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-      <p className="text-xs text-gray-500 flex items-center gap-1.5">
-        {Icon && <Icon className="w-3.5 h-3.5" />}
-        {label}
-        {hint && <span className="text-[10px] text-amber-600">({hint})</span>}
-      </p>
-      <p className={`mt-1 ${strong ? "text-2xl font-bold text-indigo-700" : `text-xl font-semibold ${color}`}`}>
+    <div className="bg-white px-5 py-4">
+      <p className="text-[13px] text-gray-500">{label}</p>
+      <p className={`mt-1 text-xl font-semibold tracking-tight tabular-nums ${color}`}>
         {formatCurrency(value)}
       </p>
+      {hint && <p className="mt-0.5 text-xs text-gray-500">{hint.charAt(0).toUpperCase() + hint.slice(1)}</p>}
     </div>
   );
 }

@@ -85,7 +85,7 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-2">Receipts (optional)</label>
+      <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Receipts (optional)</label>
 
       <div className="flex flex-wrap gap-3 mb-3">
         {receipts.map((receipt) => (

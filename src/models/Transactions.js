@@ -4,6 +4,7 @@ import { masterDataEnum } from "@/lib/masterData/validator";
 import { NON_CASH_METHODS } from "@/constants/bankRouting";
 import { fireSheetWebhook } from "@/lib/sheetsWebhook";
 import "@/models/Patient";
+import { createMuskanCommission, deleteCommissionPayables } from "@/lib/muskanCommission";
 
 const transactionSchema = new mongoose.Schema(
   {
@@ -482,8 +483,25 @@ transactionSchema.index(
 transactionSchema.pre("save", function () {
   this.$locals.wasNew = this.isNew;
 });
-transactionSchema.post("save", function (doc) {
-  if (doc.$locals.wasNew) fireSheetWebhook("Transactions", doc);
+transactionSchema.post("save", async function (doc) {
+  if (!doc.$locals.wasNew) return;
+  fireSheetWebhook("Transactions", doc);
+  await createMuskanCommission(doc);
+});
+
+// Deleting a transaction (single delete routes, patient delete, collab settlement) also
+// deletes the commission payable it auto-created. Ids are captured before the delete runs.
+const DELETE_OPS = ["deleteOne", "deleteMany", "findOneAndDelete"];
+transactionSchema.pre(DELETE_OPS, { query: true, document: false }, async function () {
+  const session = this.getOptions().session || null;
+  const filter = this.getFilter();
+  const docs = this.op === "deleteMany"
+    ? await this.model.find(filter, "_id").session(session).lean()
+    : [await this.model.findOne(filter, "_id").session(session).lean()].filter(Boolean);
+  this._deletedTxnIds = docs.map((d) => d._id);
+});
+transactionSchema.post(DELETE_OPS, { query: true, document: false }, async function () {
+  await deleteCommissionPayables(this._deletedTxnIds || [], this.getOptions().session || null);
 });
 
 export default mongoose.models.Transactions ||

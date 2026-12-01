@@ -36,6 +36,7 @@ import {
   HelpCircle,
   Gift,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PATIENT_EXPENSE_SUBTYPES = ["Patient Meals", "PATIENT EMI"];
 
@@ -731,7 +732,7 @@ function AdminCreateTransactionPageInner() {
             </p>
             {needsPeriodPicker && (
               <div className="grid grid-cols-2 gap-2">
-                <select
+                <SmartSelect
                   value={payablePeriodMonth}
                   onChange={(e) => setPayablePeriodMonth(e.target.value)}
                   className="px-2 py-1.5 border border-amber-300 rounded-lg text-sm"
@@ -742,7 +743,7 @@ function AdminCreateTransactionPageInner() {
                       {new Date(2000, m - 1).toLocaleString("en", { month: "long" })}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
                 <input
                   type="number"
                   value={payablePeriodYear}
@@ -789,7 +790,7 @@ function AdminCreateTransactionPageInner() {
               Logs money actually paid out now, against an existing payable. The Amount field
               above is how much is being paid.
             </p>
-            <select
+            <SmartSelect
               value={selectedPayableId}
               onChange={(e) => setSelectedPayableId(e.target.value)}
               className="w-full px-2 py-1.5 border border-indigo-300 rounded-lg text-sm"
@@ -802,7 +803,7 @@ function AdminCreateTransactionPageInner() {
                     {payableLabel(p)}
                   </option>
                 ))}
-            </select>
+            </SmartSelect>
             {payOnly &&
               !payablesLoading &&
               openPayables.filter((p) => p.status !== "Paid").length === 0 && (
@@ -1217,7 +1218,7 @@ function AdminCreateTransactionPageInner() {
   if (fetchLoading) {
     return (
       <div className="flex min-h-screen bg-gray-50">
-        <main className="flex-1 flex items-center justify-center">
+        <main className="flex-1 min-w-0 flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
             <p className="text-gray-600">Loading data...</p>
@@ -1229,29 +1230,28 @@ function AdminCreateTransactionPageInner() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 overflow-auto">
-          <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <div className="mb-6 flex justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">
-                  Create Transaction
-                </h1>
-                <p className="text-gray-600 mt-1">
-                  Create new transaction record
-                </p>
-              </div>
+          <div className="max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+            <div className="mb-6 flex items-start gap-2">
               <button
+                type="button"
                 onClick={() => router.back()}
-                className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900"
+                aria-label="Back"
+                className="-ml-2 mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-400 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back
               </button>
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight text-gray-900">
+                  Create Transaction
+                </h1>
+                <p className="mt-1 text-sm text-gray-500">Create new transaction record</p>
+              </div>
             </div>
 
-            <div className="mb-6 border-b border-gray-200">
-              <div className="flex gap-4 flex-wrap">
+            <div className="mb-6 border-b border-gray-200 overflow-x-auto scrollbar-hide">
+              <div role="tablist" className="flex gap-1">
                 {[
                   { id: "transplant", label: "Transplant", icon: Scissors },
                   { id: "service", label: "Service (PRP/GFC)", icon: Heart },
@@ -1263,11 +1263,13 @@ function AdminCreateTransactionPageInner() {
                 ].map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
+                    role="tab"
+                    aria-selected={activeTab === id}
                     onClick={() => setActiveTab(id)}
-                    className={`px-6 py-3 font-medium border-b-2 transition-colors ${activeTab === id ? "border-indigo-600 text-indigo-600" : "border-transparent text-gray-500 hover:text-gray-700"}`}
+                    className={`group -mb-px h-10 px-3 text-sm whitespace-nowrap border-b-2 transition-colors duration-150 ${activeTab === id ? "border-indigo-600 text-gray-900 font-medium" : "border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300"}`}
                   >
                     <div className="flex items-center gap-2">
-                      <Icon className="w-4 h-4" />
+                      <Icon className={`w-4 h-4 ${activeTab === id ? "text-indigo-600" : "text-gray-400 group-hover:text-gray-500"}`} />
                       {label}
                     </div>
                   </button>
@@ -1399,7 +1401,7 @@ function AdminCreateTransactionPageInner() {
                           ))}
                         </div>
 
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Employee <span className="text-red-500">*</span>
                         </label>
                         <SearchableSelect
@@ -1460,7 +1462,7 @@ function AdminCreateTransactionPageInner() {
                               </div>
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-gray-600">Pending</span>
-                                <span className="font-bold text-rose-600">
+                                <span className="font-semibold text-rose-600">
                                   {payablesLoading ? "…" : formatCurrency(payableSummary?.totalPending)}
                                 </span>
                               </div>
@@ -1487,7 +1489,7 @@ function AdminCreateTransactionPageInner() {
                               </div>
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-gray-600">Pending</span>
-                                <span className="font-bold text-rose-600">
+                                <span className="font-semibold text-rose-600">
                                   {payablesLoading
                                     ? "…"
                                     : formatCurrency(secondaryPayableSummary?.totalPending)}
@@ -1509,10 +1511,10 @@ function AdminCreateTransactionPageInner() {
                         {expenseData.agentSubTab === "salary" && (
                           <div className="mt-4 grid grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Salary Month
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.salaryMonth}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -1520,7 +1522,7 @@ function AdminCreateTransactionPageInner() {
                                     salaryMonth: parseInt(e.target.value),
                                   })
                                 }
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                               >
                                 {Array.from({ length: 12 }, (_, i) => i + 1).map(
                                   (m) => (
@@ -1532,10 +1534,10 @@ function AdminCreateTransactionPageInner() {
                                     </option>
                                   ),
                                 )}
-                              </select>
+                              </SmartSelect>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Salary Year
                               </label>
                               <input
@@ -1547,14 +1549,14 @@ function AdminCreateTransactionPageInner() {
                                     salaryYear: parseInt(e.target.value),
                                   })
                                 }
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                               />
                             </div>
                           </div>
                         )}
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Amount (₹) <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1615,7 +1617,7 @@ function AdminCreateTransactionPageInner() {
                           ))}
                         </div>
 
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Patient <span className="text-red-500">*</span>
                         </label>
                         <SearchableSelect
@@ -1635,11 +1637,11 @@ function AdminCreateTransactionPageInner() {
                         {expenseData.patientSubTab === "commission" && (
                           <>
                             <div className="mt-4">
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Commission Type{" "}
                                 <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.expenseType}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -1647,7 +1649,7 @@ function AdminCreateTransactionPageInner() {
                                     expenseType: e.target.value,
                                   })
                                 }
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                               >
                                 <option value="">Select Type</option>
                                 {getExpenseTypes("Commision").map((t) => (
@@ -1655,11 +1657,11 @@ function AdminCreateTransactionPageInner() {
                                     {t}
                                   </option>
                                 ))}
-                              </select>
+                              </SmartSelect>
                             </div>
 
                             <div className="mt-4">
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Paid To
                               </label>
                               <div className="flex gap-2 mb-2">
@@ -1733,7 +1735,7 @@ function AdminCreateTransactionPageInner() {
                                       receiverName: e.target.value,
                                     })
                                   }
-                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                  className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                                   placeholder="Enter payee name"
                                 />
                               )}
@@ -1743,11 +1745,11 @@ function AdminCreateTransactionPageInner() {
 
                         {expenseData.patientSubTab === "expense" && (
                           <div className="mt-4">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                               Expense Type{" "}
                               <span className="text-red-500">*</span>
                             </label>
-                            <select
+                            <SmartSelect
                               value={expenseData.expenseType}
                               onChange={(e) =>
                                 setExpenseData({
@@ -1755,7 +1757,7 @@ function AdminCreateTransactionPageInner() {
                                   expenseType: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                             >
                               <option value="">Select Type</option>
                               {PATIENT_EXPENSE_SUBTYPES.map((t) => (
@@ -1763,7 +1765,7 @@ function AdminCreateTransactionPageInner() {
                                   {t}
                                 </option>
                               ))}
-                            </select>
+                            </SmartSelect>
                           </div>
                         )}
 
@@ -1784,7 +1786,7 @@ function AdminCreateTransactionPageInner() {
                               </div>
                               <div className="flex items-center justify-between text-sm">
                                 <span className="text-gray-600">Pending</span>
-                                <span className="font-bold text-rose-600">
+                                <span className="font-semibold text-rose-600">
                                   {payablesLoading ? "…" : formatCurrency(payableSummary?.totalPending)}
                                 </span>
                               </div>
@@ -1792,7 +1794,7 @@ function AdminCreateTransactionPageInner() {
                           )}
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Amount (₹) <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1824,10 +1826,10 @@ function AdminCreateTransactionPageInner() {
 
                     {expenseData.expenseSection === "rent" && (
                       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Category <span className="text-red-500">*</span>
                         </label>
-                        <select
+                        <SmartSelect
                           value={expenseData.payableCategory}
                           onChange={(e) =>
                             setExpenseData({
@@ -1836,19 +1838,19 @@ function AdminCreateTransactionPageInner() {
                               rentSubType: "",
                             })
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4"
+                          className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150 mb-4"
                         >
                           {mdPayableDropdown.filter((cat) => cat !== "Incentive").map((cat) => (
                             <option key={cat} value={cat}>
                               {cat}
                             </option>
                           ))}
-                        </select>
+                        </SmartSelect>
 
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           {expenseData.payableCategory} Sub-type <span className="text-red-500">*</span>
                         </label>
-                        <select
+                        <SmartSelect
                           value={expenseData.rentSubType}
                           onChange={(e) =>
                             setExpenseData({
@@ -1856,7 +1858,7 @@ function AdminCreateTransactionPageInner() {
                               rentSubType: e.target.value,
                             })
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                          className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                         >
                           <option value="">Select</option>
                           {getExpenseTypes(expenseData.payableCategory).map((t) => (
@@ -1864,10 +1866,10 @@ function AdminCreateTransactionPageInner() {
                               {t}
                             </option>
                           ))}
-                        </select>
+                        </SmartSelect>
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Vendor <span className="text-gray-400 font-normal">(optional — leave blank for the shared bucket)</span>
                           </label>
                           <SearchableSelect
@@ -1902,7 +1904,7 @@ function AdminCreateTransactionPageInner() {
                             </div>
                             <div className="flex items-center justify-between text-sm">
                               <span className="text-gray-600">Pending</span>
-                              <span className="font-bold text-rose-600">
+                              <span className="font-semibold text-rose-600">
                                 {payablesLoading ? "…" : formatCurrency(payableSummary?.totalPending)}
                               </span>
                             </div>
@@ -1910,7 +1912,7 @@ function AdminCreateTransactionPageInner() {
                         )}
 
                         <div className="mt-4">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Amount (₹) <span className="text-red-500">*</span>
                           </label>
                           <input
@@ -1966,7 +1968,7 @@ function AdminCreateTransactionPageInner() {
                           </div>
                           {expenseData.isVendor ? (
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Select Vendor{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -1983,7 +1985,7 @@ function AdminCreateTransactionPageInner() {
                             </div>
                           ) : (
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Payee Name{" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -1996,7 +1998,7 @@ function AdminCreateTransactionPageInner() {
                                     expenseGiverName: e.target.value,
                                   })
                                 }
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                                 placeholder="Enter payee name"
                               />
                             </div>
@@ -2009,11 +2011,11 @@ function AdminCreateTransactionPageInner() {
                           </h3>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Expense Category{" "}
                                 <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.expenseCategory}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -2022,7 +2024,7 @@ function AdminCreateTransactionPageInner() {
                                     expenseType: "",
                                   })
                                 }
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                               >
                                 <option value="">Select Category</option>
                                 {OTHER_EXPENSE_CATEGORIES_DYN.map((cat) => (
@@ -2030,14 +2032,14 @@ function AdminCreateTransactionPageInner() {
                                     {cat}
                                   </option>
                                 ))}
-                              </select>
+                              </SmartSelect>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Expense Type{" "}
                                 <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.expenseType}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -2046,7 +2048,7 @@ function AdminCreateTransactionPageInner() {
                                   })
                                 }
                                 disabled={!expenseData.expenseCategory}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg disabled:bg-gray-100"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-100"
                               >
                                 <option value="">Select Type</option>
                                 {getExpenseTypes(
@@ -2056,10 +2058,10 @@ function AdminCreateTransactionPageInner() {
                                     {type}
                                   </option>
                                 ))}
-                              </select>
+                              </SmartSelect>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Amount (₹){" "}
                                 <span className="text-red-500">*</span>
                               </label>
@@ -2073,7 +2075,7 @@ function AdminCreateTransactionPageInner() {
                                   })
                                 }
                                 min="0"
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                                 placeholder={
                                   expenseData.includeGST ? "Base amount (excl. GST)" : "Enter amount"
                                 }
@@ -2113,7 +2115,7 @@ function AdminCreateTransactionPageInner() {
                                   </div>
                                   <div className="flex items-center justify-between text-sm">
                                     <span className="text-gray-600">Pending</span>
-                                    <span className="font-bold text-rose-600">
+                                    <span className="font-semibold text-rose-600">
                                       {payablesLoading
                                         ? "…"
                                         : formatCurrency(payableSummary?.totalPending)}
@@ -2133,10 +2135,10 @@ function AdminCreateTransactionPageInner() {
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Payment Method
                           </label>
-                          <select
+                          <SmartSelect
                             value={expenseData.method}
                             onChange={(e) =>
                               setExpenseData({
@@ -2144,7 +2146,7 @@ function AdminCreateTransactionPageInner() {
                                 method: e.target.value,
                               })
                             }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                           >
                             {withLegacyMethod(
                               getMethodOptions("EXPENSE"),
@@ -2154,7 +2156,7 @@ function AdminCreateTransactionPageInner() {
                                 {o.label}
                               </option>
                             ))}
-                          </select>
+                          </SmartSelect>
                           {expenseData.method === "offset_settlement" && (
                             <p className="text-xs text-amber-600 mt-1">
                               No cash movement; settles against an existing balance
@@ -2180,7 +2182,7 @@ function AdminCreateTransactionPageInner() {
                           collapsible
                         />
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Transaction ID
                             {getPaymentIdConfig(expenseData.method)
                               .required && (
@@ -2196,7 +2198,7 @@ function AdminCreateTransactionPageInner() {
                                 paymentId: e.target.value,
                               })
                             }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                             placeholder={
                               getPaymentIdConfig(expenseData.method)
                                 .placeholder
@@ -2205,10 +2207,10 @@ function AdminCreateTransactionPageInner() {
                         </div>
                         {(
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                               Branch
                             </label>
-                            <select
+                            <SmartSelect
                               value={expenseData.branch}
                               onChange={(e) =>
                                 setExpenseData({
@@ -2216,7 +2218,7 @@ function AdminCreateTransactionPageInner() {
                                   branch: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                             >
                               <option value="Delhi">Delhi</option>
                               <option value="Mumbai">Mumbai</option>
@@ -2242,11 +2244,11 @@ function AdminCreateTransactionPageInner() {
                               <option value="Bhopal">Bhopal</option>
                               <option value="Nagpur">Nagpur</option>
                               <option value="Dehradun">Dehradun</option>
-                            </select>
+                            </SmartSelect>
                           </div>
                         )}
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Date
                           </label>
                           <input
@@ -2258,11 +2260,11 @@ function AdminCreateTransactionPageInner() {
                                 date: e.target.value,
                               })
                             }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                           />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Remarks
                           </label>
                           <textarea
@@ -2274,7 +2276,7 @@ function AdminCreateTransactionPageInner() {
                               })
                             }
                             rows="2"
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                             placeholder="Additional notes"
                           />
                         </div>
@@ -2299,10 +2301,10 @@ function AdminCreateTransactionPageInner() {
                       <div className="space-y-3">
                         <div className="border-t border-gray-200 pt-3">
                           <div className="flex justify-between items-center">
-                            <span className="text-lg font-bold text-gray-900">
+                            <span className="text-lg font-semibold text-gray-900">
                               Total Amount:
                             </span>
-                            <span className="text-2xl font-bold text-indigo-600">
+                            <span className="text-xl font-semibold tracking-tight text-indigo-600">
                               {formatCurrency(expenseData.amount)}
                             </span>
                           </div>
@@ -2317,7 +2319,7 @@ function AdminCreateTransactionPageInner() {
                         <button
                           onClick={handleSaveExpense}
                           disabled={loading}
-                          className="w-full mt-6 px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 font-medium"
+                          className="w-full mt-6 h-10 px-4 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 active:bg-indigo-800 transition-colors press disabled:opacity-50 font-medium"
                         >
                           {loading ? (
                             "Saving..."

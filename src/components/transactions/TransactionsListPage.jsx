@@ -2,7 +2,9 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { AlertCircle, Loader2, Trash2 } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { maskPhone } from "@/utils/phoneUtils";
+import { ConfirmDialog, ErrorState, Pagination, Skeleton } from "@/components/ui";
 
 import { useToast } from "@/components/Toast";
 import BillGenerator from "@/components/BillGenerator";
@@ -32,12 +34,17 @@ import {
   getExpenseGiverName,
 } from "./transactionsHelpers";
 import { PageHeader, KPIBar, CategoryNavigation, TransactionToolbar } from "./TransactionToolbarUI";
-import FilterPanel from "./TransactionFilterPanel";
-import { EmptyState, Pagination } from "./TransactionTableChrome";
+import FilterPanel, { ActiveFilterChips } from "./TransactionFilterPanel";
+import { EmptyState } from "./TransactionTableChrome";
 import DesktopTable from "./DesktopTable";
 import MobileTransactionCard from "./MobileTransactionCard";
 
-function AllTransactionsPageInner({ Sidebar }) {
+function AllTransactionsPageInner({ Sidebar, basePath = "/admin", categories, allowReverse = true, description, branchOptions }) {
+  // Which category tabs this role sees (admin: all of them).
+  const allowedCats = categories || [...VALID_CATEGORIES];
+  const defaultCat = allowedCats.includes("ALL") ? "ALL" : allowedCats[0];
+  const { data: session } = useSession();
+  const role = session?.user?.role;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -55,6 +62,7 @@ function AllTransactionsPageInner({ Sidebar }) {
   });
 
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false); // first response arrived
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState(null);
@@ -64,9 +72,9 @@ function AllTransactionsPageInner({ Sidebar }) {
       const category =
         searchParams.get("category");
 
-      return VALID_CATEGORIES.has(category)
+      return VALID_CATEGORIES.has(category) && allowedCats.includes(category)
         ? category
-        : "ALL";
+        : defaultCat;
     });
 
   const [appliedFilters, setAppliedFilters] =
@@ -91,8 +99,9 @@ function AllTransactionsPageInner({ Sidebar }) {
   const [pendingOnly, setPendingOnly] =
     useState(false);
 
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(25);
+  const [deleting, setDeleting] = useState(false);
+  const reqId = useRef(0);
 
   const [sortConfig, setSortConfig] =
     useState({
@@ -118,6 +127,13 @@ function AllTransactionsPageInner({ Sidebar }) {
   const [billTransaction, setBillTransaction] =
     useState(null);
 
+  // The page number belongs to one filter set: change a filter and it is back to 1
+  // without a second request.
+  const filterKey = JSON.stringify([activeCategory, appliedFilters, debouncedSearch, pendingOnly, sortConfig, perPage]);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = useCallback((p) => setPageState({ key: filterKey, page: p }), [filterKey]);
+
   const searchDebounceRef = useRef(null);
 
   const handleSearch = (value) => {
@@ -128,8 +144,7 @@ function AllTransactionsPageInner({ Sidebar }) {
     searchDebounceRef.current =
       setTimeout(() => {
         setDebouncedSearch(value);
-        setPage(1);
-      }, 400);
+      }, 350);
   };
 
   
@@ -177,6 +192,7 @@ function AllTransactionsPageInner({ Sidebar }) {
         return;
       }
 
+      const id = ++reqId.current;
       try {
         refresh
           ? setRefreshing(true)
@@ -205,6 +221,7 @@ function AllTransactionsPageInner({ Sidebar }) {
         }
 
         const data = await res.json();
+        if (id !== reqId.current) return; // superseded by a newer request
 
         if (!data.success) {
           throw new Error(
@@ -234,14 +251,14 @@ function AllTransactionsPageInner({ Sidebar }) {
           setStats({ ...data.stats, ALL: all });
         }
       } catch (err) {
+        if (id !== reqId.current) return;
         setError(err.message);
-
-        toast?.error?.(
-          "Unable to load transactions"
-        );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (id === reqId.current) {
+          setLoading(false);
+          setRefreshing(false);
+          setLoaded(true);
+        }
       }
     },
     [
@@ -258,16 +275,6 @@ function AllTransactionsPageInner({ Sidebar }) {
   }, [fetchData]);
 
   useEffect(() => {
-    setPage(1);
-  }, [
-    activeCategory,
-    appliedFilters,
-    debouncedSearch,
-    pendingOnly,
-    sortConfig,
-  ]);
-
-  useEffect(() => {
     if (activeCategory !== "EXPENSE") {
       setPendingOnly(false);
     }
@@ -276,7 +283,7 @@ function AllTransactionsPageInner({ Sidebar }) {
   useEffect(() => {
     const params = new URLSearchParams();
 
-    if (activeCategory !== "ALL") {
+    if (activeCategory !== defaultCat) {
       params.set(
         "category",
         activeCategory
@@ -378,7 +385,6 @@ function AllTransactionsPageInner({ Sidebar }) {
     setAppliedFilters(defaults);
     setTableSearch("");
     setDebouncedSearch("");
-    setPage(1);
   };
 
   const removeFilter = (key, value) => {
@@ -418,7 +424,12 @@ function AllTransactionsPageInner({ Sidebar }) {
     const range = getPresetRange(key);
     setDraftFilters((f) => ({ ...f, ...range }));
     setAppliedFilters((f) => ({ ...f, ...range }));
-    setPage(1);
+  };
+
+  // Custom range from the toolbar applies at once (dates are the primary filter).
+  const onDateChange = (key, value) => {
+    setDraftFilters((f) => ({ ...f, [key]: value }));
+    setAppliedFilters((f) => ({ ...f, [key]: value }));
   };
 
   const activeDatePreset = matchingPreset(
@@ -433,13 +444,6 @@ function AllTransactionsPageInner({ Sidebar }) {
 
   const current = Math.min(page, pages);
 
-  const startIdx =
-    (current - 1) * perPage;
-
-  const endIdx = Math.min(
-    startIdx + perPage,
-    total
-  );
 
   const hasPendingChanges =
     FILTER_KEYS.some(
@@ -467,16 +471,14 @@ function AllTransactionsPageInner({ Sidebar }) {
     MULTI_FILTER_KEYS.reduce(
       (sum, key) => sum + (appliedFilters[key]?.length || 0),
       0
-    ) +
-    (appliedFilters.dateFrom !== getTodayDate() ? 1 : 0) +
-    (appliedFilters.dateTo !== getTodayDate() ? 1 : 0);
+    );
 
   const openBill = (row) => {
     setBillTransaction(row);
   };
 
   const onEditRow = (row) => {
-    router.push(`/admin/transactions/edit/${row._id}`);
+    router.push(`${basePath}/transactions/edit/${row._id}`);
   };
 
   
@@ -551,7 +553,7 @@ function AllTransactionsPageInner({ Sidebar }) {
         return [
           formatDateForDisplay(row.date),
           isExpense ? getExpenseGiverName(row) : getPatientName(row),
-          isExpense ? "" : getPatientPhone(row),
+          isExpense ? "" : maskPhone(getPatientPhone(row), role),
           row.branch || "",
           rowCategory,
           isMedicine
@@ -595,62 +597,48 @@ function AllTransactionsPageInner({ Sidebar }) {
     }
   };
 
-  if (loading) {
+  const pad = `max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 pb-5 sm:pb-7 ${Sidebar ? "pt-16 lg:pt-7" : "pt-5 sm:pt-7"}`;
+
+  // Before the first response: a skeleton shaped like the page, inside the shell.
+  if (!loaded) {
     return (
-      <div className={`min-h-screen bg-slate-50 ${Sidebar ? "lg:flex" : ""}`}>
+      <div className={`min-h-screen ${Sidebar ? "lg:flex" : ""}`}>
         {Sidebar && <Sidebar />}
-        <div className="flex-1 min-w-0 flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center mx-auto mb-4">
-              <Loader2 className="w-6 h-6 text-indigo-600 animate-spin" />
-            </div>
-
-            <p className="text-sm font-semibold text-slate-700">
-              Loading transactions
-            </p>
-
-            <p className="text-xs text-slate-400 mt-1">
-              Fetching your financial records...
-            </p>
+        <main className={Sidebar ? "flex-1 min-w-0" : "w-full"}>
+          <div className={pad} aria-busy="true" aria-label="Loading transactions">
+            {error ? (
+              <section className="bg-white border border-gray-200 rounded-xl">
+                <ErrorState title="Couldn't load transactions" description={error} onRetry={() => fetchData()} />
+              </section>
+            ) : (
+              <>
+                <Skeleton className="h-7 w-44 mb-2" />
+                <Skeleton className="h-4 w-72 mb-6" />
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-px bg-gray-100 border border-gray-200 rounded-xl overflow-hidden mb-6">
+                  {Array.from({ length: 5 }).map((_, n) => (
+                    <div key={n} className="bg-white px-5 py-4"><Skeleton className="h-3.5 w-24" /><Skeleton className="h-6 w-28 mt-2.5" /></div>
+                  ))}
+                </div>
+                <section className="bg-white border border-gray-200 rounded-xl">
+                  <div className="flex gap-4 px-4 h-11 items-center border-b border-gray-200">{Array.from({ length: 6 }).map((_, n) => <Skeleton key={n} className="h-3.5 w-20" />)}</div>
+                  <div className="px-4 py-3 border-b border-gray-200"><Skeleton className="h-9 w-80" /></div>
+                  {Array.from({ length: 8 }).map((_, n) => (
+                    <div key={n} className="flex items-center gap-6 px-4 h-12 border-b border-gray-100 last:border-0">
+                      <Skeleton className="h-3.5 w-20" /><Skeleton className="h-3.5 w-44" /><Skeleton className="h-3.5 w-24" /><Skeleton className="h-3.5 w-20 ml-auto" />
+                    </div>
+                  ))}
+                </section>
+              </>
+            )}
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className={`min-h-screen bg-slate-50 ${Sidebar ? "lg:flex" : ""}`}>
-        {Sidebar && <Sidebar />}
-        <div className="flex-1 min-w-0 flex items-center justify-center min-h-screen p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md w-full p-7 text-center">
-          <div className="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-6 h-6 text-rose-500" />
-          </div>
-
-          <h2 className="font-bold text-slate-900">
-            Unable to load transactions
-          </h2>
-
-          <p className="text-sm text-slate-500 mt-2">
-            {error}
-          </p>
-
-          <button
-            onClick={() => fetchData(true)}
-            className="mt-5 h-10 px-4 rounded-lg bg-slate-950 text-white text-sm font-semibold"
-          >
-            Try again
-          </button>
-        </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   return (
     <div
-      className={`min-h-screen bg-[#f6f7f9] ${
+      className={`min-h-screen bg-gray-50 ${
         Sidebar ? "lg:flex" : ""
       }`}
     >
@@ -661,14 +649,9 @@ function AllTransactionsPageInner({ Sidebar }) {
           Sidebar ? "flex-1 min-w-0" : "w-full"
         }
       >
-        <div
-          className={`max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 pb-5 sm:pb-7 ${
-            Sidebar
-              ? "pt-16 lg:pt-7"
-              : "pt-5 sm:pt-7"
-          }`}
-        >
+        <div className={pad}>
           <PageHeader
+            description={description}
             activeCategory={activeCategory}
             refreshing={refreshing}
             onRefresh={() => fetchData(true)}
@@ -676,7 +659,7 @@ function AllTransactionsPageInner({ Sidebar }) {
             exporting={exporting}
             onCreate={() =>
               router.push(
-                "/admin/transactions/create"
+                `${basePath}/transactions/create`
               )
             }
             hasExport={
@@ -688,9 +671,10 @@ function AllTransactionsPageInner({ Sidebar }) {
 
           <KPIBar stats={stats} />
 
-          <section className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-200">
+          <section className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div className="px-2 sm:px-3 border-b border-gray-200">
               <CategoryNavigation
+                allowed={allowedCats}
                 activeCategory={activeCategory}
                 stats={stats}
                 onChange={setActiveCategory}
@@ -719,6 +703,9 @@ function AllTransactionsPageInner({ Sidebar }) {
                 onClear={clearFilters}
                 activeDatePreset={activeDatePreset}
                 onDatePreset={onDatePreset}
+                dateFrom={appliedFilters.dateFrom}
+                dateTo={appliedFilters.dateTo}
+                onDateChange={onDateChange}
               />
             )}
 
@@ -727,6 +714,7 @@ function AllTransactionsPageInner({ Sidebar }) {
                 activeCategory
               ) && (
                 <FilterPanel
+                  branchOptions={branchOptions}
                   activeCategory={activeCategory}
                   draftFilters={draftFilters}
                   setDraftFilters={
@@ -744,7 +732,13 @@ function AllTransactionsPageInner({ Sidebar }) {
                 />
               )}
 
-            {activeCategory === "SUSPENSE" ? (
+            {!NON_TRANSACTION_TABS.includes(activeCategory) && (
+              <ActiveFilterChips appliedFilters={appliedFilters} removeFilter={removeFilter} />
+            )}
+
+            {error && !NON_TRANSACTION_TABS.includes(activeCategory) ? (
+              <ErrorState title="Couldn't load transactions" description={error} onRetry={() => fetchData(true)} />
+            ) : activeCategory === "SUSPENSE" ? (
               <SuspenseManager />
             ) : activeCategory === "CONTRA" ? (
               <ContraManager />
@@ -755,14 +749,14 @@ function AllTransactionsPageInner({ Sidebar }) {
                 }
               />
             ) : (
-              <>
+              <div aria-busy={loading || undefined} className={`transition-opacity duration-150 ${loading ? "opacity-60" : ""}`}>
                 <DesktopTable
                   category={activeCategory}
                   rows={transactions}
                   sortConfig={sortConfig}
                   onSort={handleSort}
                   onDelete={setDeleteTarget}
-                  onReverse={setReverseTarget}
+                  onReverse={allowReverse ? setReverseTarget : undefined}
                   onBill={openBill}
                   onEdit={onEditRow}
                   expandedId={expandedId}
@@ -788,9 +782,7 @@ function AllTransactionsPageInner({ Sidebar }) {
                       onDelete={
                         setDeleteTarget
                       }
-                      onReverse={
-                        setReverseTarget
-                      }
+                      onReverse={allowReverse ? setReverseTarget : undefined}
                       onBill={openBill}
                       onEdit={onEditRow}
                       linkedInfo={expandedInfo}
@@ -801,15 +793,14 @@ function AllTransactionsPageInner({ Sidebar }) {
 
                 <Pagination
                   page={current}
-                  pages={pages}
-                  perPage={perPage}
+                  pageSize={perPage}
                   total={total}
-                  startIdx={startIdx}
-                  endIdx={endIdx}
-                  setPage={setPage}
-                  setPerPage={setPerPage}
+                  onPage={setPage}
+                  onPageSize={setPerPage}
+                  sizes={[10, 25, 50, 100]}
+                  loading={loading}
                 />
-              </>
+              </div>
             )}
           </section>
         </div>
@@ -817,119 +808,39 @@ function AllTransactionsPageInner({ Sidebar }) {
 
       {}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <div className="w-11 h-11 rounded-xl bg-rose-50 flex items-center justify-center mb-4">
-              <Trash2 className="w-5 h-5 text-rose-600" />
-            </div>
-
-            <h2 className="text-lg font-bold text-slate-950">
-              Delete transaction?
-            </h2>
-
-            <p className="text-sm text-slate-500 mt-2">
-              This action cannot be undone.
-            </p>
-
-            <div className="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="flex justify-between">
-                <span className="text-xs text-slate-500">
-                  Amount
-                </span>
-
-                <span className="font-bold text-rose-600">
-                  {formatCurrency(
-                    deleteTarget.amount
-                  )}
-                </span>
-              </div>
-
-              <div className="flex justify-between mt-2">
-                <span className="text-xs text-slate-500">
-                  Date
-                </span>
-
-                <span className="text-sm font-semibold text-slate-700">
-                  {formatDateForDisplay(
-                    deleteTarget.date
-                  )}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-2 mt-5">
-              <button
-                onClick={() =>
-                  setDeleteTarget(null)
-                }
-                className="flex-1 h-10 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={async () => {
-                  try {
-                    const category =
-                      deleteTarget.transactionCategory ||
-                      deleteTarget.category ||
-                      "TRANSPLANT";
-
-                    const endpoint =
-                      category === "TRANSPLANT"
-                        ? "/api/transactions/transplant/delete"
-                        : category === "SERVICE"
-                        ? "/api/transactions/service/delete"
-                        : category === "MEDICINE"
-                        ? "/api/transactions/medicine/delete"
-                        : "/api/transactions/expense/delete";
-
-                    const res = await fetch(
-                      endpoint,
-                      {
-                        method: "DELETE",
-                        headers: {
-                          "Content-Type":
-                            "application/json",
-                        },
-                        credentials: "include",
-                        body: JSON.stringify({
-                          transactionId:
-                            deleteTarget._id,
-                        }),
-                      }
-                    );
-
-                    const data =
-                      await res.json();
-
-                    if (!res.ok) {
-                      throw new Error(
-                        data.error ||
-                          "Delete failed"
-                      );
-                    }
-
-                    toast.success(
-                      "Transaction deleted"
-                    );
-
-                    setDeleteTarget(null);
-                    fetchData(true);
-                  } catch (err) {
-                    toast.error(
-                      err.message ||
-                        "Delete failed"
-                    );
-                  }
-                }}
-                className="flex-1 h-10 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Delete this transaction?"
+          message={`${formatCurrency(deleteTarget.amount)} on ${formatDateForDisplay(deleteTarget.date)} will be deleted. This can't be undone.`}
+          confirmLabel="Delete transaction"
+          busy={deleting}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            try {
+              const category = deleteTarget.transactionCategory || deleteTarget.category || "TRANSPLANT";
+              const endpoint =
+                category === "TRANSPLANT" ? "/api/transactions/transplant/delete"
+                : category === "SERVICE" ? "/api/transactions/service/delete"
+                : category === "MEDICINE" ? "/api/transactions/medicine/delete"
+                : "/api/transactions/expense/delete";
+              const res = await fetch(endpoint, {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ transactionId: deleteTarget._id }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || "Delete failed");
+              toast.success("Transaction deleted");
+              setDeleteTarget(null);
+              fetchData(true);
+            } catch (err) {
+              toast.error(err.message || "Delete failed");
+            } finally {
+              setDeleting(false);
+            }
+          }}
+        />
       )}
 
       {reverseTarget && (
@@ -963,18 +874,10 @@ function AllTransactionsPageInner({ Sidebar }) {
   );
 }
 
-export default function TransactionsListPage({
-  Sidebar,
-}) {
+export default function TransactionsListPage(props) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-50" />
-      }
-    >
-      <AllTransactionsPageInner
-        Sidebar={Sidebar}
-      />
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <AllTransactionsPageInner {...props} />
     </Suspense>
   );
 }

@@ -135,4 +135,9 @@ const interviewerSchema = new mongoose.Schema({
   timestamps: true,
 });
 
+// HR lists filter by source / status and sort newest first (10k+ candidates).
+interviewerSchema.index({ createdAt: -1 });
+interviewerSchema.index({ source: 1, createdAt: -1 });
+interviewerSchema.index({ status: 1, createdAt: -1 });
+
 export default mongoose.models.Interviewer || mongoose.model('Interviewer', interviewerSchema);

@@ -90,8 +90,8 @@ export default function AdminCreateVendorPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <main className="flex-1 overflow-auto">
-        <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
+      <main className="flex-1 min-w-0 overflow-auto">
+        <div className="max-w-3xl px-4 sm:px-6 lg:px-8 py-6">
           <Link
             href="/admin/vendors"
             className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-4"
@@ -101,7 +101,7 @@ export default function AdminCreateVendorPage() {
           </Link>
 
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">New Vendor</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-gray-900">New Vendor</h1>
             <p className="text-gray-600 mt-1 text-sm">
               Register a supplier. Once saved it can be selected as a payable payee or a
               receivable payer.

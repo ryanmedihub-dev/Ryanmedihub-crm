@@ -2,7 +2,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronDown,
   ChevronRight,
   Clock,
   Edit2,
@@ -11,7 +10,9 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { formatCurrency } from "@/lib/financeUI";
+import { maskPhone } from "@/utils/phoneUtils";
 import { UNSETTLED_METHODS } from "@/constants/bankRouting";
 import TransactionStatusBadges from "@/components/finance/StatusBadges";
 import {
@@ -40,6 +41,8 @@ export default function DesktopTable({
   linkedInfo,
   linkedLoading,
 }) {
+  const { data: session } = useSession();
+  const role = session?.user?.role;
   const getColumns = () => {
     const base = [["date", "Date"]];
 
@@ -88,9 +91,9 @@ export default function DesktopTable({
       return <ArrowUpDown className="w-3 h-3 text-slate-300" />;
     }
     return sortConfig.direction === "asc" ? (
-      <ArrowUp className="w-3 h-3 text-indigo-600" />
+      <ArrowUp className="w-3 h-3 text-gray-900" />
     ) : (
-      <ArrowDown className="w-3 h-3 text-indigo-600" />
+      <ArrowDown className="w-3 h-3 text-gray-900" />
     );
   };
 
@@ -102,8 +105,8 @@ export default function DesktopTable({
       case "date":
         return (
           <div>
-            <p className="text-sm font-medium text-slate-700">{formatDateForDisplay(row.date)}</p>
-            <p className="text-[11px] text-slate-400">{formatTime(row.date)}</p>
+            <p className="text-gray-900 whitespace-nowrap">{formatDateForDisplay(row.date)}</p>
+            {formatTime(row.date) && <p className="text-xs text-gray-500 whitespace-nowrap">{formatTime(row.date)}</p>}
           </div>
         );
 
@@ -112,11 +115,11 @@ export default function DesktopTable({
 
       case "party": {
         const name = isExpense ? getExpenseGiverName(row) : getPatientName(row);
-        const phone = !isExpense ? getPatientPhone(row) : "";
+        const phone = !isExpense ? maskPhone(getPatientPhone(row), role) : "";
         return (
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-800 truncate max-w-[180px]">{name}</p>
-            {phone && <p className="text-[11px] text-slate-400">{phone}</p>}
+            <p className="font-medium text-gray-900 truncate max-w-[200px]">{name}</p>
+            {phone && <p className="text-xs text-gray-500 tabular-nums">{phone}</p>}
           </div>
         );
       }
@@ -127,54 +130,76 @@ export default function DesktopTable({
           : rowCategory === "MEDICINE"
             ? getMedicineName(row)
             : row.procedure || "—";
-        return <span className="text-sm text-slate-600 truncate block max-w-[220px]">{text}</span>;
+        return (
+          <div className="min-w-0 max-w-[280px]">
+            <p className="text-gray-700 truncate">{text}</p>
+            <div className="flex items-center gap-2 text-xs text-gray-500 min-w-0">
+              {row.furtherMode && (
+                <span className="truncate">{row.costType === "Expenses" ? "Paid from" : "Received in"} {row.furtherMode}</span>
+              )}
+              {UNSETTLED_METHODS.includes(row.method) && (
+                <span className="inline-flex items-center gap-1 text-amber-700 shrink-0"><Clock className="w-3 h-3" />Unsettled</span>
+              )}
+              {row.receipts?.length > 0 && (
+                <span className="inline-flex items-center gap-1 shrink-0"><Receipt className="w-3 h-3" />{row.receipts.length}</span>
+              )}
+              {(row.taxDetails?.gstAmount || row.taxDetails?.tdsAmount) && <span className="shrink-0">Tax</span>}
+            </div>
+          </div>
+        );
       }
 
       case "method":
         return <MethodBadge method={row.method} />;
 
       case "branch":
-        return <span className="text-sm text-slate-600">{row.branch || "—"}</span>;
+        return <span className="text-gray-600">{row.branch || "—"}</span>;
 
       case "amount":
         return (
-          <span className={`text-sm font-bold ${isExpense ? "text-rose-600" : "text-emerald-600"}`}>
-            {formatCurrency(calculateNetAmount(row))}
+          <span className={`font-medium tabular-nums whitespace-nowrap ${isExpense ? "text-rose-700" : "text-gray-900"}`}>
+            {isExpense ? "−" : ""}{formatCurrency(calculateNetAmount(row))}
           </span>
         );
 
       case "actions":
         return (
-          <div className="flex items-center justify-end gap-1">
+          <div className="flex items-center justify-end gap-0.5 transition-opacity duration-150 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
             <button
               onClick={() => onBill(row)}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-600"
+              className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-800 transition-colors"
               title="Bill"
+              aria-label="Bill transaction"
             >
               <FileText className="w-4 h-4" />
             </button>
 
             <button
               onClick={() => onEdit(row)}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-indigo-50 hover:text-indigo-600"
+              className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-800 transition-colors"
               title="Update"
+              aria-label="Update transaction"
             >
               <Edit2 className="w-4 h-4" />
             </button>
 
+            {onReverse && (
             <button
               onClick={() => onReverse(row)}
               disabled={!!row.reversalOf || !!row.isReversed || !(row.amount > 0)}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-violet-50 hover:text-violet-600 disabled:opacity-30 disabled:pointer-events-none"
+              className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-800 transition-colors disabled:opacity-30 disabled:pointer-events-none"
               title="Reverse"
+              aria-label="Reverse transaction"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
+            )}
 
             <button
               onClick={() => onDelete(row)}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+              className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
               title="Delete"
+              aria-label="Delete transaction"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -189,12 +214,13 @@ export default function DesktopTable({
   return (
     <div className="hidden md:block overflow-x-auto">
       <table className="w-full border-collapse">
-        <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+        <thead className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200">
           <tr>
+            <th className="w-10 pl-3" aria-label="Expand" />
             {columns.map(([key, label]) => (
               <th
                 key={key}
-                className={`px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 ${
+                className={`px-4 h-9 text-left text-xs font-medium text-gray-500 ${
                   key === "amount" ? "text-right" : key === "actions" ? "text-right" : ""
                 }`}
               >
@@ -219,88 +245,45 @@ export default function DesktopTable({
         </thead>
 
         {}
-        <tbody className="divide-y divide-slate-100">
+        <tbody>
           {rows.flatMap((row) => {
             const expanded = expandedId === row._id;
-
-            
             const mainRow = (
               <tr
                 key={`${row._id}-main`}
-                className={`group transition-colors ${
-                  expanded ? "bg-indigo-50/40" : "hover:bg-slate-50/70"
-                }`}
+                className={`group border-b border-gray-100 transition-colors duration-150 ${expanded ? "bg-gray-50 border-transparent" : "hover:bg-gray-50/70"}`}
               >
+                <td className="pl-3 py-2 align-middle">
+                  <button
+                    onClick={() => onExpand(row)}
+                    aria-expanded={expanded}
+                    aria-label={expanded ? "Hide details" : "Show details"}
+                    className="grid place-items-center w-7 h-7 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150"
+                  >
+                    <ChevronRight className={`w-4 h-4 transition-transform duration-200 ease-(--ease-out) ${expanded ? "rotate-90" : ""}`} />
+                  </button>
+                </td>
                 {columns.map(([key]) => (
                   <td
                     key={key}
-                    className={`px-4 py-3.5 align-middle ${
-                      key === "amount" ? "text-right" : key === "actions" ? "text-right" : ""
-                    }`}
+                    className={`px-4 py-2 align-middle ${key === "amount" || key === "actions" ? "text-right" : ""}`}
                   >
                     {renderCell(row, key)}
+                    {key === "description" && <TransactionStatusBadges row={row} onShowDetail={() => onExpand(row)} />}
                   </td>
                 ))}
               </tr>
             );
-
-            
+            if (!expanded) return [mainRow];
             const detailRow = (
-              <tr key={`${row._id}-detail`}>
-                <td colSpan={columns.length} className="p-0">
-                  <div className="flex items-center gap-2 px-4 py-2 bg-white">
-                    <button
-                      onClick={() => onExpand(row)}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-indigo-600 flex items-center gap-1"
-                    >
-                      {expanded ? (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      )}
-                      Details
-                    </button>
-
-                    {row.furtherMode && (
-                      <span className="text-[10px] text-slate-400">
-                        •{" "}
-                        {row.costType === "Expenses" ? "Paid from" : "Received in"}{" "}
-                        {row.furtherMode}
-                      </span>
-                    )}
-
-                    {UNSETTLED_METHODS.includes(row.method) && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-600">
-                        <Clock className="w-3 h-3" />
-                        Unsettled
-                      </span>
-                    )}
-
-                    {row.receipts?.length > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600">
-                        <Receipt className="w-3 h-3" />
-                        {row.receipts.length} receipt{row.receipts.length > 1 ? "s" : ""}
-                      </span>
-                    )}
-
-                    {(row.taxDetails?.gstAmount || row.taxDetails?.tdsAmount) && (
-                      <span className="text-[10px] font-semibold text-purple-600">Tax</span>
-                    )}
-
-                    <TransactionStatusBadges row={row} onShowDetail={() => onExpand(row)} />
+              <tr key={`${row._id}-detail`} className="border-b border-gray-200 bg-gray-50">
+                <td colSpan={columns.length + 1} className="p-0">
+                  <div className="animate-tab-in">
+                    <TransactionDetails row={row} linkedInfo={linkedInfo} linkedLoading={linkedLoading} />
                   </div>
-
-                  {expanded && (
-                    <TransactionDetails
-                      row={row}
-                      linkedInfo={linkedInfo}
-                      linkedLoading={linkedLoading}
-                    />
-                  )}
                 </td>
               </tr>
             );
-
             return [mainRow, detailRow];
           })}
         </tbody>

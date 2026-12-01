@@ -8,6 +8,8 @@ import { formatCurrency, formatDate } from "@/lib/financeUI";
 import {
   Loader2, Edit2, Trash2, Ban, RotateCcw, X, ArrowLeftRight, ArrowRight, FileDown, CheckCircle2,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_TABS = [
   { value: "active", label: "Active" },
@@ -86,7 +88,7 @@ export default function ContraManager() {
     act(row, { action: "reinstate" }, "Reinstated — moving balances again");
 
   const remove = async (row) => {
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Permanently delete this contra entry?\n\n` +
         `  ${row.fromAccount} → ${row.toAccount}\n  ${formatCurrency(row.amount)} · ${formatDate(row.date)}\n\n` +
         (!row.isCancelled
@@ -174,12 +176,12 @@ export default function ContraManager() {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center shrink-0">
-              <ArrowLeftRight className="w-5 h-5 text-violet-600" />
+            <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center shrink-0">
+              <ArrowLeftRight className="w-5 h-5 text-indigo-600" />
             </div>
             <div>
               <p className="text-xs text-gray-500">Moved between own accounts</p>
-              <p className="text-xl font-bold text-gray-900">
+              <p className="text-xl font-semibold text-gray-900">
                 {formatCurrency(moved)}
                 <span className="text-sm font-medium text-gray-400 ml-2">
                   across {activeRows.length} active {activeRows.length === 1 ? "transfer" : "transfers"}
@@ -189,7 +191,7 @@ export default function ContraManager() {
           </div>
           <button
             onClick={exportExcel}
-            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
+            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
           >
             <FileDown className="w-4 h-4" />
             Download Excel
@@ -206,7 +208,7 @@ export default function ContraManager() {
                   onClick={() => setStatus(t.value)}
                   className={`flex-1 px-2 py-2 rounded-lg text-sm font-medium transition-colors ${
                     status === t.value
-                      ? "bg-violet-500 text-white"
+                      ? "bg-indigo-500 text-white"
                       : "bg-gray-50 text-gray-600 hover:bg-gray-100"
                   }`}
                 >
@@ -217,19 +219,19 @@ export default function ContraManager() {
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">Account (either side)</label>
-            <select value={account} onChange={(e) => setAccount(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            <SmartSelect value={account} onChange={(e) => setAccount(e.target.value)}
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150">
               <option value="">All accounts</option>
               {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </SmartSelect>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">Branch</label>
-            <select value={branch} onChange={(e) => setBranch(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)}
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150">
               <option value="">All branches</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">From date</label>
@@ -237,7 +239,7 @@ export default function ContraManager() {
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
             />
           </div>
           <div>
@@ -246,7 +248,7 @@ export default function ContraManager() {
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
             />
           </div>
         </div>
@@ -282,7 +284,7 @@ export default function ContraManager() {
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1.5 text-gray-900 font-medium whitespace-nowrap">
                         {r.fromAccount}
-                        <ArrowRight className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                        <ArrowRight className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                         {r.toAccount}
                       </span>
                     </td>
@@ -357,7 +359,7 @@ export default function ContraManager() {
 function StatusPill({ row }) {
   const [cls, label] = row.isCancelled
     ? ["bg-gray-100 text-gray-500 border-gray-200 line-through", "Cancelled"]
-    : ["bg-violet-100 text-violet-700 border-violet-200", "Active"];
+    : ["bg-indigo-100 text-indigo-700 border-indigo-200", "Active"];
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border ${cls}`}>
       {label}
@@ -376,7 +378,7 @@ function RowActions({ row, busy, onEdit, onCancel, onReinstate, onDelete }) {
       </button>
       {row.isCancelled ? (
         <button onClick={onReinstate} disabled={busy} title="Reinstate — moves balances again"
-          className={`${btn} text-violet-600 hover:bg-violet-50`}>
+          className={`${btn} text-indigo-600 hover:bg-indigo-50`}>
           <RotateCcw size={16} />
         </button>
       ) : (
@@ -397,18 +399,18 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
   const set = (patch) => setForm((p) => ({ ...p, ...patch }));
   const sameAccount = form.fromAccount && form.fromAccount === form.toAccount;
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
-          <h3 className="text-lg font-bold text-gray-900">Edit Contra Entry</h3>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+          <h3 className="text-lg font-semibold text-gray-900">Edit Contra Entry</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
 
         <div className="p-6 space-y-4">
           {!row.isCancelled && (
-            <div className="text-xs text-violet-700 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2">
+            <div className="text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2">
               This transfer is moving both balances. Changing the amount or either account shifts
               money between them in Close Book.
             </div>
@@ -416,14 +418,14 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Fld label="From account">
-              <select value={form.fromAccount} onChange={(e) => set({ fromAccount: e.target.value })} className={inp}>
+              <SmartSelect value={form.fromAccount} onChange={(e) => set({ fromAccount: e.target.value })} className={inp}>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="To account">
-              <select value={form.toAccount} onChange={(e) => set({ toAccount: e.target.value })} className={inp}>
+              <SmartSelect value={form.toAccount} onChange={(e) => set({ toAccount: e.target.value })} className={inp}>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             {sameAccount && (
               <p className="sm:col-span-2 text-xs text-red-600 -mt-2">
@@ -439,10 +441,10 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
                 onChange={(e) => set({ date: e.target.value })} className={inp} />
             </Fld>
             <Fld label="Branch">
-              <select value={form.branch} onChange={(e) => set({ branch: e.target.value })} className={inp}>
+              <SmartSelect value={form.branch} onChange={(e) => set({ branch: e.target.value })} className={inp}>
                 <option value="">Company-level</option>
                 {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="Reference">
               <input type="text" value={form.reference}
@@ -459,11 +461,11 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
 
           <div className="flex gap-2 pt-2">
             <button onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg font-semibold text-gray-700 hover:bg-gray-50">
+              className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
               Cancel
             </button>
             <button onClick={onSave} disabled={busy || sameAccount}
-              className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
+              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               Save changes
             </button>

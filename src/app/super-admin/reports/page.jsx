@@ -33,6 +33,9 @@ import {
   History,
   UserX,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
+import { Segmented, SearchField, FilterField, MoreFiltersButton, ClearButton, AdvancedFilters, selectClass } from "@/components/reports/FilterBar";
+import { buttonClass, inputClass } from "@/components/ui";
 
 const BRANCHES = ["All", ...ALL_BRANCHES];
 
@@ -681,263 +684,143 @@ export default function SuperAdminReportsPage() {
                   <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
                   <span className="text-sm font-semibold text-amber-700">{favorites.length} Favorited</span>
                 </div>
-                {activeFilterCount > 0 && (
-                  <button
-                    onClick={clearFilters}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-xl border border-red-200 transition-colors"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    Clear Filters
-                  </button>
-                )}
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 flex items-center justify-between border-b border-gray-100">
-                <div className="flex items-center gap-2.5">
-                  <Filter className="w-4.5 h-4.5 text-amber-600" />
-                  <span className="font-semibold text-gray-900 text-sm">Filters</span>
-                  {activeFilterCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">
-                      {activeFilterCount} active
+            <section aria-label="Report filters" className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search reports by name or category" className="flex-1 min-w-56" />
+                <MoreFiltersButton
+                  open={showFilters}
+                  count={[filters.status, filters.technique, filters.procedure, filters.paymentType, filters.hrStatus].filter(Boolean).length}
+                  onClick={() => setShowFilters(!showFilters)}
+                />
+                {(activeFilterCount > 0 || searchTerm) && <ClearButton onClick={clearFilters} />}
+              </div>
+
+              <FilterField inline label="Date">
+                <Segmented label="Date range" options={DATE_PRESETS} value={datePreset} onChange={setDatePreset} />
+              </FilterField>
+
+              {datePreset === "custom" && (
+                <div className="flex flex-wrap items-end gap-3 sm:pl-17">
+                  <FilterField label="From">
+                    <input
+                      type="date"
+                      value={pendingCustom.from}
+                      onChange={(e) => setPendingCustom((p) => ({ ...p, from: e.target.value }))}
+                      className={inputClass(false, "w-40")}
+                    />
+                  </FilterField>
+                  <FilterField label="To">
+                    <input
+                      type="date"
+                      value={pendingCustom.to}
+                      min={pendingCustom.from}
+                      onChange={(e) => setPendingCustom((p) => ({ ...p, to: e.target.value }))}
+                      className={inputClass(false, "w-40")}
+                    />
+                  </FilterField>
+                  <button type="button" onClick={applyCustomDates} disabled={!pendingCustom.from} className={buttonClass("primary")}>
+                    Apply
+                  </button>
+                  {customDates.from && (
+                    <span className="pb-2.5 text-xs text-gray-500 tabular-nums">
+                      Applied: {customDates.from} – {customDates.to || customDates.from}
                     </span>
                   )}
                 </div>
-                <button
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
-                >
-                  <span>{showFilters ? "Hide" : "Show"} Advanced</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${showFilters ? "rotate-180" : ""}`} />
-                </button>
-              </div>
+              )}
 
-              <div className="p-5 space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                      Date Range
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {DATE_PRESETS.filter((p) => p.value !== "custom").map((p) => (
-                        <button
-                          key={p.value}
-                          onClick={() => setDatePreset(p.value)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                            datePreset === p.value
-                              ? "bg-amber-500 text-white shadow-sm"
-                              : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                      <button
-                        onClick={() => setDatePreset("custom")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                          datePreset === "custom"
-                            ? "bg-amber-500 text-white shadow-sm"
-                            : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"
-                        }`}
-                      >
-                        Custom
-                      </button>
-                    </div>
-                  </div>
+              <FilterField inline label="Branch">
+                <Segmented label="Branch" options={BRANCHES} value={filters.branch} onChange={(b) => setFilters((f) => ({ ...f, branch: b }))} />
+              </FilterField>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                      Branch
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {BRANCHES.map((b) => (
-                        <button
-                          key={b}
-                          onClick={() => setFilters((f) => ({ ...f, branch: b }))}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                            filters.branch === b
-                              ? "bg-amber-500 text-white shadow-sm"
-                              : "bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-700"
-                          }`}
-                        >
-                          {b}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                      Search Reports
-                    </label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search by name or category..."
-                        className="w-full pl-9 pr-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-400 transition-all"
-                      />
-                      {searchTerm && (
-                        <button
-                          onClick={() => setSearchTerm("")}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {datePreset === "custom" && (
-                  <div className="flex flex-wrap items-end gap-3 p-4 bg-amber-50 rounded-xl border border-amber-200">
-                    <Calendar className="w-4 h-4 text-amber-600 self-center" />
-                    <div>
-                      <label className="block text-xs font-semibold text-amber-700 mb-1">From</label>
-                      <input
-                        type="date"
-                        value={pendingCustom.from}
-                        onChange={(e) => setPendingCustom((p) => ({ ...p, from: e.target.value }))}
-                        className="px-3 py-2 text-sm border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-amber-700 mb-1">To</label>
-                      <input
-                        type="date"
-                        value={pendingCustom.to}
-                        onChange={(e) => setPendingCustom((p) => ({ ...p, to: e.target.value }))}
-                        min={pendingCustom.from}
-                        className="px-3 py-2 text-sm border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-300"
-                      />
-                    </div>
-                    <button
-                      onClick={applyCustomDates}
-                      disabled={!pendingCustom.from}
-                      className="px-4 py-2 bg-amber-500 text-white text-sm font-semibold rounded-lg hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              {showFilters && (
+                <AdvancedFilters cols="lg:grid-cols-5">
+                  <FilterField label="Patient status">
+                    <SmartSelect
+                      value={filters.status}
+                      onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+                      className={selectClass}
                     >
-                      Apply
-                    </button>
-                    {customDates.from && (
-                      <span className="text-xs text-amber-700 font-medium">
-                        Active: {customDates.from} → {customDates.to || customDates.from}
-                      </span>
-                    )}
-                  </div>
-                )}
+                      <option value="">All statuses</option>
+                      {PATIENT_STATUSES.map((v) => (
+                        <option key={v} value={v}>{v.replace(/_/g, " ")}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Technique">
+                    <SmartSelect
+                      value={filters.technique}
+                      onChange={(e) => setFilters((f) => ({ ...f, technique: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All techniques</option>
+                      {TECHNIQUES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Procedure">
+                    <SmartSelect
+                      value={filters.procedure}
+                      onChange={(e) => setFilters((f) => ({ ...f, procedure: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All procedures</option>
+                      {PROCEDURES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Payment type">
+                    <SmartSelect
+                      value={filters.paymentType}
+                      onChange={(e) => setFilters((f) => ({ ...f, paymentType: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All payment types</option>
+                      {PAYMENT_TYPES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="HR candidate status">
+                    <SmartSelect
+                      value={filters.hrStatus}
+                      onChange={(e) => setFilters((f) => ({ ...f, hrStatus: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All statuses</option>
+                      {HR_STATUSES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                </AdvancedFilters>
+              )}
+            </section>
 
-                {showFilters && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-1 border-t border-gray-100">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                        Patient Status
-                      </label>
-                      <select
-                        value={filters.status}
-                        onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-                        className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                      >
-                        <option value="">All Statuses</option>
-                        {PATIENT_STATUSES.map((s) => (
-                          <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                        Technique
-                      </label>
-                      <select
-                        value={filters.technique}
-                        onChange={(e) => setFilters((f) => ({ ...f, technique: e.target.value }))}
-                        className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                      >
-                        <option value="">All Techniques</option>
-                        {TECHNIQUES.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                        Procedure
-                      </label>
-                      <select
-                        value={filters.procedure}
-                        onChange={(e) => setFilters((f) => ({ ...f, procedure: e.target.value }))}
-                        className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                      >
-                        <option value="">All Procedures</option>
-                        {PROCEDURES.map((p) => (
-                          <option key={p} value={p}>{p}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                        Payment Type
-                      </label>
-                      <select
-                        value={filters.paymentType}
-                        onChange={(e) => setFilters((f) => ({ ...f, paymentType: e.target.value }))}
-                        className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                      >
-                        <option value="">All Payment Types</option>
-                        {PAYMENT_TYPES.map((p) => (
-                          <option key={p} value={p}>{p}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
-                        HR Candidate Status
-                      </label>
-                      <select
-                        value={filters.hrStatus}
-                        onChange={(e) => setFilters((f) => ({ ...f, hrStatus: e.target.value }))}
-                        className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                      >
-                        <option value="">All Statuses</option>
-                        {HR_STATUSES.map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
-                    activeCategory === cat
-                      ? "bg-amber-500 text-white shadow-sm"
-                      : "bg-white text-gray-600 border border-gray-200 hover:border-amber-300 hover:text-amber-700 shadow-sm"
-                  }`}
-                >
-                  {cat}
-                  <span
-                    className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
-                      activeCategory === cat
-                        ? "bg-white/25 text-white"
-                        : "bg-gray-100 text-gray-500"
+            <div role="tablist" aria-label="Report categories" className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-hide">
+              {CATEGORIES.map((cat) => {
+                const on = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                      on ? "bg-indigo-50 text-indigo-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                     }`}
                   >
-                    {categoryCounts[cat]}
-                  </span>
-                </button>
-              ))}
+                    {cat}
+                    <span className={`text-xs tabular-nums ${on ? "text-indigo-600" : "text-gray-400"}`}>{categoryCounts[cat]}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {visibleReports.length === 0 ? (

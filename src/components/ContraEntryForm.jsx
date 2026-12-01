@@ -8,6 +8,7 @@ import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency } from "@/lib/financeUI";
 import { ArrowRight, Loader2, Save, Wallet } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const emptyForm = () => ({
   fromAccount: "",
@@ -111,7 +112,7 @@ export default function ContraEntryForm({ onSaved }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 self-start bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
         <TransactionSectionCard
           title="Contra Entry"
           subtitle="Transfer between your own accounts"
@@ -119,30 +120,30 @@ export default function ContraEntryForm({ onSaved }) {
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 From Account <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.fromAccount}
                 onChange={(e) => set({ fromAccount: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Select account…</option>
                 {ACCOUNTS.map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <AccountBalance account={data.fromAccount} label="Balance now" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 To Account <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.toAccount}
                 onChange={(e) => set({ toAccount: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Select account…</option>
                 {ACCOUNTS.map((a) => (
@@ -150,12 +151,12 @@ export default function ContraEntryForm({ onSaved }) {
                     {a}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
               <AccountBalance account={data.toAccount} label="Balance now" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Amount (₹) <span className="text-red-500">*</span>
               </label>
               <input
@@ -163,35 +164,35 @@ export default function ContraEntryForm({ onSaved }) {
                 min="0"
                 value={data.amount}
                 onChange={(e) => set({ amount: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                 placeholder="0"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>
               <input
                 type="date"
                 value={data.date}
                 onChange={(e) => set({ date: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Branch <span className="text-gray-400 font-normal">(optional)</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.branch}
                 onChange={(e) => set({ branch: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Company-level (no branch)</option>
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <p className="text-[11px] text-gray-400 mt-1">
                 {data.branch
                   ? `Shows in ${data.branch}'s close book as well as the unfiltered view.`
@@ -200,23 +201,23 @@ export default function ContraEntryForm({ onSaved }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Reference</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Reference</label>
               <input
                 type="text"
                 value={data.reference}
                 onChange={(e) => set({ reference: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                 placeholder="UTR / cheque no. (optional)"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
               <input
                 type="text"
                 value={data.remarks}
                 onChange={(e) => set({ remarks: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                 placeholder="Optional"
               />
             </div>
@@ -283,7 +284,7 @@ export default function ContraEntryForm({ onSaved }) {
           <button
             onClick={handleSave}
             disabled={saving || sameAccount}
-            className="w-full px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 font-medium flex items-center justify-center gap-2"
+            className="w-full h-10 px-4 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 active:bg-indigo-800 transition-colors press disabled:opacity-50 font-medium flex items-center justify-center gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? "Saving…" : "Record Contra Entry"}

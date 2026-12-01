@@ -12,6 +12,8 @@ import {
   Clock,
 } from "lucide-react";
 import HRSidebar from "@/components/Sidebars/HRSidebar";
+import { FilterField, ClearButton } from "@/components/reports/FilterBar";
+import { inputClass } from "@/components/ui";
 
 const reports = [
   {
@@ -113,39 +115,33 @@ export default function HRReportsPage() {
             <p className="text-gray-600 mt-1">Download HR reports in CSV format</p>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-            <h2 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-              <Clock className="w-4 h-4" /> Date Range Filter (optional)
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">From</label>
+          <section aria-label="Report filters" className="bg-white rounded-xl border border-gray-200 p-4 mb-8">
+            <div className="flex flex-wrap items-end gap-3">
+              <FilterField label="From">
                 <input
                   type="date"
                   value={filters.startDate}
                   onChange={(e) => setFilters((f) => ({ ...f, startDate: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className={inputClass(false, "w-40")}
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">To</label>
+              </FilterField>
+              <FilterField label="To">
                 <input
                   type="date"
                   value={filters.endDate}
+                  min={filters.startDate}
                   onChange={(e) => setFilters((f) => ({ ...f, endDate: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className={inputClass(false, "w-40")}
                 />
-              </div>
+              </FilterField>
+              {(filters.startDate || filters.endDate) && (
+                <ClearButton label="Clear dates" onClick={() => setFilters({ startDate: "", endDate: "" })} />
+              )}
+              <p className="pb-2.5 text-xs text-gray-500">
+                {filters.startDate || filters.endDate ? "Downloads include only this date range." : "Optional. Leave empty to download all records."}
+              </p>
             </div>
-            {(filters.startDate || filters.endDate) && (
-              <button
-                onClick={() => setFilters({ startDate: "", endDate: "" })}
-                className="mt-3 text-sm text-violet-600 hover:text-violet-700 font-medium"
-              >
-                Clear dates
-              </button>
-            )}
-          </div>
+          </section>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {reports.map((report, idx) => (

@@ -6,7 +6,9 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { formatCurrency } from "@/lib/financeUI";
+import { maskPhone } from "@/utils/phoneUtils";
 import {
   calculateNetAmount,
   formatDateForDisplay,
@@ -30,6 +32,8 @@ export default function MobileTransactionCard({
   linkedInfo,
   linkedLoading,
 }) {
+  const { data: session } = useSession();
+  const role = session?.user?.role;
   const rowCategory =
     row.transactionCategory ||
     row.category ||
@@ -66,13 +70,13 @@ export default function MobileTransactionCard({
               <EntryBadge row={row} />
 
               {row.approvalStatus === "PENDING" && (
-                <span className="px-2 py-1 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold">
+                <span className="px-2 py-1 rounded-md bg-amber-50 text-amber-700 text-[11px] font-semibold">
                   Pending
                 </span>
               )}
             </div>
 
-            <h3 className="font-bold text-slate-900 truncate">
+            <h3 className="font-semibold text-slate-900 truncate">
               {title}
             </h3>
 
@@ -82,17 +86,17 @@ export default function MobileTransactionCard({
 
             {!isExpense && getPatientPhone(row) && (
               <p className="text-xs text-slate-400 mt-1">
-                {getPatientPhone(row)}
+                {maskPhone(getPatientPhone(row), role)}
               </p>
             )}
           </div>
 
           <div className="text-right shrink-0">
             <p
-              className={`text-lg font-bold ${
+              className={`text-lg font-semibold ${
                 isExpense
                   ? "text-rose-600"
-                  : "text-emerald-600"
+                  : "text-gray-900"
               }`}
             >
               {formatCurrency(amount)}
@@ -120,7 +124,7 @@ export default function MobileTransactionCard({
           <div className="flex items-center gap-1">
             <button
               onClick={() => onBill(row)}
-              className="p-2 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-600"
+              className="p-2 rounded-lg text-slate-500 hover:bg-gray-100 hover:text-gray-900"
               title="Bill"
             >
               <FileText className="w-4 h-4" />
@@ -134,6 +138,7 @@ export default function MobileTransactionCard({
               <Edit2 className="w-4 h-4" />
             </button>
 
+            {onReverse && (
             <button
               onClick={() => onReverse(row)}
               disabled={
@@ -146,6 +151,7 @@ export default function MobileTransactionCard({
             >
               <RotateCcw className="w-4 h-4" />
             </button>
+            )}
 
             <button
               onClick={() => onDelete(row)}

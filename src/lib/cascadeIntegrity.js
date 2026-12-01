@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";
+import { commissionPayablesFilter } from "@/lib/muskanCommission";
 
 function creatorLinks(transaction) {
   const links = [];
@@ -42,6 +43,17 @@ export async function checkCascadeOnDelete(transaction, session = null) {
       );
     } else {
       willCancel.push({ kind: link.kind, id: link.id, label: link.kind === "payable" ? doc.payee?.label : doc.payer?.label, totalAmount: doc.totalAmount });
+    }
+  }
+
+  // Auto commission payables are deleted with their transaction — unless already paid.
+  for (const p of await Payable.find(commissionPayablesFilter([transaction._id])).session(session || null)) {
+    const paid = await Transactions.countDocuments({ payableId: p._id }).session(session || null);
+    if (paid > 0) {
+      reasons.push(
+        `This transaction created a commission payable (${p.payee?.label}, ${(p.totalAmount || 0).toLocaleString("en-IN")}) ` +
+          `that already has ${paid} payment(s) recorded against it. Delete those payments first.`,
+      );
     }
   }
 

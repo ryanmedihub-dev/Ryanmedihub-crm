@@ -240,7 +240,7 @@ const handler = async (req) => {
             $sort: { "personal.visitDate": -1 }
           },
           {
-            $limit: 5
+            $limit: 8
           }
         ]);
 

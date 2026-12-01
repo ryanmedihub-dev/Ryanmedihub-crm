@@ -6,10 +6,12 @@ import { useSession } from "next-auth/react";
 import { Check, MapPin, Eye } from "lucide-react";
 import Sidebar from "@/components/Sidebars/StockSidebar";
 import { useToast } from "@/components/Toast";
+import { confirmAction } from "@/components/ui/confirm";
 import {
   Page, Card, Field, Btn, Chip, Row, Spinner,
   input, inputEdited, inr,
 } from "@/components/stocks/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const UNITS = ["pieces", "boxes", "bottles", "packets", "kg", "grams", "liters", "ml"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida"];
@@ -135,8 +137,8 @@ export default function EditStockPage() {
     }
   };
 
-  const handleCancel = () => {
-    if (changedFields.length && !confirm("Leave without saving your changes?")) return;
+  const handleCancel = async () => {
+    if (changedFields.length && !(await confirmAction({ title: "Discard changes?", message: "Your edits on this page haven't been saved.", confirmLabel: "Discard changes" }))) return;
     router.push("/stocks/dashboard");
   };
 
@@ -181,10 +183,10 @@ export default function EditStockPage() {
                     <Chip icon={MapPin} tone="emerald">{userBranch}</Chip>
                   </div>
                 ) : (
-                  <select name="location" value={formData.location} onChange={handleChange} className={cls("location")}>
+                  <SmartSelect name="location" value={formData.location} onChange={handleChange} className={cls("location")}>
                     <option value="">Unassigned</option>
                     {BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-                  </select>
+                  </SmartSelect>
                 )}
               </Field>
 
@@ -193,10 +195,10 @@ export default function EditStockPage() {
               </Field>
 
               <Field label="Unit">
-                <select name="unit" value={formData.unit} onChange={handleChange} className={cls("unit")}>
+                <SmartSelect name="unit" value={formData.unit} onChange={handleChange} className={cls("unit")}>
                   <option value="">Not set</option>
                   {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                </select>
+                </SmartSelect>
               </Field>
 
               <Field label="Weight or volume">

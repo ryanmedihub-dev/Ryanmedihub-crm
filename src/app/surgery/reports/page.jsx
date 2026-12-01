@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import Sidebar from "@/components/Sidebars/SurgerySidebar";
 import Topbar from "@/components/Topbar";
+import SmartSelect from "@/components/ui/SmartSelect";
+import { FilterField, selectClass } from "@/components/reports/FilterBar";
+import { buttonClass, inputClass, ErrorState } from "@/components/ui";
 
 export default function SurgeryReports() {
   const [loading, setLoading] = useState(true);
@@ -23,6 +26,7 @@ export default function SurgeryReports() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reportType, setReportType] = useState("all");
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     fetchReports();
@@ -30,6 +34,7 @@ export default function SurgeryReports() {
 
   const fetchReports = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams({
         branch,
@@ -40,49 +45,13 @@ export default function SurgeryReports() {
       });
 
       const response = await fetch(`/api/surgery/reports?${params}`);
+      if (!response.ok) throw new Error(`Surgery reports API returned ${response.status}`);
       const data = await response.json();
       setReports(data);
     } catch (error) {
       console.error("Error:", error);
-      setReports({
-        summary: {
-          totalSurgeries: 45,
-          completedSurgeries: 42,
-          pendingSurgeries: 3,
-          totalGrafts: 112500,
-          averageGrafts: 2500,
-          totalRevenue: 6750000,
-          averageRevenue: 150000
-        },
-        techniqueBreakdown: {
-          FUE: { count: 25, percentage: 55.6 },
-          DHI: { count: 12, percentage: 26.7 },
-          HYBRID: { count: 8, percentage: 17.8 }
-        },
-        locationBreakdown: {
-          Delhi: { count: 28, percentage: 62.2 },
-          Mumbai: { count: 10, percentage: 22.2 },
-          Hyderabad: { count: 7, percentage: 15.6 }
-        },
-        monthlyTrend: [
-          { month: 'Jan', surgeries: 8 },
-          { month: 'Feb', surgeries: 12 },
-          { month: 'Mar', surgeries: 15 },
-          { month: 'Apr', surgeries: 10 }
-        ],
-        recentSurgeries: [
-          {
-            _id: "1",
-            personal: { name: "John Doe", branch: "Delhi" },
-            surgery: {
-              surgeryDate: new Date().toISOString(),
-              technique: "FUE",
-              graftsImplanted: 2500
-            },
-            payments: { totalAmount: 150000, amountReceived: 150000 }
-          }
-        ]
-      });
+      setReports(null);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -133,49 +102,35 @@ export default function SurgeryReports() {
             </button>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              >
-                <option value="all">All Reports</option>
-                <option value="medical">Medical Reports</option>
-                <option value="surgery">Surgery Reports</option>
-                <option value="documents">Documents Reports</option>
-              </select>
-
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                placeholder="Start Date"
-              />
-
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                placeholder="End Date"
-              />
-
-              <button
-                onClick={fetchReports}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
-              >
-                Apply Filters
+          <section aria-label="Report filters" className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <FilterField label="Report type" className="w-full sm:w-52">
+                <SmartSelect value={reportType} onChange={(e) => setReportType(e.target.value)} className={selectClass}>
+                  <option value="all">All reports</option>
+                  <option value="medical">Medical reports</option>
+                  <option value="surgery">Surgery reports</option>
+                  <option value="documents">Documents reports</option>
+                </SmartSelect>
+              </FilterField>
+              <FilterField label="From">
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass(false, "w-40")} />
+              </FilterField>
+              <FilterField label="To">
+                <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className={inputClass(false, "w-40")} />
+              </FilterField>
+              <button type="button" onClick={fetchReports} className={buttonClass("primary")}>
+                Apply dates
               </button>
             </div>
-          </div>
+          </section>
         </div>
 
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
           </div>
+        ) : loadError ? (
+          <ErrorState description="The surgery figures didn't load, so nothing is shown rather than wrong numbers." onRetry={fetchReports} />
         ) : (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -184,7 +139,6 @@ export default function SurgeryReports() {
                   <div className="p-2 bg-blue-100 rounded-lg">
                     <Activity className="w-5 h-5 text-blue-600" />
                   </div>
-                  <span className="text-xs text-green-600 font-medium">+12%</span>
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900">{reports?.summary?.totalSurgeries || 0}</h3>
                 <p className="text-sm text-gray-600 mt-1">Total Surgeries</p>
@@ -195,7 +149,6 @@ export default function SurgeryReports() {
                   <div className="p-2 bg-green-100 rounded-lg">
                     <Users className="w-5 h-5 text-green-600" />
                   </div>
-                  <span className="text-xs text-green-600 font-medium">+8%</span>
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900">{reports?.summary?.completedSurgeries || 0}</h3>
                 <p className="text-sm text-gray-600 mt-1">Completed</p>
@@ -216,7 +169,6 @@ export default function SurgeryReports() {
                   <div className="p-2 bg-amber-100 rounded-lg">
                     <BarChart3 className="w-5 h-5 text-amber-600" />
                   </div>
-                  <span className="text-xs text-green-600 font-medium">+15%</span>
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(reports?.summary?.totalRevenue)}</h3>
                 <p className="text-sm text-gray-600 mt-1">Total Revenue</p>

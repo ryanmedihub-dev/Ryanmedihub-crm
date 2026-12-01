@@ -1,5 +1,7 @@
 "use client";
 
+import CounsellorSidebar from "@/components/Sidebars/CounsellorSidebar";
+import { patientStatus } from "@/lib/patientStatus";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -16,6 +18,7 @@ import {
   Calendar,
   LogOut,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_OPTIONS = [
   "NEW",
@@ -26,14 +29,6 @@ const STATUS_OPTIONS = [
   "CLOSED",
 ];
 
-const STATUS_COLORS = {
-  NEW: "bg-blue-100 text-blue-800",
-  NOT_VISITED: "bg-amber-100 text-amber-800",
-  CONSULTED: "bg-purple-100 text-purple-800",
-  NOT_CONVERTED: "bg-red-100 text-red-800",
-  SURGERY_BOOKED: "bg-green-100 text-green-800",
-  CLOSED: "bg-gray-100 text-gray-800",
-};
 
 const LOCATION_OPTIONS = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon"];
 
@@ -209,40 +204,35 @@ function PatientDashboardContent() {
     else applyFilter(k, []);
   };
 
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-    } catch (err) {
-      console.error("Logout error:", err);
-    }
-  };
-
   if (error)
     return (
-      <div className="flex h-screen items-center justify-center text-red-600">
+      <div className="flex min-h-screen bg-gray-50">
+      <CounsellorSidebar />
+      <main className="flex-1 min-w-0 grid place-items-center">
+        <div className="flex h-screen items-center justify-center text-red-600">
         {error}
       </div>
-    );
+      </main>
+    </div>
+  );
 
   return (
-    <div className="">
-      <main className="flex-1 flex flex-col px-24">
-        <header className="bg-white sticky top-0 z-10">
-          <div className="py-3 mt-4">
-            <h1 className="text-3xl underline pl-6 font-semibold">
-              All Patients Data
-            </h1>
+    <div className="flex min-h-screen bg-gray-50">
+      <CounsellorSidebar />
+      <main className="flex-1 min-w-0 flex flex-col px-4 sm:px-6 lg:px-8">
+        <header className="bg-gray-50 sticky top-0 z-10">
+          <div className="pt-6 pb-1">
+            <h1 className="text-xl font-semibold tracking-tight text-gray-900">All Patients</h1>
           </div>
 
-          <div className="px-6 py-4 flex items-center justify-between">
-            <div>
-              <div className="relative w-100">
+          <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="w-full sm:w-auto">
+              <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <input
                   type="text"
                   placeholder="Search patients by name, phone, or email…"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 transition-colors"
+                  className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
                   value={searchInput}
                   onChange={(e) => handleSearchInput(e.target.value)}
                 />
@@ -262,25 +252,18 @@ function PatientDashboardContent() {
                 )}
               </button>
 
-              <button
-                onClick={handleLogout}
-                className="w-full px-4 py-2.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors flex items-center justify-center gap-2 font-medium"
-              >
-                <LogOut className="w-4 h-4" />
-                Logout
-              </button>
             </div>
           </div>
 
           {activeFilterChips.length > 0 && (
-            <div className="px-6 pb-3 flex flex-wrap gap-2">
+            <div className="pb-3 flex flex-wrap gap-2">
               {activeFilterChips.map((c) => (
                 <span
                   key={c.k}
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-sm font-medium border border-indigo-200"
                 >
                   {c.label}
-                  <button
+                  <button aria-label="Close"
                     onClick={() => removeChip(c.k)}
                     className="hover:text-indigo-900 transition-colors"
                   >
@@ -347,33 +330,28 @@ function PatientDashboardContent() {
                           key={p._id}
                           className="hover:bg-gray-50 transition-colors"
                         >
-                          <td className="px-6 py-4 font-medium text-gray-900">
+                          <td className="px-4 py-2.5 font-medium text-gray-900">
                             {p.personal?.name}
                           </td>
-                          <td className="px-6 py-4 text-gray-700">
+                          <td className="px-4 py-2.5 text-gray-700">
                             {maskPhone(p.personal?.phone, userRole)}
                           </td>
-                          <td className="px-6 py-4 text-gray-700">
+                          <td className="px-4 py-2.5 text-gray-700">
                             {p.personal?.branch}
                           </td>
-                          <td className="px-6 py-4 text-gray-700">
+                          <td className="px-4 py-2.5 text-gray-700">
                             {formatDate(p.personal?.visitDate)}
                           </td>
-                          <td className="px-6 py-4">
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                                STATUS_COLORS[p?.ops?.status] ||
-                                "bg-gray-100 text-gray-700"
-                              }`}
-                            >
-                              {p?.ops?.status?.replace("_", " ")}
+                          <td className="px-4 py-2.5">
+                            <span className={`inline-flex items-center h-5 px-2 rounded-md text-xs font-medium whitespace-nowrap ${patientStatus(p?.ops?.status).cls}`}>
+                              {patientStatus(p?.ops?.status).label}
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-gray-700">
+                          <td className="px-4 py-2.5 text-gray-700">
                             {p.personal?.packageQuoted}
                           </td>
 
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-2.5">
                             <div className="space-x-2">
                               <Link
                                 href={`/counsellor/patients/edit/${p._id}`}
@@ -394,14 +372,14 @@ function PatientDashboardContent() {
               </div>
             )}
 
-            <div className="flex flex-col md:flex-row items-center justify-between gap-3 px-6 py-4 border-t bg-gray-50">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-3 px-4 py-2.5 border-t bg-gray-50">
               <p className="text-sm text-gray-600">
                 Showing <b>{total === 0 ? 0 : startIdx + 1}</b>–<b>{endIdx}</b>{" "}
                 of <b>{total}</b> patients
               </p>
               <div className="flex items-center gap-3">
-                <select
-                  className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 transition-colors"
+                <SmartSelect
+                  className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500"
                   value={perPage}
                   onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}
                 >
@@ -410,9 +388,9 @@ function PatientDashboardContent() {
                       {n} / page
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
                 <div className="flex items-center gap-1">
-                  <button
+                  <button aria-label="Previous page"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page <= 1}
                     className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -422,7 +400,7 @@ function PatientDashboardContent() {
                   <span className="text-sm text-gray-600 w-16 text-center">
                     {page} / {pages}
                   </span>
-                  <button
+                  <button aria-label="Next page"
                     onClick={() => setPage((p) => Math.min(pages, p + 1))}
                     disabled={page >= pages}
                     className="p-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -438,11 +416,11 @@ function PatientDashboardContent() {
         {drawerOpen && (
           <div className="fixed inset-0 z-50">
             <div
-              className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/30"
               onClick={() => setDrawerOpen(false)}
             />
             <div className="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
-              <div className="px-6 py-4 border-b bg-white flex items-center justify-between">
+              <div className="px-4 py-2.5 border-b bg-white flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">
                     Filters
@@ -451,7 +429,7 @@ function PatientDashboardContent() {
                     Refine your patient search
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={() => setDrawerOpen(false)}
                   className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
                 >
@@ -564,7 +542,7 @@ function PatientDashboardContent() {
                             onChange={(e) =>
                               applyFilter("visited", e.target.checked)
                             }
-                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500/30"
                           />
                           <span className="text-sm font-medium text-gray-700">
                             Visited Patients
@@ -579,7 +557,7 @@ function PatientDashboardContent() {
                             onChange={(e) =>
                               applyFilter("readyForSurgery", e.target.checked)
                             }
-                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500/30"
                           />
                           <span className="text-sm font-medium text-gray-700">
                             Ready for Surgery
@@ -591,7 +569,7 @@ function PatientDashboardContent() {
                 </div>
               </div>
 
-              <div className="px-6 py-4 border-t bg-gray-50 flex items-center justify-between gap-3">
+              <div className="px-4 py-2.5 border-t bg-gray-50 flex items-center justify-between gap-3">
                 <button
                   onClick={() => { clearFilters(); setDrawerOpen(false); }}
                   className="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors font-medium"
@@ -618,7 +596,7 @@ export default function PatientDashboard() {
     <Suspense
       fallback={
         <div className="flex min-h-screen bg-gray-50">
-          <main className="flex-1 flex items-center justify-center">
+          <main className="flex-1 min-w-0 flex items-center justify-center">
             <div className="animate-spin h-10 w-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full" />
           </main>
         </div>
@@ -642,7 +620,7 @@ function Th({ label, sortKey, sort, onSort }) {
       <div className="inline-flex items-center gap-1">
         {label}
         {active && (
-          <span className="text-[10px] text-gray-500">
+          <span className="text-[11px] text-gray-500">
             {sort.dir === "asc" ? "▲" : "▼"}
           </span>
         )}
@@ -667,7 +645,7 @@ function Field({ label, children }) {
   return (
     <label className="block">
       {label && (
-        <span className="block text-sm font-medium text-gray-700 mb-2">
+        <span className="block text-[13px] font-medium text-gray-700 mb-1.5">
           {label}
         </span>
       )}
@@ -683,24 +661,24 @@ function Input({ type = "text", value, onChange, placeholder, className = "" }) 
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className={`w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 transition-colors ${className}`}
+      className={`w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-colors ${className}`}
     />
   );
 }
 
 function Select({ value, onChange, options }) {
   return (
-    <select
+    <SmartSelect
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 transition-colors bg-white"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-colors bg-white"
     >
       {options.map((o) => (
         <option key={`${o.label}-${o.value}`} value={o.value}>
           {o.label}
         </option>
       ))}
-    </select>
+    </SmartSelect>
   );
 }
 

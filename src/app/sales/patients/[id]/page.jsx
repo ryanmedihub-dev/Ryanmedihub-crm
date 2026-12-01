@@ -521,7 +521,7 @@ const PatientProfile = () => {
           sidebarOpen={sidebarOpen}
           setSidebarOpen={setSidebarOpen}
         />
-        <main className="flex-1 flex items-center justify-center bg-gray-50">
+        <main className="flex-1 min-w-0 flex items-center justify-center bg-gray-50">
           <div className="text-center">
             <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-600 mx-auto mb-4"></div>
             <p className="text-gray-600 text-lg">Loading patient profile...</p>
@@ -535,6 +535,9 @@ const PatientProfile = () => {
     return null;
   }
 
+// Empty field on screen: a quiet dash instead of a wall of "N/A".
+const EMPTY = <span className="text-gray-300">—</span>;
+
   return (
     <section className="flex min-h-screen">
       <ReceptionSidebar
@@ -542,41 +545,33 @@ const PatientProfile = () => {
         setSidebarOpen={setSidebarOpen}
       />
 
-      <main className="flex-1 px-12 py-8 bg-gray-50">
+      <main className="flex-1 min-w-0 px-12 py-8 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Patient Medical Record
+          <div className="mb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight text-gray-900 capitalize">
+                {patientData.personal?.name || "Patient record"}
               </h1>
-              <p className="text-gray-600">
-                Patient ID: {patientData._id} | Status:{" "}
-                <span
-                  className={`font-medium ${
-                    patientData.ops?.status === "NEW"
-                      ? "text-blue-600"
-                      : patientData.ops?.status === "POST_OP"
-                      ? "text-green-600"
-                      : patientData.ops?.status === "CONSULTED"
-                      ? "text-yellow-600"
-                      : "text-gray-600"
-                  }`}
-                >
-                  {(patientData.ops?.status || "UNKNOWN").replace("_", " ")}
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-gray-500">
+                <span className="inline-flex items-center h-5 px-2 rounded-md bg-indigo-50 text-indigo-800 text-xs font-medium capitalize">
+                  {(patientData.ops?.status || "Unknown").replace(/_/g, " ").toLowerCase()}
                 </span>
-              </p>
+                {patientData.personal?.branch && <span>{patientData.personal.branch}</span>}
+                {patientData.personal?.phone && <span className="tabular-nums">{patientData.personal.phone}</span>}
+                <span className="font-mono text-xs text-gray-400" title={patientData._id}>#{String(patientData._id).slice(-6)}</span>
+              </div>
             </div>
             <div className="flex gap-3">
               <button
                 onClick={() => router.back()}
-                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                className="inline-flex items-center h-9 px-3.5 text-sm font-medium bg-white border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 active:scale-[0.98] transition-[background-color,transform] duration-150"
               >
                 <ArrowLeft className="mr-2" size={16} />
                 Back
               </button>
               <button
                 onClick={downloadPDF}
-                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="inline-flex items-center h-9 px-3.5 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 active:scale-[0.98] transition-[background-color,transform] duration-150"
               >
                 <Download className="mr-2" size={16} />
                 Download PDF
@@ -584,122 +579,94 @@ const PatientProfile = () => {
             </div>
           </div>
 
-          <div className="bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200">
-            <div className="p-8">
-              <div className="text-center border-b-2 border-gray-300 pb-6 mb-6">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  MEDICAL RECORD
-                </h1>
-                <div className="flex justify-between items-center text-sm text-gray-600">
-                  <span>
-                    Patient ID: <strong>{patientData._id}</strong>
-                  </span>
-                  <span>
-                    Date: <strong>{new Date().toLocaleDateString()}</strong>
-                  </span>
-                </div>
-                <div className="mt-2">
-                  <span
-                    className={`px-3 py-1 rounded-full text-sm font-medium ${
-                      patientData.ops?.status === "NEW"
-                        ? "bg-blue-100 text-blue-800"
-                        : patientData.ops?.status === "POST_OP"
-                        ? "bg-green-100 text-green-800"
-                        : patientData.ops?.status === "CONSULTED"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-gray-100 text-gray-800"
-                    }`}
-                  >
-                    {(patientData.ops?.status || "UNKNOWN").replace("_", " ")}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mb-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-4 border-b pb-2">
+          <div className="bg-white rounded-xl overflow-hidden border border-gray-200">
+            <div className="px-6 py-7 sm:px-8">
+              
+              <div className="mb-9">
+                <h2 className="text-sm font-semibold text-gray-900 mb-4 pb-2.5 border-b border-gray-100 lowercase first-letter:uppercase">
                   PATIENT INFORMATION
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Full Name
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.personal?.name || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.personal?.name || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Age & Gender
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.personal?.age || "N/A"} years,{" "}
-                      {patientData.personal?.gender || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.personal?.age || EMPTY} years,{" "}
+                      {patientData.personal?.gender || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Blood Group
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.medical?.bloodGroup || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.medical?.bloodGroup || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Phone
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {maskPhone(patientData.personal?.phone, userRole) || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {maskPhone(patientData.personal?.phone, userRole) || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Email
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.personal?.email || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.personal?.email || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Profession
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.personal?.profession || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.personal?.profession || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Branch
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.personal?.branch || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.personal?.branch || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Visit Date
                     </label>
-                    <p className="text-gray-900 font-medium">
+                    <p className="text-[13.5px] text-gray-900">
                       {formatDate(patientData.personal?.visitDate)}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Package Quoted
                     </label>
-                    <p className="text-gray-900 font-medium">
+                    <p className="text-[13.5px] text-gray-900">
                       {formatCurrency(patientData.personal?.packageQuoted)}
                     </p>
                   </div>
                 </div>
                 <div className="mt-4">
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                  <label className="block text-xs text-gray-500 mb-1">
                     Address
                   </label>
-                  <p className="text-gray-900 font-medium">
-                    {patientData.personal?.address || "N/A"}
+                  <p className="text-[13.5px] text-gray-900">
+                    {patientData.personal?.address || EMPTY}
                   </p>
                 </div>
                 {patientData.personal?.reference && (
@@ -707,65 +674,65 @@ const PatientProfile = () => {
                     <label className="block text-sm font-medium text-gray-600 mb-2">
                       Reference Source
                     </label>
-                    <p className="text-gray-900 font-medium">
-                      {patientData.personal.reference.name || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.personal.reference.name || EMPTY}
                     </p>
                   </div>
                 )}
                 {patientData.personal?.remarks && (
                   <div className="mt-4">
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Remarks
                     </label>
-                    <p className="text-gray-900 font-medium bg-gray-50 p-3 rounded border">
+                    <p className="text-gray-900 font-medium bg-gray-50 px-3 py-2.5 rounded-lg text-[13.5px]">
                       {patientData.personal.remarks}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="mb-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-4 border-b pb-2">
+              <div className="mb-9">
+                <h2 className="text-sm font-semibold text-gray-900 mb-4 pb-2.5 border-b border-gray-100 lowercase first-letter:uppercase">
                   COUNSELLING DETAILS
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5 mb-4">
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Counsellor
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.counsellor?.name || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.counsellor?.name || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Technique Suggested
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.techniqueSuggested || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.techniqueSuggested || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Grafts Suggested
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.graftsSuggested || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.graftsSuggested || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Final Package
                     </label>
-                    <p className="font-medium text-blue-600">
+                    <p className="text-[13.5px] font-medium text-gray-900 tabular-nums">
                       {formatCurrency(patientData.counselling?.finlpackage)}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Ready for Surgery
                     </label>
-                    <p className="font-medium">
+                    <p className="text-[13.5px] text-gray-900">
                       <span
                         className={
                           patientData.counselling?.readyForSurgery
@@ -774,41 +741,41 @@ const PatientProfile = () => {
                         }
                       >
                         {patientData.counselling?.readyForSurgery
-                          ? "✓ Yes"
-                          : "✗ No"}
+                          ? "Yes"
+                          : "No"}
                       </span>
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Hair Loss Type
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.hairlossType || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.hairlossType || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Area of Concern
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.areaofConcern || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.areaofConcern || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Hair Loss Reason
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.hairlossreason || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.hairlossreason || EMPTY}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Hair Loss Duration
                     </label>
-                    <p className="font-medium">
-                      {patientData.counselling?.hairlossduration || "N/A"}
+                    <p className="text-[13.5px] text-gray-900">
+                      {patientData.counselling?.hairlossduration || EMPTY}
                     </p>
                   </div>
                 </div>
@@ -816,7 +783,7 @@ const PatientProfile = () => {
                 {patientData.counselling?.medicines &&
                   patientData.counselling.medicines.length > 0 && (
                     <div className="mb-4">
-                      <label className="block text-sm text-gray-600 mb-2">
+                      <label className="block text-xs text-gray-500 mb-2">
                         Prescribed Medicines
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -837,7 +804,7 @@ const PatientProfile = () => {
                 {patientData.counselling?.additionalbenefits &&
                   patientData.counselling.additionalbenefits.length > 0 && (
                     <div className="mb-4">
-                      <label className="block text-sm text-gray-600 mb-2">
+                      <label className="block text-xs text-gray-500 mb-2">
                         Additional Benefits
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -857,96 +824,96 @@ const PatientProfile = () => {
 
                 {patientData.counselling?.notes && (
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">
+                    <label className="block text-xs text-gray-500 mb-1">
                       Counsellor Notes
                     </label>
-                    <p className="font-medium bg-gray-50 p-3 rounded border">
+                    <p className="font-medium bg-gray-50 px-3 py-2.5 rounded-lg text-[13.5px]">
                       {patientData.counselling.notes}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="mb-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-4 border-b pb-2">
+              <div className="mb-9">
+                <h2 className="text-sm font-semibold text-gray-900 mb-4 pb-2.5 border-b border-gray-100 lowercase first-letter:uppercase">
                   MEDICAL INFORMATION
                 </h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                    <h3 className="text-sm font-semibold text-gray-800 mb-3">
                       Vital Signs
                     </h3>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           Blood Pressure
                         </label>
-                        <p className="font-medium">
-                          {patientData.medical?.bp || "N/A"}
+                        <p className="text-[13.5px] text-gray-900">
+                          {patientData.medical?.bp || EMPTY}
                         </p>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           Sugar Level
                         </label>
-                        <p className="font-medium">
-                          {patientData.medical?.sugar || "N/A"}
+                        <p className="text-[13.5px] text-gray-900">
+                          {patientData.medical?.sugar || EMPTY}
                         </p>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           Pulse Rate
                         </label>
-                        <p className="font-medium">
-                          {patientData.medical?.pulse || "N/A"}
+                        <p className="text-[13.5px] text-gray-900">
+                          {patientData.medical?.pulse || EMPTY}
                         </p>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           Weight
                         </label>
-                        <p className="font-medium">
-                          {patientData.medical?.weight || "N/A"}
+                        <p className="text-[13.5px] text-gray-900">
+                          {patientData.medical?.weight || EMPTY}
                         </p>
                       </div>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                    <h3 className="text-sm font-semibold text-gray-800 mb-3">
                       Medical Background
                     </h3>
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           Allergies
                         </label>
-                        <p className="font-medium">
+                        <p className="text-[13.5px] text-gray-900">
                           {patientData.medical?.allergies || "None"}
                         </p>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           Medical History
                         </label>
-                        <p className="font-medium">
+                        <p className="text-[13.5px] text-gray-900">
                           {patientData.medical?.medicalHistory || "None"}
                         </p>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           HIV Status
                         </label>
-                        <p className="font-medium">
+                        <p className="text-[13.5px] text-gray-900">
                           {patientData.medical?.hiv || "Not tested"}
                         </p>
                       </div>
                       <div>
-                        <label className="block text-sm text-gray-600 mb-1">
+                        <label className="block text-xs text-gray-500 mb-1">
                           HCV Status
                         </label>
-                        <p className="font-medium">
+                        <p className="text-[13.5px] text-gray-900">
                           {patientData.medical?.hcv || "Not tested"}
                         </p>
                       </div>
@@ -955,49 +922,49 @@ const PatientProfile = () => {
                 </div>
               </div>
 
-              <div className="mb-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-4 border-b pb-2">
+              <div className="mb-9">
+                <h2 className="text-sm font-semibold text-gray-900 mb-4 pb-2.5 border-b border-gray-100 lowercase first-letter:uppercase">
                   PAYMENT INFORMATION
                 </h2>
 
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-                  <div className="bg-gray-50 p-4 rounded border text-center">
-                    <label className="block text-sm text-gray-600 mb-1">
+                  <div className="bg-white px-4 py-3 rounded-lg border border-gray-200">
+                    <label className="block text-[13px] text-gray-500 mb-1">
                       Total Amount
                     </label>
-                    <p className="text-lg font-bold text-gray-900">
+                    <p className="text-lg font-semibold text-gray-900">
                       {formatCurrency(patientData.payments?.totalAmount)}
                     </p>
                   </div>
-                  <div className="bg-green-50 p-4 rounded border text-center">
-                    <label className="block text-sm text-gray-600 mb-1">
+                  <div className="bg-white px-4 py-3 rounded-lg border border-gray-200">
+                    <label className="block text-[13px] text-gray-500 mb-1">
                       Amount Received
                     </label>
-                    <p className="text-lg font-bold text-green-600">
+                    <p className="text-lg font-semibold text-gray-900 tabular-nums">
                       {formatCurrency(patientData.payments?.amountReceived)}
                     </p>
                   </div>
-                  <div className="bg-green-50 p-4 rounded border text-center">
-                    <label className="block text-sm text-gray-600 mb-1">
+                  <div className="bg-white px-4 py-3 rounded-lg border border-gray-200">
+                    <label className="block text-[13px] text-gray-500 mb-1">
                       Total Discount
                     </label>
-                    <p className="text-lg font-bold text-green-600">
+                    <p className="text-lg font-semibold text-gray-900 tabular-nums">
                       {formatCurrency(patientData.payments?.discount)}
                     </p>
                   </div>
-                  <div className="bg-red-50 p-4 rounded border text-center">
-                    <label className="block text-sm text-gray-600 mb-1">
+                  <div className="bg-white px-4 py-3 rounded-lg border border-gray-200">
+                    <label className="block text-[13px] text-gray-500 mb-1">
                       Pending Amount
                     </label>
-                    <p className="text-lg font-bold text-red-600">
+                    <p className="text-lg font-semibold text-rose-700 tabular-nums">
                       {formatCurrency(patientData.payments?.pendingAmount)}
                     </p>
                   </div>
-                  <div className="bg-blue-50 p-4 rounded border text-center">
-                    <label className="block text-sm text-gray-600 mb-1">
+                  <div className="bg-white px-4 py-3 rounded-lg border border-gray-200">
+                    <label className="block text-[13px] text-gray-500 mb-1">
                       Medicine Amount
                     </label>
-                    <p className="text-lg font-bold text-blue-600">
+                    <p className="text-lg font-semibold text-gray-900 tabular-nums">
                       {formatCurrency(patientData.payments?.medicineAmount)}
                     </p>
                   </div>
@@ -1006,7 +973,7 @@ const PatientProfile = () => {
                 {patientData.payments?.transactions &&
                   patientData.payments.transactions.length > 0 && (
                     <div className="mb-4">
-                      <h3 className="text-lg font-semibold text-gray-800 mb-3">
+                      <h3 className="text-sm font-semibold text-gray-800 mb-3">
                         Transaction History
                       </h3>
                       <div className="overflow-x-auto">
@@ -1035,10 +1002,10 @@ const PatientProfile = () => {
                                     {formatDate(transaction.date)}
                                   </td>
                                   <td className="border border-gray-300 px-4 py-2 text-sm">
-                                    {transaction.paymentType || "N/A"}
+                                    {transaction.paymentType || EMPTY}
                                   </td>
                                   <td className="border border-gray-300 px-4 py-2 text-sm">
-                                    {transaction.branch || "N/A"}
+                                    {transaction.branch || EMPTY}
                                   </td>
                                   <td className="border border-gray-300 px-4 py-2 text-sm text-right font-medium">
                                     {formatCurrency(transaction.amount)}

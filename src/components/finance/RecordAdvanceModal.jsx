@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/financeUI";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { ADVANCE_TYPES } from "@/constants/advanceTypes";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const SUBTYPES = ADVANCE_TYPES;
 
@@ -254,63 +255,25 @@ export default function RecordAdvanceModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
+    <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-3 sm:p-5">
 
       {}
-      <div className="flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
 
         {
 
 }
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 pt-4 pb-3.5">
 
           <div className="flex min-w-0 items-center gap-3">
 
-            {}
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                isRecovery
-                  ? "bg-emerald-100 text-emerald-600"
-                  : "bg-indigo-100 text-indigo-600"
-              }`}
-            >
-              {isRecovery ? (
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8c-2.21 0-4 1.343-4 3s1.79 3 4 3 4 1.343 4 3-1.79 3-4 3m0-14v2m0 12v2"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              )}
-            </div>
 
             <div className="min-w-0">
-              <h3 className="truncate text-base font-bold text-slate-900 sm:text-lg">
+              <h3 className="truncate text-[15px] font-semibold text-slate-900">
                 {title}
               </h3>
 
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+              <p className="mt-0.5 text-[13px] text-slate-500">
                 {isRecovery
                   ? "Record money received against an advance"
                   : isFurther
@@ -333,7 +296,7 @@ export default function RecordAdvanceModal({
         {
 
 }
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50">
+        <div className="min-h-0 flex-1 overflow-y-auto">
 
           <div className="space-y-5 p-4 sm:p-6">
 
@@ -346,11 +309,11 @@ export default function RecordAdvanceModal({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-500">
+                    <p className="text-xs font-medium text-gray-500">
                       Outstanding Advance
                     </p>
 
-                    <p className="mt-1 truncate text-sm font-bold text-slate-900 sm:text-base">
+                    <p className="mt-1 truncate text-sm font-semibold text-slate-900 sm:text-base">
                       {receivable.payer?.label}
                     </p>
 
@@ -360,11 +323,11 @@ export default function RecordAdvanceModal({
                   </div>
 
                   <div className="sm:text-right">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-500">
+                    <p className="text-xs font-medium text-gray-500">
                       Remaining
                     </p>
 
-                    <p className="mt-1 text-lg font-bold text-rose-600 sm:text-xl">
+                    <p className="mt-1 text-lg font-semibold text-rose-600 sm:text-xl">
                       {formatCurrency(pending)}
                     </p>
                   </div>
@@ -379,7 +342,7 @@ export default function RecordAdvanceModal({
             {!partyLocked && (
               <section>
                 <div className="mb-3">
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-semibold text-slate-900">
                     Party Details
                   </h4>
 
@@ -438,7 +401,7 @@ export default function RecordAdvanceModal({
                 {}
                 {partyKind === "OTHER" ? (
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                       Name{" "}
                       <span className="text-red-500">
                         *
@@ -452,12 +415,12 @@ export default function RecordAdvanceModal({
                         setPartyLabel(e.target.value)
                       }
                       placeholder="Enter the person or organization name"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                     />
                   </div>
                 ) : (
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                       Select Party{" "}
                       <span className="text-red-500">
                         *
@@ -499,7 +462,7 @@ export default function RecordAdvanceModal({
             {isNewAdvance && (
               <section>
                 <div className="mb-3">
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-semibold text-slate-900">
                     Advance Information
                   </h4>
 
@@ -508,17 +471,17 @@ export default function RecordAdvanceModal({
                   </p>
                 </div>
 
-                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                   Advance Type{" "}
                   <span className="text-red-500">*</span>
                 </label>
 
-                <select
+                <SmartSelect
                   value={subType}
                   onChange={(e) =>
                     setSubType(e.target.value)
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                 >
                   <option value="">
                     Select advance type...
@@ -529,7 +492,7 @@ export default function RecordAdvanceModal({
                       {type}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               </section>
             )}
 
@@ -538,7 +501,7 @@ export default function RecordAdvanceModal({
 }
             <section>
               <div className="mb-3">
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-semibold text-slate-900">
                   {isRecovery
                     ? "Recovery Details"
                     : "Advance Details"}
@@ -553,7 +516,7 @@ export default function RecordAdvanceModal({
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     {isRecovery
                       ? "Received In"
                       : "Paid From"}{" "}
@@ -562,12 +525,12 @@ export default function RecordAdvanceModal({
                     </span>
                   </label>
 
-                  <select
+                  <SmartSelect
                     value={account}
                     onChange={(e) =>
                       setAccount(e.target.value)
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   >
                     <option value="">
                       Select account...
@@ -578,12 +541,12 @@ export default function RecordAdvanceModal({
                         {acc}
                       </option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     Amount{" "}
                     <span className="text-red-500">
                       *
@@ -603,7 +566,7 @@ export default function RecordAdvanceModal({
                         setAmount(e.target.value)
                       }
                       placeholder="0"
-                      className="w-full rounded-xl border border-slate-300 py-2.5 pl-8 pr-3 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                      className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-8 pr-3 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                     />
                   </div>
 
@@ -630,7 +593,7 @@ export default function RecordAdvanceModal({
                         e.target.checked
                       )
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                    className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-indigo-500/30"
                   />
 
                   <div>
@@ -654,7 +617,7 @@ export default function RecordAdvanceModal({
 }
             <section>
               <div className="mb-3">
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-semibold text-slate-900">
                   Transaction Details
                 </h4>
               </div>
@@ -663,30 +626,30 @@ export default function RecordAdvanceModal({
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     Date
                   </label>
 
                   <DebouncedDateInput
                     value={date}
                     onCommit={setDate}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   />
                 </div>
 
                 {}
                 {!partyLocked && (
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                       Branch
                     </label>
 
-                    <select
+                    <SmartSelect
                       value={branch}
                       onChange={(e) =>
                         setBranch(e.target.value)
                       }
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                     >
                       <option value="">
                         Company-level
@@ -697,7 +660,7 @@ export default function RecordAdvanceModal({
                           {b}
                         </option>
                       ))}
-                    </select>
+                    </SmartSelect>
 
                     <p className="mt-1.5 text-xs leading-4 text-slate-400">
                       Leave blank for a company-level
@@ -714,7 +677,7 @@ export default function RecordAdvanceModal({
 }
             <section>
               <div className="mb-3">
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-semibold text-slate-900">
                   Additional Information
                 </h4>
 
@@ -727,7 +690,7 @@ export default function RecordAdvanceModal({
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     Reference{" "}
                     <span className="font-normal text-slate-400">
                       (optional)
@@ -741,13 +704,13 @@ export default function RecordAdvanceModal({
                       setReference(e.target.value)
                     }
                     placeholder="UTR / cheque number / transaction ID"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   />
                 </div>
 
                 {}
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     Remarks
                   </label>
 
@@ -758,7 +721,7 @@ export default function RecordAdvanceModal({
                     }
                     rows={3}
                     placeholder="Add any additional information..."
-                    className="w-full resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   />
                 </div>
 
@@ -784,7 +747,7 @@ export default function RecordAdvanceModal({
                   }`}
                 >
                   <span
-                    className={`text-xs font-bold ${
+                    className={`text-xs font-semibold ${
                       periodLocked
                         ? "text-amber-700"
                         : "text-red-700"
@@ -826,13 +789,13 @@ export default function RecordAdvanceModal({
         {
 
 }
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
 
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="w-full h-9 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             Cancel
           </button>
@@ -841,10 +804,10 @@ export default function RecordAdvanceModal({
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto ${
+            className={`flex w-full items-center justify-center gap-2 h-9 rounded-lg px-3.5 text-sm font-medium text-white shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto ${
               isRecovery
-                ? "bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500"
-                : "bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500"
+                ? "bg-emerald-600 hover:bg-emerald-700 focus:ring-indigo-500/30"
+                : "bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500/30"
             }`}
           >
             {submitting ? (

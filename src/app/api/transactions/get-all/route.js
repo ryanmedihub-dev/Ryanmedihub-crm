@@ -197,7 +197,7 @@ async function computeTransactionsGetAll({
     }
 
     if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
+      const searchRegex = { $regex: escapeRegex(search.trim()), $options: "i" };
 
       const matchingPatients = await Patient.find(
         { $or: [{ "personal.name": searchRegex }, { "personal.phone": searchRegex }] },

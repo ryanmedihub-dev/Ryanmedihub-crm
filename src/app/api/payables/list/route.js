@@ -10,6 +10,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { AGEING_SORT } from "@/lib/ageing";
 import { resolveBranchFilter } from "@/lib/branches";
 import { cacheKey, cached } from "@/lib/cache";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 
@@ -99,7 +100,7 @@ async function computePayablesList({
       }
     }
     if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
+      const searchRegex = { $regex: escapeRegex(search), $options: "i" };
       match.$or = [
         { "payee.label": searchRegex },
         { expenseCategory: searchRegex },

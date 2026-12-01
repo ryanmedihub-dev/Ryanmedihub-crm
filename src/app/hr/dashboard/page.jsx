@@ -3,16 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import HRSidebar from "@/components/Sidebars/HRSidebar";
-import {
-  Users, UserCheck, UserX, CalendarClock, PauseCircle,
-  ClipboardList, TrendingUp, Briefcase, QrCode, Globe,
-  RefreshCw, ArrowRight,
-} from "lucide-react";
-import {
-  AreaChart, Area, BarChart, Bar,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-  ResponsiveContainer, Cell,
-} from "recharts";
+import { ArrowUpRight, ChevronRight, ClipboardList, RefreshCw, Users } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { buttonClass, inputClass, ErrorState } from "@/components/ui";
 
 function buildRange(preset, custom = {}) {
   const now = new Date();
@@ -33,81 +26,76 @@ function buildRange(preset, custom = {}) {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
-const fmtDay  = (d) => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+const fmtDay = (d) => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
-const STATUS_COLORS = {
-  Selected:              "#10b981",
-  Rejected:              "#ef4444",
-  "Interview Scheduled": "#6366f1",
-  "On Hold":             "#f59e0b",
-  Applied:               "#3b82f6",
+// Status hues carry meaning: green selected, red rejected, amber waiting, blue in progress.
+const STATUSES = [
+  { key: "selected",  label: "Selected",            dot: "bg-emerald-600", badge: "bg-emerald-50 text-emerald-700" },
+  { key: "scheduled", label: "Interview scheduled", dot: "bg-indigo-500",  badge: "bg-indigo-50 text-indigo-700" },
+  { key: "applied",   label: "Applied",             dot: "bg-indigo-200",  badge: "bg-gray-100 text-gray-700" },
+  { key: "onHold",    label: "On hold",             dot: "bg-amber-500",   badge: "bg-amber-50 text-amber-700" },
+  { key: "rejected",  label: "Rejected",            dot: "bg-rose-500",    badge: "bg-rose-50 text-rose-700" },
+];
+const BADGE = {
+  Selected: STATUSES[0].badge,
+  "Interview Scheduled": STATUSES[1].badge,
+  Applied: STATUSES[2].badge,
+  "On Hold": STATUSES[3].badge,
+  Rejected: STATUSES[4].badge,
 };
-const STATUS_BG = {
-  Selected:              "bg-emerald-100 text-emerald-700",
-  Rejected:              "bg-red-100 text-red-700",
-  "Interview Scheduled": "bg-indigo-100 text-indigo-700",
-  "On Hold":             "bg-amber-100 text-amber-700",
-  Applied:               "bg-blue-100 text-blue-700",
-};
-
-function StatCard({ label, value, sub, accent, icon: Icon, href, pct, pctLabel }) {
-  const styles = {
-    violet: { card: "border-violet-100", bar: "bg-violet-500", icon: "bg-violet-100 text-violet-600", val: "text-violet-700" },
-    amber:  { card: "border-amber-100",  bar: "bg-amber-500",  icon: "bg-amber-100 text-amber-600",  val: "text-amber-700"  },
-    indigo: { card: "border-indigo-100", bar: "bg-indigo-500", icon: "bg-indigo-100 text-indigo-600",val: "text-indigo-700" },
-  };
-  const s = styles[accent] || styles.violet;
-  const inner = (
-    <div className={`bg-white rounded-2xl border ${s.card} shadow-sm overflow-hidden h-full`}>
-      <div className={`h-1 ${s.bar}`} />
-      <div className="p-5">
-        <div className="flex items-start justify-between mb-4">
-          <div className={`w-10 h-10 rounded-xl ${s.icon} flex items-center justify-center`}>
-            <Icon className="w-5 h-5" />
-          </div>
-          {href && <ArrowRight className="w-4 h-4 text-gray-300" />}
-        </div>
-        <p className={`text-3xl font-bold ${s.val}`}>{value}</p>
-        <p className="text-sm font-semibold text-gray-700 mt-1">{label}</p>
-        {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
-        {pct !== undefined && (
-          <div className="mt-3">
-            <div className="flex justify-between text-[10px] text-gray-400 mb-1">
-              <span>{pctLabel}</span><span>{pct}%</span>
-            </div>
-            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <div className={`h-full rounded-full ${s.bar}`} style={{ width: `${pct}%` }} />
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-  return href ? <Link href={href} className="block h-full hover:scale-[1.01] transition-transform">{inner}</Link> : inner;
-}
-
-function MiniKpi({ label, value, color }) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3 text-center">
-      <p className={`text-xl font-bold ${color}`}>{value}</p>
-      <p className="text-[10px] text-gray-500 font-medium mt-0.5 leading-tight">{label}</p>
-    </div>
-  );
-}
 
 const PRESETS = [
-  { key: "today",     label: "Today"      },
-  { key: "yesterday", label: "Yesterday"  },
-  { key: "last7",     label: "Last 7 Days"},
-  { key: "last30",    label: "Last 30 Days"},
-  { key: "custom",    label: "Custom"     },
+  { key: "today",     label: "Today" },
+  { key: "yesterday", label: "Yesterday" },
+  { key: "last7",     label: "Last 7 days" },
+  { key: "last30",    label: "Last 30 days" },
+  { key: "custom",    label: "Custom" },
 ];
+
+function Cell({ label, value, note, href }) {
+  const body = (
+    <>
+      <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-gray-500">
+        {label}
+        {href && <ArrowUpRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-gray-600 transition-colors" aria-hidden />}
+      </span>
+      <span className="mt-1 block text-3xl font-semibold tracking-tight text-gray-900 tabular-nums">{value}</span>
+      {note && <span className="mt-1 block text-xs text-gray-500 truncate">{note}</span>}
+    </>
+  );
+  const cls = "group block min-w-0 px-5 py-4";
+  return href ? (
+    <Link href={href} className={`${cls} transition-colors duration-150 hover:bg-gray-50 focus-visible:outline-offset-[-2px]`}>{body}</Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+function Panel({ title, sub, action, children, className = "" }) {
+  return (
+    <section className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${className}`} aria-label={title}>
+      <header className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-100">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+          {sub && <p className="text-xs text-gray-500 mt-0.5">{sub}</p>}
+        </div>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+const Empty = ({ children }) => <div className="flex items-center justify-center h-50 px-6 text-sm text-gray-500 text-center">{children}</div>;
+const Bone = ({ className }) => <div className={`bg-gray-100 rounded animate-pulse ${className}`} />;
 
 export default function HRDashboard() {
   const [preset, setPreset]   = useState("last30");
   const [custom, setCustom]   = useState({ from: "", to: "" });
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -119,9 +107,13 @@ export default function HRDashboard() {
         body: JSON.stringify(range),
       });
       const json = await res.json();
-      if (json.success) setData(json);
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
+      if (!json.success) throw new Error(json.message || "Failed to load");
+      setData(json);
+      setLoadError(false);
+    } catch (err) {
+      console.error(err);
+      setLoadError(true);
+    } finally { setLoading(false); }
   }, [preset, custom]);
 
   useEffect(() => {
@@ -130,248 +122,214 @@ export default function HRDashboard() {
   }, [fetchData, preset, custom]);
 
   const total = data?.total ?? 0;
-  const visitedPct = total > 0 ? Math.round(((data?.visitedCount ?? 0) / total) * 100) : 0;
-  const appliedPct = total > 0 ? Math.round(((data?.appliedCount ?? 0) / total) * 100) : 0;
+  const first = loading && !data;
+  const presetLabel = PRESETS.find((p) => p.key === preset)?.label;
+  const hasTrend = (data?.perDay || []).some((d) => d.visited > 0 || d.applied > 0);
+  const positions = (data?.positions || []).slice(0, 8);
+  const topPosition = positions[0]?.count || 0;
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-gray-50">
       <HRSidebar />
-      <main className="flex-1 flex flex-col min-w-0 overflow-auto">
+      <main className="flex-1 min-w-0 px-4 pt-16 pb-8 sm:px-6 lg:px-8 lg:pt-7">
 
-        <header className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10 shadow-sm shrink-0">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-linear-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md">
-                <TrendingUp className="w-4 h-4 text-white" />
-              </div>
-              <div>
-                <h1 className="text-base font-bold text-gray-900 leading-none">HR Dashboard</h1>
-                <p className="text-xs text-gray-500 mt-0.5">Recruitment overview & analytics</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+        <header className="pb-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-gray-900">Recruitment</h1>
+            <p className="mt-1 text-sm text-gray-500">Candidates added in the selected period, by source and status.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="radiogroup" aria-label="Period" className="inline-flex flex-wrap gap-0.5 p-0.5 rounded-lg bg-gray-100">
               {PRESETS.map(({ key, label }) => (
-                <button key={key} onClick={() => setPreset(key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    preset === key
-                      ? "bg-violet-600 text-white shadow-sm"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                <button key={key} type="button" role="radio" aria-checked={preset === key} onClick={() => setPreset(key)}
+                  className={`h-7 px-2.5 rounded-md text-[13px] font-medium transition-colors duration-150 ${
+                    preset === key ? "bg-white text-gray-900 shadow-xs" : "text-gray-600 hover:text-gray-900"
                   }`}>
                   {label}
                 </button>
               ))}
-              {preset === "custom" && (
-                <div className="flex gap-1.5">
-                  <input type="date" value={custom.from}
-                    onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))}
-                    className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-300" />
-                  <input type="date" value={custom.to}
-                    onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))}
-                    className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-300" />
-                </div>
-              )}
-              <button onClick={fetchData} disabled={loading}
-                className="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
-                <RefreshCw className={`w-3.5 h-3.5 text-gray-600 ${loading ? "animate-spin" : ""}`} />
-              </button>
             </div>
+            {preset === "custom" && (
+              <div className="flex items-center gap-1.5">
+                <input type="date" aria-label="From" value={custom.from} max={custom.to || undefined}
+                  onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} className={inputClass(false, "w-36")} />
+                <span className="text-gray-400 text-sm" aria-hidden>–</span>
+                <input type="date" aria-label="To" value={custom.to} min={custom.from || undefined}
+                  onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} className={inputClass(false, "w-36")} />
+              </div>
+            )}
+            <button type="button" onClick={fetchData} disabled={loading} aria-label="Refresh" title="Refresh" className={buttonClass("secondary", "icon")}>
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
+            </button>
+            <Link href="/hr/candidates" className={buttonClass("primary")}>
+              <ClipboardList className="w-4 h-4" aria-hidden />
+              Candidates
+            </Link>
           </div>
         </header>
 
-        <div className="flex-1 p-5 lg:p-6 space-y-5 overflow-auto">
+        {loadError && !loading ? (
+          <ErrorState description="The recruitment figures didn't load." onRetry={fetchData} />
+        ) : (
+          <div className={`space-y-6 transition-opacity ${loading && data ? "opacity-60" : ""}`}>
 
-          {loading && !data ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="w-8 h-8 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <StatCard
-                  icon={Users} label="Total Candidates" value={data?.total ?? 0}
-                  sub="All sources combined" accent="violet"
-                  pct={100} pctLabel="All candidates"
-                />
-                <StatCard
-                  icon={QrCode} label="Visited via QR" value={data?.visitedCount ?? 0}
-                  sub="Physically came in" accent="amber" href="/hr/visited"
-                  pct={visitedPct} pctLabel="of total"
-                />
-                <StatCard
-                  icon={Globe} label="Applied Online" value={data?.appliedCount ?? 0}
-                  sub="Applied via direct link" accent="indigo" href="/hr/applied"
-                  pct={appliedPct} pctLabel="of total"
-                />
-              </div>
+            {/* Overview: volume and source on top, status mix underneath, selection rate beside */}
+            <section aria-label="Candidate overview" className="grid grid-cols-1 xl:grid-cols-4 bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="xl:col-span-3 xl:border-r border-gray-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+                  {first ? (
+                    Array.from({ length: 3 }, (_, i) => (
+                      <div key={i} className="px-5 py-4"><Bone className="h-3.5 w-24" /><Bone className="mt-3 h-8 w-16" /></div>
+                    ))
+                  ) : (
+                    <>
+                      <Cell label="Candidates" value={total} note={presetLabel} href="/hr/candidates" />
+                      <Cell label="Visited (QR)" value={data?.visitedCount ?? 0} note={`${pct(data?.visitedCount, total)}% walked in`} href="/hr/visited" />
+                      <Cell label="Applied online" value={data?.appliedCount ?? 0} note={`${pct(data?.appliedCount, total)}% via the link`} href="/hr/applied" />
+                    </>
+                  )}
+                </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                <MiniKpi label="Applied"   value={data?.applied   ?? 0} color="text-blue-600" />
-                <MiniKpi label="Scheduled" value={data?.scheduled ?? 0} color="text-indigo-600" />
-                <MiniKpi label="Selected"  value={data?.selected  ?? 0} color="text-emerald-600" />
-                <MiniKpi label="Rejected"  value={data?.rejected  ?? 0} color="text-red-600" />
-                <MiniKpi label="On Hold"   value={data?.onHold    ?? 0} color="text-amber-600" />
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                  <div className="flex items-center gap-2 mb-4">
-                    <TrendingUp className="w-4 h-4 text-violet-500" />
-                    <h2 className="text-sm font-bold text-gray-800">Visited vs Applied — Daily Trend</h2>
+                <div className="px-5 pb-4 border-t border-gray-100">
+                  <div className="mt-3.5 flex h-2 rounded-full overflow-hidden bg-gray-100" role="img"
+                    aria-label={STATUSES.map((s) => `${s.label} ${data?.[s.key] ?? 0}`).join(", ")}>
+                    {!first && total > 0 && STATUSES.map((s) => (
+                      <div key={s.key} className={`${s.dot} transition-[width] duration-300`} style={{ width: `${pct(data?.[s.key], total)}%` }} />
+                    ))}
                   </div>
-                  {(data?.perDay?.filter(d => d.visited > 0 || d.applied > 0).length ?? 0) > 0 ? (
+                  <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500">
+                    {STATUSES.map((s) => (
+                      <li key={s.key} className="flex items-center gap-1.5">
+                        <span className={`w-2 h-2 rounded-sm ${s.dot}`} aria-hidden />
+                        {s.label}
+                        <span className="font-medium text-gray-900 tabular-nums">{first ? "–" : data?.[s.key] ?? 0}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <Link href="/hr/selected" className="group flex flex-col px-5 py-4 border-t xl:border-t-0 border-gray-200 bg-gray-50/60 transition-colors duration-150 hover:bg-gray-100/60 focus-visible:outline-offset-[-2px]">
+                <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-gray-500">
+                  Selection rate
+                  <ArrowUpRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-gray-600 transition-colors" aria-hidden />
+                </span>
+                {first ? <Bone className="mt-3 h-8 w-20" /> : (
+                  <span className="mt-1 block text-3xl font-semibold tracking-tight text-gray-900 tabular-nums">{pct(data?.selected, total)}%</span>
+                )}
+                <span className="mt-1 text-xs text-gray-500">
+                  <span className="font-medium text-gray-900 tabular-nums">{data?.selected ?? 0}</span> selected of {total}
+                </span>
+                <span className="mt-auto pt-4 text-xs text-gray-500">
+                  <span className="font-medium text-gray-900 tabular-nums">{data?.scheduled ?? 0}</span> interviews still scheduled
+                </span>
+              </Link>
+            </section>
+
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+              <Panel title="Daily intake" sub="New candidates per day, by source" className="xl:col-span-2">
+                <div className="px-3 pt-4 pb-2">
+                  {first ? <Bone className="h-50 mx-2" /> : hasTrend ? (
                     <ResponsiveContainer width="100%" height={200}>
-                      <AreaChart data={data.perDay} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="gVisited" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25} />
-                            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id="gApplied" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#6366f1" stopOpacity={0.2} />
-                            <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                        <XAxis dataKey="date" tickFormatter={fmtDay} tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                        <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} allowDecimals={false} />
-                        <Tooltip labelFormatter={fmtDay} contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: 11 }} />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Area type="monotone" dataKey="visited" name="Visited (QR)" stroke="#f59e0b" strokeWidth={2} fill="url(#gVisited)" dot={false} />
-                        <Area type="monotone" dataKey="applied" name="Applied Online" stroke="#6366f1" strokeWidth={2} fill="url(#gApplied)" dot={false} />
+                      <AreaChart data={data.perDay} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="date" tickFormatter={fmtDay} tick={{ fontSize: 11 }} minTickGap={16} />
+                        <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                        <Tooltip labelFormatter={fmtDay} />
+                        <Legend wrapperStyle={{ fontSize: 12 }} />
+                        <Area type="monotone" dataKey="visited" name="Visited (QR)" stroke="var(--chart-out)" strokeWidth={2} fill="var(--chart-out)" fillOpacity={0.08} dot={false} />
+                        <Area type="monotone" dataKey="applied" name="Applied online" stroke="var(--chart-in)" strokeWidth={2} fill="var(--chart-in)" fillOpacity={0.08} dot={false} />
                       </AreaChart>
                     </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-50 text-sm text-gray-400">No data for selected range</div>
-                  )}
+                  ) : <Empty>No candidates were added in this period.</Empty>}
                 </div>
+              </Panel>
 
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                  <h2 className="text-sm font-bold text-gray-800 mb-4">Status Breakdown</h2>
-                  <div className="space-y-3">
-                    {(data?.byStatus || []).map(({ _id, count }) => {
-                      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                      return (
-                        <div key={_id}>
-                          <div className="flex items-center justify-between text-xs mb-1">
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BG[_id] || "bg-gray-100 text-gray-600"}`}>
-                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: STATUS_COLORS[_id] || "#6b7280" }} />
-                              {_id || "Unknown"}
-                            </span>
-                            <span className="font-bold text-gray-700">{count}</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-500"
-                              style={{ width: `${pct}%`, backgroundColor: STATUS_COLORS[_id] || "#6b7280" }} />
-                          </div>
+              <Panel title="Positions" sub="Most applied-for roles">
+                {first ? (
+                  <div className="p-5 space-y-4">{Array.from({ length: 5 }, (_, i) => <Bone key={i} className="h-4" />)}</div>
+                ) : positions.length ? (
+                  <ul className="p-5 space-y-3">
+                    {positions.map((p) => (
+                      <li key={p._id || "none"}>
+                        <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                          <span className="truncate text-gray-700">{p._id || "Not specified"}</span>
+                          <span className="font-medium text-gray-900 tabular-nums">{p.count}</span>
                         </div>
-                      );
-                    })}
-                    {!data?.byStatus?.length && <p className="text-sm text-gray-400 text-center py-8">No data</p>}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Briefcase className="w-4 h-4 text-violet-500" />
-                    <h2 className="text-sm font-bold text-gray-800">Positions Applied For</h2>
-                  </div>
-                  {(data?.positions?.length ?? 0) > 0 ? (
-                    <ResponsiveContainer width="100%" height={200}>
-                      <BarChart data={data.positions.slice(0, 8)} layout="vertical" margin={{ left: 5, right: 15 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-                        <XAxis type="number" tick={{ fontSize: 10, fill: "#9ca3af" }} allowDecimals={false} />
-                        <YAxis dataKey="_id" type="category" tick={{ fontSize: 10, fill: "#374151" }} width={90} />
-                        <Tooltip formatter={(v) => [v, "Applicants"]} contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: 11 }} />
-                        <Bar dataKey="count" radius={[0, 5, 5, 0]} maxBarSize={18}>
-                          {(data?.positions || []).slice(0, 8).map((_, i) => (
-                            <Cell key={i} fill={["#7c3aed","#6366f1","#f59e0b","#10b981","#ef4444","#3b82f6","#8b5cf6","#14b8a6"][i % 8]} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-50 text-sm text-gray-400">No data for selected range</div>
-                  )}
-                </div>
-
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-sm font-bold text-gray-800">Recent Candidates</h2>
-                    <Link href="/hr/candidates" className="text-xs text-violet-600 font-semibold hover:underline flex items-center gap-1">
-                      View all <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                  {(data?.recentCandidates?.length ?? 0) > 0 ? (
-                    <div className="space-y-2.5">
-                      {data.recentCandidates.map((c) => (
-                        <div key={c._id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gray-50 transition-colors">
-                          <div className="w-8 h-8 rounded-full bg-violet-100 flex items-center justify-center shrink-0">
-                            <span className="text-violet-700 font-bold text-[10px]">{c.name?.slice(0,2).toUpperCase()}</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-gray-800 truncate leading-none">{c.name}</p>
-                            <p className="text-xs text-gray-400 mt-0.5 truncate">{c.position || "—"}</p>
-                          </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${STATUS_BG[c.status] || "bg-gray-100 text-gray-600"}`}>
-                            {c.status}
-                          </span>
+                        <div className="mt-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                          <div className="h-full rounded-full bg-indigo-500" style={{ width: `${pct(p.count, topPosition)}%` }} />
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center h-50 text-sm text-gray-400">No candidates yet</div>
-                  )}
-                </div>
-              </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <Empty>No positions recorded in this period.</Empty>}
+              </Panel>
+            </div>
 
-              {(data?.byHr?.length ?? 0) > 0 && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                  <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-                    <Briefcase className="w-4 h-4 text-violet-500" />
-                    <h2 className="text-sm font-bold text-gray-800">HR Performance</h2>
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+              <Panel
+                title="Recent candidates"
+                sub="Latest added in this period"
+                action={<Link href="/hr/candidates" className={buttonClass("ghost", "sm")}>All <ChevronRight className="w-3.5 h-3.5" aria-hidden /></Link>}
+                className="self-start"
+              >
+                {first ? (
+                  <div className="divide-y divide-gray-100">{Array.from({ length: 4 }, (_, i) => <div key={i} className="px-5 py-3.5"><Bone className="h-4 w-40" /></div>)}</div>
+                ) : data?.recentCandidates?.length ? (
+                  <ul className="divide-y divide-gray-100">
+                    {data.recentCandidates.map((c) => (
+                      <li key={c._id} className="flex items-center gap-3 px-5 h-14">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-gray-900 truncate">{c.name || "Unnamed"}</p>
+                          <p className="text-xs text-gray-500 truncate">
+                            {c.position || "No position"} · {c.createdAt ? fmtDay(c.createdAt) : "—"}
+                          </p>
+                        </div>
+                        <span className={`shrink-0 inline-flex items-center h-5 px-2 rounded-md text-xs font-medium whitespace-nowrap ${BADGE[c.status] || "bg-gray-100 text-gray-700"}`}>
+                          {c.status || "Unknown"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+                    <Users className="w-5 h-5 text-gray-400 mb-2" aria-hidden />
+                    <p className="text-sm font-medium text-gray-900">No candidates in this period</p>
+                    <p className="text-xs text-gray-500 mt-1">New applications and QR walk-ins show here.</p>
                   </div>
+                )}
+              </Panel>
+
+              <Panel title="By recruiter" sub="Candidates assigned to each HR in this period" className="xl:col-span-2 self-start">
+                {first ? (
+                  <div className="p-5 space-y-3">{Array.from({ length: 3 }, (_, i) => <Bone key={i} className="h-5" />)}</div>
+                ) : data?.byHr?.length ? (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-[13px]">
                       <thead>
-                        <tr className="bg-gray-50 border-b border-gray-100">
-                          {["HR Name","Total","Scheduled","Selected","Rejected","On Hold","Conversion Rate"].map((h) => (
-                            <th key={h} className={`px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wide ${h === "HR Name" ? "text-left" : "text-center"}`}>{h}</th>
+                        <tr className="border-b border-gray-100 text-xs text-gray-500">
+                          <th className="px-5 py-2.5 text-left font-medium">Recruiter</th>
+                          {["Total", "Scheduled", "Selected", "Rejected", "On hold"].map((h) => (
+                            <th key={h} className="px-3 py-2.5 text-right font-medium">{h}</th>
                           ))}
+                          <th className="px-5 py-2.5 text-left font-medium">Selection rate</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50">
+                      <tbody className="divide-y divide-gray-100">
                         {data.byHr.map((hr) => {
-                          const conv = hr.total > 0 ? Math.round((hr.selected / hr.total) * 100) : 0;
+                          const conv = pct(hr.selected, hr.total);
                           return (
-                            <tr key={hr._id} className="hover:bg-gray-50 transition-colors">
-                              <td className="px-4 py-3">
-                                <div className="flex items-center gap-2.5">
-                                  <div className="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center shrink-0">
-                                    <span className="text-violet-700 font-bold text-[10px]">{(hr._id || "?").slice(0,2).toUpperCase()}</span>
-                                  </div>
-                                  <span className="font-semibold text-gray-800 text-sm">{hr._id || "Unassigned"}</span>
-                                </div>
-                              </td>
+                            <tr key={hr._id || "unassigned"} className="hover:bg-gray-50/80">
+                              <td className="px-5 py-2.5 font-medium text-gray-900 whitespace-nowrap">{hr._id || "Unassigned"}</td>
                               {[hr.total, hr.scheduled, hr.selected, hr.rejected, hr.onHold].map((v, i) => (
-                                <td key={i} className="px-4 py-3 text-center">
-                                  <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
-                                    i === 0 ? "bg-violet-50 text-violet-700"
-                                    : i === 1 ? "bg-indigo-50 text-indigo-700"
-                                    : i === 2 ? "bg-emerald-50 text-emerald-700"
-                                    : i === 3 ? "bg-red-50 text-red-600"
-                                    : "bg-amber-50 text-amber-700"
-                                  }`}>{v}</span>
-                                </td>
+                                <td key={i} className={`px-3 py-2.5 text-right tabular-nums ${i === 0 ? "font-medium text-gray-900" : "text-gray-600"}`}>{v ?? 0}</td>
                               ))}
-                              <td className="px-4 py-3">
-                                <div className="flex items-center gap-2 justify-center">
+                              <td className="px-5 py-2.5">
+                                <div className="flex items-center gap-2">
                                   <div className="w-20 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                                    <div className={`h-full rounded-full ${conv >= 50 ? "bg-emerald-500" : conv >= 25 ? "bg-amber-400" : "bg-red-400"}`}
-                                      style={{ width: `${conv}%` }} />
+                                    <div className="h-full rounded-full bg-indigo-500" style={{ width: `${conv}%` }} />
                                   </div>
-                                  <span className="text-xs font-bold text-gray-700 tabular-nums w-8">{conv}%</span>
+                                  <span className="w-9 text-xs font-medium text-gray-700 tabular-nums">{conv}%</span>
                                 </div>
                               </td>
                             </tr>
@@ -380,11 +338,11 @@ export default function HRDashboard() {
                       </tbody>
                     </table>
                   </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                ) : <Empty>No candidates were assigned to a recruiter in this period.</Empty>}
+              </Panel>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

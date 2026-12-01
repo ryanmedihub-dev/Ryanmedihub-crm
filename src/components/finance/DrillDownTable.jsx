@@ -34,7 +34,9 @@ import RevisePayableModal from "./RevisePayableModal";
 import ReviseReceivableModal from "./ReviseReceivableModal";
 import DocumentHistory from "./DocumentHistory";
 import TransactionDetailModal from "./TransactionDetailModal";
+import { confirmAction } from "@/components/ui/confirm";
 import DocumentDetailModal from "./DocumentDetailModal";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DELETE_ENDPOINTS = {
   TRANSPLANT: "/api/transactions/transplant/delete",
@@ -366,7 +368,7 @@ export default function DrillDownTable({
       window.alert(`No delete route for "${row.transactionCategory}" — refusing to guess.`);
       return;
     }
-    if (!window.confirm("Delete this transaction? This cannot be undone.")) return;
+    if (!await confirmAction("Delete this transaction? This cannot be undone.")) return;
     const res = await fetch(endpoint, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -434,13 +436,13 @@ export default function DrillDownTable({
     return (
       <div className="flex items-center justify-end gap-2">
         {viewButton(row)}
-        <button
+        <button aria-label="Edit"
           onClick={() => router.push(`/admin/transactions/edit/${row._id}`)}
           className="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-600"
         >
           <Pencil className="w-3.5 h-3.5" />
         </button>
-        <button onClick={() => handleDelete(row)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-600">
+        <button aria-label="Delete" onClick={() => handleDelete(row)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-600">
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -462,7 +464,7 @@ export default function DrillDownTable({
 
   const cancelDocument = async (row) => {
     const label = (isPayableSection ? row.payee?.label : row.payer?.label) || "this document";
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Permanently delete ${label}?\n\n${formatCurrency(row.totalAmount)} · nothing has been ${
         isPayableSection ? "paid" : "received"
       } against it yet.\n\nThis cannot be undone.`,
@@ -551,7 +553,7 @@ export default function DrillDownTable({
     { key: "closing", label: columnLabels.closing, numeric: true },
     { key: "count", label: "Count", numeric: true, render: (r) => r.count ?? "—" },
     { key: "go", label: "", render: () => <ChevronRight className="w-4 h-4 text-gray-300 inline" /> },
-  ];
+  ].filter((col) => col.label !== null); // a section passes null to drop a column it has no use for
 
   const documentColumns = [
     {
@@ -603,7 +605,7 @@ export default function DrillDownTable({
       render: (r) =>
         r.advanceInHand > 0 ? (
           <span className="text-amber-700 font-semibold" title="Advance in hand — this party has been paid more than they're currently owed">
-            −{formatCurrency(r.advanceInHand)} <span className="text-[10px] font-normal">(advance in hand)</span>
+            −{formatCurrency(r.advanceInHand)} <span className="text-[11px] font-normal">(advance in hand)</span>
           </span>
         ) : (
           formatCurrency(r.pending)
@@ -623,7 +625,7 @@ export default function DrillDownTable({
         return (
           <div>
             <p className="text-xs text-gray-600">{formatDate(r.dueDate)}</p>
-            {!cleared && <p className={`text-[10px] ${AGEING_TONE_CLASSES[info.tone]}`}>{info.text}</p>}
+            {!cleared && <p className={`text-[11px] ${AGEING_TONE_CLASSES[info.tone]}`}>{info.text}</p>}
           </div>
         );
       },
@@ -639,14 +641,14 @@ export default function DrillDownTable({
       render: (r) => {
         if (r.sourceKind === "BORROWING") {
           return (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-violet-50 text-violet-700 border-violet-200">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border bg-indigo-50 text-indigo-700 border-indigo-200">
               Borrowing
             </span>
           );
         }
         if (r.sourceKind === "ADVANCE") {
           return (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-teal-50 text-teal-700 border-teal-200">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border bg-teal-50 text-teal-700 border-teal-200">
               Advance
             </span>
           );
@@ -656,7 +658,7 @@ export default function DrillDownTable({
         if (!isSale && !isExpense) return "—";
         return (
           <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
               isSale
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : "bg-rose-50 text-rose-700 border-rose-200"
@@ -676,7 +678,7 @@ export default function DrillDownTable({
   const statusOptions = isPayableSection ? PAYABLE_STATUS_OPTIONS : RECEIVABLE_STATUS_OPTIONS;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 space-y-4">
+    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           {drill.level > 1 && (
@@ -685,7 +687,7 @@ export default function DrillDownTable({
             </button>
           )}
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-gray-900 truncate">
+            <h3 className="text-sm font-semibold text-gray-900 truncate">
               {sectionConfig.title || key}
               {drill.headLabel && (
                 <span className="text-gray-400 font-normal"> / {drill.headLabel}</span>
@@ -712,7 +714,7 @@ export default function DrillDownTable({
                   className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs w-32"
                 />
               )}
-              <select
+              <SmartSelect
                 value={scope.status}
                 onChange={(e) => updateScope({ status: e.target.value })}
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -721,8 +723,8 @@ export default function DrillDownTable({
                 {statusOptions.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
-              </select>
-              <select
+              </SmartSelect>
+              <SmartSelect
                 value={scope.ageing}
                 onChange={(e) => updateScope({ ageing: e.target.value })}
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -731,12 +733,12 @@ export default function DrillDownTable({
                 {AGEING_BUCKETS.map((b) => (
                   <option key={b.value} value={b.value}>{b.label}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </>
           )}
           {!isControlled && (
             <>
-              <select
+              <SmartSelect
                 value={scope.branch}
                 onChange={(e) => updateScope({ branch: e.target.value })}
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -745,7 +747,7 @@ export default function DrillDownTable({
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <DebouncedDateInput
                 value={scope.dateFrom}
                 onCommit={(v) => updateScope({ dateFrom: v })}
@@ -779,6 +781,7 @@ export default function DrillDownTable({
 
       {atDocuments ? (
         <AccountingTable
+          bare
           columns={documentColumns}
           rows={rows}
           loading={loading}
@@ -793,6 +796,7 @@ export default function DrillDownTable({
         />
       ) : atLeaf ? (
         <AccountingTable
+          bare
           columns={txColumns}
           rows={rows}
           loading={loading}
@@ -805,6 +809,7 @@ export default function DrillDownTable({
         />
       ) : (
         <AccountingTable
+          bare
           columns={groupColumns}
           rows={rows}
           loading={loading}
@@ -874,13 +879,13 @@ export default function DrillDownTable({
       )}
 
       {historyDoc && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">
+              <h3 className="text-lg font-semibold text-gray-900">
                 History — {(isPayableSection ? historyDoc.payee?.label : historyDoc.payer?.label) || "Document"}
               </h3>
-              <button onClick={() => setHistoryDoc(null)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+              <button type="button" onClick={() => setHistoryDoc(null)} aria-label="Close" className="p-1.5 hover:bg-gray-100 rounded-lg">
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>

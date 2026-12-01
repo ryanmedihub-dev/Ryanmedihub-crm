@@ -19,8 +19,8 @@ export default function AssetsLayout({ children }) {
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto space-y-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Assets</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
+            <h1 className="text-xl font-semibold text-gray-900">Assets</h1>
+            <p className="mt-1 text-sm text-gray-500">
               Everything the business owns or is owed — cash &amp; bank, receivables, advances
               and loan accounts.
             </p>

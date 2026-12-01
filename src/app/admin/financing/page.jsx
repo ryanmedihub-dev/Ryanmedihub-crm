@@ -33,9 +33,10 @@ import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { settlementLinesFor } from "@/lib/advanceSettlements";
 import { useToast } from "@/components/Toast";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STAT_TONES = {
-  violet: "text-violet-600 bg-violet-50",
+  violet: "text-indigo-600 bg-indigo-50",
   teal: "text-teal-600 bg-teal-50",
   amber: "text-amber-600 bg-amber-50",
   emerald: "text-emerald-600 bg-emerald-50",
@@ -46,30 +47,25 @@ const STAT_TONES = {
 function StatCard({ icon: Icon, tone = "indigo", label, value, sub, loading }) {
   const toneCls = STAT_TONES[tone] || STAT_TONES.indigo;
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
-      <div className="flex items-center gap-2">
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${toneCls}`}>
-          <Icon className="h-4 w-4" />
-        </span>
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide truncate">{label}</p>
-      </div>
+    <div className="bg-white px-5 py-4">
+      <p className="text-[13px] text-gray-500 truncate">{label}</p>
       {loading ? (
         <div className="h-7 w-28 bg-gray-100 rounded animate-pulse mt-2.5" />
       ) : (
-        <p className="text-xl font-bold text-gray-900 mt-2">{value}</p>
+        <p className="text-xl font-semibold tracking-tight tabular-nums text-gray-900 mt-1.5">{value}</p>
       )}
-      {sub ? <p className="text-[11px] text-gray-400 mt-1">{sub}</p> : null}
+      {sub ? <p className="text-xs text-gray-500 mt-1">{sub}</p> : null}
     </div>
   );
 }
 
 function ProgressBar({ pct, tone = "indigo" }) {
   const barCls =
-    tone === "violet" ? "bg-violet-500" : tone === "teal" ? "bg-teal-500" : "bg-indigo-500";
+    tone === "violet" ? "bg-indigo-500" : tone === "teal" ? "bg-teal-500" : "bg-indigo-500";
   const clamped = Math.max(0, Math.min(100, pct || 0));
   return (
     <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-      <div className={`h-full rounded-full ${barCls} transition-all`} style={{ width: `${clamped}%` }} />
+      <div className={`h-full rounded-full ${barCls} transition-[width] duration-500 ease-(--ease-out)`} style={{ width: `${clamped}%` }} />
     </div>
   );
 }
@@ -91,11 +87,11 @@ function ToggleSwitch({ checked, onChange, label }) {
 
 function SectionCard({ icon: Icon, title, count, right, children }) {
   return (
-    <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+    <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           {Icon && <Icon className="w-4 h-4 text-gray-400" />}
-          <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">{title}</h2>
+          <h2 className="text-sm font-medium text-gray-700">{title}</h2>
           {count != null && (
             <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[11px] font-semibold">
               {count}
@@ -130,15 +126,12 @@ function FinancingPageInner() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-xl">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <Wallet className="h-5 w-5" />
-                </span>
-                <h1 className="text-2xl font-bold text-gray-900">Financing</h1>
+                <h1 className="text-xl font-semibold tracking-tight text-gray-900">Financing</h1>
               </div>
               <p className="text-sm text-gray-500 mt-2">
                 Money borrowed that must be repaid, and money advanced that must come back — never a
@@ -157,15 +150,15 @@ function FinancingPageInner() {
             <div className="inline-flex rounded-xl border border-gray-200 p-1 bg-white shadow-sm">
               <button
                 onClick={() => setTabAndUrl("borrowings")}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-                  tab === "borrowings" ? "bg-violet-600 text-white" : "text-gray-600 hover:bg-gray-50"
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  tab === "borrowings" ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
                 <HandCoins className="w-4 h-4" /> Borrowings
               </button>
               <button
                 onClick={() => setTabAndUrl("advances")}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   tab === "advances" ? "bg-teal-600 text-white" : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
@@ -175,10 +168,10 @@ function FinancingPageInner() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <SmartSelect
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
-              className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
+              className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white shadow-xs"
             >
               <option value="">All branches</option>
               {ALL_BRANCHES.map((b) => (
@@ -186,12 +179,12 @@ function FinancingPageInner() {
                   {b}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
             <ToggleSwitch checked={includeCancelled} onChange={setIncludeCancelled} label="Include cancelled" />
             {filtersActive && (
               <button
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-500 hover:text-gray-700"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset filters
               </button>
@@ -437,7 +430,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
       label: "Direction",
       render: (r) => (
         <span
-          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
             r.direction === "OUT" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"
           }`}
         >
@@ -455,7 +448,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
       label: "Settlement",
       render: (r) =>
         r.settlesReceivableId ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
             <Link2 className="w-3 h-3" /> Settling a receivable
           </span>
         ) : (
@@ -469,7 +462,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden">
         <StatCard
           icon={HandCoins}
           tone="violet"
@@ -509,16 +502,16 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
         <div className="inline-flex rounded-xl border border-gray-200 p-1 bg-white shadow-sm">
           <button
             onClick={() => setView("ledger")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-              view === "ledger" ? "bg-violet-600 text-white" : "text-gray-600 hover:bg-gray-50"
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              view === "ledger" ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50"
             }`}
           >
             Loans
           </button>
           <button
             onClick={() => setView("transactions")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-              view === "transactions" ? "bg-violet-600 text-white" : "text-gray-600 hover:bg-gray-50"
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              view === "transactions" ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50"
             }`}
           >
             Transactions
@@ -528,19 +521,19 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={exportRows}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50"
           >
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
           <button
             onClick={refreshAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
           <button
             onClick={() => setBorrowModal({ mode: "IN", payable: null })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-violet-600 text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-violet-700"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium shadow-xs hover:bg-indigo-700"
           >
             <HandCoins className="w-3.5 h-3.5" /> Record Borrowing
           </button>
@@ -555,7 +548,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" /> {loansError}
                 </span>
-                <button onClick={() => loadLoans(loansMeta.page)} className="font-semibold underline shrink-0">
+                <button onClick={() => loadLoans(loansMeta.page)} className="font-medium underline shrink-0">
                   Retry
                 </button>
               </div>
@@ -575,19 +568,19 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
                 renderRowActions={(row) => (
                   <div className="flex items-center justify-end gap-1.5">
                     {!row.isCancelled && row.pending > 0 && (
-                      <button onClick={() => setBorrowModal({ mode: "OUT", payable: row })} title="Record Repayment" className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                      <button onClick={() => setBorrowModal({ mode: "OUT", payable: row })} title="Record Repayment" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                         <HandCoins className="w-3.5 h-3.5" />
                       </button>
                     )}
                     {!row.isCancelled && (
-                      <button onClick={() => setBorrowModal({ mode: "IN", payable: row })} title="Add Tranche" className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                      <button onClick={() => setBorrowModal({ mode: "IN", payable: row })} title="Add Tranche" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button onClick={() => setReviseLoan(row)} title="Revise / Cancel loan" className="p-1.5 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100">
+                    <button onClick={() => setReviseLoan(row)} title="Revise / Cancel loan" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => openHistory(row)} title="View History" className="p-1.5 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100">
+                    <button onClick={() => openHistory(row)} title="View History" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                       <History className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -605,15 +598,15 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
             title="Borrowing Transactions"
             count={rowsMeta.total}
             right={
-              <select
+              <SmartSelect
                 value={directionFilter}
                 onChange={(e) => setDirectionFilter(e.target.value)}
-                className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
+                className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs bg-white"
               >
                 <option value="">All directions</option>
                 <option value="IN">Received</option>
                 <option value="OUT">Repayment</option>
-              </select>
+              </SmartSelect>
             }
           >
             {rowsError ? (
@@ -621,7 +614,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" /> {rowsError}
                 </span>
-                <button onClick={() => loadRows(rowsMeta.page)} className="font-semibold underline shrink-0">
+                <button onClick={() => loadRows(rowsMeta.page)} className="font-medium underline shrink-0">
                   Retry
                 </button>
               </div>
@@ -645,7 +638,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
                         <Link2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button onClick={() => setEditRow(row)} title="Edit" className="p-1.5 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100">
+                    <button onClick={() => setEditRow(row)} title="Edit" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -669,11 +662,11 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
         <SettleAgainstModal kind="borrowing" row={settleRow} toast={toast} onClose={() => setSettleRow(null)} onSuccess={() => { setSettleRow(null); refreshAll(); }} />
       )}
       {historyDoc && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">History — {historyDoc.payee?.label || "Loan"}</h3>
-              <button onClick={() => setHistoryDoc(null)} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
+              <h3 className="text-lg font-semibold text-gray-900">History — {historyDoc.payee?.label || "Loan"}</h3>
+              <button type="button" onClick={() => setHistoryDoc(null)} aria-label="Close" className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
             </div>
             <div className="p-5">
               <DocumentHistory doc={historyDoc} kind="payable" transactions={historyRows} loading={historyLoading} />
@@ -896,7 +889,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
       label: "Direction",
       render: (r) => (
         <span
-          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${
             r.direction === "OUT" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"
           }`}
         >
@@ -917,7 +910,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
         if (lines.length === 0) return "—";
         const total = lines.reduce((sum, l) => sum + (l.amount || 0), 0);
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
             <Link2 className="w-3 h-3" />{" "}
             {lines.length > 1
               ? `Settling ${lines.length} payables · ${formatCurrency(total)}`
@@ -973,7 +966,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
         <div className="inline-flex rounded-xl border border-gray-200 p-1 bg-white shadow-sm">
           <button
             onClick={() => setView("ledger")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               view === "ledger" ? "bg-teal-600 text-white" : "text-gray-600 hover:bg-gray-50"
             }`}
           >
@@ -981,7 +974,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
           </button>
           <button
             onClick={() => setView("transactions")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               view === "transactions" ? "bg-teal-600 text-white" : "text-gray-600 hover:bg-gray-50"
             }`}
           >
@@ -992,19 +985,19 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={exportRows}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50"
           >
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
           <button
             onClick={refreshAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
           <button
             onClick={() => setAdvanceModal({ mode: "OUT", receivable: null })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 text-white rounded-xl text-sm font-semibold shadow-sm hover:bg-teal-700"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium shadow-xs hover:bg-indigo-700"
           >
             <Landmark className="w-3.5 h-3.5" /> Record Advance
           </button>
@@ -1019,7 +1012,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" /> {advancesError}
                 </span>
-                <button onClick={() => loadAdvances(advancesMeta.page)} className="font-semibold underline shrink-0">
+                <button onClick={() => loadAdvances(advancesMeta.page)} className="font-medium underline shrink-0">
                   Retry
                 </button>
               </div>
@@ -1039,19 +1032,19 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
                 renderRowActions={(row) => (
                   <div className="flex items-center justify-end gap-1.5">
                     {!row.isCancelled && row.pending > 0 && (
-                      <button onClick={() => setAdvanceModal({ mode: "IN", receivable: row })} title="Record Recovery" className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                      <button onClick={() => setAdvanceModal({ mode: "IN", receivable: row })} title="Record Recovery" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                         <HandCoins className="w-3.5 h-3.5" />
                       </button>
                     )}
                     {!row.isCancelled && (
-                      <button onClick={() => setAdvanceModal({ mode: "OUT", receivable: row })} title="Further Advance" className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                      <button onClick={() => setAdvanceModal({ mode: "OUT", receivable: row })} title="Further Advance" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button onClick={() => setReviseAdvance(row)} title="Revise / Cancel advance" className="p-1.5 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100">
+                    <button onClick={() => setReviseAdvance(row)} title="Revise / Cancel advance" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => openHistory(row)} title="View History" className="p-1.5 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100">
+                    <button onClick={() => openHistory(row)} title="View History" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                       <History className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -1069,15 +1062,15 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
             title="Advance Transactions"
             count={rowsMeta.total}
             right={
-              <select
+              <SmartSelect
                 value={directionFilter}
                 onChange={(e) => setDirectionFilter(e.target.value)}
-                className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
+                className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs bg-white"
               >
                 <option value="">All directions</option>
                 <option value="OUT">Advanced</option>
                 <option value="IN">Recovered</option>
-              </select>
+              </SmartSelect>
             }
           >
             {rowsError ? (
@@ -1085,7 +1078,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" /> {rowsError}
                 </span>
-                <button onClick={() => loadRows(rowsMeta.page)} className="font-semibold underline shrink-0">
+                <button onClick={() => loadRows(rowsMeta.page)} className="font-medium underline shrink-0">
                   Retry
                 </button>
               </div>
@@ -1109,7 +1102,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
                         <Link2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button onClick={() => setEditRow(row)} title="Edit" className="p-1.5 rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100">
+                    <button onClick={() => setEditRow(row)} title="Edit" className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -1133,11 +1126,11 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
         <SettleAgainstModal kind="advance" row={settleRow} toast={toast} onClose={() => setSettleRow(null)} onSuccess={() => { setSettleRow(null); refreshAll(); }} />
       )}
       {historyDoc && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-100 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">History — {historyDoc.payer?.label || "Advance"}</h3>
-              <button onClick={() => setHistoryDoc(null)} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
+              <h3 className="text-lg font-semibold text-gray-900">History — {historyDoc.payer?.label || "Advance"}</h3>
+              <button type="button" onClick={() => setHistoryDoc(null)} aria-label="Close" className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-500" /></button>
             </div>
             <div className="p-5">
               <DocumentHistory doc={historyDoc} kind="receivable" transactions={historyRows} loading={historyLoading} />

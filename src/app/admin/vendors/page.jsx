@@ -27,6 +27,7 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import VendorLedgerModal from "@/components/finance/VendorLedgerModal";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { fetchInterleavedRows } from "@/lib/finance/headedExport";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 
 const initials = (name) =>
@@ -38,19 +39,6 @@ const initials = (name) =>
     .join("")
     .toUpperCase() || "?";
 
-const AVATAR_GRADIENTS = [
-  "from-indigo-500 to-purple-600",
-  "from-sky-500 to-cyan-600",
-  "from-emerald-500 to-teal-600",
-  "from-amber-500 to-orange-600",
-  "from-rose-500 to-pink-600",
-  "from-violet-500 to-fuchsia-600",
-];
-const avatarGradient = (name) => {
-  let hash = 0;
-  for (const ch of name || "?") hash = (hash * 31 + ch.charCodeAt(0)) % AVATAR_GRADIENTS.length;
-  return AVATAR_GRADIENTS[hash];
-};
 
 export default function AdminVendorsPage() {
   const toast = useToast();
@@ -233,11 +221,11 @@ export default function AdminVendorsPage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 min-w-0 overflow-auto">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Vendors</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-gray-900">Vendors</h1>
               <p className="text-gray-500 mt-1 text-sm">
                 Suppliers you buy from, and what's owed to each one — balance as of {asOfLabel}.
               </p>
@@ -261,34 +249,30 @@ export default function AdminVendorsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none! [&>*]:border-0!">
             <MetricCard
               title="Total Vendors"
               value={loading ? "…" : vendors.length}
               icon={Users}
-              color="from-indigo-500 to-indigo-600"
             />
             <MetricCard
               title="Payable — We Owe"
               value={ledgerLoading ? "…" : formatCurrency(stats.totalOutstanding)}
               icon={Wallet}
-              color="from-rose-500 to-rose-600"
             />
             <MetricCard
               title="Receivable — Owed To Us"
               value={ledgerLoading ? "…" : formatCurrency(stats.totalReceivable)}
               icon={Coins}
-              color="from-emerald-500 to-emerald-600"
             />
             <MetricCard
               title="Vendors With Dues"
               value={ledgerLoading ? "…" : stats.withDues}
               icon={AlertTriangle}
-              color="from-amber-500 to-amber-600"
             />
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 min-w-55">
                 <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -296,11 +280,11 @@ export default function AdminVendorsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name, category, email, GST or phone…"
-                  className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300"
+                  className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-300"
                 />
               </div>
               <div className="h-8 w-px bg-gray-100 hidden sm:block" />
-              <select
+              <SmartSelect
                 value={scope.branch}
                 onChange={(e) => setScope((s) => ({ ...s, branch: e.target.value }))}
                 className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-gray-700"
@@ -309,7 +293,7 @@ export default function AdminVendorsPage() {
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <input
                 type="date"
                 value={scope.dateFrom}
@@ -335,23 +319,23 @@ export default function AdminVendorsPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gray-50/80 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500 border-b border-gray-200">
+                  <tr className="bg-gray-50/80 text-left text-[11px] font-medium text-gray-500 border-b border-gray-200">
                     <th className="px-5 py-3.5" rowSpan={2}>Vendor</th>
                     <th className="px-4 py-3.5" rowSpan={2}>Deals In</th>
                     <th className="px-4 py-3.5" rowSpan={2}>Contact</th>
                     <th className="px-4 py-2 text-center text-rose-500 border-l border-gray-200" colSpan={3}>
                       Payable — We Owe
                     </th>
-                    <th className="px-4 py-2 text-center text-emerald-600 border-l border-gray-200" colSpan={3}>
+                    <th className="px-4 py-2 text-center text-gray-500 border-l border-gray-200" colSpan={3}>
                       Receivable — Owed To Us
                     </th>
                     <th className="px-4 py-3.5" rowSpan={2} />
                   </tr>
-                  <tr className="bg-gray-50/80 text-left text-[10px] font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-200">
+                  <tr className="bg-gray-50/80 text-left text-[11px] font-medium text-gray-400 border-b border-gray-200">
                     <th className="px-4 py-2 text-right border-l border-gray-200">Billed</th>
                     <th className="px-4 py-2 text-right">Paid</th>
                     <th className="px-4 py-2 text-right">Pending</th>
@@ -365,7 +349,7 @@ export default function AdminVendorsPage() {
                     [...Array(5)].map((_, i) => (
                       <tr key={i}>
                         {[...Array(10)].map((__, j) => (
-                          <td key={j} className="px-4 py-4">
+                          <td key={j} className="px-4 py-2.5">
                             <div className="h-4 bg-gray-100 rounded animate-pulse" style={{ width: j === 0 ? "70%" : "50%" }} />
                           </td>
                         ))}
@@ -397,10 +381,10 @@ export default function AdminVendorsPage() {
                           onClick={() => setOpenVendor(v)}
                           className="group hover:bg-indigo-50/40 cursor-pointer transition-colors"
                         >
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-2.5">
                             <div className="flex items-center gap-3">
                               <div
-                                className={`w-10 h-10 rounded-2xl bg-linear-to-br ${avatarGradient(v.name)} text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm`}
+                                className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-semibold text-[11px] shrink-0"
                               >
                                 {initials(v.name)}
                               </div>
@@ -417,16 +401,16 @@ export default function AdminVendorsPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-4">
+                          <td className="px-4 py-2.5">
                             {v.DealsIn ? (
-                              <span className="inline-flex px-2 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+                              <span className="text-[13px] text-gray-700">
                                 {v.DealsIn}
                               </span>
                             ) : (
                               <span className="text-gray-300">—</span>
                             )}
                           </td>
-                          <td className="px-4 py-4 text-gray-500">
+                          <td className="px-4 py-2.5 text-gray-500">
                             <div className="space-y-0.5">
                               {v.contact ? (
                                 <div className="flex items-center gap-1.5 text-xs">
@@ -443,13 +427,13 @@ export default function AdminVendorsPage() {
                               {!v.contact && !v.email && <span className="text-gray-300">—</span>}
                             </div>
                           </td>
-                          <td className="px-4 py-4 text-right tabular-nums text-gray-600 border-l border-gray-100">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 border-l border-gray-100">
                             {ledgerLoading ? "…" : bal ? formatCurrency(bal.movement) : <span className="text-gray-300">—</span>}
                           </td>
-                          <td className="px-4 py-4 text-right tabular-nums text-emerald-600 font-medium">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-gray-900">
                             {ledgerLoading ? "…" : bal ? formatCurrency(bal.settled) : <span className="text-gray-300">—</span>}
                           </td>
-                          <td className="px-4 py-4 text-right">
+                          <td className="px-4 py-2.5 text-right">
                             {ledgerLoading ? (
                               <span className="text-gray-400">…</span>
                             ) : !bal ? (
@@ -460,20 +444,20 @@ export default function AdminVendorsPage() {
                               </span>
                             ) : (
                               <div>
-                                <p className="tabular-nums font-bold text-rose-600">{formatCurrency(pending)}</p>
+                                <p className="tabular-nums font-semibold text-rose-600">{formatCurrency(pending)}</p>
                                 {bal.opening > 0.5 && (
-                                  <p className="text-[10px] text-gray-400">incl. {formatCurrency(bal.opening)} opening</p>
+                                  <p className="text-[11px] text-gray-400">incl. {formatCurrency(bal.opening)} opening</p>
                                 )}
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-4 text-right tabular-nums text-gray-600 border-l border-gray-100">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 border-l border-gray-100">
                             {ledgerLoading ? "…" : rbal ? formatCurrency(rbal.movement) : <span className="text-gray-300">—</span>}
                           </td>
-                          <td className="px-4 py-4 text-right tabular-nums text-emerald-600 font-medium">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-gray-900">
                             {ledgerLoading ? "…" : rbal ? formatCurrency(rbal.settled) : <span className="text-gray-300">—</span>}
                           </td>
-                          <td className="px-4 py-4 text-right">
+                          <td className="px-4 py-2.5 text-right">
                             {ledgerLoading ? (
                               <span className="text-gray-400">…</span>
                             ) : !rbal ? (
@@ -484,14 +468,14 @@ export default function AdminVendorsPage() {
                               </span>
                             ) : (
                               <div>
-                                <p className="tabular-nums font-bold text-amber-600">{formatCurrency(rPending)}</p>
+                                <p className="tabular-nums font-semibold text-amber-600">{formatCurrency(rPending)}</p>
                                 {rbal.opening > 0.5 && (
-                                  <p className="text-[10px] text-gray-400">incl. {formatCurrency(rbal.opening)} opening</p>
+                                  <p className="text-[11px] text-gray-400">incl. {formatCurrency(rbal.opening)} opening</p>
                                 )}
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                          <td className="px-4 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100">
                               <Link
                                 href={`/stocks/vendors/edit/${v._id}`}

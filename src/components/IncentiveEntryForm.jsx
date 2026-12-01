@@ -6,15 +6,16 @@ import SearchableSelect from "@/components/SearchableSelect";
 import { useToast } from "@/components/Toast";
 import { INCENTIVE_PURPOSES, purposeForRole } from "@/constants/incentivePurposes";
 import { ALL_BRANCHES } from "@/lib/branches";
-import { Gift, Loader2, User, Building2 } from "lucide-react";
+import { AlertCircle, Loader2, User, Building2 } from "lucide-react";
+import { buttonClass, inputClass } from "@/components/ui";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const getTodayIST = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
-const inputCls =
-  "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
-const labelCls = "block text-sm font-medium text-gray-700 mb-1.5";
+const inputCls = inputClass(false);
+const labelCls = "block text-[13px] font-medium text-gray-700 mb-1.5";
 
 export default function IncentiveEntryForm({ picker }) {
   const toast = useToast();
@@ -110,12 +111,9 @@ export default function IncentiveEntryForm({ picker }) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5 sm:p-6">
-      <div className="flex items-center gap-2 mb-1">
-        <Gift className="w-5 h-5 text-indigo-600" />
-        <h2 className="text-lg font-bold text-gray-900">Incentive Entry</h2>
-      </div>
-      <p className="text-sm text-gray-500 mb-5">
+    <section className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6" aria-labelledby="incentive-title">
+      <h2 id="incentive-title" className="text-sm font-semibold text-gray-900">New incentive</h2>
+      <p className="mt-1 text-[13px] leading-5 text-gray-500 mb-5 max-w-2xl">
         Record an incentive earned by an employee against a patient. This tops up that
         employee&apos;s Incentive payable for the month — a real amount owed, paid later
         through the normal payable flow.
@@ -167,11 +165,13 @@ export default function IncentiveEntryForm({ picker }) {
           />
         </div>
 
+        <div className="md:col-span-2 border-t border-gray-100" aria-hidden />
+
         <div>
           <label className={labelCls}>
             Purpose <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={purpose}
             onChange={(e) => setPurpose(e.target.value)}
             className={inputCls}
@@ -182,7 +182,7 @@ export default function IncentiveEntryForm({ picker }) {
                 {p}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div>
@@ -213,7 +213,7 @@ export default function IncentiveEntryForm({ picker }) {
           <label className={labelCls}>
             Branch <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
             className={inputCls}
@@ -224,7 +224,7 @@ export default function IncentiveEntryForm({ picker }) {
                 {b}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div>
@@ -240,33 +240,23 @@ export default function IncentiveEntryForm({ picker }) {
       </div>
 
       {error && (
-        <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+        <p role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
           {error}
-        </div>
+        </p>
       )}
 
-      <div className="mt-5">
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!canSubmit}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg font-semibold text-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving…
-            </>
-          ) : (
-            <>
-              <Gift className="w-4 h-4" /> Record Incentive
-            </>
-          )}
+      <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
+        <p className="text-xs text-gray-500"><span className="text-rose-500">*</span> Required</p>
+        <button type="button" onClick={handleSubmit} disabled={!canSubmit} aria-busy={submitting || undefined} className={buttonClass("primary")}>
+          {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+          {submitting ? "Saving…" : "Record incentive"}
         </button>
       </div>
 
       {recent.length > 0 && (
         <div className="mt-6 border-t border-gray-100 pt-4">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+          <p className="text-xs font-medium text-gray-500 mb-2">
             Recorded this session ({recent.length})
           </p>
           <ul className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
@@ -292,6 +282,6 @@ export default function IncentiveEntryForm({ picker }) {
           </ul>
         </div>
       )}
-    </div>
+    </section>
   );
 }

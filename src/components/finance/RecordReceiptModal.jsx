@@ -69,18 +69,15 @@ export default function RecordReceiptModal({ receivable, onClose, onSuccess, toa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-3 sm:p-5">
+      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
 
         {}
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 pt-4 pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
-              <Wallet2 className="h-5 w-5" />
-            </div>
             <div className="min-w-0">
-              <h3 className="truncate text-base font-bold text-slate-900 sm:text-lg">Record Receipt</h3>
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Collect against an outstanding receivable</p>
+              <h3 className="truncate text-[15px] font-semibold text-slate-900">Record Receipt</h3>
+              <p className="mt-0.5 text-[13px] text-slate-500">Collect against an outstanding receivable</p>
             </div>
           </div>
           <button
@@ -94,22 +91,22 @@ export default function RecordReceiptModal({ receivable, onClose, onSuccess, toa
         </div>
 
         {}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="space-y-5 p-4 sm:p-6">
 
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
+                  <p className="text-xs font-medium text-gray-500">
                     {PURPOSE_LABELS[receivable.purpose] || receivable.purpose}
                   </p>
-                  <p className="mt-1 truncate text-sm font-bold text-slate-900 sm:text-base">
+                  <p className="mt-1 truncate text-sm font-semibold text-slate-900 sm:text-base">
                     {receivable.payer?.label}
                   </p>
                 </div>
                 <div className="sm:text-right">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Pending</p>
-                  <p className="mt-1 text-lg font-bold text-amber-600 sm:text-xl">
+                  <p className="text-xs font-medium text-gray-500">Pending</p>
+                  <p className="mt-1 text-lg font-semibold text-amber-600 sm:text-xl">
                     {formatCurrency(receivable.pending)}
                   </p>
                 </div>
@@ -130,7 +127,7 @@ export default function RecordReceiptModal({ receivable, onClose, onSuccess, toa
                   type="checkbox"
                   checked={allowOverpayment}
                   onChange={(e) => setAllowOverpayment(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                  className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-indigo-500/30"
                 />
                 <div>
                   <p className="text-sm font-semibold text-amber-800">Allow overpayment</p>
@@ -146,11 +143,11 @@ export default function RecordReceiptModal({ receivable, onClose, onSuccess, toa
         </div>
 
         {}
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+            className="w-full sm:w-auto h-9 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50"
           >
             Cancel
           </button>
@@ -158,7 +155,7 @@ export default function RecordReceiptModal({ receivable, onClose, onSuccess, toa
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 h-9 px-3.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {submitting ? (
               <>

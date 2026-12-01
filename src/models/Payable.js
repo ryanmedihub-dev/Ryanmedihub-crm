@@ -49,6 +49,8 @@ const payableSchema = new mongoose.Schema(
       year: Number,
     },
     relatedPatient: { type: mongoose.Schema.Types.ObjectId, ref: "Patient" },
+    // Revenue transaction that auto-created this payable (Muskan commission); deleting it deletes this.
+    sourceTransaction: { type: mongoose.Schema.Types.ObjectId, ref: "Transactions", default: null, index: true },
 
     totalAmount: { type: Number, required: true, min: 0 },
     dueDate: Date,

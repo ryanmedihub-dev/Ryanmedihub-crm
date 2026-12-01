@@ -1,95 +1,9 @@
 "use client";
 
 import { useId, useEffect, useRef, useState } from "react";
-
-function SearchableSelect({ id, value, onChange, options, label, placeholder, required, disabled }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const wrapperRef = useRef(null);
-
-  const selected = options.find((o) => o.value === value);
-
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-        setOpen(false);
-        setQuery("");
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const filtered = query
-    ? options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()))
-    : options;
-
-  return (
-    <div className="relative" ref={wrapperRef}>
-      <input
-        id={id}
-        type="text"
-        className={`
-          w-full px-4 py-3 rounded-lg border border-gray-300
-          focus:ring-2 focus:ring-blue-500 focus:border-transparent
-          transition-all duration-200 ease-in-out
-          placeholder:text-gray-400
-          ${disabled ? "bg-gray-100 cursor-not-allowed" : "bg-white"}
-        `}
-        value={open ? query : selected?.label || ""}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          if (!open) setOpen(true);
-        }}
-        onFocus={() => {
-          setOpen(true);
-          setQuery("");
-        }}
-        placeholder={placeholder || `Search ${label || ""}`}
-        required={required}
-        disabled={disabled}
-        autoComplete="off"
-      />
-      {open && !disabled && (
-        <ul className="absolute z-20 mt-1 w-full max-h-60 overflow-auto rounded-lg border border-gray-300 bg-white shadow-lg">
-          {!query && !options.some((o) => o.value === "") && (
-            <li
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onChange({ target: { value: "" } });
-                setOpen(false);
-                setQuery("");
-              }}
-              className="px-4 py-2 text-sm text-gray-400 cursor-pointer hover:bg-gray-50"
-            >
-              Select {label}
-            </li>
-          )}
-          {filtered.length === 0 ? (
-            <li className="px-4 py-2 text-sm text-gray-400">No matches</li>
-          ) : (
-            filtered.map((option) => (
-              <li
-                key={option.value}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onChange({ target: { value: option.value } });
-                  setOpen(false);
-                  setQuery("");
-                }}
-                className={`px-4 py-2 text-sm cursor-pointer hover:bg-blue-50 ${
-                  option.value === value ? "bg-blue-100 font-medium" : ""
-                }`}
-              >
-                {option.label}
-              </li>
-            ))
-          )}
-        </ul>
-      )}
-    </div>
-  );
-}
+import { X } from "lucide-react";
+import { inputClass } from "@/components/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function InputField({
   label,
@@ -101,31 +15,24 @@ export default function InputField({
   disabled = false,
   options = [],
   className = "",
+  hint,
 }) {
   const id = useId();
+  const base = inputClass(false);
 
   return (
-    <div className={`space-y-2 ${className}`}>
+    <div className={`space-y-1.5 ${className}`}>
       {label && type !== "checkbox" && (
-        <label
-          htmlFor={id}
-          className="block text-sm font-semibold text-gray-700"
-        >
+        <label htmlFor={id} className="block text-sm font-medium text-gray-700">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
         </label>
       )}
 
       {type === "textarea" ? (
         <textarea
           id={id}
-          className={`
-            w-full px-4 py-3 rounded-lg border border-gray-300
-            focus:ring-2 focus:ring-blue-500 focus:border-transparent
-            transition-all duration-200 ease-in-out
-            placeholder:text-gray-400
-            ${disabled ? "bg-gray-100 cursor-not-allowed" : "bg-white"}
-          `}
+          className={inputClass(false, "h-auto py-2")}
           rows="4"
           value={value}
           onChange={onChange}
@@ -134,39 +41,21 @@ export default function InputField({
           disabled={disabled}
         />
       ) : type === "select" ? (
-        <select
-          id={id}
-          className={`
-            w-full px-4 py-3 rounded-lg border border-gray-300
-            focus:ring-2 focus:ring-blue-500 focus:border-transparent
-            transition-all duration-200 ease-in-out
-            ${disabled ? "bg-gray-100 cursor-not-allowed" : "bg-white"}
-          `}
-          value={value}
-          onChange={onChange}
-          required={required}
-          disabled={disabled}
-        >
+        <SmartSelect id={id} className={`${base} cursor-pointer`} value={value} onChange={onChange} required={required} disabled={disabled}>
           <option value="">Select {label}</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </SmartSelect>
       ) : type === "combobox" ? (
         <>
           <input
             id={id}
             type="text"
             list={`${id}-list`}
-            className={`
-              w-full px-4 py-3 rounded-lg border border-gray-300
-              focus:ring-2 focus:ring-blue-500 focus:border-transparent
-              transition-all duration-200 ease-in-out
-              placeholder:text-gray-400
-              ${disabled ? "bg-gray-100 cursor-not-allowed" : "bg-white"}
-            `}
+            className={base}
             value={value}
             onChange={onChange}
             placeholder={placeholder || `Type or pick a ${label || "value"}`}
@@ -183,36 +72,26 @@ export default function InputField({
           </datalist>
         </>
       ) : type === "searchable-select" ? (
-        <SearchableSelect
-          id={id}
-          value={value}
-          onChange={onChange}
-          options={options}
-          label={label}
-          placeholder={placeholder}
-          required={required}
-          disabled={disabled}
-        />
+        <SmartSelect searchable id={id} value={value ?? ""} onChange={onChange} required={required} disabled={disabled} placeholder={placeholder || `Search ${label || ""}`}>
+          <option value="">{placeholder || `Select ${label || ""}`}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SmartSelect>
       ) : type === "radio" ? (
-        <div className="flex flex-wrap gap-3">
+        <div className="inline-flex flex-wrap gap-1 p-1 bg-gray-100 rounded-lg" role="radiogroup" aria-label={label}>
           {options.map((option) => {
             const radioId = `${id}-${option.value}`;
             const isSelected = value === option.value;
-
             return (
               <label
                 key={option.value}
                 htmlFor={radioId}
-                className={`
-                  flex items-center px-4 py-2 rounded-lg border cursor-pointer
-                  transition-all duration-200 ease-in-out
-                  ${
-                    isSelected
-                      ? "border-blue-500 bg-blue-500 text-white"
-                      : "border-gray-300 bg-white text-gray-700 hover:border-blue-400"
-                  }
-                  ${disabled ? "opacity-50 cursor-not-allowed" : ""}
-                `}
+                className={`flex items-center h-7 px-3 rounded-md text-sm cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-500 ${
+                  isSelected ? "bg-white text-gray-900 font-medium shadow-xs" : "text-gray-600 hover:text-gray-900"
+                } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
               >
                 <input
                   id={radioId}
@@ -224,41 +103,45 @@ export default function InputField({
                   disabled={disabled}
                   className="sr-only"
                 />
-                <span className="text-sm font-medium">{option.label}</span>
+                {option.label}
               </label>
             );
           })}
         </div>
       ) : type === "multiselect" ? (
         <div className="space-y-2">
-          <div className="flex flex-wrap gap-2 mb-2">
-            {value &&
-              value.length > 0 &&
-              value.map((selectedId , i) => {
-                const selectedOption = options.find(
-                  (opt) => opt.value === selectedId
-                );
+          {value && value.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {value.map((selectedId, i) => {
+                const selectedOption = options.find((opt) => opt.value === selectedId);
                 return selectedOption ? (
-                  <span key={i} className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                  <span
+                    key={i}
+                    className="inline-flex items-center gap-1 h-6 pl-2 pr-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700"
+                  >
                     {selectedOption.label}
                     <button
                       type="button"
+                      aria-label={`Remove ${selectedOption.label}`}
+                      className="p-0.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200"
                       onClick={() => {
-                        const newValue = value.filter(
-                          (id) => id !== selectedId
-                        );
+                        const newValue = value.filter((v) => v !== selectedId);
                         onChange({ target: { value: newValue } });
                       }}
                     >
-                      ×
+                      <X className="w-3 h-3" />
                     </button>
                   </span>
                 ) : null;
               })}
-          </div>
+            </div>
+          )}
 
-          <select
+          <SmartSelect
+            id={id}
+            className={`${base} cursor-pointer`}
             value=""
+            disabled={disabled}
             onChange={(e) => {
               if (e.target.value && !value.includes(e.target.value)) {
                 onChange({ target: { value: [...value, e.target.value] } });
@@ -268,34 +151,28 @@ export default function InputField({
             <option value="">Add Surgery Helpers</option>
             {options
               .filter((opt) => !value.includes(opt.value))
-              .map((option, i ) => (
-                <option key={i} value={option.value}>{option.label}</option>
+              .map((option, i) => (
+                <option key={i} value={option.value}>
+                  {option.label}
+                </option>
               ))}
-          </select>
+          </SmartSelect>
         </div>
       ) : type === "checkbox" ? (
         <div className="flex items-center">
           <input
             id={id}
             type="checkbox"
-            className={`
-              h-5 w-5 rounded border-gray-300
-              focus:ring-2 focus:ring-blue-500
-              text-blue-600 transition-all duration-200
-              ${disabled ? "bg-gray-100 cursor-not-allowed" : ""}
-            `}
+            className="h-4 w-4 rounded border-gray-300 accent-indigo-600 cursor-pointer disabled:cursor-not-allowed"
             checked={value}
             onChange={onChange}
             required={required}
             disabled={disabled}
           />
           {label && (
-            <label
-              htmlFor={id}
-              className="ml-3 block text-sm font-semibold text-gray-700"
-            >
+            <label htmlFor={id} className="ml-2.5 block text-sm font-medium text-gray-700 cursor-pointer">
               {label}
-              {required && <span className="text-red-500 ml-1">*</span>}
+              {required && <span className="text-rose-500 ml-0.5">*</span>}
             </label>
           )}
         </div>
@@ -303,20 +180,16 @@ export default function InputField({
         <input
           id={id}
           type={type}
-          className={`
-            w-full px-4 py-3 rounded-lg border border-gray-300
-            focus:ring-2 focus:ring-blue-500 focus:border-transparent
-            transition-all duration-200 ease-in-out
-            placeholder:text-gray-400
-            ${disabled ? "bg-gray-100 cursor-not-allowed" : "bg-white"}
-          `}
+          className={base}
           value={value}
           onChange={onChange}
           placeholder={placeholder}
           required={required}
           disabled={disabled}
+          aria-describedby={hint ? `${id}-hint` : undefined}
         />
       )}
+      {hint && <p id={`${id}-hint`} className="text-xs text-gray-500">{hint}</p>}
     </div>
   );
 }

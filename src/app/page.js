@@ -365,7 +365,7 @@ export default function LandingPage() {
             </div>
 
             <div className="relative bg-white rounded-2xl p-6 shadow-[0_8px_40px_rgba(0,0,0,0.08)] border border-black/7">
-              <div className="absolute top-0 left-0 right-0 h-0.5 rounded-t-2xl bg-linear-to-r from-transparent via-[#9a6f2a] to-transparent" />
+              <div className="keep-gradient absolute top-0 left-0 right-0 h-0.5 rounded-t-2xl bg-linear-to-r from-transparent via-[#9a6f2a] to-transparent" />
 
               <div className="flex items-center justify-between mb-5">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#6b5f4e]">Dashboard Overview</span>
@@ -457,7 +457,7 @@ export default function LandingPage() {
                 delay={((i % 3) + 1) * 80}
                 className={`group relative bg-white border border-black/7 rounded-2xl p-8 cursor-default shadow-[0_2px_12px_rgba(0,0,0,0.04)] hover:border-[#9a6f2a]/25 hover:-translate-y-1 hover:shadow-[0_20px_60px_rgba(0,0,0,0.1)] transition-all duration-400 overflow-hidden ${f.featured ? "lg:row-span-2 bg-linear-to-br from-[#fffdf7] to-[#faf7ef] border-[#9a6f2a]/20 shadow-[0_4px_20px_rgba(154,111,42,0.08)]" : ""}`}
               >
-                <div className="absolute inset-0 bg-linear-to-br from-[#9a6f2a]/4 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 pointer-events-none rounded-2xl" />
+                <div className="keep-gradient absolute inset-0 bg-linear-to-br from-[#9a6f2a]/4 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 pointer-events-none rounded-2xl" />
                 <div className={`w-13 h-13 rounded-[14px] flex items-center justify-center text-2xl mb-5 ${iconBg[f.color]}`} style={{ width: 52, height: 52 }}>{f.icon}</div>
                 <h3 className={`font-cormorant font-semibold text-[#1a1510] mb-3 ${f.featured ? "text-2xl" : "text-xl"}`}>{f.title}</h3>
                 <p className="text-sm text-[#6b5f4e] leading-[1.75]">{f.desc}</p>
@@ -476,7 +476,7 @@ export default function LandingPage() {
           </RevealDiv>
 
           <RevealDiv className="relative mt-14">
-            <div className="absolute top-7 left-[10%] right-[10%] h-px bg-linear-to-r from-transparent via-[#9a6f2a] to-transparent hidden md:block" />
+            <div className="keep-gradient absolute top-7 left-[10%] right-[10%] h-px bg-linear-to-r from-transparent via-[#9a6f2a] to-transparent hidden md:block" />
             <div className="grid grid-cols-3 md:grid-cols-6 gap-y-8 gap-x-2">
               {workflowSteps.map((step) => (
                 <div key={step.num} className="group text-center relative">
@@ -530,7 +530,7 @@ export default function LandingPage() {
           <RevealDiv>
             <SectionTag>Trust & Compliance</SectionTag>
             <SectionH2>Full <span className="italic text-[#b8862e]">transparency</span><br />with every change</SectionH2>
-            <p className="text-[#6b5f4e] text-lg leading-[1.7] max-w-xl mb-8">Every financial and patient record change is logged with the editor's identity, timestamp, branch, and exact field-level differences.</p>
+            <p className="text-[#6b5f4e] text-lg leading-[1.7] max-w-xl mb-8">Every financial and patient record change is logged with the editor&apos;s identity, timestamp, branch, and exact field-level differences.</p>
             <div className="flex flex-col gap-4">
               {auditFeatures.map((a) => (
                 <div key={a.title} className="flex gap-4 p-4 bg-white rounded-xl border border-black/7 shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:border-[#9a6f2a]/20 hover:bg-[#fdfbf7] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)] transition-all duration-300">
@@ -545,7 +545,7 @@ export default function LandingPage() {
           </RevealDiv>
 
           <RevealDiv delay={200} className="relative bg-white rounded-2xl p-6 border border-black/7 shadow-[0_4px_24px_rgba(0,0,0,0.06)] overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-[#9a6f2a] to-transparent" />
+            <div className="keep-gradient absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-[#9a6f2a] to-transparent" />
             <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6b5f4e] mb-4">Recent Audit Log</div>
             <div className="flex flex-col divide-y divide-black/5">
               {auditLog.map((row, i) => (
@@ -660,7 +660,7 @@ export default function LandingPage() {
                 className="bg-white border border-black/7 rounded-2xl p-8 shadow-[0_2px_12px_rgba(0,0,0,0.04)] hover:border-[#9a6f2a]/20 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,0,0,0.08)] transition-all duration-300"
               >
                 <div className="text-[#9a6f2a] text-sm mb-2">★★★★★</div>
-                <div className="font-cormorant text-5xl text-[#9a6f2a] opacity-35 leading-none mb-2">"</div>
+                <div className="font-cormorant text-5xl text-[#9a6f2a] opacity-35 leading-none mb-2">&ldquo;</div>
                 <p className="text-sm text-[#6b5f4e] leading-[1.8] mb-6">{t.text}</p>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full bg-linear-to-br ${t.grad} flex items-center justify-center text-xs font-bold text-white shrink-0`}>{t.initials}</div>
@@ -719,7 +719,7 @@ export default function LandingPage() {
               Ready to run your clinic<br />with <em className="not-italic text-[#b8862e]">total clarity?</em>
             </h2>
             <p className="text-[#f8f5ef]/60 text-lg max-w-120 mx-auto mb-10 leading-[1.7]">
-              Join clinics across Delhi, Mumbai, Hyderabad, Noida, and Gurgaon who've replaced spreadsheets and scattered tools with RyanCRM.
+              Join clinics across Delhi, Mumbai, Hyderabad, Noida, and Gurgaon who&apos;ve replaced spreadsheets and scattered tools with RyanCRM.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link href="/login" className="no-underline inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-linear-to-r from-[#9a6f2a] to-[#7a5218] text-white font-bold tracking-wide hover:shadow-xl hover:shadow-[#9a6f2a]/30 hover:-translate-y-0.5 transition-all duration-300">

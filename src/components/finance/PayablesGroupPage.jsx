@@ -10,6 +10,7 @@ import { AGEING_BUCKETS } from "@/lib/ageing";
 import { PAYABLE_GROUP_PURPOSES, PAYABLE_GROUP_LABELS } from "@/constants/payableGroups";
 import { useLedgerScope } from "@/components/finance/LedgerScopeProvider";
 import { useDebounced } from "@/lib/useDebounced";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const YEARS = Array.from({ length: 6 }, (_, i) => new Date().getFullYear() - 3 + i);
@@ -138,7 +139,7 @@ export default function PayablesGroupPage({ group }) {
         ))}
         {MONTHLY_GROUPS.has(group) && (
           <>
-            <select
+            <SmartSelect
               value={month}
               onChange={(e) => setMonth(e.target.value)}
               className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs bg-white"
@@ -147,8 +148,8 @@ export default function PayablesGroupPage({ group }) {
               {MONTHS.map((m, i) => (
                 <option key={m} value={i + 1}>{m}</option>
               ))}
-            </select>
-            <select
+            </SmartSelect>
+            <SmartSelect
               value={year}
               onChange={(e) => setYear(e.target.value)}
               className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs bg-white"
@@ -157,7 +158,7 @@ export default function PayablesGroupPage({ group }) {
               {YEARS.map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
-            </select>
+            </SmartSelect>
           </>
         )}
       </div>

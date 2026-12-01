@@ -8,6 +8,7 @@ import { deriveCaseSplit, deriveCrystallisation } from "@/lib/collabFormula";
 import { REVENUE_METHODS } from "@/constants/paymentMethods";
 import { Building2, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PROCEDURE_OPTIONS = [
   "Sapphire FUE",
@@ -186,7 +187,7 @@ export default function CollabCaseForm({
     <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Patient <span className="text-red-500">*</span>
           </label>
           <SearchableSelect
@@ -204,13 +205,13 @@ export default function CollabCaseForm({
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Partner Clinic <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={clinic}
             onChange={(e) => setClinic(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           >
             <option value="">Select clinic</option>
             {COLLAB_BRANCHES.map((c) => (
@@ -218,7 +219,7 @@ export default function CollabCaseForm({
                 {c}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
       </div>
 
@@ -234,11 +235,11 @@ export default function CollabCaseForm({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
             <div>
               <p className="text-xs text-gray-500 uppercase tracking-wide">Total Package</p>
-              <p className="text-lg font-bold text-gray-900">{formatCurrency(grossPackage)}</p>
+              <p className="text-lg font-semibold text-gray-900">{formatCurrency(grossPackage)}</p>
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase tracking-wide">Discount</p>
-              <p className="text-lg font-bold text-amber-600">
+              <p className="text-lg font-semibold text-amber-600">
                 {discountNum > 0 ? `−${formatCurrency(discountNum)}` : formatCurrency(0)}
                 <span className="block text-[11px] font-medium text-gray-500">
                   patient pays {formatCurrency(totalPackage)}
@@ -247,11 +248,11 @@ export default function CollabCaseForm({
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase tracking-wide">Our Share</p>
-              <p className="text-lg font-bold text-emerald-600">{formatCurrency(ourShare)}</p>
+              <p className="text-lg font-semibold text-emerald-600">{formatCurrency(ourShare)}</p>
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase tracking-wide">Clinic Share</p>
-              <p className="text-lg font-bold text-amber-600">{formatCurrency(clinicShare)}</p>
+              <p className="text-lg font-semibold text-amber-600">{formatCurrency(clinicShare)}</p>
             </div>
           </div>
           <p className="text-[11px] text-gray-500 mt-3 text-center">
@@ -263,13 +264,13 @@ export default function CollabCaseForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Clinic Share</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Clinic Share</label>
           <input
             type="number"
             min="0"
             value={clinicShare}
             onChange={(e) => setClinicShare(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           />
           {shareMismatch && (
             <p className="text-xs text-red-600 mt-1">
@@ -278,13 +279,13 @@ export default function CollabCaseForm({
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Discount</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Discount</label>
           <input
             type="number"
             min="0"
             value={discount}
             onChange={(e) => setDiscount(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           />
           {discountInvalid && (
             <p className="text-xs text-red-600 mt-1">
@@ -293,23 +294,23 @@ export default function CollabCaseForm({
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Procedure</label>
-          <select
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Procedure</label>
+          <SmartSelect
             value={procedure}
             onChange={(e) => setProcedure(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           >
             {PROCEDURE_OPTIONS.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Who did the patient pay?
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -331,7 +332,7 @@ export default function CollabCaseForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
           Amount paid {paymentSource === "us" ? "to us" : `to ${clinic || "the clinic"}`} (₹)
         </label>
         <input
@@ -343,7 +344,7 @@ export default function CollabCaseForm({
             setAmount(e.target.value);
             setAmountsTouched(true);
           }}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg disabled:bg-gray-50 disabled:text-gray-500"
+          className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500"
         />
         <label className="flex items-center gap-2 mt-2.5 text-sm text-gray-700">
           <input
@@ -430,35 +431,35 @@ export default function CollabCaseForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             {paymentSource === "us" ? "Payment Method" : "Collection Mode"}
           </label>
-          <select
+          <SmartSelect
             value={method}
             onChange={(e) => setMethod(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           >
             {METHOD_OPTIONS.map((m) => (
               <option key={m.value} value={m.value}>
                 {m.label}
               </option>
             ))}
-          </select>
+          </SmartSelect>
           {paymentSource === "clinic" && (
             <p className="text-[11px] text-gray-400 mt-1">Which instrument {clinic || "the clinic"} collected with.</p>
           )}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Transaction ID / Reference{" "}
             {method === "cash" ? (
               <span className="text-gray-400 font-normal">(optional)</span>
@@ -471,7 +472,7 @@ export default function CollabCaseForm({
             value={paymentId}
             onChange={(e) => setPaymentId(e.target.value)}
             placeholder="UTR / reference / cheque no."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+            className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
           />
           {paymentIdMissing && (
             <p className="mt-1.5 text-xs text-red-600">Required for any method other than cash.</p>
@@ -499,12 +500,12 @@ export default function CollabCaseForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
         <textarea
           value={remarks}
           onChange={(e) => setRemarks(e.target.value)}
           rows={2}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+          className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
         />
       </div>
 

@@ -9,6 +9,7 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { receiptPaymentHeadSheets } from "@/lib/finance/headedExport";
 import FinancingTransactions from "@/components/finance/FinancingTransactions";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 function monthStart() {
   const d = new Date();
@@ -85,15 +86,12 @@ function ReceiptsPageInner() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-xl">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <HandCoins className="h-5 w-5" />
-                </span>
-                <h1 className="text-2xl font-bold text-gray-900">Receipts</h1>
+                <h1 className="text-xl font-semibold tracking-tight text-gray-900">Receipts</h1>
               </div>
               <p className="text-sm text-gray-500 mt-2">
                 Every rupee that actually entered a cash or bank account — pure cash basis, the
@@ -111,7 +109,7 @@ function ReceiptsPageInner() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide px-1">Period</span>
+            <span className="text-xs font-medium text-gray-400 px-1">Period</span>
             <DebouncedDateInput
               value={from}
               onCommit={setFrom}
@@ -123,7 +121,7 @@ function ReceiptsPageInner() {
               onCommit={setTo}
               className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
             />
-            <select
+            <SmartSelect
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
               className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
@@ -134,17 +132,14 @@ function ReceiptsPageInner() {
                   {b}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
 
           <CashReconciliation from={from} to={to} branch={branch} />
 
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <HandCoins className="w-4 h-4 text-emerald-500" />
-                <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">Receipts</h2>
-              </div>
+              <h2 className="text-sm font-medium text-gray-700">Group by</h2>
               <div className="inline-flex rounded-lg border border-gray-200 p-1 bg-gray-50">
                 {[
                   { v: "account", l: "By Account" },
@@ -154,7 +149,7 @@ function ReceiptsPageInner() {
                     key={o.v}
                     onClick={() => setGroupBy(o.v)}
                     className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
-                      groupBy === o.v ? "bg-white shadow-sm text-emerald-700" : "text-gray-500"
+                      groupBy === o.v ? "bg-white shadow-xs ring-1 ring-gray-200 text-indigo-700" : "text-gray-500 hover:text-gray-900"
                     }`}
                   >
                     {o.l}
@@ -172,7 +167,7 @@ function ReceiptsPageInner() {
                 columnLabels: {
                   opening: "Before this period",
                   movement: "This period",
-                  settled: "—",
+                  settled: null,
                   closing: "Total to date",
                 },
               }}
@@ -183,7 +178,7 @@ function ReceiptsPageInner() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
+            <h2 className="text-sm font-medium text-gray-700">
               Borrowing Transactions
             </h2>
             <FinancingTransactions kind="borrowing" from={from} to={to} branch={branch} />

@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { Check } from "lucide-react";
 import Sidebar from "@/components/Sidebars/StockSidebar";
 import { useToast } from "@/components/Toast";
+import { confirmAction } from "@/components/ui/confirm";
 import {
   Page, Card, Field, Btn, Row, Spinner, input, inputEdited, textarea, day,
 } from "@/components/stocks/ui";
@@ -122,8 +123,8 @@ export default function EditVendorPage() {
     }
   };
 
-  const handleCancel = () => {
-    if (changedFields.length && !confirm("Leave without saving your changes?")) return;
+  const handleCancel = async () => {
+    if (changedFields.length && !(await confirmAction({ title: "Discard changes?", message: "Your edits on this page haven't been saved.", confirmLabel: "Discard changes" }))) return;
     router.push("/stocks/vendors");
   };
 

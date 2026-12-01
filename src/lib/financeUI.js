@@ -1,6 +1,13 @@
 
 
-export const formatCurrency = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+// Sign before the symbol: -₹1,41,864, never ₹-1,41,864.
+export const formatCurrency = (amount) => {
+  const n = Number(amount || 0);
+  const abs = Math.round(Math.abs(n) * 100) / 100;
+  // Whole rupees print bare; anything with paise prints both digits (₹8,18,155.10, not .1).
+  const digits = Number.isInteger(abs) ? 0 : 2;
+  return `${n < 0 ? "-" : ""}₹${abs.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: 2 })}`;
+};
 
 export const formatDate = (date) => {
   if (!date) return "—";

@@ -6,13 +6,14 @@ import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency } from "@/lib/financeUI";
 import { useToast } from "@/components/Toast";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
 const BANK_OPTIONS = ACCOUNTS.filter((a) => !LOAN_ACCOUNTS.includes(a));
 
 const inputClass =
-  "w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-100 disabled:bg-slate-50 disabled:text-slate-400";
-const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
+  "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 disabled:bg-slate-50 disabled:text-slate-400";
+const labelClass = "mb-1.5 block text-[13px] font-medium text-gray-700";
 
 export default function LoanSettlementModal({
   fromAccount,
@@ -96,18 +97,15 @@ export default function LoanSettlementModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-3 sm:p-5">
+      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
 
         {}
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 pt-4 pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
-              <Landmark className="h-5 w-5" />
-            </div>
             <div className="min-w-0">
-              <h3 className="truncate text-base font-bold text-slate-900 sm:text-lg">Settle {fromAccount}</h3>
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Record a bank settlement for this loan</p>
+              <h3 className="truncate text-[15px] font-semibold text-slate-900">Settle {fromAccount}</h3>
+              <p className="mt-0.5 text-[13px] text-slate-500">Record a bank settlement for this loan</p>
             </div>
           </div>
           <button
@@ -121,7 +119,7 @@ export default function LoanSettlementModal({
         </div>
 
         {}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="space-y-5 p-4 sm:p-6">
 
             {contextLabel && (
@@ -178,7 +176,7 @@ export default function LoanSettlementModal({
 
             <div>
               <label className={labelClass}>Settlement bank</label>
-              <select
+              <SmartSelect
                 value={toAccount}
                 onChange={(e) => setToAccount(e.target.value)}
                 disabled={submitting || done}
@@ -188,12 +186,12 @@ export default function LoanSettlementModal({
                 {BANK_OPTIONS.map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
               <label className={labelClass}>Branch</label>
-              <select
+              <SmartSelect
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 disabled={submitting || done || noBranch}
@@ -203,14 +201,14 @@ export default function LoanSettlementModal({
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-slate-500">
                 <input
                   type="checkbox"
                   checked={noBranch}
                   onChange={(e) => setNoBranch(e.target.checked)}
                   disabled={submitting || done}
-                  className="h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                  className="h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-indigo-500/30"
                 />
                 Company-level (no branch)
               </label>
@@ -227,7 +225,7 @@ export default function LoanSettlementModal({
                     type="checkbox"
                     checked={allowOverSettlement}
                     onChange={(e) => setAllowOverSettlement(e.target.checked)}
-                    className="h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                    className="h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-indigo-500/30"
                   />
                   Record it anyway (fee/short settlement)
                 </label>
@@ -238,11 +236,11 @@ export default function LoanSettlementModal({
         </div>
 
         {}
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+            className="w-full sm:w-auto h-9 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50"
           >
             {done ? "Close" : "Cancel"}
           </button>

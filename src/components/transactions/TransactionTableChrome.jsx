@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export function EmptyState({ hasFilters }) {
   return (
@@ -7,7 +8,7 @@ export function EmptyState({ hasFilters }) {
         <Search className="w-6 h-6 text-slate-400" />
       </div>
 
-      <h3 className="font-bold text-slate-900">
+      <h3 className="font-semibold text-slate-900">
         No transactions found
       </h3>
 
@@ -44,7 +45,7 @@ export function Pagination({
       </p>
 
       <div className="flex items-center gap-2">
-        <select
+        <SmartSelect
           value={perPage}
           onChange={(e) => {
             setPerPage(Number(e.target.value));
@@ -57,9 +58,9 @@ export function Pagination({
               {n} / page
             </option>
           ))}
-        </select>
+        </SmartSelect>
 
-        <button
+        <button aria-label="Previous page"
           disabled={page <= 1}
           onClick={() =>
             setPage((p) => Math.max(1, p - 1))
@@ -73,7 +74,7 @@ export function Pagination({
           {page} / {pages}
         </span>
 
-        <button
+        <button aria-label="Next page"
           disabled={page >= pages}
           onClick={() =>
             setPage((p) =>

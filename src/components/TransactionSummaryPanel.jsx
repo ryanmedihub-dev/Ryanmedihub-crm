@@ -87,10 +87,10 @@ export default function TransactionSummaryPanel({
   };
 
   return (
-    <div className={`bg-white rounded-lg shadow-sm border border-gray-200 ${className}`}>
+    <div className={`bg-white rounded-xl border border-gray-200 ${className}`}>
       <div className="px-5 py-4 border-b border-gray-100">
-        <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-          <Receipt className="w-4 h-4 text-gray-500" /> Summary
+        <h3 className="text-sm font-semibold text-gray-900">
+          Summary
         </h3>
       </div>
 
@@ -147,8 +147,8 @@ export default function TransactionSummaryPanel({
         )}
 
         <div className="flex justify-between border-t-2 border-gray-200 pt-3">
-          <span className="font-bold text-gray-900">{tax ? "Net Payable" : "Total"}</span>
-          <span className="text-xl font-bold text-indigo-700">{formatCurrency(netAmount)}</span>
+          <span className="font-semibold text-gray-900">{tax ? "Net Payable" : "Total"}</span>
+          <span className="text-xl font-semibold tracking-tight text-gray-900 tabular-nums">{formatCurrency(netAmount)}</span>
         </div>
 
         <div className={`rounded-lg border p-3 mt-2 ${toneClasses[consequence.tone]}`}>

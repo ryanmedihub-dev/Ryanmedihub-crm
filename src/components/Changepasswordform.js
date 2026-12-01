@@ -70,12 +70,12 @@ export default function ChangePasswordForm() {
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white rounded-lg shadow">
-      <h2 className="text-2xl font-bold mb-6">Change Password</h2>
+      <h2 className="text-xl font-semibold tracking-tight mb-6">Change Password</h2>
 
       <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded">
         <p className="text-sm text-yellow-800">
           ⚠️ <strong>Important:</strong> Changing your password will log you out from all devices.
-          You'll need to log in again with your new password.
+          You&apos;ll need to log in again with your new password.
         </p>
       </div>
 
@@ -102,7 +102,7 @@ export default function ChangePasswordForm() {
             id="currentPassword"
             name="currentPassword"
             required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
             value={formData.currentPassword}
             onChange={handleChange}
             disabled={loading || success}
@@ -119,7 +119,7 @@ export default function ChangePasswordForm() {
             name="newPassword"
             required
             minLength={6}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
             value={formData.newPassword}
             onChange={handleChange}
             disabled={loading || success}
@@ -137,7 +137,7 @@ export default function ChangePasswordForm() {
             name="confirmPassword"
             required
             minLength={6}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
             value={formData.confirmPassword}
             onChange={handleChange}
             disabled={loading || success}
@@ -147,7 +147,7 @@ export default function ChangePasswordForm() {
         <button
           type="submit"
           disabled={loading || success}
-          className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Changing Password...' : success ? 'Password Changed!' : 'Change Password'}
         </button>

@@ -1,44 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { maskPhone } from "@/utils/phoneUtils";
 import StockSidebar from "@/components/Sidebars/StockSidebar";
-import { useToast } from "@/components/Toast";
-import BillGenerator from "@/components/BillGenerator";
-import {
-  Filter,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Plus,
-  Edit2,
-  User,
-  Calendar,
-  CreditCard,
-  Building2,
-  AlertCircle,
-  Trash2,
-  RefreshCw,
-  Loader2,
-  Menu,
-  Tag,
-  ArrowUpDown,
-  ChevronDown,
-  Package,
-  FileText as Bill,
-  Clock,
-  XCircle,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
+import TransactionsListPage from "@/components/transactions/TransactionsListPage";
 
-const calculateNetAmount = (transaction) => {
-  if (!transaction) return 0;
-  const amount = parseFloat(transaction.amount) || 0;
-  return Math.max(0, amount);
-};
+const CATEGORIES = ["TRANSPLANT", "SERVICE", "MEDICINE", "EXPENSE"];
 
+<<<<<<< HEAD
 const getTodayDate = () => {
   const now = new Date();
   return now.toISOString().split("T")[0];
@@ -833,5 +800,16 @@ export default function StocksTransactionsPage() {
         <BillGenerator transactionId={selectedTransactionId} onClose={closeBillGenerator} />
       )}
     </div>
+=======
+export default function StockTransactionsListPage() {
+  return (
+    <TransactionsListPage
+      Sidebar={StockSidebar}
+      basePath="/stocks"
+      categories={CATEGORIES}
+      allowReverse={false}
+      description="Sales and expenses, including medicine sold from stock."
+    />
+>>>>>>> redesign/graphite-theme
   );
 }

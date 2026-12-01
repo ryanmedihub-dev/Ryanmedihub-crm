@@ -16,6 +16,9 @@ import {
   BarChart2,
   Star
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
+import { Segmented, SearchField, FilterField, MoreFiltersButton, ClearButton, AdvancedFilters, selectClass } from "@/components/reports/FilterBar";
+import { inputClass } from "@/components/ui";
 
 export default function ReportsPage() {
   const [activePage, setActivePage] = useState("Reports");
@@ -393,262 +396,146 @@ export default function ReportsPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">All Reports</h2>
-              <div className="flex items-center gap-4">
-                <span className="text-sm text-gray-500">
-                  {filteredReports.length} report{filteredReports.length !== 1 ? "s" : ""} found
-                </span>
-                <button
-                  onClick={() => setShowFilters(!showFilters)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
-                    showFilters
-                      ? "bg-blue-50 border-blue-300 text-blue-700"
-                      : "border-gray-300 text-gray-700 hover:bg-gray-50"
-                  }`}
-                >
-                  <Filter className="w-4 h-4" />
-                  Filters
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder="Search reports..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-
-              <select
+          <section aria-label="Report filters" className="bg-white rounded-xl border border-gray-200 p-4 mb-6 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchField value={searchTerm} onChange={setSearchTerm} className="flex-1 min-w-56" />
+              <SmartSelect
+                aria-label="Category"
                 value={filters.category}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    category: e.target.value,
-                  }))
-                }
-                className="px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                onChange={(e) => setFilters((prev) => ({ ...prev, category: e.target.value }))}
+                className={inputClass(false, "w-48 pr-8")}
               >
                 {categories.map((category) => (
                   <option key={category} value={category}>
-                    {category === "all" ? "All Categories" : category}
+                    {category === "all" ? "All categories" : category}
                   </option>
                 ))}
-              </select>
-
-              <select
-                value={filters.period}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, period: e.target.value }))
-                }
-                className="px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="all">All Time</option>
-                <option value="daily">Today</option>
-                <option value="weekly">This Week</option>
-                <option value="monthly">This Month</option>
-                <option value="custom">Custom Range</option>
-              </select>
-
-              <button
-                onClick={clearFilters}
-                className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium"
-              >
-                Clear Filters
-              </button>
+              </SmartSelect>
+              <MoreFiltersButton
+                open={showFilters}
+                count={[filters.branch, filters.staffFilter, filters.techniqueFilter, filters.statusFilter, filters.procedureFilter, filters.paymentTypeFilter].filter(Boolean).length}
+                onClick={() => setShowFilters(!showFilters)}
+              />
+              {Object.entries(filters).some(([k, v]) => v && v !== "all") && <ClearButton onClick={clearFilters} />}
+              <span className="ml-auto text-xs text-gray-500 tabular-nums">
+                {filteredReports.length} report{filteredReports.length !== 1 ? "s" : ""}
+              </span>
             </div>
 
+            <FilterField inline label="Period">
+              <Segmented
+                label="Period"
+                options={[
+                  { value: "all", label: "All time" },
+                  { value: "daily", label: "Today" },
+                  { value: "weekly", label: "This week" },
+                  { value: "monthly", label: "This month" },
+                  { value: "custom", label: "Custom" },
+                ]}
+                value={filters.period}
+                onChange={(v) => setFilters((prev) => ({ ...prev, period: v }))}
+              />
+            </FilterField>
+
             {showDateRange && (
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={filters.startDate}
-                    onChange={(e) =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        startDate: e.target.value,
-                      }))
-                    }
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={filters.endDate}
-                    onChange={(e) =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        endDate: e.target.value,
-                      }))
-                    }
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
+              <div className="flex flex-wrap items-end gap-3 sm:pl-17">
+                  <FilterField label="From">
+                    <input
+                      type="date"
+                      value={filters.startDate}
+                      onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))}
+                      className={inputClass(false, "w-40")}
+                    />
+                  </FilterField>
+                  <FilterField label="To">
+                    <input
+                      type="date"
+                      value={filters.endDate}
+                      min={filters.startDate}
+                      onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
+                      className={inputClass(false, "w-40")}
+                    />
+                  </FilterField>
               </div>
             )}
 
             {showFilters && (
-              <div className="mt-4 pt-4 border-t border-gray-200">
-                <h3 className="text-sm font-semibold text-gray-900 mb-3">
-                  Advanced Filters
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-2">
-                      Branch
-                    </label>
-                    <select
+              <AdvancedFilters cols="lg:grid-cols-3">
+                  <FilterField label="Branch">
+                    <SmartSelect
                       value={filters.branch}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          branch: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      onChange={(e) => setFilters((prev) => ({ ...prev, branch: e.target.value }))}
+                      className={selectClass}
                     >
-                      <option value="">All Branches</option>
-                      {filterOptions.branches.map((branch) => (
-                        <option key={branch} value={branch}>
-                          {branch}
-                        </option>
+                      <option value="">All branches</option>
+                      {filterOptions.branches.map((v) => (
+                        <option key={v} value={v}>{v}</option>
                       ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-2">
-                      Staff Member
-                    </label>
-                    <select
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Staff member">
+                    <SmartSelect
                       value={filters.staffFilter}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          staffFilter: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      onChange={(e) => setFilters((prev) => ({ ...prev, staffFilter: e.target.value }))}
+                      className={selectClass}
                     >
-                      <option value="">All Staff</option>
-                      {filterOptions.staff.map((staff) => (
-                        <option key={staff} value={staff}>
-                          {staff}
-                        </option>
+                      <option value="">All staff</option>
+                      {filterOptions.staff.map((v) => (
+                        <option key={v} value={v}>{v}</option>
                       ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-2">
-                      Surgical Technique
-                    </label>
-                    <select
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Surgical technique">
+                    <SmartSelect
                       value={filters.techniqueFilter}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          techniqueFilter: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      onChange={(e) => setFilters((prev) => ({ ...prev, techniqueFilter: e.target.value }))}
+                      className={selectClass}
                     >
-                      <option value="">All Techniques</option>
-                      {filterOptions.techniques.map((technique) => (
-                        <option key={technique} value={technique}>
-                          {technique}
-                        </option>
+                      <option value="">All techniques</option>
+                      {filterOptions.techniques.map((v) => (
+                        <option key={v} value={v}>{v}</option>
                       ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-2">
-                      Patient Status
-                    </label>
-                    <select
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Patient status">
+                    <SmartSelect
                       value={filters.statusFilter}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          statusFilter: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      onChange={(e) => setFilters((prev) => ({ ...prev, statusFilter: e.target.value }))}
+                      className={selectClass}
                     >
-                      <option value="">All Status</option>
-                      {filterOptions.status.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
+                      <option value="">All statuses</option>
+                      {filterOptions.status.map((v) => (
+                        <option key={v} value={v}>{v}</option>
                       ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-2">
-                      Procedure Type
-                    </label>
-                    <select
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Procedure type">
+                    <SmartSelect
                       value={filters.procedureFilter}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          procedureFilter: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      onChange={(e) => setFilters((prev) => ({ ...prev, procedureFilter: e.target.value }))}
+                      className={selectClass}
                     >
-                      <option value="">All Procedures</option>
-                      {filterOptions.procedures.map((procedure) => (
-                        <option key={procedure} value={procedure}>
-                          {procedure}
-                        </option>
+                      <option value="">All procedures</option>
+                      {filterOptions.procedures.map((v) => (
+                        <option key={v} value={v}>{v}</option>
                       ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-2">
-                      Payment Type
-                    </label>
-                    <select
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Payment type">
+                    <SmartSelect
                       value={filters.paymentTypeFilter}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          paymentTypeFilter: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      onChange={(e) => setFilters((prev) => ({ ...prev, paymentTypeFilter: e.target.value }))}
+                      className={selectClass}
                     >
-                      <option value="">All Payment Types</option>
-                      {filterOptions.paymentTypes.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
+                      <option value="">All payment types</option>
+                      {filterOptions.paymentTypes.map((v) => (
+                        <option key={v} value={v}>{v}</option>
                       ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
+                    </SmartSelect>
+                  </FilterField>
+              </AdvancedFilters>
             )}
-          </div>
+          </section>
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             {filteredReports.length > 0 ? (

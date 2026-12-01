@@ -3,24 +3,25 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  Landmark, ScrollText, Scale, ArrowUpRight, Filter, HandCoins,
-  Wallet, HelpCircle, TrendingUp, TrendingDown, RefreshCw, X, CreditCard,
+  RefreshCw, X,
 } from "lucide-react";
 import AccountMultiSelect from "@/components/finance/AccountMultiSelect";
 import MetricDrillPanel from "@/components/finance/MetricDrillPanel";
 import { formatCurrency } from "@/lib/financeUI";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
-import { AGEING_BUCKET_ORDER, CASH_TONES, iso, periodRange } from "./dashboardMath";
-import { AttentionRow, BasisTag, DashboardCard } from "./DashboardCards";
+import { AGEING_BUCKET_ORDER, iso, periodRange } from "./dashboardMath";
+import { AttentionRow, BasisTag, SplitBar, StatementPanel, StatementRow } from "./DashboardCards";
+import { buttonClass } from "@/components/ui";
 import { useDashboardData } from "./useDashboardData";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DashboardCharts = dynamic(() => import("@/components/finance/DashboardCharts"), {
   ssr: false,
   loading: () => (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+        <div key={i} className="bg-white rounded-xl border border-gray-200 p-5">
           <div className="h-4 w-48 bg-gray-100 rounded animate-pulse mb-4" />
           <div className="h-65 bg-gray-50 rounded animate-pulse" />
         </div>
@@ -114,7 +115,6 @@ export default function AdminDashboard() {
         }`
       : "Custom Range";
 
-  const asOf = `As of ${new Date(to).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}`;
   const openDrill = (metric, label, cardValue, extra = {}) =>
     setDrill({ metric, label, cardValue, ...extra });
 
@@ -136,356 +136,252 @@ export default function AdminDashboard() {
     ? "Has no account of its own — unaffected by the account filter"
     : undefined;
 
+  const selectCls =
+    "h-9 pl-3 pr-8 border border-gray-200 rounded-lg text-sm text-gray-800 bg-white hover:border-gray-300 transition-colors focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15";
+  const asOfDate = new Date(to).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+  const status = batchStatus;
+  const ready = status === "ready";
+
   return (
-    <div className="flex min-h-screen bg-[#f8f9fc]">
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
-        <div className="sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#f8f9fc]/95 backdrop-blur-sm border-b border-gray-100 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Financial Dashboard</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Assets, liabilities, and P&amp;L at a glance — click any figure to see the records behind it.
+    <div className="min-h-screen">
+      <main className="min-w-0 px-4 pb-10 sm:px-6 lg:px-8">
+        {/* Header + filters. Sticky inside the canvas, so the period stays in view while scrolling. */}
+        <div className="lg:sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 pb-4 bg-(--canvas)">
+          <div className="flex flex-col gap-4 min-[1280px]:flex-row min-[1280px]:items-center min-[1280px]:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight text-gray-900">Financial dashboard</h1>
+              <p className="mt-1 text-sm text-gray-500">
+                {periodLabel}
+                {appliedBranch ? ` · ${appliedBranch}` : " · All branches"}
+                {lastRefreshed && (
+                  <span className="text-gray-400 tabular-nums">
+                    {" "}· Updated {lastRefreshed.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                )}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <select
-                value={draftBranch}
-                onChange={(e) => setDraftBranch(e.target.value)}
-                className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
-              >
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <SmartSelect aria-label="Branch" value={draftBranch} onChange={(e) => setDraftBranch(e.target.value)} className={selectCls}>
                 <option value="">All branches</option>
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
-              <AccountMultiSelect
-                options={ACCOUNTS}
-                selected={draftAccounts}
-                onChange={setDraftAccounts}
-              />
-              <select
-                value={draftPreset}
-                onChange={(e) => setDraftPreset(e.target.value)}
-                className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
-              >
-                <option value="month">This Month</option>
-                <option value="30">Last 30 Days</option>
-                <option value="90">Last 90 Days</option>
-                <option value="custom">Custom Range</option>
-              </select>
+              </SmartSelect>
+              <AccountMultiSelect options={ACCOUNTS} selected={draftAccounts} onChange={setDraftAccounts} />
+              <SmartSelect aria-label="Period" value={draftPreset} onChange={(e) => setDraftPreset(e.target.value)} className={selectCls}>
+                <option value="month">This month</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="custom">Custom range</option>
+              </SmartSelect>
               {draftPreset === "custom" && (
                 <>
                   <input
                     type="date"
+                    aria-label="From date"
                     value={draftCustomRange.from}
                     onChange={(e) => setDraftCustomRange((c) => ({ ...c, from: e.target.value }))}
-                    className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
+                    className={selectCls + " pr-3"}
                   />
                   <input
                     type="date"
+                    aria-label="To date"
                     value={draftCustomRange.to}
                     min={draftCustomRange.from}
                     onChange={(e) => setDraftCustomRange((c) => ({ ...c, to: e.target.value }))}
-                    className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
+                    className={selectCls + " pr-3"}
                   />
                 </>
               )}
-              <button
-                onClick={applyFilters}
-                disabled={!isDirty}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl shadow-sm hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Filter className="w-3.5 h-3.5" /> Apply
+              <button onClick={applyFilters} disabled={!isDirty} type="button" className={buttonClass(isDirty ? "primary" : "secondary", "md")}>
+                Apply
               </button>
-              <button
-                onClick={refresh}
-                title="Refresh"
-                className="p-2 border border-gray-200 rounded-xl bg-white shadow-sm hover:bg-gray-50"
-              >
-                <RefreshCw className={`w-4 h-4 text-gray-500 ${batchStatus === "loading" ? "animate-spin" : ""}`} />
+              <button onClick={refresh} type="button" title="Refresh" aria-label="Refresh" className={buttonClass("secondary", "icon")}>
+                <RefreshCw className={`w-4 h-4 text-gray-500 ${status === "loading" ? "animate-spin" : ""}`} />
               </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {activeFilterChips.map((chip) => (
-              <span key={chip.key} className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 bg-indigo-50 text-indigo-700 rounded-full text-xs font-medium border border-indigo-100">
-                {chip.label}
-                <button onClick={chip.clear} className="p-0.5 rounded-full hover:bg-indigo-100">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-            {activeFilterChips.length > 0 && (
-              <button onClick={resetFilters} className="text-xs font-medium text-gray-500 hover:text-gray-700">
+          {activeFilterChips.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {activeFilterChips.map((chip) => (
+                <span key={chip.key} className="inline-flex items-center gap-1 h-6 pl-2 pr-1 bg-white text-gray-700 rounded-md text-xs font-medium border border-gray-200">
+                  {chip.label}
+                  <button type="button" onClick={chip.clear} aria-label={`Clear ${chip.label}`} className="p-0.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+              <button type="button" onClick={resetFilters} className="text-xs font-medium text-gray-500 hover:text-gray-900">
                 Reset all
               </button>
-            )}
-            {lastRefreshed && (
-              <span className="ml-auto text-xs text-gray-400">
-                Last refreshed {lastRefreshed.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <DashboardCard
-            onDrill={() => openDrill("assets", "Total Assets", assets?.total)}
-            title="Total Assets"
-            basis={asOf}
-            value={assets ? formatCurrency(assets.total) : null}
-            icon={Landmark}
-            color="from-emerald-500 to-emerald-600"
-            subtitle="Cash & bank + receivables outstanding"
-            status={batchStatus}
-            onRetry={refresh}
-          />
-          <DashboardCard
-            onDrill={() => openDrill("liabilities", "Total Liabilities", liabilities?.total)}
-            title="Total Liabilities"
-            basis={asOf}
-            value={liabilities ? formatCurrency(liabilities.total) : null}
-            icon={ScrollText}
-            color="from-rose-500 to-rose-600"
-            subtitle="Payables outstanding + open suspense"
-            status={batchStatus}
-            onRetry={refresh}
-          />
-          <DashboardCard
-            onDrill={() => openDrill("net-position", "Net Position", netPosition)}
-            title="Net Position"
-            basis={asOf}
-            value={netPosition != null ? formatCurrency(netPosition) : null}
-            icon={Scale}
-            color={netPosition >= 0 ? "from-indigo-500 to-indigo-600" : "from-red-500 to-red-600"}
-            status={batchStatus}
-            onRetry={refresh}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <DashboardCard
-            onDrill={() => openDrill("cash-bank", "Cash & Bank", assets?.cashTotal)}
-            title="Cash & Bank"
-            basis={asOf}
-            value={assets ? formatCurrency(assets.cashTotal) : null}
-            icon={Landmark}
-            color="from-emerald-400 to-emerald-500"
-            subtitle="Excludes Bajaj / Fibe financing"
-            status={batchStatus}
-          />
-          <DashboardCard
-            onDrill={() => openDrill("loans", "Loan / financing", assets?.loanTotal)}
-            title="Loan / Financing"
-            basis={asOf}
-            value={assets ? formatCurrency(assets.loanTotal) : null}
-            icon={CreditCard}
-            color="from-violet-400 to-violet-500"
-            subtitle="Bajaj + Fibe balances"
-            status={batchStatus}
-          />
-          <DashboardCard
-            onDrill={() => openDrill("receivables", "Receivables", assets?.receivablesTotal)}
-            title="Receivables"
-            basis="Outstanding"
-            value={assets ? formatCurrency(assets.receivablesTotal) : null}
-            icon={HandCoins}
-            color="from-teal-400 to-teal-500"
-            status={batchStatus}
-            subtitle={obligationNote}
-          />
-          <DashboardCard
-            onDrill={() => openDrill("payables", "Payables", liabilities?.payablesTotal)}
-            title="Payables"
-            basis="Outstanding"
-            value={liabilities ? formatCurrency(liabilities.payablesTotal) : null}
-            icon={Wallet}
-            color="from-rose-400 to-rose-500"
-            status={batchStatus}
-            subtitle={obligationNote}
-          />
-          <DashboardCard
-            onDrill={() => openDrill("suspense", "Suspense", liabilities?.suspenseTotal)}
-            title="Suspense"
-            basis={asOf}
-            value={liabilities ? formatCurrency(liabilities.suspenseTotal) : null}
-            icon={HelpCircle}
-            color="from-amber-400 to-amber-500"
-            status={batchStatus}
-          />
-        </div>
-
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-1">
-            <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
-              Profit &amp; Loss — {periodLabel}
-            </h2>
-            <BasisTag>Accrual</BasisTag>
-          </div>
-          <p className="text-xs text-gray-400 mb-4">
-            Income = direct sales + receivables raised this period, minus what&apos;s double-counted
-            against them. Expense = direct expenses + payables raised this period, minus what&apos;s
-            double-counted against them.
-            {accountFilterActive && " The account filter narrows the transaction half only — receivables and payables have no account of their own."}
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Balance sheet: the net position leads, the statement explains it */}
+        <section aria-label="Balance sheet" className="mt-2 bg-white border border-gray-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="p-6 lg:p-7 flex flex-col border-b lg:border-b-0 lg:border-r border-gray-200">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-gray-900">Balance sheet</h2>
+              <span className="text-xs text-gray-400">As of {asOfDate}</span>
+            </div>
             <button
               type="button"
-              onClick={() => openDrill("gross-sales", `Gross Sales — ${periodLabel}`, grossSales?.total)}
-              className="group border border-emerald-100 bg-emerald-50/40 rounded-xl p-4 text-left w-full transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              onClick={() => openDrill("net-position", "Net Position", netPosition)}
+              className="group mt-6 -mx-2 px-2 py-1.5 rounded-lg text-left transition-colors duration-150 hover:bg-gray-50 active:bg-gray-100"
             >
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-emerald-700 font-semibold uppercase tracking-wide">Gross Sales</p>
-                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              {batchStatus === "loading" ? (
-                <div className="h-6 w-24 bg-emerald-100/60 rounded animate-pulse mt-1" />
+              <span className="block text-[13px] text-gray-500">Net position</span>
+              {ready ? (
+                <span className={`block mt-1 text-[34px] leading-10 font-semibold tracking-[-0.025em] tabular-nums whitespace-nowrap ${netPosition < 0 ? "text-rose-700" : "text-gray-900"}`}>
+                  {netPosition != null ? formatCurrency(netPosition) : "—"}
+                </span>
+              ) : status === "error" ? (
+                <span className="block mt-2 text-sm text-rose-600">Failed to load</span>
               ) : (
-                <p className="text-xl font-bold text-gray-900 mt-1">
-                  {grossSales ? formatCurrency(grossSales.total) : "No data for this period"}
-                </p>
+                <span className="block mt-2 h-9 w-56 bg-gray-100 rounded animate-pulse" />
               )}
-              <p className="text-xs text-gray-400 mt-1">
-                Transplant + Service + Medicine booked this period (cash + credit)
-              </p>
+              <span className="block mt-1 text-xs text-gray-500">Assets minus liabilities</span>
             </button>
-            {[
-              { label: "Income", value: pnl?.income, prior: priorPnl?.income, metric: "pnl-income", Trend: TrendingUp },
-              { label: "Expense", value: pnl?.expense, prior: priorPnl?.expense, metric: "pnl-expense", Trend: TrendingDown },
-              { label: "Profit", value: profit, prior: priorProfit, metric: null, Trend: TrendingUp },
-            ].map((row) => {
-              const g = growth(row.value, row.prior);
-              const clickable = !!row.metric;
-              return (
-                <button
-                  key={row.label}
-                  type="button"
-                  disabled={!clickable}
-                  onClick={clickable ? () => openDrill(row.metric, `${row.label} — ${periodLabel}`, row.value) : undefined}
-                  className={`group border border-gray-100 rounded-xl p-4 text-left w-full transition-all ${
-                    clickable ? "hover:shadow-sm hover:border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400" : "cursor-default"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-gray-400 uppercase tracking-wide">{row.label}</p>
-                    {clickable && (
-                      <ArrowUpRight className="w-3.5 h-3.5 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    )}
+
+            {/* Assets vs liabilities, to scale */}
+            <div className="mt-auto pt-8 space-y-3">
+              {[
+                { label: "Assets", value: assets?.total, color: "var(--chart-in)" },
+                { label: "Liabilities", value: liabilities?.total, color: "var(--chart-out)" },
+              ].map((r) => {
+                const max = Math.max(assets?.total || 0, liabilities?.total || 0, 1);
+                return (
+                  <div key={r.label}>
+                    <div className="flex items-baseline justify-between text-xs">
+                      <span className="text-gray-500">{r.label}</span>
+                      <span className="tabular-nums font-medium text-gray-700">{ready && r.value != null ? formatCurrency(r.value) : "—"}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-500 ease-(--ease-out)"
+                        style={{ width: ready ? `${Math.max(0, ((r.value || 0) / max) * 100)}%` : "0%", background: r.color }}
+                      />
+                    </div>
                   </div>
-                  {batchStatus === "loading" ? (
-                    <div className="h-6 w-24 bg-gray-100 rounded animate-pulse mt-1" />
-                  ) : (
-                    <p className="text-xl font-bold text-gray-900 mt-1">
-                      {row.value != null ? formatCurrency(row.value) : "No data for this period"}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-1">
-                    {row.prior != null ? (
-                      g == null ? (
-                        <>Prior period: {formatCurrency(row.prior)} (—)</>
-                      ) : (
-                        <>Prior period: {formatCurrency(row.prior)} ({g >= 0 ? "+" : ""}{g}%)</>
-                      )
-                    ) : null}
-                  </p>
-                </button>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-gray-100">
+            <div className="flex flex-col py-2">
+              <p className="px-5 pt-3 pb-1 text-xs font-medium text-gray-500">Assets</p>
+              <StatementRow label="Cash & bank" hint="Excludes Bajaj / Fibe" value={assets?.cashTotal} status={status} onDrill={() => openDrill("cash-bank", "Cash & Bank", assets?.cashTotal)} />
+              <StatementRow label="Loan / financing" hint="Bajaj + Fibe balances" value={assets?.loanTotal} tone={assets?.loanTotal < 0 ? "negative" : undefined} status={status} onDrill={() => openDrill("loans", "Loan / financing", assets?.loanTotal)} />
+              <StatementRow label="Receivables" hint={obligationNote || "Outstanding"} value={assets?.receivablesTotal} status={status} onDrill={() => openDrill("receivables", "Receivables", assets?.receivablesTotal)} />
+              <div className="mt-auto">
+                <StatementRow total label="Total assets" value={assets?.total} status={status} onDrill={() => openDrill("assets", "Total Assets", assets?.total)} />
+              </div>
+            </div>
+            <div className="flex flex-col py-2 border-t sm:border-t-0 border-gray-100">
+              <p className="px-5 pt-3 pb-1 text-xs font-medium text-gray-500">Liabilities</p>
+              <StatementRow label="Payables" hint={obligationNote || "Outstanding"} value={liabilities?.payablesTotal} status={status} onDrill={() => openDrill("payables", "Payables", liabilities?.payablesTotal)} />
+              <StatementRow label="Suspense" hint="Open entries" value={liabilities?.suspenseTotal} status={status} onDrill={() => openDrill("suspense", "Suspense", liabilities?.suspenseTotal)} />
+              <div className="mt-auto">
+                <StatementRow total label="Total liabilities" value={liabilities?.total} status={status} onDrill={() => openDrill("liabilities", "Total Liabilities", liabilities?.total)} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* P&L + cash flow, side by side */}
+        <div className="mt-5 grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <StatementPanel
+            title={`Profit & loss · ${periodLabel}`}
+            basis="Accrual"
+            explain={
+              <>
+                Income = direct sales + receivables raised this period, minus what&apos;s double-counted against them.
+                Expense = direct expenses + payables raised this period, minus what&apos;s double-counted against them.
+                Gross sales = transplant + service + medicine booked this period (cash + credit). Percentages compare with the previous period of the same length.
+                {accountFilterActive && " The account filter narrows the transaction half only; receivables and payables have no account of their own."}
+              </>
+            }
+          >
+            <StatementRow label="Gross sales" hint="Booked, cash + credit" value={grossSales?.total} status={status} onDrill={() => openDrill("gross-sales", `Gross Sales — ${periodLabel}`, grossSales?.total)} />
+            <StatementRow label="Income" hint={priorPnl ? `Prior ${formatCurrency(priorPnl.income)}` : undefined} value={pnl?.income} delta={growth(pnl?.income, priorPnl?.income)} status={status} onDrill={() => openDrill("pnl-income", `Income — ${periodLabel}`, pnl?.income)} />
+            <StatementRow label="Expense" hint={priorPnl ? `Prior ${formatCurrency(priorPnl.expense)}` : undefined} value={pnl?.expense} delta={growth(pnl?.expense, priorPnl?.expense)} deltaGood="down" status={status} onDrill={() => openDrill("pnl-expense", `Expense — ${periodLabel}`, pnl?.expense)} />
+            <div className="mt-auto">
+              <StatementRow total label="Profit" hint={priorProfit != null ? `Prior ${formatCurrency(priorProfit)}` : undefined} value={profit} tone={profit < 0 ? "negative" : undefined} delta={growth(profit, priorProfit)} status={status} />
+              <SplitBar a={pnl?.income} b={pnl?.expense} aLabel="Income" bLabel="Expense" status={status} />
+            </div>
+          </StatementPanel>
+
+          <StatementPanel
+            title={`Cash flow · ${periodLabel}`}
+            basis="Cash"
+            explain="Every receipt and payment posted to your bank and further-mode accounts, excluding contra transfers between your own accounts. Net is receipts minus payments for the period. It is not the closing Cash & Bank balance, which also carries the opening balance, transfers, suspense and borrowings."
+          >
+            <StatementRow label="Receipts" hint="Money in" value={cashFlow?.receipts} status={status} onDrill={() => openDrill("receipts", `Receipts — ${periodLabel}`, cashFlow?.receipts)} />
+            <StatementRow label="Payments" hint="Money out" value={cashFlow?.payments} status={status} onDrill={() => openDrill("payments", `Payments — ${periodLabel}`, cashFlow?.payments)} />
+            <div className="mt-auto">
+              <StatementRow total label="Net for period" value={cashFlow?.balanceLeft} tone={cashFlow?.balanceLeft < 0 ? "negative" : undefined} status={status} />
+              <SplitBar a={cashFlow?.receipts} b={cashFlow?.payments} aLabel="Receipts" bLabel="Payments" status={status} />
+            </div>
+          </StatementPanel>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-1">
-            <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
-              Cash Flow — {periodLabel}
-            </h2>
-            <BasisTag>Cash</BasisTag>
-          </div>
-          <p className="text-xs text-gray-400 mb-4">
-            Every positive (Receipts) and negative (Payments) transaction posted to your bank/
-            further-mode accounts, excluding internal contra transfers between your own accounts.
-            Balance Left is receipts − payments for the period, not the closing balance of Cash
-            &amp; Bank (which also carries the opening balance, transfers, suspense and borrowings).
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[
-              { label: "Receipts", metric: "receipts", value: cashFlow?.receipts, tone: CASH_TONES.emerald },
-              { label: "Payments", metric: "payments", value: cashFlow?.payments, tone: CASH_TONES.rose },
-              { label: "Balance Left", metric: null, value: cashFlow?.balanceLeft, tone: CASH_TONES.indigo },
-            ].map((row) => (
-              <button
-                key={row.label}
-                type="button"
-                disabled={!row.metric}
-                onClick={row.metric ? () => openDrill(row.metric, `${row.label} — ${periodLabel}`, row.value) : undefined}
-                className={`group block w-full text-left border rounded-xl p-4 transition-all ${row.tone.box} ${
-                  row.metric ? "hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400" : "cursor-default"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <p className={`text-xs font-semibold uppercase tracking-wide ${row.tone.label}`}>{row.label}</p>
-                  {row.metric && (
-                    <ArrowUpRight className={`w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity ${row.tone.icon}`} />
+        {/* Trends, attention, breakdowns */}
+        <div className="mt-5">
+          <DashboardCharts
+            expenseByHead={expenseByHead}
+            expenseHeadMeta={expenseHeadMeta}
+            monthlyTrend={monthlyTrend}
+            ageingChartData={ageingChartData}
+            batchStatus={batchStatus}
+            onDrillExpenseHead={(head, value) => openDrill("pnl-expense", `Expense — ${head}`, value, { head })}
+            onDrillAgeing={(kind, bucket, value) =>
+              openDrill(kind, `${kind === "payables" ? "Payables" : "Receivables"} — ${bucket}`, value, { bucket })
+            }
+            basisTag={<BasisTag>Accrual</BasisTag>}
+            attention={
+              <section className="bg-white rounded-xl border border-gray-200 h-full flex flex-col" aria-label="Needs attention">
+                <header className="px-5 pt-4 pb-3 border-b border-gray-100">
+                  <h2 className="text-sm font-semibold text-gray-900">Needs attention</h2>
+                </header>
+                <div className="divide-y divide-gray-100 flex-1">
+                  <AttentionRow
+                    label="Overdue payables"
+                    count={attention?.overduePayables?.count}
+                    amount={attention?.overduePayables?.amount}
+                    onDrill={() => openDrill("overdue-payables", "Overdue payables", attention?.overduePayables?.amount)}
+                  />
+                  <AttentionRow
+                    label="Overdue receivables"
+                    count={attention?.overdueReceivables?.count}
+                    amount={attention?.overdueReceivables?.amount}
+                    onDrill={() => openDrill("overdue-receivables", "Overdue receivables", attention?.overdueReceivables?.amount)}
+                  />
+                  <AttentionRow
+                    label="Unclassified suspense entries"
+                    count={attention?.suspenseCount}
+                    onDrill={() => openDrill("suspense", "Unreclassified suspense entries", liabilities?.suspenseTotal)}
+                  />
+                  <AttentionRow
+                    label="Transactions without an account (all time)"
+                    count={attention?.unattributed?.count}
+                    amount={attention?.unattributed?.amount}
+                    onDrill={() => openDrill("unattributed", "Transactions missing account attribution", attention?.unattributed?.amount)}
+                  />
+                  {batchStatus === "loading" && !attention && (
+                    <div className="p-5 space-y-3">
+                      {[0, 1, 2].map((i) => <div key={i} className="h-9 bg-gray-100 rounded animate-pulse" />)}
+                    </div>
                   )}
+                  {attention && !attention.overduePayables?.count && !attention.overdueReceivables?.count &&
+                    !attention.suspenseCount && !attention.unattributed?.count && (
+                      <p className="text-sm text-gray-500 px-5 py-6">Nothing needs attention right now.</p>
+                    )}
                 </div>
-                {batchStatus === "loading" ? (
-                  <div className="h-6 w-24 bg-gray-100 rounded animate-pulse mt-1" />
-                ) : (
-                  <p className="text-xl font-bold text-gray-900 mt-1">
-                    {cashFlow ? formatCurrency(row.value) : "No data for this period"}
-                  </p>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <DashboardCharts
-          expenseByHead={expenseByHead}
-          expenseHeadMeta={expenseHeadMeta}
-          monthlyTrend={monthlyTrend}
-          ageingChartData={ageingChartData}
-          batchStatus={batchStatus}
-          onDrillExpenseHead={(head, value) =>
-            openDrill("pnl-expense", `Expense — ${head}`, value, { head })
-          }
-          onDrillAgeing={(kind, bucket, value) =>
-            openDrill(kind, `${kind === "payables" ? "Payables" : "Receivables"} — ${bucket}`, value, { bucket })
-          }
-          basisTag={<BasisTag>Accrual</BasisTag>}
-        />
-
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4">Needs Attention</h2>
-          <div className="space-y-2">
-            <AttentionRow
-              label="Overdue payables"
-              count={attention?.overduePayables?.count}
-              amount={attention?.overduePayables?.amount}
-              onDrill={() => openDrill("overdue-payables", "Overdue payables", attention?.overduePayables?.amount)}
-            />
-            <AttentionRow
-              label="Overdue receivables"
-              count={attention?.overdueReceivables?.count}
-              amount={attention?.overdueReceivables?.amount}
-              onDrill={() => openDrill("overdue-receivables", "Overdue receivables", attention?.overdueReceivables?.amount)}
-            />
-            <AttentionRow
-              label="Unreclassified suspense entries"
-              count={attention?.suspenseCount}
-              onDrill={() => openDrill("suspense", "Unreclassified suspense entries", liabilities?.suspenseTotal)}
-            />
-            <AttentionRow
-              label="Transactions missing account attribution (all-time)"
-              count={attention?.unattributed?.count}
-              amount={attention?.unattributed?.amount}
-              onDrill={() => openDrill("unattributed", "Transactions missing account attribution", attention?.unattributed?.amount)}
-            />
-            {attention && !attention.overduePayables?.count && !attention.overdueReceivables?.count &&
-              !attention.suspenseCount && !attention.unattributed?.count && (
-                <p className="text-sm text-gray-400 py-2">Nothing needs attention right now.</p>
-              )}
-          </div>
+              </section>
+            }
+          />
         </div>
       </main>
 

@@ -8,6 +8,7 @@ import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 import { HelpCircle, Loader2, Save, CheckCircle2, Link2 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const emptyForm = () => ({
   account: "",
@@ -122,7 +123,7 @@ export default function SuspenseEntryForm({ onSaved }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 self-start bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
         <TransactionSectionCard title="Unexplained Bank Entry" icon={HelpCircle}>
           <div className="mb-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
             For money on the bank statement that isn&apos;t in the CRM and whose source you
@@ -132,33 +133,33 @@ export default function SuspenseEntryForm({ onSaved }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Account <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.account}
                 onChange={(e) => set({ account: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Which account did it move through?</option>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Direction</label>
-              <select
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Direction</label>
+              <SmartSelect
                 value={data.direction}
                 onChange={(e) => set({ direction: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="IN">Money in — unexplained credit</option>
                 <option value="OUT">Money out — unexplained debit</option>
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Amount (₹) <span className="text-red-500">*</span>
               </label>
               <input
@@ -166,44 +167,44 @@ export default function SuspenseEntryForm({ onSaved }) {
                 value={data.amount}
                 onChange={(e) => set({ amount: e.target.value })}
                 min="0"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                 placeholder="0"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date on statement</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date on statement</label>
               <input
                 type="date"
                 value={data.date}
                 onChange={(e) => set({ date: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Branch <span className="text-gray-400 font-normal">(optional)</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.branch}
                 onChange={(e) => set({ branch: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Company-level (no branch)</option>
                 {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Bank reference <span className="text-gray-400 font-normal">(optional)</span>
               </label>
               <input
                 type="text"
                 value={data.reference}
                 onChange={(e) => set({ reference: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                 placeholder="UTR / narration from the statement"
               />
               <p className="text-[11px] text-gray-400 mt-1">
@@ -212,12 +213,12 @@ export default function SuspenseEntryForm({ onSaved }) {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
+              <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Remarks</label>
               <input
                 type="text"
                 value={data.remarks}
                 onChange={(e) => set({ remarks: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
                 placeholder="Anything known about it so far"
               />
             </div>
@@ -240,7 +241,7 @@ export default function SuspenseEntryForm({ onSaved }) {
                 {summary.count} open · {formatCurrency(summary.netAmount)} unexplained
               </p>
             </div>
-            <select
+            <SmartSelect
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="px-2 py-1.5 border border-gray-200 rounded-lg text-sm"
@@ -248,7 +249,7 @@ export default function SuspenseEntryForm({ onSaved }) {
               <option value="open">Open</option>
               <option value="resolved">Resolved</option>
               <option value="all">All</option>
-            </select>
+            </SmartSelect>
           </div>
 
           {loading ? (
@@ -291,7 +292,7 @@ export default function SuspenseEntryForm({ onSaved }) {
                         type="button"
                         onClick={() => resolve(e)}
                         disabled={resolving === e._id}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50"
                       >
                         {resolving === e._id
                           ? <Loader2 className="w-3 h-3 animate-spin" />
@@ -334,7 +335,7 @@ export default function SuspenseEntryForm({ onSaved }) {
               </div>
               <div className="flex justify-between border-t border-gray-100 pt-2">
                 <dt className="text-gray-500">Amount</dt>
-                <dd className="font-bold text-gray-900">
+                <dd className="font-semibold text-gray-900">
                   {formatCurrency(parseFloat(data.amount) || 0)}
                 </dd>
               </div>

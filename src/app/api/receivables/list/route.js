@@ -9,6 +9,7 @@ import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { AGEING_SORT } from "@/lib/ageing";
 import { resolveBranchFilter } from "@/lib/branches";
 import { cacheKey, cached } from "@/lib/cache";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 
@@ -86,7 +87,7 @@ async function computeReceivablesList({
       }
     }
     if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
+      const searchRegex = { $regex: escapeRegex(search), $options: "i" };
       match.$or = [
         { "payer.label": searchRegex },
         { revenueCategory: searchRegex },

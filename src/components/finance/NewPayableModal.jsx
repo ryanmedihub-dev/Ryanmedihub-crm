@@ -10,6 +10,7 @@ import {
   PURPOSE_LABELS,
   GENERIC_SUBTYPE_PURPOSES,
 } from "@/lib/uploads/payableRowMapper";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PURPOSES = [
   "SALARY",
@@ -29,8 +30,8 @@ const PURPOSES = [
 ];
 
 const inputClass =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
-const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
+  "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15";
+const labelClass = "mb-1.5 block text-[13px] font-medium text-gray-700";
 
 export default function NewPayableModal({ onClose, onSuccess, toast }) {
   const { getExpenseTypes } = useMasterData();
@@ -202,18 +203,15 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
-      <div className="flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 overlay-in z-50 flex items-center justify-center bg-gray-950/40 p-3 sm:p-5">
+      <div className="flex max-h-[95vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
 
         {}
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-5 pt-4 pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-              <Receipt className="h-5 w-5" />
-            </div>
             <div className="min-w-0">
-              <h3 className="truncate text-base font-bold text-slate-900 sm:text-lg">New Payable</h3>
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">Record a new outstanding obligation</p>
+              <h3 className="truncate text-[15px] font-semibold text-slate-900">New Payable</h3>
+              <p className="mt-0.5 text-[13px] text-slate-500">Record a new outstanding obligation</p>
             </div>
           </div>
           <button
@@ -227,19 +225,19 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
         </div>
 
         {}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="space-y-5 p-4 sm:p-6">
 
             {}
             <section>
               <div className="mb-3">
-                <h4 className="text-sm font-bold text-slate-900">Purpose</h4>
+                <h4 className="text-sm font-semibold text-slate-900">Purpose</h4>
                 <p className="mt-0.5 text-xs text-slate-500">What kind of payable is this?</p>
               </div>
               <label className={labelClass}>
                 Purpose <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={purpose}
                 onChange={(e) => {
                   setPurpose(e.target.value);
@@ -253,14 +251,14 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                     {PURPOSE_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </section>
 
             {}
             {hasPayeeSection && (
               <section>
                 <div className="mb-3">
-                  <h4 className="text-sm font-bold text-slate-900">Payee Details</h4>
+                  <h4 className="text-sm font-semibold text-slate-900">Payee Details</h4>
                   <p className="mt-0.5 text-xs text-slate-500">Who this payable is owed to</p>
                 </div>
 
@@ -289,12 +287,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                   {purpose === "INCENTIVE" && (
                     <div>
                       <label className={labelClass}>Incentive Type</label>
-                      <select value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
+                      <SmartSelect value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
                         <option value="">Select type…</option>
                         {getExpenseTypes("Incentive").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -303,7 +301,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Rent Unit <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={unitLabel}
                         onChange={(e) => {
                           setUnitLabel(e.target.value);
@@ -315,7 +313,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {getExpenseTypes("Rent").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -324,7 +322,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Utility Unit <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={unitLabel}
                         onChange={(e) => {
                           setUnitLabel(e.target.value);
@@ -336,7 +334,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {getExpenseTypes("Electricity Bill").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -345,7 +343,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Clinic <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={collabBranch}
                         onChange={(e) => setCollabBranch(e.target.value)}
                         className={inputClass}
@@ -354,7 +352,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {COLLAB_BRANCHES.map((b) => (
                           <option key={b} value={b}>{b}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -377,12 +375,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       </div>
                       <div>
                         <label className={labelClass}>Commission Type</label>
-                        <select value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
+                        <SmartSelect value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
                           <option value="">Select type…</option>
                           {getExpenseTypes("Commision").map((t) => (
                             <option key={t} value={t}>{t}</option>
                           ))}
-                        </select>
+                        </SmartSelect>
                       </div>
                     </>
                   )}
@@ -392,7 +390,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Tax Type <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={taxType}
                         onChange={(e) => {
                           setTaxType(e.target.value);
@@ -404,7 +402,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {getExpenseTypes("Taxes").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -414,12 +412,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         <label className={labelClass}>
                           {PURPOSE_LABELS[purpose]} Sub-type <span className="text-red-500">*</span>
                         </label>
-                        <select value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
+                        <SmartSelect value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
                           <option value="">Select…</option>
                           {getExpenseTypes(PURPOSE_TO_CATEGORY[purpose]).map((t) => (
                             <option key={t} value={t}>{t}</option>
                           ))}
-                        </select>
+                        </SmartSelect>
                       </div>
                       <div>
                         <label className={labelClass}>
@@ -459,19 +457,19 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
             {needsPeriod && (
               <section>
                 <div className="mb-3">
-                  <h4 className="text-sm font-bold text-slate-900">Billing Period</h4>
+                  <h4 className="text-sm font-semibold text-slate-900">Billing Period</h4>
                   <p className="mt-0.5 text-xs text-slate-500">Which month this payable is for</p>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className={labelClass}>Month</label>
-                    <select value={month} onChange={(e) => setMonth(e.target.value)} className={inputClass}>
+                    <SmartSelect value={month} onChange={(e) => setMonth(e.target.value)} className={inputClass}>
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                         <option key={m} value={m}>
                           {new Date(2000, m - 1).toLocaleString("en", { month: "long" })}
                         </option>
                       ))}
-                    </select>
+                    </SmartSelect>
                   </div>
                   <div>
                     <label className={labelClass}>Year</label>
@@ -489,7 +487,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
             {}
             <section>
               <div className="mb-3">
-                <h4 className="text-sm font-bold text-slate-900">Amount &amp; Due Date</h4>
+                <h4 className="text-sm font-semibold text-slate-900">Amount &amp; Due Date</h4>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -525,17 +523,17 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
             {}
             <section>
               <div className="mb-3">
-                <h4 className="text-sm font-bold text-slate-900">Additional Information</h4>
+                <h4 className="text-sm font-semibold text-slate-900">Additional Information</h4>
               </div>
               <div className="space-y-4">
                 <div>
                   <label className={labelClass}>Branch</label>
-                  <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
+                  <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
                     <option value="">Select branch…</option>
                     {ALL_BRANCHES.map((b) => (
                       <option key={b} value={b}>{b}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
                 <div>
                   <label className={labelClass}>Remarks</label>
@@ -554,11 +552,11 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
         </div>
 
         {}
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:flex-row sm:justify-end sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+            className="w-full sm:w-auto h-9 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:bg-gray-50"
           >
             Cancel
           </button>
@@ -566,7 +564,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 h-9 px-3.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {submitting ? (
               <>

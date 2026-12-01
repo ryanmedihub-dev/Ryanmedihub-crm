@@ -12,6 +12,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { COLLAB_BRANCHES } from "@/lib/branches";
 import { cacheKey, cached } from "@/lib/cache";
+import { escapeRegex } from "@/lib/escapeRegex";
 
 const ALLOWED_ROLES = ["collab", "admin", "super-admin"];
 
@@ -194,7 +195,7 @@ async function computeCases({ match, search, page, limit, txCollection, patientC
     ];
 
     if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
+      const searchRegex = { $regex: escapeRegex(search), $options: "i" };
       basePipeline.push({
         $match: {
           $or: [

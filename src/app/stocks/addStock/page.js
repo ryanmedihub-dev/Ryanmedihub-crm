@@ -11,6 +11,7 @@ import {
   Page, Card, Field, Btn, IconBtn, Chip, Row, Spinner,
   input, textarea, inr, num, th, td, tr,
 } from "@/components/stocks/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const METHODS = [
   ["cash", "Cash"], ["upi", "UPI"], ["card", "Card"], ["banking", "Net banking"],
@@ -160,13 +161,13 @@ export default function StockPurchasePage() {
               </Field>
 
               <Field label="Paid by">
-                <select
+                <SmartSelect
                   value={head.paymentMethod}
                   onChange={(e) => setHead({ ...head, paymentMethod: e.target.value })}
                   className={input}
                 >
                   {METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
+                </SmartSelect>
               </Field>
 
               <Field label="Purchase date">

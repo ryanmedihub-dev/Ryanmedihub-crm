@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AdminResetPasswordForm({ users }) {
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -70,7 +71,7 @@ export default function AdminResetPasswordForm({ users }) {
 
   return (
     <div className="max-w-2xl mx-auto p-6 bg-white rounded-lg shadow">
-      <h2 className="text-2xl font-bold mb-6 text-gray-900">Reset User Password</h2>
+      <h2 className="text-xl font-semibold tracking-tight mb-6 text-gray-900">Reset User Password</h2>
 
       <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded">
         <p className="text-sm text-red-800">
@@ -93,10 +94,10 @@ export default function AdminResetPasswordForm({ users }) {
         )}
 
         <div>
-          <label htmlFor="user" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="user" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Select User
           </label>
-          <select
+          <SmartSelect
             id="user"
             value={selectedUserId}
             onChange={(e) => {
@@ -104,7 +105,7 @@ export default function AdminResetPasswordForm({ users }) {
               setError('');
               setSuccess('');
             }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
             disabled={loading}
             required
           >
@@ -114,11 +115,11 @@ export default function AdminResetPasswordForm({ users }) {
                 {user.name} ({user.email}) - {user.role}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div>
-          <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="newPassword" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             New Password
           </label>
           <input
@@ -130,7 +131,7 @@ export default function AdminResetPasswordForm({ users }) {
               setError('');
               setSuccess('');
             }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
             disabled={loading}
             required
             minLength={6}
@@ -139,7 +140,7 @@ export default function AdminResetPasswordForm({ users }) {
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="confirmPassword" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Confirm New Password
           </label>
           <input
@@ -151,7 +152,7 @@ export default function AdminResetPasswordForm({ users }) {
               setError('');
               setSuccess('');
             }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
             disabled={loading}
             required
             minLength={6}

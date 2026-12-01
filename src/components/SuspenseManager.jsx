@@ -8,6 +8,8 @@ import { formatCurrency, formatDate } from "@/lib/financeUI";
 import {
   Loader2, Edit2, Trash2, Link2, CheckCircle2, RotateCcw, Ban, X, HelpCircle, FileDown,
 } from "lucide-react";
+import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_TABS = [
   { value: "open", label: "Open" },
@@ -96,7 +98,7 @@ export default function SuspenseManager() {
 
   const remove = async (entry) => {
     const counting = !entry.isResolved && !entry.isCancelled;
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Permanently delete this suspense entry?\n\n` +
         `  ${entry.direction === "OUT" ? "−" : "+"}${formatCurrency(entry.amount)} · ${entry.account}\n` +
         `  ${formatDate(entry.date)}${entry.reference ? ` · ${entry.reference}` : ""}\n\n` +
@@ -189,7 +191,7 @@ export default function SuspenseManager() {
             </div>
             <div>
               <p className="text-xs text-gray-500">Unexplained money still in the accounts</p>
-              <p className="text-xl font-bold text-gray-900">
+              <p className="text-xl font-semibold text-gray-900">
                 {formatCurrency(summary.netAmount)}
                 <span className="text-sm font-medium text-gray-400 ml-2">
                   across {summary.count} open {summary.count === 1 ? "entry" : "entries"}
@@ -199,7 +201,7 @@ export default function SuspenseManager() {
           </div>
           <button
             onClick={exportExcel}
-            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
+            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
           >
             <FileDown className="w-4 h-4" />
             Download Excel
@@ -227,25 +229,25 @@ export default function SuspenseManager() {
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">Account</label>
-            <select
+            <SmartSelect
               value={account}
               onChange={(e) => setAccount(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
             >
               <option value="">All accounts</option>
               {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </SmartSelect>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">Branch</label>
-            <select
+            <SmartSelect
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
             >
               <option value="">All branches</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">From date</label>
@@ -253,7 +255,7 @@ export default function SuspenseManager() {
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
             />
           </div>
           <div>
@@ -262,7 +264,7 @@ export default function SuspenseManager() {
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
             />
           </div>
         </div>
@@ -432,11 +434,11 @@ function EditModal({ form, setForm, entry, busy, onClose, onSave }) {
   const set = (patch) => setForm((p) => ({ ...p, ...patch }));
   const counting = !entry.isResolved && !entry.isCancelled;
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 overlay-in bg-gray-950/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
-          <h3 className="text-lg font-bold text-gray-900">Edit Suspense Entry</h3>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+          <h3 className="text-lg font-semibold text-gray-900">Edit Suspense Entry</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -451,15 +453,15 @@ function EditModal({ form, setForm, entry, busy, onClose, onSave }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Fld label="Account">
-              <select value={form.account} onChange={(e) => set({ account: e.target.value })} className={inp}>
+              <SmartSelect value={form.account} onChange={(e) => set({ account: e.target.value })} className={inp}>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="Direction">
-              <select value={form.direction} onChange={(e) => set({ direction: e.target.value })} className={inp}>
+              <SmartSelect value={form.direction} onChange={(e) => set({ direction: e.target.value })} className={inp}>
                 <option value="IN">Money in</option>
                 <option value="OUT">Money out</option>
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="Amount (₹)">
               <input type="number" min="0" value={form.amount}
@@ -470,10 +472,10 @@ function EditModal({ form, setForm, entry, busy, onClose, onSave }) {
                 onChange={(e) => set({ date: e.target.value })} className={inp} />
             </Fld>
             <Fld label="Branch">
-              <select value={form.branch} onChange={(e) => set({ branch: e.target.value })} className={inp}>
+              <SmartSelect value={form.branch} onChange={(e) => set({ branch: e.target.value })} className={inp}>
                 <option value="">Company-level</option>
                 {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="Reference">
               <input type="text" value={form.reference}
@@ -490,11 +492,11 @@ function EditModal({ form, setForm, entry, busy, onClose, onSave }) {
 
           <div className="flex gap-2 pt-2">
             <button onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg font-semibold text-gray-700 hover:bg-gray-50">
+              className="flex-1 px-4 py-2 border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
               Cancel
             </button>
             <button onClick={onSave} disabled={busy}
-              className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
+              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               Save changes
             </button>
