@@ -179,15 +179,8 @@ const PAGE_SIZE = 25;
 
 export default function VisitedPage() {
   const [loading, setLoading]       = useState(true);
-  const [fetchError, setFetchError] = useState(null);
   const [search, setSearch]         = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-<<<<<<< HEAD
-  const [page, setPage]             = useState(1);
-  const [total, setTotal]           = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-=======
->>>>>>> redesign/graphite-theme
   const [viewing, setViewing]       = useState(null);
   const [editing, setEditing]       = useState(null);
   const [hrEmployees, setHrEmployees] = useState([]);
@@ -206,61 +199,6 @@ export default function VisitedPage() {
   const fetchCandidates = useCallback(async () => {
     const id = ++reqId.current;
     setLoading(true);
-<<<<<<< HEAD
-    setFetchError(null);
-    try {
-      const params = new URLSearchParams({
-        source: "qr",
-        page: String(page),
-        limit: String(PAGE_SIZE),
-        ...(statusFilter && { status: statusFilter }),
-        ...(search && { search }),
-      });
-      const res  = await fetch(`/api/hr/candidates?${params}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setFetchError(json.message || "Failed to load candidates");
-        setCandidates([]);
-        return;
-      }
-      setCandidates(json.candidates || []);
-      setTotal(json.total ?? 0);
-      setTotalPages(json.totalPages ?? 1);
-    } catch {
-      setFetchError("Network error — please try again");
-      setCandidates([]);
-    } finally { setLoading(false); }
-  }, [page, statusFilter, search]);
-
-  useEffect(() => {
-    fetchCandidates();
-    fetch("/api/hr/employees").then((r) => r.json()).then((d) => { if (d.success) setHrEmployees(d.employees); }).catch(() => {});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => { fetchCandidates(); }, [fetchCandidates]);
-
-  useEffect(() => { setPage(1); }, [search, statusFilter]);
-
-  // candidates is already the current page from server
-  const paged = candidates;
-
-  const statusCounts = {
-    "": total,
-    Applied: statusFilter === "Applied" ? total : "—",
-    "Interview Scheduled": statusFilter === "Interview Scheduled" ? total : "—",
-    Selected: statusFilter === "Selected" ? total : "—",
-    Rejected: statusFilter === "Rejected" ? total : "—",
-    "On Hold": statusFilter === "On Hold" ? total : "—",
-  };
-
-  const kpi = {
-    total,
-    selected:  statusFilter === "Selected"             ? total : "…",
-    rejected:  statusFilter === "Rejected"             ? total : "…",
-    scheduled: statusFilter === "Interview Scheduled"  ? total : "…",
-    freshers:  "…",
-=======
     setError("");
     try {
       const p = new URLSearchParams({ source: "qr", page: String(page), limit: String(PAGE_SIZE) });
@@ -301,7 +239,6 @@ export default function VisitedPage() {
     rejected:  statusCounts.Rejected,
     scheduled: statusCounts["Interview Scheduled"],
     freshers:  data?.counts?.freshers || 0,
->>>>>>> redesign/graphite-theme
   };
 
   const STATUS_TABS = [
@@ -325,13 +262,6 @@ export default function VisitedPage() {
                 <p className="mt-1 text-sm text-gray-500">Candidates who physically came in via QR scan</p>
               </div>
             </div>
-<<<<<<< HEAD
-            <div className="text-right">
-              <p className="text-2xl font-bold text-amber-600">{total}</p>
-              <p className="text-xs text-gray-400">total visited</p>
-            </div>
-=======
->>>>>>> redesign/graphite-theme
           </div>
         </div>
 
@@ -378,11 +308,7 @@ export default function VisitedPage() {
                   <X className="w-4 h-4 text-gray-400" />
                 </button>
               )}
-<<<<<<< HEAD
-              <span className="text-xs text-gray-500 font-medium ml-auto">{total} candidates</span>
-=======
               <span className="text-xs text-gray-500 font-medium ml-auto tabular-nums">{total.toLocaleString("en-IN")} candidates</span>
->>>>>>> redesign/graphite-theme
             </div>
 
             {error ? (
@@ -393,17 +319,7 @@ export default function VisitedPage() {
                   <div key={i} className="flex items-center gap-6 px-4 h-12"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-24" /><Skeleton className="h-5 w-16 ml-auto" /></div>
                 ))}
               </div>
-<<<<<<< HEAD
-            ) : fetchError ? (
-              <div className="text-center py-16 text-gray-400">
-                <QrCode className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="text-sm text-red-500 font-medium">{fetchError}</p>
-                <button onClick={fetchCandidates} className="mt-3 text-xs text-amber-600 hover:underline font-semibold">Retry</button>
-              </div>
-            ) : paged.length === 0 ? (
-=======
             ) : candidates.length === 0 ? (
->>>>>>> redesign/graphite-theme
               <div className="text-center py-16 text-gray-400">
                 <QrCode className="w-10 h-10 mx-auto mb-3 opacity-30" />
                 <p className="text-sm">No visited candidates found</p>
@@ -476,28 +392,8 @@ export default function VisitedPage() {
               </div>
             )}
 
-<<<<<<< HEAD
-            {!loading && !fetchError && total > PAGE_SIZE && (
-              <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50/60">
-                <p className="text-xs text-gray-500">
-                  Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
-                </p>
-                <div className="flex items-center gap-1">
-                  <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                    className="p-1.5 rounded-lg hover:bg-gray-200 disabled:opacity-30 transition-colors">
-                    <ChevronLeft className="w-4 h-4 text-gray-600" />
-                  </button>
-                  <span className="text-xs font-semibold text-gray-700 px-2">{page} / {totalPages}</span>
-                  <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                    className="p-1.5 rounded-lg hover:bg-gray-200 disabled:opacity-30 transition-colors">
-                    <ChevronRight className="w-4 h-4 text-gray-600" />
-                  </button>
-                </div>
-              </div>
-=======
             {!error && loaded && total > 0 && (
               <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} loading={loading} />
->>>>>>> redesign/graphite-theme
             )}
           </div>
         </div>

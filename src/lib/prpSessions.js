@@ -6,7 +6,7 @@ import Patient from "@/models/Patient";
 import { unsettledMethodsSync } from "@/lib/masterData";
 import { getISTStartOfDay, getISTEndOfDay } from "@/lib/dateHelpers";
 
-export const PRP_PROCEDURES = ["PRP", "GFC", "Canacot", "Biotin"];
+export const PRP_PROCEDURES = ["PRP", "GFC", "Canacot", "Biotin", "Mesotherapy"];
 
 // Day bounds in IST (servers run in UTC): ?date=YYYY-MM-DD or ?from=&to=.
 export function prpRange(searchParams) {

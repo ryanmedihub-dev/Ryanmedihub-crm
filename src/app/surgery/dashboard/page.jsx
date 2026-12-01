@@ -83,23 +83,8 @@ export default function SurgeryDashboard() {
     },
   ];
 
-<<<<<<< HEAD
-  const getTechniqueColor = (technique) => {
-    const colors = {
-      FUE: "bg-blue-100 text-blue-700",
-      "TURKISH DHI": "bg-purple-100 text-purple-700",
-      "INDIAN DHI": "bg-pink-100 text-pink-700",
-      HYBRID: "bg-green-100 text-green-700",
-      PRP: "bg-yellow-100 text-yellow-700",
-      GFC: "bg-orange-100 text-orange-700",
-      Mesotherapy: "bg-fuchsia-100 text-fuchsia-700",
-    };
-    return colors[technique] || "bg-gray-100 text-gray-700";
-  };
-=======
   // Techniques are categories, not states: one neutral badge.
   const getTechniqueColor = () => "bg-gray-100 text-gray-700";
->>>>>>> redesign/graphite-theme
 
   return (
     <div className="flex min-h-screen bg-gray-50">

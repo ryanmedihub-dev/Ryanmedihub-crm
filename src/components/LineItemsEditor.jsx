@@ -13,12 +13,7 @@ import { formatCurrency } from "@/lib/financeUI";
 import { buttonClass, inputClass } from "@/components/ui";
 import SmartSelect from "@/components/ui/SmartSelect";
 
-<<<<<<< HEAD
 const SERVICE_PROCEDURES = ["PRP", "GFC", "Alopecia", "Canacot", "Headwash", "Mesotherapy", "Other"];
-const SERVICE_LABELS = { PRP: "PRP", GFC: "GFC", Alopecia: "ALOPECIA", Canacot: "CANACOT", Headwash: "HEADWASH", Mesotherapy: "MESOTHERAPY", Other: "OTHER" };
-=======
-const SERVICE_PROCEDURES = ["PRP", "GFC", "Alopecia", "Canacot", "Headwash", "Other"];
->>>>>>> redesign/graphite-theme
 
 const blankItem = (kind) =>
   kind === "service"

@@ -611,12 +611,6 @@ function CandidatesContent() {
   const [error, setError] = useState("");
   const reqId = useRef(0);
 
-<<<<<<< HEAD
-  const [total, setTotal]           = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [fetchError, setFetchError] = useState(null);
-
-=======
   // The page number belongs to one filter set (a filter change goes back to page 1, one request).
   const filterKey = JSON.stringify([search, activeStatus, filters, perPage]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
@@ -624,46 +618,9 @@ function CandidatesContent() {
   const setPage = (p) => setPageState({ key: filterKey, page: p });
 
   // Everything is filtered, sorted and paged on the server (10k+ candidates).
->>>>>>> redesign/graphite-theme
   const fetchCandidates = useCallback(async () => {
     const id = ++reqId.current;
     setLoading(true);
-<<<<<<< HEAD
-    setFetchError(null);
-    try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(perPage),
-        ...(activeStatus && { status: activeStatus }),
-        ...(search && { search }),
-        ...(filters.experienceType && { experienceType: filters.experienceType }),
-        ...(filters.source && { source: filters.source }),
-        ...(filters.position && { position: filters.position }),
-        ...(filters.assignedHr && { assignedHr: filters.assignedHr }),
-        ...(filters.appliedFrom && { appliedFrom: filters.appliedFrom }),
-        ...(filters.appliedTo && { appliedTo: filters.appliedTo }),
-        ...(filters.interviewFrom && { interviewFrom: filters.interviewFrom }),
-        ...(filters.interviewTo && { interviewTo: filters.interviewTo }),
-        ...(filters.salaryMin && { salaryMin: filters.salaryMin }),
-        ...(filters.salaryMax && { salaryMax: filters.salaryMax }),
-        ...(filters.sortBy && { sortBy: filters.sortBy }),
-      });
-      const res  = await fetch(`/api/hr/candidates?${params}`);
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setFetchError(data.message || "Failed to load candidates");
-        setCandidates([]);
-        return;
-      }
-      setCandidates(data.candidates || []);
-      setTotal(data.total ?? 0);
-      setTotalPages(data.totalPages ?? 1);
-    } catch {
-      setFetchError("Network error — please try again");
-      setCandidates([]);
-    } finally {
-      setLoading(false);
-=======
     setError("");
     try {
       const p = new URLSearchParams({ page: String(page), limit: String(perPage), sortBy: filters.sortBy || "newest" });
@@ -684,61 +641,17 @@ function CandidatesContent() {
       if (id === reqId.current) setError(err.message);
     } finally {
       if (id === reqId.current) { setLoading(false); setLoaded(true); }
->>>>>>> redesign/graphite-theme
     }
   }, [page, perPage, activeStatus, search, filters]);
 
   useEffect(() => { fetchCandidates(); }, [fetchCandidates]);
   useEffect(() => {
-<<<<<<< HEAD
-    fetchCandidates();
-  }, [fetchCandidates]);
-
-  useEffect(() => {
-=======
->>>>>>> redesign/graphite-theme
     fetch("/api/hr/employees")
       .then((r) => r.json())
       .then((d) => { if (d.success) setHrEmployees(d.employees); })
       .catch(() => {});
   }, []);
 
-<<<<<<< HEAD
-  useEffect(() => { setPage(1); }, [search, activeStatus, filters]);
-
-  const [knownPositions, setKnownPositions] = useState([]);
-  useEffect(() => {
-    if (candidates.length > 0) {
-      setKnownPositions((prev) => {
-        const set = new Set([...prev, ...candidates.map((c) => c.position).filter(Boolean)]);
-        return [...set].sort(byName);
-      });
-    }
-  }, [candidates]);
-  const positions = knownPositions;
-  const sources   = useMemo(() => ["direct", "qr"], []);
-
-  const statusCounts = useMemo(() => {
-    return {
-      "": total,
-      Applied: activeStatus === "Applied" ? total : "—",
-      "Interview Scheduled": activeStatus === "Interview Scheduled" ? total : "—",
-      Selected: activeStatus === "Selected" ? total : "—",
-      Rejected: activeStatus === "Rejected" ? total : "—",
-      "On Hold": activeStatus === "On Hold" ? total : "—",
-    };
-  }, [total, activeStatus]);
-
-  const rows = candidates;
-  const pageStart = (page - 1) * perPage;
-
-  const kpi = useMemo(() => ({
-    total,
-    selected:  activeStatus === "Selected" ? total : candidates.filter((c) => c.status === "Selected").length,
-    rejected:  activeStatus === "Rejected" ? total : candidates.filter((c) => c.status === "Rejected").length,
-    scheduled: activeStatus === "Interview Scheduled" ? total : candidates.filter((c) => c.status === "Interview Scheduled").length,
-  }), [total, activeStatus, candidates]);
-=======
   const rows = data?.candidates || [];
   const total = data?.total || 0;
   const positions = data?.positions || [];
@@ -747,7 +660,6 @@ function CandidatesContent() {
   const fb = data?.filteredByStatus || {};
   const kpi = { total, selected: fb.Selected || 0, rejected: fb.Rejected || 0, scheduled: fb["Interview Scheduled"] || 0 };
   const pageStart = (page - 1) * perPage;
->>>>>>> redesign/graphite-theme
 
   const activeFilterCount = [
     filters.experienceType, filters.source, filters.position, filters.assignedHr,
@@ -773,15 +685,9 @@ function CandidatesContent() {
         <header className="px-4 sm:px-6 lg:px-8 pt-6 pb-1">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-<<<<<<< HEAD
-              <h1 className="text-xl font-bold text-gray-900 tracking-tight">Candidates</h1>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {loading ? "Loading…" : `${total} candidates`}
-=======
               <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Candidates</h1>
               <p className="mt-1 text-sm text-gray-500">
                 {!loaded ? "Loading…" : `${total.toLocaleString("en-IN")} of ${(data?.counts?.all || 0).toLocaleString("en-IN")} candidates`}
->>>>>>> redesign/graphite-theme
               </p>
             </div>
             <button
@@ -794,19 +700,11 @@ function CandidatesContent() {
 
         <div className="px-4 sm:px-6 lg:px-8 pt-5 pb-8 space-y-5 flex-1">
 
-<<<<<<< HEAD
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            <KPICard label="Matching"            value={kpi.total}     total={total}     icon={Users}        accent="violet" />
-            <KPICard label="Selected"            value={kpi.selected}  total={kpi.total} icon={UserCheck}    accent="emerald" />
-            <KPICard label="Rejected"            value={kpi.rejected}  total={kpi.total} icon={UserX}        accent="red" />
-            <KPICard label="Interview Scheduled" value={kpi.scheduled} total={kpi.total} icon={CalendarDays} accent="blue" />
-=======
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded-xl overflow-hidden [&>*]:rounded-none! [&>*]:border-0!">
             <KPICard label="Showing"             value={kpi.total}     total={data?.counts?.all || 0} icon={Users}        accent="violet" />
             <KPICard label="Selected"            value={kpi.selected}  total={kpi.total}         icon={UserCheck}    accent="emerald" />
             <KPICard label="Rejected"            value={kpi.rejected}  total={kpi.total}         icon={UserX}        accent="red" />
             <KPICard label="Interview Scheduled" value={kpi.scheduled} total={kpi.total}         icon={CalendarDays} accent="blue" />
->>>>>>> redesign/graphite-theme
           </div>
 
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -880,16 +778,6 @@ function CandidatesContent() {
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="flex items-center gap-6 px-4 h-12"><Skeleton className="h-4 w-40" /><Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-24" /><Skeleton className="h-5 w-16 ml-auto" /></div>
                 ))}
-              </div>
-            ) : fetchError ? (
-              <div className="flex flex-col items-center justify-center h-52 gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center">
-                  <Users className="w-7 h-7 text-red-400" />
-                </div>
-                <div className="text-center">
-                  <p className="text-sm font-semibold text-red-600">{fetchError}</p>
-                  <button onClick={fetchCandidates} className="mt-2 text-xs text-violet-600 hover:underline font-semibold">Retry</button>
-                </div>
               </div>
             ) : rows.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-52 gap-3">
@@ -1011,57 +899,8 @@ function CandidatesContent() {
               </div>
             )}
 
-<<<<<<< HEAD
-            {!loading && !fetchError && total > 0 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-gray-100 bg-gray-50/60">
-                <p className="text-xs text-gray-500">
-                  Showing{" "}
-                  <span className="font-bold text-gray-700">{pageStart + 1}</span>–
-                  <span className="font-bold text-gray-700">{Math.min(pageStart + perPage, total)}</span>
-                  {" "}of{" "}
-                  <span className="font-bold text-gray-700">{total}</span> candidates
-                </p>
-                <div className="flex items-center gap-2.5">
-                  <select
-                    value={perPage}
-                    onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}
-                    className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-violet-300 transition-all"
-                  >
-                    {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
-                  </select>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      disabled={page <= 1}
-                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors btn-animate">
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const p = Math.max(1, Math.min(totalPages - 4, page - 2)) + i;
-                      return (
-                        <button key={p} onClick={() => setPage(p)}
-                          className={`w-7 h-7 rounded-lg text-xs font-semibold transition-all btn-animate ${
-                            p === page
-                              ? "bg-violet-600 text-white shadow-sm"
-                              : "border border-gray-200 bg-white hover:bg-gray-50 text-gray-600"
-                          }`}>
-                          {p}
-                        </button>
-                      );
-                    })}
-                    <button
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={page >= totalPages}
-                      className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors btn-animate">
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-=======
             {!error && loaded && total > 0 && (
               <Pagination page={page} pageSize={perPage} total={total} sizes={[10, 25, 50, 100]} onPage={setPage} onPageSize={setPerPage} loading={loading} />
->>>>>>> redesign/graphite-theme
             )}
           </div>
         </div>

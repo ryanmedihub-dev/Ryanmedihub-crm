@@ -4,17 +4,8 @@ import connectDB from "@/lib/db";
 import Interviewer from "@/models/Interviewer";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-<<<<<<< HEAD
-import { validatePublicAssignedHr } from "@/lib/hrValidation";
-import {
-  parsePaginationParams,
-  buildCandidateQuery,
-  buildCandidateSort,
-  calculatePaginationMeta,
-} from "@/lib/hrPagination";
-=======
 import { escapeRegex } from "@/lib/escapeRegex";
->>>>>>> redesign/graphite-theme
+import { validatePublicAssignedHr } from "@/lib/hrValidation";
 
 const ALLOWED_HR_ROLES = ["hr", "super-admin", "admin", "owner"];
 
@@ -42,22 +33,15 @@ export async function GET(req) {
     await connectDB();
 
     const { searchParams } = new URL(req.url);
-    const query = buildCandidateQuery(searchParams);
-    const sort  = buildCandidateSort(searchParams);
-    const { page, limit, skip } = parsePaginationParams(searchParams);
+    const status   = searchParams.get("status");
+    const source   = searchParams.get("source");
+    const position = searchParams.get("position");
+    const from     = searchParams.get("from");
+    const to       = searchParams.get("to");
+    const search   = searchParams.get("search");
 
-    const [candidates, total] = await Promise.all([
-      Interviewer.find(query)
-        .populate("assignedHr", "name")
-        .sort(sort)
-        .skip(skip)
-        .limit(limit),
-      Interviewer.countDocuments(query),
-    ]);
+    const query = {};
 
-<<<<<<< HEAD
-    const { totalPages } = calculatePaginationMeta(total, limit, page);
-=======
     if (status)   query.status   = status;
     if (source)   query.source   = source;
     if (position) query.position = { $regex: escapeRegex(position), $options: "i" };
@@ -172,10 +156,9 @@ export async function GET(req) {
       .populate("assignedHr", "name")
       .sort({ createdAt: -1 })
       .lean();
->>>>>>> redesign/graphite-theme
 
     return withCORS(
-      NextResponse.json({ success: true, candidates, total, page, limit, totalPages })
+      NextResponse.json({ success: true, candidates })
     );
   } catch (err) {
     console.error("Candidates GET error:", err);

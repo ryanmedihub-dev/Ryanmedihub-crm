@@ -7,12 +7,7 @@ import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
 import { PRP_PROCEDURES, prpRange, loadPrpSessions, pagePrpSessions } from "@/lib/prpSessions";
 import DeleteLog from "@/models/DeleteLog";
-<<<<<<< HEAD
-import { unsettledMethodsSync } from "@/lib/masterData";
-const PROCEDURES = ["PRP", "GFC", "Canacot", "Biotin", "Mesotherapy"];
-=======
 const PROCEDURES = PRP_PROCEDURES;
->>>>>>> redesign/graphite-theme
 
 export async function GET(req) {
   try {

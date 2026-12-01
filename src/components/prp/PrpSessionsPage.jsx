@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * PRP / GFC / Canacot / Biotin sessions: one page for admin, reception and collab.
+ * PRP / GFC / Canacot / Biotin / Mesotherapy sessions: one page for admin, reception and collab.
  * The list is filtered and paged on the server (lib/prpSessions.js); the client only
  * ever holds the current page plus the period's summary.
  */
@@ -16,7 +16,7 @@ import {
   PageHeader, Select, Skeleton, Textarea, table,
 } from "@/components/ui";
 
-const PROCEDURES = ["PRP", "GFC", "Canacot", "Biotin"];
+const PROCEDURES = ["PRP", "GFC", "Canacot", "Biotin", "Mesotherapy"];
 const METHODS = ["cash", "upi", "card", "banking", "bajaj_loan", "fibe_loan", "other"];
 const methodLabel = (m) => (m || "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
