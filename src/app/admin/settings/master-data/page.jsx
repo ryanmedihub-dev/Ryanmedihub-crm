@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
 import { Modal as UIModal } from "@/components/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const TABS = [
   { key: "heads", label: "Expense Heads" },
@@ -554,7 +555,7 @@ function CategoryModal({ row, onClose, onSaved }) {
         />
       </Field>
       <Field label="Settlement type">
-        <select
+        <SmartSelect
           className={inputCls}
           value={settlementType}
           onChange={(e) => setSettlementType(e.target.value)}
@@ -562,7 +563,7 @@ function CategoryModal({ row, onClose, onSaved }) {
           <option value="">— (special flow / none)</option>
           <option value="DIRECT">Direct payment</option>
           <option value="PAYABLE">Raises a payable</option>
-        </select>
+        </SmartSelect>
       </Field>
       {settlementChanged && impact?.blocked && (
         <div className="flex gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2 mb-3">
@@ -580,7 +581,7 @@ function CategoryModal({ row, onClose, onSaved }) {
         Raised by its own flow (hide from the generic payable dropdown)
       </label>
       <Field label="Payable purpose (for payable-backed categories)">
-        <select
+        <SmartSelect
           className={inputCls}
           value={payablePurpose}
           onChange={(e) => setPayablePurpose(e.target.value)}
@@ -591,7 +592,7 @@ function CategoryModal({ row, onClose, onSaved }) {
               {payablePurposeLabel(p)}
             </option>
           ))}
-        </select>
+        </SmartSelect>
       </Field>
       <div className="flex justify-end gap-2 pt-2">
         <button type="button" onClick={onClose} className="px-3 py-1.5 text-sm text-gray-600">
@@ -659,7 +660,7 @@ function SubTypeModal({ row, parent, categories, onClose, onSaved }) {
       )}
       {editing && categories && (
         <Field label="Parent category">
-          <select
+          <SmartSelect
             className={inputCls}
             value={parentValue}
             onChange={(e) => setParentValue(e.target.value)}
@@ -669,7 +670,7 @@ function SubTypeModal({ row, parent, categories, onClose, onSaved }) {
                 {c.label}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </Field>
       )}
       <Field label="Sort order">
@@ -768,7 +769,7 @@ function MethodsTab() {
                   </td>
                   <td className="px-3 py-2 font-mono text-xs text-gray-500">{r.value}</td>
                   <td className="px-3 py-2">
-                    <select
+                    <SmartSelect
                       value={r.appliesTo}
                       disabled={r.isSystem}
                       onChange={(e) => patch(r, { appliesTo: e.target.value }, "Updated")}
@@ -777,7 +778,7 @@ function MethodsTab() {
                       <option value="BOTH">Both</option>
                       <option value="REVENUE">Revenue</option>
                       <option value="EXPENSE">Expense</option>
-                    </select>
+                    </SmartSelect>
                   </td>
                   <td className="px-3 py-2 text-center">
                     <Toggle
@@ -971,11 +972,11 @@ function MethodCreateModal({ onClose, onSaved }) {
         <input className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)} />
       </Field>
       <Field label="Applies to">
-        <select className={inputCls} value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)}>
+        <SmartSelect className={inputCls} value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)}>
           <option value="BOTH">Both</option>
           <option value="REVENUE">Revenue</option>
           <option value="EXPENSE">Expense</option>
-        </select>
+        </SmartSelect>
       </Field>
       <label className="flex items-center gap-2 text-sm mb-2">
         <input type="checkbox" checked={isNonCash} onChange={(e) => setIsNonCash(e.target.checked)} />
@@ -1288,7 +1289,7 @@ function RoutingTab() {
     <div>
       <div className="flex items-center gap-3 mb-4">
         <label className="text-sm text-gray-600">Branch</label>
-        <select
+        <SmartSelect
           className={inputCls + " w-56"}
           value={branch}
           onChange={(e) => setBranch(e.target.value)}
@@ -1299,7 +1300,7 @@ function RoutingTab() {
               {!MAIN_BRANCHES.includes(b) ? " (collab — usually no rules)" : ""}
             </option>
           ))}
-        </select>
+        </SmartSelect>
         {loading && <Spinner />}
       </div>
 
@@ -1354,7 +1355,7 @@ function RoutingCell({ method, rule, receiptModes, accounts, onSave, onDelete })
     <tr className={!rule ? "bg-amber-50/40" : ""}>
       <td className="px-3 py-1.5 font-mono text-xs">{method}</td>
       <td className="px-3 py-1.5">
-        <select
+        <SmartSelect
           value={rm}
           onChange={(e) => setRm(e.target.value)}
           className="text-xs border border-gray-200 rounded px-1.5 py-1 w-full"
@@ -1366,10 +1367,10 @@ function RoutingCell({ method, rule, receiptModes, accounts, onSave, onDelete })
             </option>
           ))}
           {rm && !receiptModes.includes(rm) && <option value={rm}>{rm} (retired)</option>}
-        </select>
+        </SmartSelect>
       </td>
       <td className="px-3 py-1.5">
-        <select
+        <SmartSelect
           value={fm}
           onChange={(e) => setFm(e.target.value)}
           className="text-xs border border-gray-200 rounded px-1.5 py-1 w-full"
@@ -1381,7 +1382,7 @@ function RoutingCell({ method, rule, receiptModes, accounts, onSave, onDelete })
             </option>
           ))}
           {fm && !accounts.includes(fm) && <option value={fm}>{fm} (retired)</option>}
-        </select>
+        </SmartSelect>
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
         {dirty && (

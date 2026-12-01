@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Crown, Plus, Search, Shield, Trash2, Edit3, X, Eye, EyeOff } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const ALL_ROLES = ["super-admin", "admin", "sales", "reception", "collab", "surgery", "counsellor", "stock", "hr"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon", "Collab", "All"];
@@ -103,25 +104,25 @@ function UserModal({ user, onClose, onSuccess }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Role *</label>
-              <select
+              <SmartSelect
                 name="role" value={form.role} onChange={handleChange} required
                 className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               >
                 {ALL_ROLES.map((r) => (
                   <option key={r} value={r}>{r}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Branch</label>
-              <select
+              <SmartSelect
                 name="branch" value={form.branch} onChange={handleChange}
                 className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
               >
                 {BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
           </div>
 
@@ -306,20 +307,20 @@ export default function SuperAdminManageUsers() {
                 className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15"
               />
             </div>
-            <select
+            <SmartSelect
               value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
               className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15"
             >
               <option value="all">All Roles</option>
               {ALL_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <select
+            </SmartSelect>
+            <SmartSelect
               value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}
               className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-3 focus:ring-indigo-500/15"
             >
               <option value="all">All Branches</option>
               {BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </div>
         </div>
 

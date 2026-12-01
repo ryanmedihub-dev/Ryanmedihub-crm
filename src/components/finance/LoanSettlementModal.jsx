@@ -6,6 +6,7 @@ import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency } from "@/lib/financeUI";
 import { useToast } from "@/components/Toast";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
 const BANK_OPTIONS = ACCOUNTS.filter((a) => !LOAN_ACCOUNTS.includes(a));
@@ -175,7 +176,7 @@ export default function LoanSettlementModal({
 
             <div>
               <label className={labelClass}>Settlement bank</label>
-              <select
+              <SmartSelect
                 value={toAccount}
                 onChange={(e) => setToAccount(e.target.value)}
                 disabled={submitting || done}
@@ -185,12 +186,12 @@ export default function LoanSettlementModal({
                 {BANK_OPTIONS.map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
               <label className={labelClass}>Branch</label>
-              <select
+              <SmartSelect
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 disabled={submitting || done || noBranch}
@@ -200,7 +201,7 @@ export default function LoanSettlementModal({
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-slate-500">
                 <input
                   type="checkbox"

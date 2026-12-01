@@ -21,6 +21,7 @@ import {
   FileDown,
   X,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 
 async function writeSheet({ filename, sheets }) {
@@ -309,9 +310,9 @@ function AccountLedger({ toast }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <Field label="Account">
-            <select value={account} onChange={(e) => onFilter(setAccount)(e.target.value)} className={inputCls}>
+            <SmartSelect value={account} onChange={(e) => onFilter(setAccount)(e.target.value)} className={inputCls}>
               {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
           <Field label="From">
             <input type="date" value={from} onChange={(e) => onFilter(setFrom)(e.target.value)} className={inputCls} />
@@ -320,22 +321,22 @@ function AccountLedger({ toast }) {
             <input type="date" value={to} onChange={(e) => onFilter(setTo)(e.target.value)} className={inputCls} />
           </Field>
           <Field label="Category">
-            <select value={category} onChange={(e) => onFilter(setCategory)(e.target.value)} className={inputCls}>
+            <SmartSelect value={category} onChange={(e) => onFilter(setCategory)(e.target.value)} className={inputCls}>
               <option value="">All</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
           <Field label="Method">
-            <select value={method} onChange={(e) => onFilter(setMethod)(e.target.value)} className={inputCls}>
+            <SmartSelect value={method} onChange={(e) => onFilter(setMethod)(e.target.value)} className={inputCls}>
               <option value="">All</option>
               {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABELS[m] || m}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
           <Field label="Branch">
-            <select value={branch} onChange={(e) => onFilter(setBranch)(e.target.value)} className={inputCls}>
+            <SmartSelect value={branch} onChange={(e) => onFilter(setBranch)(e.target.value)} className={inputCls}>
               <option value="">All</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
         </div>
         <div className="flex justify-end mt-3">
@@ -670,10 +671,10 @@ function BalanceSheet({ toast }) {
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputCls} />
           </Field>
           <Field label="Branch">
-            <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
+            <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
               <option value="">All branches</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
         </div>
         <div className="flex items-center justify-between gap-3 mt-2">
@@ -1147,12 +1148,12 @@ function OpeningBalancesModal({ toast, onClose }) {
         <div className="p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Scope">
-              <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
+              <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
                 <option value="">All branches (total)</option>
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </Field>
             <Field label="As of date (balances count forward from here)">
               <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className={inputCls} />

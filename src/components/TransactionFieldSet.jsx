@@ -13,6 +13,7 @@ import {
   UNSETTLED_METHODS as LITERAL_UNSETTLED_METHODS,
 } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export const TRANSACTION_CONTEXTS = [
   "transplant",
@@ -124,7 +125,7 @@ export default function TransactionFieldSet({
             <label className={fieldLabelClass}>
               Branch {branchLocked && <span className="text-xs font-normal text-gray-400">(fixed)</span>}
             </label>
-            <select
+            <SmartSelect
               value={value.branch || ""}
               onChange={(e) => set({ branch: e.target.value })}
               disabled={disabled || branchLocked}
@@ -134,7 +135,7 @@ export default function TransactionFieldSet({
               {ALL_BRANCHES.map((b) => (
                 <option key={b} value={b}>{b}</option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
         )}
       </div>

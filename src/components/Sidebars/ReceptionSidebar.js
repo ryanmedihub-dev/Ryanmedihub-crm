@@ -14,18 +14,32 @@ import {
 } from "lucide-react";
 import AppSidebar from "./AppSidebar";
 
+// Grouped by the desk's day: check people in, look after PRP, then money and reports.
 const SECTIONS = [
   {
+    items: [{ label: "Dashboard", href: "/reception/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    title: "Front desk",
     items: [
-      { label: "Dashboard", href: "/reception/dashboard", icon: LayoutDashboard },
+      { label: "Add patient", href: "/reception/add-patient", icon: UserPlus },
+      { label: "Consult form", href: "/reception/book-consult", icon: ClipboardList },
       { label: "Patients", href: "/reception/patients", icon: HeartPulse },
-      { label: "Consult Form", href: "/reception/book-consult", icon: ClipboardList },
-      { label: "Add Patient", href: "/reception/add-patient", icon: UserPlus },
-      { label: "Not Visited", href: "/reception/not-visited", icon: UserMinus },
+      { label: "Not visited", href: "/reception/not-visited", icon: UserMinus },
+    ],
+  },
+  {
+    title: "PRP",
+    items: [
+      { label: "PRP patients", href: "/reception/prp", icon: Droplets },
+      { label: "Old PRP", href: "/reception/old-prp-patients", icon: History },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
       { label: "Transactions", href: "/reception/transactions", icon: Receipt },
       { label: "Incentives", href: "/reception/incentives", icon: Gift },
-      { label: "PRP", href: "/reception/prp", icon: Droplets },
-      { label: "Old PRP", href: "/reception/old-prp-patients", icon: History },
       { label: "Reports", href: "/reception/reports", icon: FileBarChart },
     ],
   },

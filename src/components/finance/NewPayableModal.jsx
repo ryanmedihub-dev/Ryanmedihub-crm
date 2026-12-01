@@ -10,6 +10,7 @@ import {
   PURPOSE_LABELS,
   GENERIC_SUBTYPE_PURPOSES,
 } from "@/lib/uploads/payableRowMapper";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PURPOSES = [
   "SALARY",
@@ -236,7 +237,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
               <label className={labelClass}>
                 Purpose <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={purpose}
                 onChange={(e) => {
                   setPurpose(e.target.value);
@@ -250,7 +251,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                     {PURPOSE_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </section>
 
             {}
@@ -286,12 +287,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                   {purpose === "INCENTIVE" && (
                     <div>
                       <label className={labelClass}>Incentive Type</label>
-                      <select value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
+                      <SmartSelect value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
                         <option value="">Select type…</option>
                         {getExpenseTypes("Incentive").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -300,7 +301,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Rent Unit <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={unitLabel}
                         onChange={(e) => {
                           setUnitLabel(e.target.value);
@@ -312,7 +313,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {getExpenseTypes("Rent").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -321,7 +322,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Utility Unit <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={unitLabel}
                         onChange={(e) => {
                           setUnitLabel(e.target.value);
@@ -333,7 +334,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {getExpenseTypes("Electricity Bill").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -342,7 +343,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Clinic <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={collabBranch}
                         onChange={(e) => setCollabBranch(e.target.value)}
                         className={inputClass}
@@ -351,7 +352,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {COLLAB_BRANCHES.map((b) => (
                           <option key={b} value={b}>{b}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -374,12 +375,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       </div>
                       <div>
                         <label className={labelClass}>Commission Type</label>
-                        <select value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
+                        <SmartSelect value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
                           <option value="">Select type…</option>
                           {getExpenseTypes("Commision").map((t) => (
                             <option key={t} value={t}>{t}</option>
                           ))}
-                        </select>
+                        </SmartSelect>
                       </div>
                     </>
                   )}
@@ -389,7 +390,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Tax Type <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={taxType}
                         onChange={(e) => {
                           setTaxType(e.target.value);
@@ -401,7 +402,7 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         {getExpenseTypes("Taxes").map((t) => (
                           <option key={t} value={t}>{t}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -411,12 +412,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                         <label className={labelClass}>
                           {PURPOSE_LABELS[purpose]} Sub-type <span className="text-red-500">*</span>
                         </label>
-                        <select value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
+                        <SmartSelect value={subType} onChange={(e) => setSubType(e.target.value)} className={inputClass}>
                           <option value="">Select…</option>
                           {getExpenseTypes(PURPOSE_TO_CATEGORY[purpose]).map((t) => (
                             <option key={t} value={t}>{t}</option>
                           ))}
-                        </select>
+                        </SmartSelect>
                       </div>
                       <div>
                         <label className={labelClass}>
@@ -462,13 +463,13 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className={labelClass}>Month</label>
-                    <select value={month} onChange={(e) => setMonth(e.target.value)} className={inputClass}>
+                    <SmartSelect value={month} onChange={(e) => setMonth(e.target.value)} className={inputClass}>
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                         <option key={m} value={m}>
                           {new Date(2000, m - 1).toLocaleString("en", { month: "long" })}
                         </option>
                       ))}
-                    </select>
+                    </SmartSelect>
                   </div>
                   <div>
                     <label className={labelClass}>Year</label>
@@ -527,12 +528,12 @@ export default function NewPayableModal({ onClose, onSuccess, toast }) {
               <div className="space-y-4">
                 <div>
                   <label className={labelClass}>Branch</label>
-                  <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
+                  <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
                     <option value="">Select branch…</option>
                     {ALL_BRANCHES.map((b) => (
                       <option key={b} value={b}>{b}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
                 <div>
                   <label className={labelClass}>Remarks</label>

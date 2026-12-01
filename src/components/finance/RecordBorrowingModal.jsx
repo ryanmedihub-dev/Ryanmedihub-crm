@@ -7,6 +7,7 @@ import DebouncedDateInput from "@/components/finance/DebouncedDateInput";
 import { formatCurrency } from "@/lib/financeUI";
 import useMasterData from "@/lib/useMasterData";
 import { ALL_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PARTY_KINDS = [
   { value: "VENDOR", label: "Vendor" },
@@ -328,7 +329,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                   Borrowing Type <span className="text-red-500">*</span>
                 </label>
 
-                <select
+                <SmartSelect
                   value={subType}
                   onChange={(e) => setSubType(e.target.value)}
                   className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
@@ -339,7 +340,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                       {type}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               </section>
             )}
 
@@ -361,7 +362,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                   <label className="mb-1.5 block text-[13px] font-medium text-gray-700">
                     {isRepayment ? "Paid From" : "Received In"} <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <SmartSelect
                     value={account}
                     onChange={(e) => setAccount(e.target.value)}
                     className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
@@ -372,7 +373,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                         {acc}
                       </option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
 
                 {}
@@ -446,7 +447,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                 {!partyLocked && (
                   <div>
                     <label className="mb-1.5 block text-[13px] font-medium text-gray-700">Branch</label>
-                    <select
+                    <SmartSelect
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
                       className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
@@ -457,7 +458,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                           {b}
                         </option>
                       ))}
-                    </select>
+                    </SmartSelect>
                     <p className="mt-1.5 text-xs leading-4 text-slate-400">
                       Leave blank for a company-level transaction.
                     </p>

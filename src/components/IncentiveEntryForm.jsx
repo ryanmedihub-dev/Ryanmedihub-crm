@@ -9,6 +9,7 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import { AlertCircle, Loader2, User, Building2 } from "lucide-react";
 import { buttonClass, inputClass } from "@/components/ui";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const getTodayIST = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -170,7 +171,7 @@ export default function IncentiveEntryForm({ picker }) {
           <label className={labelCls}>
             Purpose <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={purpose}
             onChange={(e) => setPurpose(e.target.value)}
             className={inputCls}
@@ -181,7 +182,7 @@ export default function IncentiveEntryForm({ picker }) {
                 {p}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div>
@@ -212,7 +213,7 @@ export default function IncentiveEntryForm({ picker }) {
           <label className={labelCls}>
             Branch <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
             className={inputCls}
@@ -223,7 +224,7 @@ export default function IncentiveEntryForm({ picker }) {
                 {b}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div>

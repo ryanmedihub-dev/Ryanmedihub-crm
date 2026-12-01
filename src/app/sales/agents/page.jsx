@@ -23,6 +23,7 @@ import {
 import SalesSidebar from "@/components/Sidebars/SalesSidebar";
 import { byName } from "@/lib/sortOptions";
 import { motion, AnimatePresence } from "framer-motion";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AgentDashboard() {
   const [activePage, setActivePage] = useState("Agents");
@@ -269,7 +270,7 @@ export default function AgentDashboard() {
               />
             </div>
 
-            <select
+            <SmartSelect
               className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -280,7 +281,7 @@ export default function AgentDashboard() {
               <option value="readyForSurgery">Sort by Ready for Surgery</option>
               <option value="conversionRate">Sort by Conversion Rate</option>
               <option value="avgRevenue">Sort by Avg Revenue</option>
-            </select>
+            </SmartSelect>
 
             <button
               className="p-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition-colors"
@@ -360,7 +361,7 @@ export default function AgentDashboard() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Technique
                   </label>
-                  <select
+                  <SmartSelect
                     className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
                     value={selectedTechnique}
                     onChange={(e) => setSelectedTechnique(e.target.value)}
@@ -371,7 +372,7 @@ export default function AgentDashboard() {
                         {tech}
                       </option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
 
                 <div className="md:col-span-4 flex justify-end">

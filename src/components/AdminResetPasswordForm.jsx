@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AdminResetPasswordForm({ users }) {
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -96,7 +97,7 @@ export default function AdminResetPasswordForm({ users }) {
           <label htmlFor="user" className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Select User
           </label>
-          <select
+          <SmartSelect
             id="user"
             value={selectedUserId}
             onChange={(e) => {
@@ -114,7 +115,7 @@ export default function AdminResetPasswordForm({ users }) {
                 {user.name} ({user.email}) - {user.role}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div>

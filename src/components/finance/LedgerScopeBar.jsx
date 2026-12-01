@@ -3,6 +3,7 @@
 import { ALL_BRANCHES } from "@/lib/branches";
 import DebouncedDateInput from "@/components/finance/DebouncedDateInput";
 import { useLedgerScope } from "@/components/finance/LedgerScopeProvider";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function LedgerScopeBar({ actions = null }) {
   const { scope, setScope, asOfLabel } = useLedgerScope();
@@ -11,7 +12,7 @@ export default function LedgerScopeBar({ actions = null }) {
   return (
     <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-gray-50 border-b border-gray-200">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <SmartSelect
           value={scope.branch}
           onChange={(e) => setScope({ branch: e.target.value })}
           className="h-9 px-3 border border-gray-200 rounded-lg text-sm bg-white hover:border-gray-300 transition-colors"
@@ -20,7 +21,7 @@ export default function LedgerScopeBar({ actions = null }) {
           {ALL_BRANCHES.map((b) => (
             <option key={b} value={b}>{b}</option>
           ))}
-        </select>
+        </SmartSelect>
         <DebouncedDateInput
           value={scope.dateFrom}
           onCommit={(v) => setScope({ dateFrom: v })}

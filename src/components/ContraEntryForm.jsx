@@ -8,6 +8,7 @@ import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency } from "@/lib/financeUI";
 import { ArrowRight, Loader2, Save, Wallet } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const emptyForm = () => ({
   fromAccount: "",
@@ -122,7 +123,7 @@ export default function ContraEntryForm({ onSaved }) {
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 From Account <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.fromAccount}
                 onChange={(e) => set({ fromAccount: e.target.value })}
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -131,7 +132,7 @@ export default function ContraEntryForm({ onSaved }) {
                 {ACCOUNTS.map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <AccountBalance account={data.fromAccount} label="Balance now" />
             </div>
 
@@ -139,7 +140,7 @@ export default function ContraEntryForm({ onSaved }) {
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 To Account <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.toAccount}
                 onChange={(e) => set({ toAccount: e.target.value })}
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -150,7 +151,7 @@ export default function ContraEntryForm({ onSaved }) {
                     {a}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
               <AccountBalance account={data.toAccount} label="Balance now" />
             </div>
 
@@ -182,7 +183,7 @@ export default function ContraEntryForm({ onSaved }) {
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Branch <span className="text-gray-400 font-normal">(optional)</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.branch}
                 onChange={(e) => set({ branch: e.target.value })}
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -191,7 +192,7 @@ export default function ContraEntryForm({ onSaved }) {
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <p className="text-[11px] text-gray-400 mt-1">
                 {data.branch
                   ? `Shows in ${data.branch}'s close book as well as the unfiltered view.`

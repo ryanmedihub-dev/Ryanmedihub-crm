@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const ROLES = ['sales', 'reception', 'surgery', 'admin', 'counsellor', 'stock', 'hr'];
 const BRANCHES = ['Delhi', 'Mumbai', 'Hyderabad', 'Noida', 'Gurgaon', 'All'];
@@ -196,7 +197,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
             <label htmlFor="role" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Role *
             </label>
-            <select
+            <SmartSelect
               id="role"
               name="role"
               required
@@ -210,14 +211,14 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
                   {role.charAt(0).toUpperCase() + role.slice(1)}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
 
           <div>
             <label htmlFor="branch" className="block text-[13px] font-medium text-gray-700 mb-1.5">
               Branch *
             </label>
-            <select
+            <SmartSelect
               id="branch"
               name="branch"
               required
@@ -231,7 +232,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
                   {branch}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
 
           <div className="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200">

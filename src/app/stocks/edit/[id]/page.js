@@ -11,6 +11,7 @@ import {
   Page, Card, Field, Btn, Chip, Row, Spinner,
   input, inputEdited, inr,
 } from "@/components/stocks/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const UNITS = ["pieces", "boxes", "bottles", "packets", "kg", "grams", "liters", "ml"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida"];
@@ -182,10 +183,10 @@ export default function EditStockPage() {
                     <Chip icon={MapPin} tone="emerald">{userBranch}</Chip>
                   </div>
                 ) : (
-                  <select name="location" value={formData.location} onChange={handleChange} className={cls("location")}>
+                  <SmartSelect name="location" value={formData.location} onChange={handleChange} className={cls("location")}>
                     <option value="">Unassigned</option>
                     {BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-                  </select>
+                  </SmartSelect>
                 )}
               </Field>
 
@@ -194,10 +195,10 @@ export default function EditStockPage() {
               </Field>
 
               <Field label="Unit">
-                <select name="unit" value={formData.unit} onChange={handleChange} className={cls("unit")}>
+                <SmartSelect name="unit" value={formData.unit} onChange={handleChange} className={cls("unit")}>
                   <option value="">Not set</option>
                   {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                </select>
+                </SmartSelect>
               </Field>
 
               <Field label="Weight or volume">

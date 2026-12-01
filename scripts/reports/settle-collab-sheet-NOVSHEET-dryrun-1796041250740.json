@@ -1,0 +1,5201 @@
+{
+  "commit": false,
+  "config": {
+    "month": 11,
+    "year": 2026,
+    "tag": "NOVSHEET",
+    "procedure": "Sapphire FUE",
+    "setSurgeryDate": true,
+    "expectedDb": "test",
+    "usAccounts": {
+      "fibe_loan": {
+        "receiptMode": "Fibe Statement",
+        "furtherMode": "Fibe Loan"
+      },
+      "bajaj_loan": {
+        "receiptMode": "Bajaj Statement",
+        "furtherMode": "Bajaj Loan"
+      },
+      "cash": {
+        "receiptMode": "In Cash",
+        "furtherMode": "Cash Book"
+      },
+      "upi": {
+        "receiptMode": "",
+        "furtherMode": "ICICI Medihub"
+      },
+      "card": {
+        "receiptMode": "",
+        "furtherMode": ""
+      }
+    },
+    "settlement": {
+      "mode": "banking",
+      "receiptMode": "",
+      "furtherMode": "HDFC Medihub"
+    },
+    "actor": {
+      "name": "Collab Sheet Import",
+      "email": "admin@ryanclinic.com",
+      "branch": "All"
+    }
+  },
+  "results": [
+    {
+      "phone": "8949660911",
+      "name": "IRFAN",
+      "rows": [
+        2
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6adaf86e678c50c0495e9ffa",
+      "caseId": "6ae6eda6c88811f944eb5f9a",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000",
+        "surgery DONE → surgeryDate 1/11/2026",
+        "Settlement R2 WE_PAID ₹20,000 1/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Done",
+        "R2 ₹44,218 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9937323137",
+      "name": "SUJEET ROY",
+      "rows": [
+        3
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae71f02850b2098446f6017",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹63,000"
+      ],
+      "review": [],
+      "notes": [
+        "Number shared: \"SUJEET ROY\" liya, skip: R4 PARITOSH PARAMANIK",
+        "Ref \"SAKSHI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": [
+        {
+          "rowNo": 4,
+          "name": "PARITOSH PARAMANIK",
+          "reason": "Number 9937323137 \"SUJEET ROY\" ka hai — alag patient nahi ban sakta"
+        }
+      ]
+    },
+    {
+      "phone": "7049534341",
+      "name": "ARVIND",
+      "rows": [
+        5
+      ],
+      "clinic": "Bhopal",
+      "status": "REVIEW",
+      "patientId": "6ae5c4bfa962c2218acea058",
+      "caseId": "6ae5c4fda962c2218acea05b",
+      "actions": [
+        "Patient update: purpose → SURGERY, package quoted → ₹45,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹0 vs sheet ₹25,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Remark: 10k booking amount paid at clinic last month.",
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha",
+        "R5 (prior) ₹10,000 (CLINIC) CRM mein pehle se — skip",
+        "R5 ₹35,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8770118669",
+      "name": "VIVEK MARRAGE",
+      "rows": [
+        6
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae71fac4c6f31aff17c5732",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Patient ne bola hai ki Diwali ke bad pura cash me hi Ht karwa lenge",
+        "Ref \"TANIYA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7017367940",
+      "name": "ABHISHEK",
+      "rows": [
+        7,
+        46
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae71fdb4c6f31aff17c5770",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"RAKHI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8709185951",
+      "name": "MERAJ ANSARI",
+      "rows": [
+        8
+      ],
+      "clinic": "Patna",
+      "status": "REVIEW",
+      "patientId": "6adef2bd8578a427dc310127",
+      "caseId": "6ae075b095bc6b374cffe973",
+      "actions": [
+        "Patient update: purpose → SURGERY, package quoted → ₹45,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹0 vs sheet ₹20,000, case crystallise ho chuka",
+        "Import ke baad books mein baaki ₹-5,000, sheet ka pending ₹0 (package ₹45,000 − discount ₹0 − CRM ₹45,000 − nayi ₹5,000)"
+      ],
+      "notes": [
+        "Remark: Booking amount 5k paid last month",
+        "R8 ₹40,000 (CLINIC) CRM mein pehle se — skip",
+        "CRM mein 1 aur collection(s) jo sheet mein nahi: ₹5,000 27/10/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9753774096",
+      "name": "PRADEEP",
+      "rows": [
+        9
+      ],
+      "clinic": "Pune",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae72088850b2098446f6051",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan February",
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9508542687",
+      "name": "SANATNA LUBUN",
+      "rows": [
+        10
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae720e5850b2098446f605c",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: He will visit tomorrow. Today dr is not available."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8250707028",
+      "name": "MANISH",
+      "rows": [
+        11,
+        27
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae7210f4c6f31aff17c5784",
+      "caseId": "6ae84a3245ec69ba3c4ca0d7",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000",
+        "surgery DONE → surgeryDate 2/11/2026",
+        "Settlement R27 WE_PAID ₹20,000 2/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Sir pt ko bhot convince Kiya maine ki ajj process krwa le but pt bole abhi nhi mai Tuesday ko confirm karunga PKG 70k approval from fibe",
+        "Package rows mein alag: ₹70,000 / ₹55,000 — latest ₹55,000",
+        "Ref \"TANNUSHREE\" ka unique employee nahi mila — remarks mein likha",
+        "R27 ₹48,639 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7067864104",
+      "name": "SHIVANSH",
+      "rows": [
+        12
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae721514c6f31aff17c5785",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, reference → Pratiksha, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Patient ko 50k packege diya hai patient abhi bas consalt krne aaye the ab ghar jake btayege"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8629866571",
+      "name": "SAJAN KUMAR",
+      "rows": [
+        13
+      ],
+      "clinic": "Chandigarh",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae7136853c9490490639674",
+      "caseId": "6ae7141e53c949049063968d",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000",
+        "surgery DONE → surgeryDate 1/11/2026",
+        "Settlement R13 WE_PAID ₹25,000 1/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Done",
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha",
+        "R13 ₹39,796 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8101980655",
+      "name": "MOJAFFAR",
+      "rows": [
+        14
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae721a34c6f31aff17c5786",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pt interested h budget ko leke issue tha inka tho maine bola ki ap ajj process krwa lijiye mai kmm krwa dungi sir PKG 55k boli hun but pt process krwane ke liye agree nhi h but approval check Krna tha inhe nov ke end mai surgery ka sochRahe h. Plan in December."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8517867862",
+      "name": "RIYAN",
+      "rows": [
+        15
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae721d54c6f31aff17c5788",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 55k pkg diya pt nahi aaye the unki sister aai thi sabhi cheeze acche se explain kr di he."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6006440696",
+      "name": "SUDHIR",
+      "rows": [
+        16
+      ],
+      "clinic": "Jammu",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae7221f4c6f31aff17c57ab",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Number shared: \"SUDHIR\" liya, skip: R17 SANDEEP, R18 AJAY",
+        "Remark: They are interested and will visit personally to make the bookings. They will discuss the discount directly with you."
+      ],
+      "errors": [],
+      "skippedRows": [
+        {
+          "rowNo": 17,
+          "name": "SANDEEP",
+          "reason": "Number 6006440696 \"SUDHIR\" ka hai — alag patient nahi ban sakta"
+        },
+        {
+          "rowNo": 18,
+          "name": "AJAY",
+          "reason": "Number 6006440696 \"SUDHIR\" ka hai — alag patient nahi ban sakta"
+        }
+      ]
+    },
+    {
+      "phone": "9630329178",
+      "name": "VIKASH",
+      "rows": [
+        19
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae869706f0d6c2197e78f6a",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Thodha soch ke bataenge."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9926815705",
+      "name": "NARENDRA KASHYAP",
+      "rows": [
+        20
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae869b55e496ce6d65448c2",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, reference → Disha, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Wanted pkg in 40k"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8249110891",
+      "name": "XAVIER BURH",
+      "rows": [
+        21
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae75b256c2fcd4e00dbee5b",
+      "caseId": "6ae75b9c6c2fcd4e00dbee5d",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000",
+        "surgery DONE → surgeryDate 1/11/2026",
+        "Settlement R21 WE_PAID ₹25,000 1/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Done",
+        "R21 ₹53,061 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9330184260",
+      "name": "SAIFUL RAHMAN",
+      "rows": [
+        22
+      ],
+      "clinic": "Kolkata",
+      "status": "REVIEW",
+      "patientId": "6ae7317ae70dc6e1c491d302",
+      "caseId": "6ae73214d1b959cd717bd479",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, reference → Pratiksha, package quoted → ₹50,000"
+      ],
+      "review": [
+        "CRM mein discount ₹7,527 pehle se, sheet ke hisaab se sirf ₹6,490",
+        "Import ke baad books mein baaki ₹-44,547, sheet ka pending ₹0 (package ₹50,000 − discount ₹7,527 − CRM ₹43,510 − nayi ₹43,510)"
+      ],
+      "notes": [
+        "Remark: Loan Done",
+        "CRM mein 2 aur collection(s) jo sheet mein nahi: ₹42,473 1/11/2026, ₹1,037 1/11/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8003004437",
+      "name": "DALAPAT",
+      "rows": [
+        23
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae724e9d8a49c477558e082",
+      "caseId": "6ae7254bd8a49c477558e084",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Done",
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha",
+        "R23 ₹33,771 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9504447864",
+      "name": "Adil khan",
+      "rows": [
+        24,
+        174
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae869e15e496ce6d65448c3",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Dhi pkg 60 .Hairline reconstruction. Will tell in 1- 2 days",
+        "Package rows mein alag: ₹45,000 / ₹60,000 — latest ₹60,000"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9694915316",
+      "name": "KARAN",
+      "rows": [
+        25
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae845a845ec69ba3c4ca049",
+      "caseId": "6ae8460f45ec69ba3c4ca04a",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000",
+        "Settlement R25 THEY_PAID ₹23,602 2/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery postponed because of severe scalp infection",
+        "R25: partner collection mixed \"LOAN+CASH\" — mode \"bajaj_loan\"",
+        "Ref \"MUSKAN SAHU\" ka unique employee nahi mila — remarks mein likha",
+        "R25 ₹50,402 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8866230483",
+      "name": "SHOAIB",
+      "rows": [
+        26
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae86a586f0d6c2197e78f6c",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9250000728",
+      "name": "ANKUR",
+      "rows": [
+        28
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac65e0d60bcab566c545d",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9887381868",
+      "name": "FEROZ KHAN",
+      "rows": [
+        29
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac6e30d60bcab566c545e",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANJALI GUDIYA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9142215991",
+      "name": "AKHILESH KUMAR",
+      "rows": [
+        30
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae8784673d9261012fc097a",
+      "caseId": "6ae87985c556fe1207400258",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "R30 ₹34,105 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7771845174",
+      "name": "UMAR KHAN",
+      "rows": [
+        31
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac71f0d60bcab566c545f",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, reference → Pratiksha, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8765284314",
+      "name": "VEDANT PRATAP",
+      "rows": [
+        32
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac75c0d60bcab566c5462",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9507633190",
+      "name": "ABHISHEK",
+      "rows": [
+        33
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac795186b1291e47e3620",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7459960298",
+      "name": "VINAY",
+      "rows": [
+        34
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac7ca186b1291e47e3621",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"KHUSHI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9538890267",
+      "name": "NABIYA",
+      "rows": [
+        35
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac85c186b1291e47e3623",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, reference → Tanvi, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8252241447",
+      "name": "AVINASH",
+      "rows": [
+        36
+      ],
+      "clinic": "Patna",
+      "status": "REVIEW",
+      "patientId": "6ae9b1be540cea628079ccbd",
+      "caseId": "6ae9b256540cea628079ccc0",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [
+        "Discount ₹1,249 lagana hai par koi nayi collection nahi",
+        "R36: PAID IN ₹1,200 par open receivable sirf ₹0 — settlement skip"
+      ],
+      "notes": [
+        "R36 ₹32,615 (US) CRM mein pehle se — skip",
+        "Case poora → clinic ko dena: ₹20,000"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9796086786",
+      "name": "ANKUSH",
+      "rows": [
+        37
+      ],
+      "clinic": "Jammu",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeac88c186b1291e47e3624",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7610474747",
+      "name": "MANOJ VISHWAKARMA",
+      "rows": [
+        38
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae9c3d36e0a2947b9aced01",
+      "caseId": "6ae9c460acadd673c3a93b7b",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "R38 ₹55,526 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9669007605",
+      "name": "TARUN",
+      "rows": [
+        39
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6ae9d290f01627b593d1e07f",
+      "caseId": "6ae9d376ae71aec99785e290",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹50,000",
+        "surgery DONE → surgeryDate 3/11/2026",
+        "Settlement R39 WE_PAID ₹25,000 3/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Planned for 25 Jannuary",
+        "R39 ₹46,401 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6263186924",
+      "name": "ANKIT",
+      "rows": [
+        40
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6aec2c08baa4fe5139979570",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"VANSHIKA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9836852079",
+      "name": "MD BADIUZAMA",
+      "rows": [
+        41
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6aec2c9d655e3dd3b74596e4",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9424370908",
+      "name": "PAWAN WASKALE",
+      "rows": [
+        42
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6aec2d0d655e3dd3b74596e5",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9301614648",
+      "name": "PRADHAN BARDE",
+      "rows": [
+        43
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6aec2d6d655e3dd3b74596ec",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8282899785",
+      "name": "ZUNAID",
+      "rows": [
+        44
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6aec2da2655e3dd3b74596f1",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan in Jannuary",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7439786334",
+      "name": "RR SHARMA",
+      "rows": [
+        45
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6aec2dcfbaa4fe513997957d",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9929185952",
+      "name": "ARSHAD",
+      "rows": [
+        47
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeb59ef5ea69e5d5135c1a0",
+      "caseId": "6aeb5a722e76b04510b03fa2",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000",
+        "surgery DONE → surgeryDate 4/11/2026",
+        "Settlement R47 WE_PAID ₹26,800 4/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "R47 ₹57,483 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8269909060",
+      "name": "ANUJ",
+      "rows": [
+        48,
+        114
+      ],
+      "clinic": "Ahmedabad",
+      "status": "REVIEW",
+      "patientId": "6aeb5b282e76b04510b03fa8",
+      "caseId": "6aeb5b522e76b04510b03fa9",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹0 vs sheet ₹26,800, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Remark: Full payment done.",
+        "R48 ₹10,000 (CLINIC) CRM mein pehle se — skip",
+        "R114 ₹40,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7665955629",
+      "name": "SACHIN",
+      "rows": [
+        49
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeb5edff2fc0951e8f987a7",
+      "caseId": "6aeb5f9cd44fee4a4fead527",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000",
+        "Settlement R49 WE_PAID ₹25,000 4/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "R49 ₹38,017 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8978573294",
+      "name": "LAKSHMIKANT",
+      "rows": [
+        50
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeb5d3d2e76b04510b03faf",
+      "caseId": "6aeb5ddcd44fee4a4fead520",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹65,000",
+        "surgery DONE → surgeryDate 4/11/2026",
+        "Settlement R50 WE_PAID ₹23,200 4/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "R50 ₹57,483 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7903882667",
+      "name": "ABHIJEET",
+      "rows": [
+        51
+      ],
+      "clinic": null,
+      "status": "REVIEW",
+      "patientId": "6aec2e80baa4fe513997957e",
+      "caseId": null,
+      "actions": [],
+      "review": [
+        "Location \"JAMSHEDPUR\" koi collab branch nahi — --map-branch=JAMSHEDPUR:<Branch> do"
+      ],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6239991928",
+      "name": "RITESH",
+      "rows": [
+        52
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb05e24f37191e28d3ea0",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹80,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"BEAUTY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7899038896",
+      "name": "SUMANT",
+      "rows": [
+        53
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb0ac0b7df66584676ef8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8603982563",
+      "name": "SHUBHAM",
+      "rows": [
+        54
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb0e58f09f6a3158e9704",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9631728188",
+      "name": "CHANDRA BHUSHAN",
+      "rows": [
+        55
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb1158f09f6a3158e9706",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9832113966",
+      "name": "JOYDEEP",
+      "rows": [
+        57
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb15b0595ea7a3c309c3e",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9412439587",
+      "name": "MANOJ",
+      "rows": [
+        58
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb18b24f37191e28d3ea1",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9525906281",
+      "name": "MOHIT",
+      "rows": [
+        59
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6aed962dec4ab8d72318c059",
+      "caseId": "6aed96a48081c03098265c39",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery booked for 23-November",
+        "R59 ₹56,933 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8810568857",
+      "name": "AMAN",
+      "rows": [
+        60
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6aed97d18081c03098265c43",
+      "caseId": "6aed98538081c03098265c44",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹45,000",
+        "surgery DONE → surgeryDate 6/11/2026",
+        "Settlement R60 WE_PAID ₹25,000 6/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"RAKHI\" ka unique employee nahi mila — remarks mein likha",
+        "R60 ₹41,760 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9509787650",
+      "name": "VINOD KUMAR",
+      "rows": [
+        61
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb1ce24f37191e28d3ea3",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9557466846",
+      "name": "AMIR ANSARI KHAN",
+      "rows": [
+        62
+      ],
+      "clinic": "Dehradun",
+      "status": "REVIEW",
+      "patientId": "6ad347b4aff9ed6c4862c589",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [
+        "Is patient ke 2 collab cases — kaunsa, pata nahi"
+      ],
+      "notes": [
+        "Case poora → clinic ko dena: ₹25,000"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7019124037",
+      "name": "VIVEK",
+      "rows": [
+        63
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeb20124f37191e28d3ea4",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹30,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6207918534",
+      "name": "CHANDAN",
+      "rows": [
+        64
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6af166f4d3eeb17c5f416adf",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8329066703",
+      "name": "SURESH PATEL",
+      "rows": [
+        65
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af16727d3eeb17c5f416ae0",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9988396595",
+      "name": "DHARMENDRA",
+      "rows": [
+        66
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6af16761d3eeb17c5f416ae1",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"AMAAN\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9099780333",
+      "name": "VISHAL",
+      "rows": [
+        67
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6af152ba8bdfd50eb124b95c",
+      "caseId": "6af152daaa44ebaaaaf6c6ab",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹51,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Ahmedabad ka common share ₹26,800 maana",
+        "R67 ₹5,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8582989527",
+      "name": "NEELAM",
+      "rows": [
+        68
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6af167a8d3eeb17c5f416ae8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9905388078",
+      "name": "SONU KUMAR",
+      "rows": [
+        69
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6af16805d3eeb17c5f416aea",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7467090306",
+      "name": "SHUBHAM PAL",
+      "rows": [
+        70
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": "6af1686330a4e230556cf3e8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9317710564",
+      "name": "SANJIT",
+      "rows": [
+        71
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6aeeed555458510b17c89d88",
+      "caseId": "6aeeed82256225132b954618",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000",
+        "Case clinic share ₹0 → ₹20,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"RAKHI\" ka unique employee nahi mila — remarks mein likha",
+        "R71 ₹20,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9695432729",
+      "name": "RAJU",
+      "rows": [
+        72
+      ],
+      "clinic": "Patna",
+      "status": "REVIEW",
+      "patientId": "6aeeeb7f5faaf919786c6c35",
+      "caseId": "6aeeebeea7cc7b14d21e7b5a",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [
+        "R72: Ryan collection ₹29,346 — Mixed mode \"LOAN+UPI\" — amount split nahi pata",
+        "Import ke baad books mein baaki ₹-2,346, sheet ka pending ₹27,000 (package ₹60,000 − discount ₹3,654 − CRM ₹29,346 − nayi ₹29,346)"
+      ],
+      "notes": [
+        "Partner share sheet mein nahi — Patna ka common share ₹20,000 maana",
+        "CRM mein 2 aur collection(s) jo sheet mein nahi: ₹26,346 9/11/2026, ₹3,000 7/11/2026",
+        "Case poora → clinic ko dena: ₹17,000"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8871801002",
+      "name": "M RAJA",
+      "rows": [
+        73
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6af1693030a4e230556cf3eb",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7631167768",
+      "name": "PRADEEP",
+      "rows": [
+        74
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6af181153113ec5f58f41c51",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, reference → Disha, package quoted → ₹74,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8120767585",
+      "name": "Devi Prasad verma",
+      "rows": [
+        132
+      ],
+      "clinic": "Indore",
+      "status": "REVIEW",
+      "patientId": "6af181443113ec5f58f41c53",
+      "caseId": "6afad3e4ba2beb290fbb0bde",
+      "actions": [
+        "Patient update: purpose → LOAN, reference → Disha, package quoted → ₹45,000"
+      ],
+      "review": [
+        "Package CRM ₹50,000 vs sheet ₹45,000, case crystallise ho chuka",
+        "Case package ₹50,000 vs sheet ₹45,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Number shared: \"Devi Prasad verma\" liya, skip: R75 DEEPVIJAY",
+        "Remark: Loan Done",
+        "Naam alag: CRM \"DEEPVIJAY\" vs sheet \"Devi Prasad verma\" (badla nahi)",
+        "R132 ₹39,796 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": [
+        {
+          "rowNo": 75,
+          "name": "DEEPVIJAY",
+          "reason": "Number 8120767585 \"Devi Prasad verma\" ka hai — alag patient nahi ban sakta"
+        }
+      ]
+    },
+    {
+      "phone": "8981222948",
+      "name": "ARUNAGSHU SAHA",
+      "rows": [
+        76
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6af181e23113ec5f58f41c60",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9622387133",
+      "name": "MASOOD BATT",
+      "rows": [
+        77
+      ],
+      "clinic": "Jammu",
+      "status": "WOULD_APPLY",
+      "patientId": "6af1824e0cea2bb4b3c275d6",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"PARUL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8349372555",
+      "name": "SOURABH CHAURASIYA",
+      "rows": [
+        78
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af182a04db5bf03f3be2cc8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8737801229",
+      "name": "ABHAY",
+      "rows": [
+        79
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6af182ed0cea2bb4b3c275e1",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"KAJAL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8511233535",
+      "name": "KRIPAL SINGH",
+      "rows": [
+        80
+      ],
+      "clinic": "Ahmedabad",
+      "status": "REVIEW",
+      "patientId": "6af15eac6dd73a2b03fc5432",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹70,000"
+      ],
+      "review": [
+        "Is patient ke 2 collab cases — kaunsa, pata nahi"
+      ],
+      "notes": [
+        "Remark: Surgery booked for 17-November",
+        "Case poora → clinic ko dena: ₹26,800"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7061911098",
+      "name": "Jagarnath",
+      "rows": [
+        81,
+        172
+      ],
+      "clinic": "Bengaluru",
+      "status": "REVIEW",
+      "patientId": "6afad630c5b9d58541876754",
+      "caseId": "6afad7cff239ed5370d5688c",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹25,000 vs sheet ₹30,000, case crystallise ho chuka",
+        "R81: PAID OUT ₹30,000 par open payable sirf ₹23,383 — settlement skip"
+      ],
+      "notes": [
+        "Remark: Loan done pt. Visited on 15 November for Blood test.",
+        "Ref \"VANSHIKA\" ka unique employee nahi mila — remarks mein likha",
+        "R81 ₹58,013 (US) CRM mein pehle se — skip",
+        "R172 ₹1,617 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9945366602",
+      "name": "ANEES",
+      "rows": [
+        82
+      ],
+      "clinic": "Bengaluru",
+      "status": "REVIEW",
+      "patientId": "6af29c68340b41b61afc0853",
+      "caseId": "6af29cf7c3505abc27b35232",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹75,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹25,000 vs sheet ₹37,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "R82 ₹66,327 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6202367274",
+      "name": "AMAN KUMAR",
+      "rows": [
+        83
+      ],
+      "clinic": null,
+      "status": "REVIEW",
+      "patientId": "6af1bfc73f712fa678ad9a6e",
+      "caseId": null,
+      "actions": [],
+      "review": [
+        "Location \"JAMSHEDPUR\" koi collab branch nahi — --map-branch=JAMSHEDPUR:<Branch> do"
+      ],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9340999707",
+      "name": "ANKIT",
+      "rows": [
+        84
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6af2f0a88735494ff755eb06",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan in Jannuary 1st week",
+        "Ref \"MUSKAN SAHU\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8305077407",
+      "name": "RISHIKESH OSWAL",
+      "rows": [
+        85
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af2dc621fc3f4340a0c692f",
+      "caseId": "6af2dd279d12d71b0375925b",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "R85 ₹44,218 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9179910700",
+      "name": "GANESH",
+      "rows": [
+        86
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af2f0ec8735494ff755eb07",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6378681611",
+      "name": "DEV KISHAN JOSHI",
+      "rows": [
+        87
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6af303dc7caeabd515ce02c4",
+      "caseId": "6af3043e6223205f08e92081",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "R87 ₹48,639 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9754259306",
+      "name": "ANKIT CHOUDHARY",
+      "rows": [
+        88
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: ANKIT CHOUDHARY, Indore, visit 10/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9964787781",
+      "name": "VARUN",
+      "rows": [
+        89
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6af40e60fbe9112d34c3421d",
+      "caseId": "6af40ef2fbe9112d34c3421f",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "R89 ₹37,378 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7869679656",
+      "name": "SOHEIL",
+      "rows": [
+        90,
+        103
+      ],
+      "clinic": "Indore",
+      "status": "REVIEW",
+      "patientId": "6af45023687e5e9e32a2a818",
+      "caseId": "6af45075687e5e9e32a2a819",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹45,000"
+      ],
+      "review": [
+        "Package CRM ₹50,000 vs sheet ₹45,000, case crystallise ho chuka",
+        "Case package ₹50,000 vs sheet ₹45,000, case crystallise ho chuka",
+        "Clinic share CRM ₹0 vs sheet ₹25,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "R90 ₹2,000 (CLINIC) CRM mein pehle se — skip",
+        "R103 ₹43,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8447250998",
+      "name": "RIYAZ",
+      "rows": [
+        91,
+        185
+      ],
+      "clinic": "Bengaluru",
+      "status": "REVIEW",
+      "patientId": "6af430549369b6c6a2e8e3d9",
+      "caseId": "6af430cd9a378dbd4b74ce72",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [
+        "Collections ₹25,138 + pending ₹20,000 = ₹45,138, share total ₹40,138 se ZYADA",
+        "Discount ₹5,000 lagana hai par koi nayi collection nahi",
+        "Import ke baad books mein baaki ₹15,000, sheet ka pending ₹20,000 (package ₹50,000 − discount ₹9,862 − CRM ₹25,138 − nayi ₹0)"
+      ],
+      "notes": [
+        "R91 ₹5,000 (CLINIC) CRM mein pehle se — skip",
+        "R185 ₹20,138 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7050982389",
+      "name": "TANVIR",
+      "rows": [
+        92
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: TANVIR, Ranchi, visit 11/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Number shared: \"TANVIR\" liya, skip: R93 SHOAIB",
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": [
+        {
+          "rowNo": 93,
+          "name": "SHOAIB",
+          "reason": "Number 7050982389 \"TANVIR\" ka hai — alag patient nahi ban sakta"
+        }
+      ]
+    },
+    {
+      "phone": "7737385960",
+      "name": "YOGESH",
+      "rows": [
+        94
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: YOGESH, Jaipur, visit 11/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"PRACHI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8144352070",
+      "name": "SIBANANDA SETHY",
+      "rows": [
+        95
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6af43b358401862d8b58c83e",
+      "caseId": "6af43bae8401862d8b58c84b",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, reference → Pratiksha, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "R95 ₹57,483 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8867222632",
+      "name": "SHREEVINAS NAIDU",
+      "rows": [
+        96
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6af57ff7d6114963b958b6e6",
+      "caseId": "6af5804d8e7245358cd921cb",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Bengaluru ka common share ₹25,000 maana",
+        "R96 ₹5,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8468990526",
+      "name": "ASHWIN MUDE",
+      "rows": [
+        97
+      ],
+      "clinic": "Nagpur",
+      "status": "PARTIAL",
+      "patientId": "6ad878c4f3dbc15af146e562",
+      "caseId": "6af5a416773efe72cbbb34f3",
+      "actions": [
+        "Patient update: purpose → PENDING CLEAR",
+        "surgery DONE → surgeryDate 12/11/2026"
+      ],
+      "review": [
+        "R97: PAID IN ₹4,000 par open receivable sirf ₹0 — settlement skip"
+      ],
+      "notes": [
+        "Sirf PENDING CLEAR — purane mahine ka patient, case CRM mein hona chahiye",
+        "Partner share sheet mein nahi — Nagpur ka common share ₹25,000 maana",
+        "R97 ₹4,000 (CLINIC) CRM mein pehle se — skip",
+        "CRM mein 2 aur collection(s) jo sheet mein nahi: ₹32,721 20/10/2026, ₹4,000 12/11/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8929044752",
+      "name": "PRITESH RATHORE",
+      "rows": [
+        98
+      ],
+      "clinic": "Pune",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6b935fdcdce62d98b3fd3",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹25,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9989686318",
+      "name": "DAMODHAR BANDHRAM",
+      "rows": [
+        99
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af5b47b1b21f88d8b29bfd5",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9827267741",
+      "name": "RAKESH",
+      "rows": [
+        100
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6af5b4c61b21f88d8b29bfd6",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7074062994",
+      "name": "MRITYUNAJAY",
+      "rows": [
+        101,
+        187
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6aed491db540b99e14866",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000, package ₹65,000 → ₹50,000",
+        "surgery DONE → surgeryDate 20/11/2026",
+        "Collab case banega: Kolkata, Sapphire FUE, package ₹50,000, clinic share ₹20,000",
+        "Collection R187 20/11/2026: ₹44,218 by US (fibe_loan) + discount/loan charges ₹5,782"
+      ],
+      "review": [],
+      "notes": [
+        "Package rows mein alag: ₹65,000 / ₹50,000 — latest ₹50,000",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha",
+        "Case poora → clinic ko dena: ₹20,000"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6360582167",
+      "name": "VINOD",
+      "rows": [
+        102
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6b818e1e8489f3aaa719f",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9079933499",
+      "name": "SOURAB",
+      "rows": [
+        104
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6b870e1e8489f3aaa71a0",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9086165400",
+      "name": "AMIT",
+      "rows": [
+        105
+      ],
+      "clinic": "Jammu",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6fab05bec8b6f19d288c8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9767674535",
+      "name": "KADIR SHAHID",
+      "rows": [
+        106
+      ],
+      "clinic": "Nagpur",
+      "status": "REVIEW",
+      "patientId": "6acf05f5ba829e06a09e584c",
+      "caseId": "6ae0640e820e9f6a7be9ddb8",
+      "actions": [
+        "Patient update: purpose → PENDING CLEAR"
+      ],
+      "review": [
+        "CRM mein discount ₹4,862 pehle se, sheet ke hisaab se sirf ₹0",
+        "Import ke baad books mein baaki ₹-1,617, sheet ka pending ₹0 (package ₹45,000 − discount ₹4,862 − CRM ₹41,755 − nayi ₹0)",
+        "R106: PAID IN ₹20,000 par open receivable sirf ₹0 — settlement skip"
+      ],
+      "notes": [
+        "Sirf PENDING CLEAR — purane mahine ka patient, case CRM mein hona chahiye",
+        "Ref \"AHAY DAHIYA\" ka unique employee nahi mila — remarks mein likha",
+        "R106 ₹21,617 (CLINIC) CRM mein pehle se — skip",
+        "CRM mein 1 aur collection(s) jo sheet mein nahi: ₹20,138 27/10/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9525975535",
+      "name": "SANOJ",
+      "rows": [
+        107
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6fbc8c184527cde7a1241",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → ONLINE CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"RAKHI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6352640927",
+      "name": "SHIVAM SINGH",
+      "rows": [
+        108
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6af6fc66c184527cde7a126c",
+      "caseId": "6af6fcfcc184527cde7a12de",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Ahmedabad ka common share ₹26,800 maana",
+        "R108 ₹1,800 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9131969634",
+      "name": "RASHID AHMED",
+      "rows": [
+        109
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af701c36bd458fd4eeb4ac5",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8942886932",
+      "name": "MD HABIBUR RAHAMAN",
+      "rows": [
+        110
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6af7044a6bd458fd4eeb4d12",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8372041395",
+      "name": "SHEIKHAR SHAON",
+      "rows": [
+        111
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6af704f86bd458fd4eeb4d3a",
+      "caseId": "6af7059b6bd458fd4eeb4d5a",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "R111 ₹38,072 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9693065235",
+      "name": "MR. VAHID",
+      "rows": [
+        112
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6af70710c184527cde7a14b3",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → ONLINE CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery booked for 17-November",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9106381885",
+      "name": "YASH",
+      "rows": [
+        113
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6af70807c184527cde7a14d0",
+      "caseId": "6af7093aafba00b3f944a639",
+      "actions": [
+        "Patient update: purpose → CONSULT+LOAN, package quoted → ₹50,000",
+        "surgery DONE → surgeryDate 13/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan done pt. Visited on 15 November for Blood test.",
+        "R113 ₹48,007 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9004952702",
+      "name": "Harshit",
+      "rows": [
+        115
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6af84bbe66b8b17af46a4baf",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery plan by December end"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9679213315",
+      "name": "Biplab",
+      "rows": [
+        116
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6af84c2766b8b17af46a4bfe",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Needs time till 16 dec for confirming"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6352035354",
+      "name": "Rahul chavda",
+      "rows": [
+        117
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6af84da2c9b5b728b8f7cb60",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan by 2nd week of December"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8597469451",
+      "name": "Animesh Mistri",
+      "rows": [
+        118
+      ],
+      "clinic": "Kolkata",
+      "status": "REVIEW",
+      "patientId": "6af856893418057bfde181f9",
+      "caseId": "6af8570e03353766cca849d9",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [
+        "Import ke baad books mein baaki ₹-42,698, sheet ka pending ₹0 (package ₹50,000 − discount ₹7,302 − CRM ₹42,698 − nayi ₹42,698)"
+      ],
+      "notes": [
+        "Remark: Loan Done",
+        "Ref \"BHOOMI\" ka unique employee nahi mila — remarks mein likha",
+        "CRM mein 2 aur collection(s) jo sheet mein nahi: ₹41,081 14/11/2026, ₹1,617 14/11/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9635366251",
+      "name": "Laltu mahato",
+      "rows": [
+        119
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6af88d89c595fe5bca3d68ed",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Needs some time to think."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7879331348",
+      "name": "Arshad khan",
+      "rows": [
+        120
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af88dd5c595fe5bca3d68ee",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan in few days"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8755184943",
+      "name": "Bhola",
+      "rows": [
+        121
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Bhola, Dehradun, visit 15/11/2026 (consult, not converted), ref Meenu"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: PKG provided 45k. pt ka abhi budget nahi hai HT ka"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7023454856",
+      "name": "Akshay sharma",
+      "rows": [
+        122
+      ],
+      "clinic": "Jaipur",
+      "status": "REVIEW",
+      "patientId": "6af974d459f2644e635edd76",
+      "caseId": "6af976042025edaef5216d45",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹70,000"
+      ],
+      "review": [
+        "Import ke baad books mein baaki ₹-68,215, sheet ka pending ₹0 (package ₹70,000 − discount ₹1,785 − CRM ₹68,215 − nayi ₹68,215)"
+      ],
+      "notes": [
+        "Remark: Loan done pt.",
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha",
+        "CRM mein 2 aur collection(s) jo sheet mein nahi: ₹56,515 15/11/2026, ₹11,700 14/11/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6267933188",
+      "name": "Lucky",
+      "rows": [
+        123
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6af979bd2025edaef5216e59",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery plan after 2month"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9824756194",
+      "name": "Praduman",
+      "rows": [
+        124,
+        238
+      ],
+      "clinic": "Ahmedabad",
+      "status": "REVIEW",
+      "patientId": "6afb1f5b1a59063885ab5c31",
+      "caseId": "6b0961c5cd4a9126ef706ea4",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [
+        "Package CRM ₹65,000 vs sheet ₹60,000, case crystallise ho chuka",
+        "Case package ₹65,000 vs sheet ₹60,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "R238: mode khali, LOAN BY BAJAJ → bajaj_loan",
+        "Remark: Will discuss at home and tell by tomorrow",
+        "Package rows mein alag: ₹65,000 / ₹60,000 — latest ₹60,000",
+        "R238 ₹50,127 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9829016100",
+      "name": "Rajkumar",
+      "rows": [
+        125
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb1fa11a59063885ab5c32",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will visit on Tuesday with wife for booking."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8697990104",
+      "name": "Swapan",
+      "rows": [
+        126
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb1ff91a59063885ab5c33",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Sir pt interested h but Abhi nhi karana h inhe Dec ke last mai karana h aur PKG ko leke bhi discount ke liye bol rahe the maine pucha ki apko Ryan se kitna bola h tho bol rahe h 35k mai boli agr ap abhi Booking karenge tho 50k main kmm krwa skti hun tho bole ghr jaake baat karenge uske bd bata denge."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8200362560",
+      "name": "Roman shaikh",
+      "rows": [
+        127
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Roman shaikh, Ahmedabad, visit 15/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: he has already undergone hair transplant at Vama clinic",
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7041107455",
+      "name": "Kasim shaikh",
+      "rows": [
+        128
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb235a5c2976dfd6d84769",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Kasim needs ht given him 60k rate wants to get it done in Jan27 will still discuss with family and get back, will mostly get it done in emi and will come for blood test once his family confirms",
+        "Ref \"ABHIJEET\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7771800900",
+      "name": "Rizwan khan",
+      "rows": [
+        129
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb23af5c2976dfd6d8476a",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surger plan in December"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9111910906",
+      "name": "Aman Bamniya",
+      "rows": [
+        130
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb23fb5c2976dfd6d8476b",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery plan after December",
+        "Ref \"ANJALI GUDIYA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9929855285",
+      "name": "Amaan",
+      "rows": [
+        131
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb244c5c2976dfd6d8476c",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 45K PKG bhi zada laga. will think about it."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8839811620",
+      "name": "Faizan",
+      "rows": [
+        133
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6afad173ba2beb290fbb0ae6",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 2 3 din me btayege ghar pr baat krke",
+        "Ref \"AREEB\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9303656699",
+      "name": "Ibrahim",
+      "rows": [
+        134
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb24c55c2976dfd6d8476d",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Nov 25 tk btayege"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9926928180",
+      "name": "Pawan",
+      "rows": [
+        135
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb25675c2976dfd6d8476e",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery plan December month"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9829237541",
+      "name": "Ramesh",
+      "rows": [
+        136
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb25b35c2976dfd6d8476f",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 1-2 din m aayenge or btayenge"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7021731018",
+      "name": "Viraj Chavda",
+      "rows": [
+        137
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb25fe5c2976dfd6d84770",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done given him 65k rate will be getting his transplant done this month after discussing with family today , will pay by cash or upi doesn’t want emi no blood reports done"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9825847868",
+      "name": "Gopal",
+      "rows": [
+        138
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb26745c2976dfd6d84771",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done for Mr Gopal Patel given him 55k after discount as he saw the add of 39999 unlimited graphs, will confirm in 2-3 days time and will get it done on emi as he wants to get his transplant done next week probably, kindly coordinate with the patient accordingly"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8073427490",
+      "name": "Jabir khan",
+      "rows": [
+        139
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb276e6155634b35481e04",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9826911020",
+      "name": "Prashant",
+      "rows": [
+        140,
+        231
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6afb004c77926643f3c8ba97",
+      "caseId": "6afb01ee66973965c7533e9e",
+      "actions": [
+        "Patient update: purpose → BOOKING, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "R140 ₹1,000 (US) CRM mein pehle se — skip",
+        "R231 ₹45,472 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8000722999",
+      "name": "Thomas",
+      "rows": [
+        141
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9168acd7c67064e66315",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done given him 55k rate as ex army officer he said will discuss with wife and then take a decision he is convinced however his wife is disagreeing will do it on emi no deposit given nor blood reports done"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7260925713",
+      "name": "Nitish",
+      "rows": [
+        142
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd91caacd7c67064e66316",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6263262695",
+      "name": "Prashant",
+      "rows": [
+        143
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9269170f37657ba19bf4",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 50k explain patient ghar pr baat krke btayege50k explain patient ghar pr baat krke btayege"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8780794570",
+      "name": "Manoj",
+      "rows": [
+        144
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd92c8acd7c67064e66317",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Manoj said he will discuss with family and get back as he wants to get it done in December mostly given him 65k rate , wants to get it done on emi mostly no deposit given",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6353794890",
+      "name": "Satish Bhai",
+      "rows": [
+        145
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afc6a766eec512cd856a08c",
+      "caseId": "6afc6b236eec512cd856a08d",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Done",
+        "R145 ₹45,986 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8193903406",
+      "name": "Firoz",
+      "rows": [
+        146
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6afc6caa70bee8ed08f1b4ab",
+      "caseId": "6afc6d9d6eec512cd856a08f",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000",
+        "surgery DONE → surgeryDate 17/11/2026",
+        "Settlement R146 WE_PAID ₹25,000 17/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Done",
+        "R146 ₹41,893 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8240705562",
+      "name": "Rohan",
+      "rows": [
+        147
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6afc6e0d6eec512cd856a095",
+      "caseId": "6afc6ecb70bee8ed08f1b4ac",
+      "actions": [
+        "Patient update: purpose → BOOKING, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Kolkata ka common share ₹20,000 maana",
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha",
+        "R147 ₹1,000 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8388930629",
+      "name": "S.k Nurislam",
+      "rows": [
+        148,
+        202
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd937285df20f02ba6370a",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 20 NOVEMBER ko aaenge for booking",
+        "Remark: Ye pt ko Dr. Siddharth Sir ki suggested hairline pasnd nhi aayi Woh apni preferred hairline chahte h jo natural nahi lag rahi tho pt apne ghr pe discuss karenge uske bd confirm karenge.",
+        "Package rows mein alag: ₹55,000 / ₹40,000 — latest ₹40,000"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7004846694",
+      "name": "Akhekish Malviya",
+      "rows": [
+        149
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd93da85df20f02ba6370b",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Number shared: \"Akhekish Malviya\" liya, skip: R153 Pawan kumar",
+        "Remark: Surgery plan in december",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": [
+        {
+          "rowNo": 153,
+          "name": "Pawan kumar",
+          "reason": "Number 7004846694 \"Akhekish Malviya\" ka hai — alag patient nahi ban sakta"
+        }
+      ]
+    },
+    {
+      "phone": "9331152661",
+      "name": "Uttam",
+      "rows": [
+        150
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd946085df20f02ba63787",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Has done HT once before. will think and tell"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7974616178",
+      "name": "Sandeep Kumar",
+      "rows": [
+        151
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd94d485df20f02ba63792",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan after 1 month"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7000800034",
+      "name": "Sammer khan",
+      "rows": [
+        152
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9581f52b7c77b1484ce1",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Next month plan"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8103539486",
+      "name": "Shubam shukla",
+      "rows": [
+        154
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9639f52b7c77b1484ce9",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will confirm by tomorrow"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8792462582",
+      "name": "Maheshwar",
+      "rows": [
+        155
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd434267ba8d67693d6329",
+      "caseId": "6afd43d3ceadd78b35aca52d",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "R155 ₹51,041 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9327827345",
+      "name": "Soyab",
+      "rows": [
+        156
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Soyab, Ahmedabad, visit 18/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: LOAN rejected everywhere.",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9721666777",
+      "name": "Azeem baig",
+      "rows": [
+        157
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd96d98742d0fcddc9fbdc",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: HT plan next month"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9316919532",
+      "name": "Ravi",
+      "rows": [
+        158
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd97218742d0fcddc9fbde",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan reject from bajaj and fibe of self and a friend."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9559581208",
+      "name": "Gourav",
+      "rows": [
+        159
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd975e8742d0fcddc9fbdf",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: pt ka ek bar transplant ho chuka h 2nd time krwa re h thoda time chaiye unko sochne k liye. Pkg 65k dhi",
+        "Ref \"RAKHI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9998352580",
+      "name": "Asim",
+      "rows": [
+        160
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd97b38742d0fcddc9fbe8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: will be doing by cash/upi no emi nor deposit given, will confirm by tomorrow for Hair transplant if they want to proceed with us or not",
+        "Ref \"MANSI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7575048448",
+      "name": "Nizam",
+      "rows": [
+        161
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd980a8742d0fcddc9fbea",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: will be doing by cash/upi no emi nor deposit given, will confirm by tomorrow for Hair transplant if they want to proceed with us or not",
+        "Ref \"MANSI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7987703840",
+      "name": "Faraz",
+      "rows": [
+        162
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd99deb2c1f6120524dfe7",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Interested in loan. will tell in a few days.",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9340597866",
+      "name": "Ikram",
+      "rows": [
+        163
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9a75b2c1f6120524dfec",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Interested in loan. will tell in a few days.",
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9917727624",
+      "name": "Shadab",
+      "rows": [
+        164
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9afbb2c1f6120524dff5",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹42,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8511084788",
+      "name": "Vimal",
+      "rows": [
+        165
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6afd9b3cb2c1f6120524dff6",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7493830994",
+      "name": "Samim ansari",
+      "rows": [
+        166
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6afeda6379606f27f2b9e914",
+      "caseId": "6afedb2e79606f27f2b9e926",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹55,000",
+        "surgery DONE → surgeryDate 19/11/2026",
+        "Settlement R166 WE_PAID ₹20,000 19/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "R166 ₹45,314 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9054244874",
+      "name": "Chirag",
+      "rows": [
+        167
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6aff458cea2753f181c70a78",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan rejected from both Bajaj & Fibe",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9879841986",
+      "name": "Virendra solanki",
+      "rows": [
+        168
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6aff4608ea2753f181c70a79",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will tell in 2-3 days."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8619934285",
+      "name": "Sahil khan",
+      "rows": [
+        169,
+        245
+      ],
+      "clinic": "Jaipur",
+      "status": "REVIEW",
+      "patientId": "6afede95390a3047f5205c2c",
+      "caseId": "6afedeeb79606f27f2b9e936",
+      "actions": [
+        "Patient update: purpose → BOOKING, package quoted → ₹48,000"
+      ],
+      "review": [
+        "Collections ₹42,949 + pending ₹0 = ₹42,949, share total ₹42,449 se ZYADA",
+        "Import ke baad books mein baaki ₹-45,044, sheet ka pending ₹0 (package ₹48,000 − discount ₹5,551 − CRM ₹45,044 − nayi ₹42,449)"
+      ],
+      "notes": [
+        "Remark: Loan done pt.",
+        "R169 ₹500 (CLINIC) CRM mein pehle se — skip",
+        "CRM mein 1 aur collection(s) jo sheet mein nahi: ₹44,544 19/11/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9695469744",
+      "name": "Mantu",
+      "rows": [
+        170
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6afee4a679606f27f2b9e963",
+      "caseId": "6afee52479606f27f2b9e964",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000",
+        "surgery DONE → surgeryDate 19/11/2026",
+        "Settlement R170 WE_PAID ₹25,000 19/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "R170 ₹41,893 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8927832157",
+      "name": "Manaj",
+      "rows": [
+        171
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6afee17179606f27f2b9e941",
+      "caseId": "6afee1c779606f27f2b9e945",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "R171 ₹49,547 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8160787790",
+      "name": "Kishan",
+      "rows": [
+        173
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6aff464eea2753f181c70a7a",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pkg given 55k dhi. Will visit again in 15-20 days.",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8957641195",
+      "name": "Chandan",
+      "rows": [
+        175
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6aff47491726c7bfc3c7af56",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan rejected from both Bajaj & Fibe"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9525382748",
+      "name": "prem kumar",
+      "rows": [
+        176,
+        223
+      ],
+      "clinic": "Patna",
+      "status": "REVIEW",
+      "patientId": "6aff47951726c7bfc3c7af57",
+      "caseId": "6b045f45cf67118f66cd389d",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹45,000"
+      ],
+      "review": [
+        "Package CRM ₹50,000 vs sheet ₹45,000, case crystallise ho chuka",
+        "Case package ₹50,000 vs sheet ₹45,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Remark: Will discuss with parents and get back in 1 week.",
+        "Package rows mein alag: ₹50,000 / ₹45,000 — latest ₹45,000",
+        "R223 ₹39,796 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9519572195",
+      "name": "Anas",
+      "rows": [
+        177
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6aff47f81726c7bfc3c7af58",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery plan next month",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9826515575",
+      "name": "Jitender patel",
+      "rows": [
+        178
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6aff48451726c7bfc3c7af59",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan in 1 week"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7203067404",
+      "name": "Jay",
+      "rows": [
+        179,
+        180
+      ],
+      "clinic": "Ahmedabad",
+      "status": "REVIEW",
+      "patientId": "6aff48841726c7bfc3c7af5a",
+      "caseId": "6b0017ec56a3f8aa177b5d93",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹63,000"
+      ],
+      "review": [
+        "Package CRM ₹65,000 vs sheet ₹63,000, case crystallise ho chuka",
+        "Case package ₹65,000 vs sheet ₹63,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Remark: Loan processing hampered.",
+        "Package rows mein alag: ₹65,000 / ₹63,000 — latest ₹63,000",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha",
+        "R180 ₹55,714 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6307095329",
+      "name": "Arshad",
+      "rows": [
+        181
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": "6b00193b56a3f8aa177b5db0",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery plan next month (December)"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9888253320",
+      "name": "Ajay",
+      "rows": [
+        182
+      ],
+      "clinic": "Chandigarh",
+      "status": "WOULD_APPLY",
+      "patientId": "6b00198856a3f8aa177b5db3",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Discuss karke btayenge . Plan nhi h nah budget h abhi . Pkg - 70k dhi"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9636055583",
+      "name": "Mohd Aziz",
+      "rows": [
+        183
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6b003978f450205e74047f9a",
+      "caseId": "6b0039fcf450205e74047f9b",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000",
+        "surgery DONE → surgeryDate 20/11/2026",
+        "Settlement R183 WE_PAID ₹20,000 20/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"MUSKAN\" ka unique employee nahi mila — remarks mein likha",
+        "R183 ₹44,218 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9031215696",
+      "name": "DHANAJAY THAKUR",
+      "rows": [
+        184
+      ],
+      "clinic": "Pune",
+      "status": "WOULD_APPLY",
+      "patientId": "6b005c6994ab60e7f39f4fc4",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8878478256",
+      "name": "Pallav jain",
+      "rows": [
+        186
+      ],
+      "clinic": "Bhopal",
+      "status": "REVIEW",
+      "patientId": "6ac9dc6b7c773815e2e63d4b",
+      "caseId": "6b00375af450205e74047efe",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹55,000"
+      ],
+      "review": [
+        "Package CRM ₹65,000 vs sheet ₹55,000, case crystallise ho chuka",
+        "Case package ₹65,000 vs sheet ₹55,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Ref \"TANIYA\" ka unique employee nahi mila — remarks mein likha",
+        "R186 ₹46,244 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7974310955",
+      "name": "Mohammed mubeen",
+      "rows": [
+        188
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6b005cd494ab60e7f39f4fc5",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: pkg given 50k. Sunday tak final bataenge",
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9425266469",
+      "name": "Danish Akhtar",
+      "rows": [
+        189
+      ],
+      "clinic": "Bengaluru",
+      "status": "REVIEW",
+      "patientId": "6b005b0294ab60e7f39f4fc0",
+      "caseId": "6b005bcb94ab60e7f39f4fc1",
+      "actions": [
+        "Patient update: purpose → SURGERY, package quoted → ₹60,000"
+      ],
+      "review": [
+        "R189: pichhli booking ₹5,000 Ryan ke paas — PRIOR_COLLECTIONS[189].method bharo (cash/upi)",
+        "Import ke baad books mein baaki ₹-5,000, sheet ka pending ₹0 (package ₹60,000 − discount ₹2,726 − CRM ₹57,274 − nayi ₹5,000)",
+        "R189: PAID OUT ₹25,000 par open payable sirf ₹20,000 — settlement skip"
+      ],
+      "notes": [
+        "Remark: 5K Booking amount paid in October",
+        "Ref \"RINKY\" ka unique employee nahi mila — remarks mein likha",
+        "R189 ₹52,274 (US) CRM mein pehle se — skip",
+        "CRM mein 1 aur collection(s) jo sheet mein nahi: ₹5,000 31/10/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7054443680",
+      "name": "Rajiv Ranjan rai",
+      "rows": [
+        190
+      ],
+      "clinic": "Lucknow",
+      "status": "REVIEW",
+      "patientId": "6adc64100ab0392de4a8b50d",
+      "caseId": "6adc6469b616707f05c57338",
+      "actions": [
+        "Patient update: purpose → PENDING CLEAR"
+      ],
+      "review": [
+        "Import ke baad books mein baaki ₹-1,617, sheet ka pending ₹0 (package ₹50,000 − discount ₹8,107 − CRM ₹41,893 − nayi ₹1,617)"
+      ],
+      "notes": [
+        "Sirf PENDING CLEAR — purane mahine ka patient, case CRM mein hona chahiye",
+        "Partner share sheet mein nahi — Lucknow ka common share ₹25,000 maana",
+        "Ref \"PARUL\" ka unique employee nahi mila — remarks mein likha",
+        "CRM mein 1 aur collection(s) jo sheet mein nahi: ₹41,893 24/10/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7001293972",
+      "name": "Antu Kumar",
+      "rows": [
+        191,
+        192
+      ],
+      "clinic": "Kolkata",
+      "status": "REVIEW",
+      "patientId": "6ae5c549a962c2218acea060",
+      "caseId": "6ae5c59aa962c2218acea096",
+      "actions": [
+        "Patient update: purpose → CASH, package quoted → ₹55,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹0 vs sheet ₹20,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "R191 ₹30,000 (CLINIC) CRM mein pehle se — skip",
+        "R192 ₹20,000 (US) CRM mein pehle se — skip",
+        "CRM mein 1 aur collection(s) jo sheet mein nahi: ₹5,000 31/10/2026"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8964818010",
+      "name": "BALRAM PATIDAR",
+      "rows": [
+        193
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6b01cfc196a68a860732626b",
+      "caseId": "6b01d02898aaf4685d15dfaf",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"PARUL\" ka unique employee nahi mila — remarks mein likha",
+        "R193 ₹41,661 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9380789003",
+      "name": "Suhail khan",
+      "rows": [
+        194
+      ],
+      "clinic": "Bengaluru",
+      "status": "REVIEW",
+      "patientId": "6b01d12196a68a860732626c",
+      "caseId": "6b01d18822e926aeb71f77ee",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹60,000"
+      ],
+      "review": [
+        "Clinic share CRM ₹25,000 vs sheet ₹30,000, case crystallise ho chuka",
+        "R194: PAID OUT ₹30,000 par open payable sirf ₹25,000 — settlement skip"
+      ],
+      "notes": [
+        "R194 ₹53,061 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9374177760",
+      "name": "Nitin",
+      "rows": [
+        195
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b01d35f22e926aeb71f77f4",
+      "caseId": "6b01d3be22e926aeb71f77f5",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Surgery on 5 december",
+        "R195 ₹61,446 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9045240210",
+      "name": "Aliya",
+      "rows": [
+        196,
+        222
+      ],
+      "clinic": "Chandigarh",
+      "status": "WOULD_APPLY",
+      "patientId": "6b01d56e96a68a860732626e",
+      "caseId": "6b01d5b796a68a860732626f",
+      "actions": [
+        "Patient update: purpose → CASH, package quoted → ₹40,000",
+        "surgery DONE → surgeryDate 23/11/2026"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha",
+        "R196 ₹5,000 (CLINIC) CRM mein pehle se — skip",
+        "R222 ₹35,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9296795381",
+      "name": "Ramiz",
+      "rows": [
+        197
+      ],
+      "clinic": null,
+      "status": "REVIEW",
+      "patientId": null,
+      "caseId": null,
+      "actions": [],
+      "review": [
+        "Location \"JAMSHEDPUR\" koi collab branch nahi — --map-branch=JAMSHEDPUR:<Branch> do"
+      ],
+      "notes": [
+        "Remark: Consultation is done . Package amount after discount is 65k. 3 foc prp is given. Will let us know soon."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9918324380",
+      "name": "Zafar",
+      "rows": [
+        198
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Zafar, Lucknow, visit 21/11/2026 (consult, not converted), ref Neetu"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7096560748",
+      "name": "Vishal Sharma",
+      "rows": [
+        199
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0284d22dde16faaca599db",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Cibil low. loan rejected. next month plan.",
+        "Ref \"MUSKAN SAHU\" ka unique employee nahi mila — remarks mein likha",
+        "CRM branch \"Lucknow\", sheet \"Ahmedabad\" (badla nahi)"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7383679069",
+      "name": "Farooq Ansari",
+      "rows": [
+        200
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0285af2dde16faaca59a89",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done given him 65k rate wants to get it done on emi will come with his father on Monday 12:00 pm for finalising the date , he will process the loan and blood test the same day , no deposit given so cordinate accordingly"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9033260023",
+      "name": "Akshy panday",
+      "rows": [
+        201
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0285fb2dde16faaca59a8a",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done given him 65k rate will be getting his transplant done next month, will pay by cash or upi, blood reports will be done by 28, no deposit given",
+        "Ref \"KAJAL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7302023673",
+      "name": "Vijay",
+      "rows": [
+        203
+      ],
+      "clinic": "Chandigarh",
+      "status": "WOULD_APPLY",
+      "patientId": "6b02e3804eeb247f0df4ce98",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 65k dhi . Plan after Christmas or New year between . Emi nhi karwayenge direct full payment krenge us time",
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7878038295",
+      "name": "Ashok Kumar",
+      "rows": [
+        204,
+        248
+      ],
+      "clinic": "Ahmedabad",
+      "status": "REVIEW",
+      "patientId": "6b02e3ce4eeb247f0df4ce99",
+      "caseId": "6b0af4fb5c07f9147eb70ac5",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [
+        "Package CRM ₹65,000 vs sheet ₹55,000, case crystallise ho chuka",
+        "Case package ₹65,000 vs sheet ₹55,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Remark: Consultation done given him 65k rate will be getting his transplant done 6th Dec, Pt will come back to the clinic next Sunday for blood test and payment",
+        "Package rows mein alag: ₹65,000 / ₹55,000 — latest ₹55,000",
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha",
+        "R248 ₹48,639 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8910331565",
+      "name": "Tanmay Ahmed",
+      "rows": [
+        205
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6b02e4194eeb247f0df4cec8",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pt interested h but pt ko abhi nhi karana h unhe sochne ka time chahiye kuch din bd taniya ji ko bata denge aisa bole",
+        "Ref \"TANIYA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9332961638",
+      "name": "Raju",
+      "rows": [
+        206
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Raju, Kolkata, visit 22/11/2026 (consult, not converted), ref Nikki kumari"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9373089177",
+      "name": "Kailash",
+      "rows": [
+        207
+      ],
+      "clinic": "Pune",
+      "status": "WOULD_APPLY",
+      "patientId": "6b030fbcce16afa72bde74dc",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 60k pkg given pt prp keliye ane wala hai pehle next week",
+        "Ref \"PREETI RAW\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9909915771",
+      "name": "Dileep patel",
+      "rows": [
+        208,
+        226
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b03105bce16afa72bde74dd",
+      "caseId": "6b066eb7ee90bc0a55259325",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done given him 55k rate with discount. Pt will come on Tuesday for blood report and deposit amount would be doing ht post 9th of December, doesn't want emi, payment will be done by cash/ Upi",
+        "Remark: OT ON 11/12/2026",
+        "Partner share sheet mein nahi — Ahmedabad ka common share ₹26,800 maana",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha",
+        "R226 ₹5,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7004686388",
+      "name": "Kundan",
+      "rows": [
+        209
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6b02e1204eeb247f0df4ce83",
+      "caseId": "6b02e3034eeb247f0df4ce92",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "R209 ₹53,061 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6351225618",
+      "name": "Dipak verma",
+      "rows": [
+        210
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0450566320807966c1f6fe",
+      "caseId": "6b045108c1cec7f11f7c9512",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha",
+        "R210 ₹43,544 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7359400362",
+      "name": "Faizal",
+      "rows": [
+        211
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b045fc5cf67118f66cd38a3",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pt came only for inquiries, will undergo surgery after 4-5 months"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9574125662",
+      "name": "Asfak shaikh",
+      "rows": [
+        212
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b046087cf67118f66cd38a4",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done with pt given him 65k rate, pt will undergo the surgery next month. Pt will get both the loan and blood report done the day after tomorrow. No deposit given"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9570057151",
+      "name": "Manish kumar",
+      "rows": [
+        213
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6b046128cf67118f66cd38a5",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: online consult done. given a pkg of 55k. will visit in December.",
+        "Ref \"MUSKAN SAHU\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9426729375",
+      "name": "Mohsin",
+      "rows": [
+        214,
+        228
+      ],
+      "clinic": "Ahmedabad",
+      "status": "REVIEW",
+      "patientId": "6b04616acf67118f66cd38a6",
+      "caseId": "6b068d9c89b056ede8666e80",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [
+        "Package CRM ₹70,000 vs sheet ₹55,000, case crystallise ho chuka",
+        "Case package ₹70,000 vs sheet ₹55,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "Remark: Consultation done with PT given him 70k rate, patient will undergo the surgery next month, pt doesn't want emi, payment will be done by cash/ Upi. No deposit given Petient will inform after discussing with family",
+        "Package rows mein alag: ₹70,000 / ₹55,000 — latest ₹55,000",
+        "R228 ₹48,639 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9461442597",
+      "name": "Rahul soni",
+      "rows": [
+        215
+      ],
+      "clinic": "Jaipur",
+      "status": "WOULD_APPLY",
+      "patientId": "6b046234cf67118f66cd38a7",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: PKG 50K. Will tell soon."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9353625687",
+      "name": "Md. Imran",
+      "rows": [
+        216
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0456b4c1a9e212a89b48b0",
+      "caseId": "6b045777cf67118f66cd3899",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha",
+        "R216 ₹24,489 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9516118570",
+      "name": "Zulfiqar Hussain",
+      "rows": [
+        217
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Zulfiqar Hussain, Bhopal, visit 23/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pt ko ht nhi krvana hai unke hair thin the esliye sir ne uske according treatment suggest kr diya hai",
+        "Ref \"MANSI\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9727201240",
+      "name": "Salman",
+      "rows": [
+        218
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b046307649736adb109ab50",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: patient plans to undergo the surgery after Ramadan. They will discuss with their family and get back to us within 1–2 days. They are expecting a discount of 60k has already been offered.",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8077196802",
+      "name": "Annu bisht",
+      "rows": [
+        219
+      ],
+      "clinic": "Dehradun",
+      "status": "WOULD_APPLY",
+      "patientId": "6b04635d649736adb109ab51",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹42,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 42 k package diya sir ne. Ghar m discuss karke btayenge"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9425601778",
+      "name": "Sanjeev",
+      "rows": [
+        220,
+        255
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0463c2649736adb109ab52",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 60k packege abhi enquiry lene aaye the plan krege to btayege",
+        "Remark: Ghar pe baat karke bataenge"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7990179374",
+      "name": "Yash",
+      "rows": [
+        221
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b04640d649736adb109ab53",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹70,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 70k rate, patient will give the blood test and deposit on the same day and will undergo the surgery next month. PT doesn't want emi, payment will be done by cash/ Upi. No deposit given"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8797245005",
+      "name": "Masir alam",
+      "rows": [
+        224
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6b058487f669bcbc7d16fcf2",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: PKG maine inko 55k bola h EMI mai karana h inhe but jan mai bole h tho Dec ke end mai aake EMI process krwa lenge aisa bole pt"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9330699471",
+      "name": "Papai mondal",
+      "rows": [
+        225,
+        229
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0584ecf669bcbc7d16fcf3",
+      "caseId": "6b0585688da8ee2f5137d5af",
+      "actions": [
+        "Patient update: purpose → BOOKING, package quoted → ₹40,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Kolkata ka common share ₹20,000 maana",
+        "R225 ₹500 (CLINIC) CRM mein pehle se — skip",
+        "R229 ₹4,500 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8127171464",
+      "name": "Arjun Singh",
+      "rows": [
+        227
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Arjun Singh, Lucknow, visit 25/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9825978776",
+      "name": "Hemant",
+      "rows": [
+        230
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b06b46d5b9c662344398336",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, reference → Pratiksha, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done with PT given him 65k rate, will discuss with their family and get back to us within 1–2 days, pt came only for inquiry."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9898833196",
+      "name": "Hardevsinh",
+      "rows": [
+        232
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b06bc2dd1cc5c166f6f3da1",
+      "caseId": "6b06bc98310b0af5815ae576",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "R232 ₹53,061 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9340638039",
+      "name": "Suresh",
+      "rows": [
+        233
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0959b0cd4a9126ef706db6",
+      "caseId": "6b095b5dcd4a9126ef706dc1",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha",
+        "R233 ₹37,737 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7000268472",
+      "name": "Vinod",
+      "rows": [
+        234
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": "6b095b985b85f10ad40d58c6",
+      "caseId": "6b095bf61b922f4cb975dbd4",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹45,000"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"ANMOL\" ka unique employee nahi mila — remarks mein likha",
+        "R234 ₹37,737 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7898544848",
+      "name": "Dhananjay",
+      "rows": [
+        235
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Dhananjay, Ranchi, visit 26/11/2026 (consult, not converted), ref Disha"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: OT plan in December"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9724914365",
+      "name": "Jivali Soni",
+      "rows": [
+        236
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Jivali Soni, Ahmedabad, visit 26/11/2026 (consult, not converted), ref Anjali singh"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done with PT given him 70k rate, pt came only for inquiry, will undergo the surgery after 3 - 4 month, will go with EMI"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9827226168",
+      "name": "Rakesh pal",
+      "rows": [
+        237
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Rakesh pal, Indore, visit 26/11/2026 (consult, not converted), ref Nikki kumari"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Plan in december"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8830867543",
+      "name": "Dharam",
+      "rows": [
+        239
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6ac897dfe4f93000e374254f",
+      "caseId": null,
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹65,000"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Loan Rejected from all companies",
+        "Naam alag: CRM \"RAJU\" vs sheet \"Dharam\" (badla nahi)"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8160719938",
+      "name": "Anand",
+      "rows": [
+        240
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Anand, Ahmedabad, visit 27/11/2026 (consult, not converted), ref Manisha"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will let us know in 1-2 days. Planning for ot in next week."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8770592839",
+      "name": "Kewal",
+      "rows": [
+        241
+      ],
+      "clinic": "Bhopal",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Kewal, Bhopal, visit 27/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will tell us soon.",
+        "Ref \"HARSH\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9992000912",
+      "name": "Dhirendra",
+      "rows": [
+        242
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6b097d4ee749abe4b3d5d778",
+      "caseId": "6b097d88e749abe4b3d5d780",
+      "actions": [
+        "Patient update: purpose → CONSULT, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Patna ka common share ₹20,000 maana",
+        "R242 ₹2,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7634908029",
+      "name": "Abhishek",
+      "rows": [
+        243
+      ],
+      "clinic": null,
+      "status": "REVIEW",
+      "patientId": null,
+      "caseId": null,
+      "actions": [],
+      "review": [
+        "Location \"JAMSHEDPUR\" koi collab branch nahi — --map-branch=JAMSHEDPUR:<Branch> do"
+      ],
+      "notes": [
+        "Remark: HT not required. Had dandruff issue only."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9983021999",
+      "name": "Niranjan",
+      "rows": [
+        244
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Niranjan, Ahmedabad, visit 27/11/2026 (consult, not converted), ref Aniket Saket"
+      ],
+      "review": [],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9905446374",
+      "name": "Rithik kumar",
+      "rows": [
+        246
+      ],
+      "clinic": "Ranchi",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0ab481b9e8b534977a8e2b",
+      "caseId": "6b0ab514b9e8b534977a8e2d",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹60,000"
+      ],
+      "review": [],
+      "notes": [
+        "R246 ₹49,547 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6206894581",
+      "name": "Subodh",
+      "rows": [
+        247
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0af37bc2a12b35b4a21ef2",
+      "caseId": "6b0af3d8c2a12b35b4a21ef3",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "R247 ₹44,218 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9931478027",
+      "name": "Rajvir sharma",
+      "rows": [
+        249
+      ],
+      "clinic": "Patna",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0af7155c07f9147eb70acb",
+      "caseId": "6b0af7855c07f9147eb70acc",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹55,000"
+      ],
+      "review": [],
+      "notes": [
+        "R249 ₹46,774 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9346436737",
+      "name": "Samim Gazi",
+      "rows": [
+        250
+      ],
+      "clinic": "Kolkata",
+      "status": "REVIEW",
+      "patientId": "6b0afbad5c07f9147eb70ad2",
+      "caseId": "6b0afc3ada042c8b19511c61",
+      "actions": [
+        "Patient update: purpose → PRP+CASH, package quoted → ₹4,000"
+      ],
+      "review": [
+        "Package CRM ₹2,000 vs sheet ₹4,000, case crystallise ho chuka",
+        "Case package ₹2,000 vs sheet ₹4,000, case crystallise ho chuka",
+        "Clinic share CRM ₹0 vs sheet ₹2,000, case crystallise ho chuka",
+        "Net chargeable ₹4,000 case package ₹2,000 se zyada",
+        "CRM mein discount ₹0 pehle se, sheet ke hisaab se sirf ₹-2,000"
+      ],
+      "notes": [
+        "Ref \"JATIN\" ka unique employee nahi mila — remarks mein likha",
+        "R250 ₹2,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8866458232",
+      "name": "Vaishivik vyas",
+      "rows": [
+        251
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Vaishivik vyas, Ahmedabad, visit 28/11/2026 (consult, not converted), ref Anamika Kumari"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will come on monday for booking"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8971155090",
+      "name": "Abhijit",
+      "rows": [
+        252
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Abhijit, Bengaluru, visit 28/11/2026 (consult, not converted), ref Sheetal Kumari"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: I have given the quotation of 50k after all the discounts and negotiation he was demanding for more discount so he said he needs leave for 7 days to rest .. Will take permission from his management and share the documents by 7pm today in the evening.."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7632867070",
+      "name": "Rounit",
+      "rows": [
+        253
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Rounit, Ahmedabad, visit 28/11/2026 (consult, not converted), ref Lovely"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done with PT given him 65k rate, will undergo the surgery next month no deposit given, pt will go with EMI. When the surgery is fixed, we will give fixed rate."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8240576391",
+      "name": "Rajeev",
+      "rows": [
+        254
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Rajeev, Kolkata, visit 28/11/2026 (consult, not converted), ref Shaheen"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Mam pt Army mai h tho 6 din ke liye aaye the kuch personal reason ke wajah se aur inko 4th Dec ko wapis Jana h phir woh 1 month bd aayenge tb Hair transplant karayenge PKG inka 50k bole h sir."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9765088453",
+      "name": "Mohammad Ali",
+      "rows": [
+        256
+      ],
+      "clinic": "Pune",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Mohammad Ali, Pune, visit 28/11/2026 (consult, not converted), ref Nancy"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pt ne loan ke liye mna kardiya tha 45k PKG . 6-7 m aayenge for the blood test."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7359857507",
+      "name": "Rehan",
+      "rows": [
+        257
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0beb54f80d9ab89fa66171",
+      "caseId": "6b0bebee87c8c937113ec23a",
+      "actions": [
+        "Patient update: purpose → BOOKING, package quoted → ₹50,000"
+      ],
+      "review": [],
+      "notes": [
+        "Partner share sheet mein nahi — Ahmedabad ka common share ₹26,800 maana",
+        "R257 ₹8,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8240609935",
+      "name": "Suvodip",
+      "rows": [
+        258
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Suvodip, Kolkata, visit 29/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8054420038",
+      "name": "Varinder kumar",
+      "rows": [
+        259,
+        273
+      ],
+      "clinic": "Chandigarh",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Varinder kumar, Chandigarh, visit 29/11/2026 (consult, not converted), ref Disha"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Donor area very weak. HT not possible."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9844661334",
+      "name": "Syed Fardeen",
+      "rows": [
+        260
+      ],
+      "clinic": "Bengaluru",
+      "status": "WOULD_APPLY",
+      "patientId": "6b0c51a0604aee4674f0bd1c",
+      "caseId": "6b0c522899afea18959f17fc",
+      "actions": [
+        "Patient update: purpose → BOOKING, package quoted → ₹35,000"
+      ],
+      "review": [],
+      "notes": [
+        "R260 ₹5,000 (CLINIC) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8849796612",
+      "name": "Chauhan viredrasinh",
+      "rows": [
+        261
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Chauhan viredrasinh, Ahmedabad, visit 29/11/2026 (consult, not converted), ref anu"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pkg given 50k. Will share documents for loan tomorrow."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9313578267",
+      "name": "Bhankhodiya jayesh",
+      "rows": [
+        262
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Bhankhodiya jayesh, Ahmedabad, visit 29/11/2026 (consult, not converted), ref anu"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Pkg given 50k. Will plan HT in 3-4 months."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8140294489",
+      "name": "Rahul",
+      "rows": [
+        263
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Rahul, Ahmedabad, visit 29/11/2026 (consult, not converted), ref Tannu Nirwan"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done with PT given 65k rate, but pt doesn't need hair transplant and just came for inquiry."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8982319435",
+      "name": "Hitesh",
+      "rows": [
+        264
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Hitesh, Indore, visit 29/11/2026 (consult, not converted), ref Mamta"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: 45k pkg given. Will plan ot in 3-4 days. Will pay in cash."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9687852532",
+      "name": "Akshay",
+      "rows": [
+        265
+      ],
+      "clinic": "Ahmedabad",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Akshay, Ahmedabad, visit 29/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Consultation done with PT given 65k rate, 50k rate given by Ryan, blood test is pending, pt will go with emi, came for inquiry, will discuss with their family and get back to us within 1 - 2 days",
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6266868633",
+      "name": "Pawan Jadhav",
+      "rows": [
+        266
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Pawan Jadhav, Indore, visit 29/11/2026 (consult, not converted), ref Bhumi"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Ghar pe discuss karke bataenge"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "8858105937",
+      "name": "Shivam",
+      "rows": [
+        267
+      ],
+      "clinic": "Lucknow",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Shivam, Lucknow, visit 29/11/2026 (consult, not converted), ref Vineet"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Ghar pe discuss karke bataenge"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9334814810",
+      "name": "Shiva",
+      "rows": [
+        268
+      ],
+      "clinic": null,
+      "status": "REVIEW",
+      "patientId": null,
+      "caseId": null,
+      "actions": [],
+      "review": [
+        "Location \"JAMSHEDPUR\" koi collab branch nahi — --map-branch=JAMSHEDPUR:<Branch> do"
+      ],
+      "notes": [
+        "Remark: Patient is going out of india on 2nd or 3 rd next month so he will let us know after that"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7024361413",
+      "name": "Shubham",
+      "rows": [
+        269
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Shubham, Indore, visit 29/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Ref \"AJAY\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "6291509164",
+      "name": "Karmakar",
+      "rows": [
+        270
+      ],
+      "clinic": "Kolkata",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Karmakar, Kolkata, visit 29/11/2026 (consult, not converted), ref manmeet"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Inko PKG 60k boli hun but pt serious nhi h Hair transplant ke liye bole 2-3 mahine bd karaounga. Maine socha ek brr jaake baat krr leta hun dekhta hun kya hota h"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9039990311",
+      "name": "Hariom",
+      "rows": [
+        271
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Hariom, Indore, visit 29/11/2026 (consult, not converted)"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Visited. Pkg 45k. Will tell within a week.",
+        "Ref \"SUDHA SHARMA\" ka unique employee nahi mila — remarks mein likha"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "7987583196",
+      "name": "Vipul Gupta",
+      "rows": [
+        272
+      ],
+      "clinic": "Indore",
+      "status": "WOULD_APPLY",
+      "patientId": null,
+      "caseId": null,
+      "actions": [
+        "Patient banega: Vipul Gupta, Indore, visit 29/11/2026 (consult, not converted), ref Yash"
+      ],
+      "review": [],
+      "notes": [
+        "Remark: Will come again tomorrow."
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "9625208168",
+      "name": "Vinod",
+      "rows": [
+        274
+      ],
+      "clinic": "Chandigarh",
+      "status": "REVIEW",
+      "patientId": "6b0c529b99afea18959f1801",
+      "caseId": "6b0c530cb845a52640baa46a",
+      "actions": [
+        "Patient update: purpose → LOAN, package quoted → ₹70,000"
+      ],
+      "review": [
+        "Package CRM ₹69,998 vs sheet ₹70,000, case crystallise ho chuka",
+        "Case package ₹69,998 vs sheet ₹70,000, case crystallise ho chuka"
+      ],
+      "notes": [
+        "R274 ₹61,905 (US) CRM mein pehle se — skip"
+      ],
+      "errors": [],
+      "skippedRows": []
+    },
+    {
+      "phone": "969152185",
+      "name": "SANJAY",
+      "rows": [
+        56
+      ],
+      "clinic": "Indore",
+      "status": "REVIEW",
+      "actions": [],
+      "review": [
+        "Phone \"969152185\" valid 10-digit number nahi"
+      ],
+      "notes": [],
+      "errors": [],
+      "skippedRows": []
+    }
+  ]
+}

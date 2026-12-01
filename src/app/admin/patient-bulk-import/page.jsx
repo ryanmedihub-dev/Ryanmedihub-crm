@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { MAIN_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const BATCH_SIZES = [25, 50, 100];
 
@@ -713,7 +714,7 @@ export default function PatientBulkImportPage() {
                       <label className="text-xs font-semibold text-slate-700">
                         Fallback Branch ({counts.new_patients_missing_branch} new patients):
                       </label>
-                      <select
+                      <SmartSelect
                         value={fallbackBranch}
                         onChange={(e) => setFallbackBranch(e.target.value)}
                         className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-indigo-500 focus:outline-hidden"
@@ -723,13 +724,13 @@ export default function PatientBulkImportPage() {
                             {b}
                           </option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
 
                     {/* Batch Size */}
                     <div className="flex items-center gap-2">
                       <label className="text-xs font-semibold text-slate-700">Batch Size:</label>
-                      <select
+                      <SmartSelect
                         value={batchSize}
                         onChange={(e) => setBatchSize(Number(e.target.value))}
                         className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs focus:border-indigo-500 focus:outline-hidden"
@@ -739,7 +740,7 @@ export default function PatientBulkImportPage() {
                             {sz} records/batch
                           </option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
 
                     {/* Mode Toggle */}
@@ -1187,7 +1188,7 @@ export default function PatientBulkImportPage() {
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1 mr-2">
                     <span>Rows:</span>
-                    <select
+                    <SmartSelect
                       value={pageSize}
                       onChange={(e) => {
                         setPageSize(Number(e.target.value));
@@ -1199,7 +1200,7 @@ export default function PatientBulkImportPage() {
                       <option value={25}>25</option>
                       <option value={50}>50</option>
                       <option value={100}>100</option>
-                    </select>
+                    </SmartSelect>
                   </div>
 
                   <button aria-label="Previous page"

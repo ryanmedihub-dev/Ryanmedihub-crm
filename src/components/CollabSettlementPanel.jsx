@@ -5,6 +5,7 @@ import { COLLAB_BRANCHES } from "@/lib/branches";
 import { EXPENSE_METHODS } from "@/constants/paymentMethods";
 import { Loader2, TrendingDown, Wallet } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const METHOD_OPTIONS = EXPENSE_METHODS;
 
@@ -119,7 +120,7 @@ export default function CollabSettlementPanel({ onSaved }) {
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Clinic <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={clinic}
                 onChange={(e) => {
                   setClinic(e.target.value);
@@ -133,7 +134,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                     {c}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
             <div>
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
@@ -158,7 +159,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                   leaves us owing the clinic.
                 </p>
               ) : (
-                <select
+                <SmartSelect
                   value={selectedPayableId}
                   onChange={(e) => setSelectedPayableId(e.target.value)}
                   className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -171,7 +172,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                       {formatCurrency(p.pending)}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               )}
             </div>
           )}
@@ -196,7 +197,7 @@ export default function CollabSettlementPanel({ onSaved }) {
               </div>
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Method</label>
-                <select
+                <SmartSelect
                   value={method}
                   onChange={(e) => setMethod(e.target.value)}
                   className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -206,7 +207,7 @@ export default function CollabSettlementPanel({ onSaved }) {
                       {m.label}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               </div>
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 mb-1.5">

@@ -2,6 +2,7 @@
 
 import { TDS_TAX_TYPES } from "@/constants/expenseCategories";
 import { computeTaxBreakdown } from "@/lib/taxMath";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const formatCurrency = (amount) =>
   `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -92,7 +93,7 @@ export default function TaxBreakdownFields({
 
           {value.includeTDS && (
             <div className="mt-2 space-y-2">
-              <select
+              <SmartSelect
                 value={value.tdsCategory || ""}
                 onChange={(e) => set({ tdsCategory: e.target.value })}
                 className={`w-full px-2 py-1.5 border ${border} rounded-lg text-sm`}
@@ -103,7 +104,7 @@ export default function TaxBreakdownFields({
                     {t}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"

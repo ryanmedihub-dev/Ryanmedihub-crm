@@ -15,6 +15,7 @@ import Link from "next/link";
 import BillGenerator from "@/components/BillGenerator";
 import { confirmAction } from "@/components/ui/confirm";
 import SharedStatCard from "@/components/dashboard/StatCard";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DATE_RANGES = ["Today", "Yesterday", "Last 7 Days", "This Month", "Custom"];
 
@@ -575,7 +576,7 @@ export default function TransactionTable({ config = {} }) {
                 {filters.showMethod && (
                   <div className="flex flex-col gap-1">
                     <label className="text-xs font-semibold text-gray-500">Method</label>
-                    <select value={fMethod} onChange={(e) => setFMethod(e.target.value)}
+                    <SmartSelect value={fMethod} onChange={(e) => setFMethod(e.target.value)}
                       className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-500/30">
                       <option value="">All Methods</option>
                       <option value="upi">UPI</option>
@@ -588,26 +589,26 @@ export default function TransactionTable({ config = {} }) {
                       <option value="hdfc_ryan_medihub_bank_transfer">HDFC Ryan Medihub Bank Transfer</option>
                       <option value="icici_medihub_bank_transfer">ICICI Medihub Bank Transfer</option>
                       <option value="other">Other</option>
-                    </select>
+                    </SmartSelect>
                   </div>
                 )}
                 {filters.showPaymentType && (
                   <div className="flex flex-col gap-1">
                     <label className="text-xs font-semibold text-gray-500">Payment Type</label>
-                    <select value={fPaymentType} onChange={(e) => setFPaymentType(e.target.value)}
+                    <SmartSelect value={fPaymentType} onChange={(e) => setFPaymentType(e.target.value)}
                       className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-500/30">
                       <option value="">All Types</option>
                       <option>Booking</option>
                       <option>Pending</option>
                       <option>Full-payment</option>
                       <option>Other</option>
-                    </select>
+                    </SmartSelect>
                   </div>
                 )}
                 {filters.showBranch && (
                   <div className="flex flex-col gap-1">
                     <label className="text-xs font-semibold text-gray-500">Branch</label>
-                    <select value={fBranch} onChange={(e) => setFBranch(e.target.value)}
+                    <SmartSelect value={fBranch} onChange={(e) => setFBranch(e.target.value)}
                       className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-500/30">
                       <option value="">All Branches</option>
                       <option>Delhi</option>
@@ -615,15 +616,15 @@ export default function TransactionTable({ config = {} }) {
                       <option>Hyderabad</option>
                       <option>Noida</option>
                       <option>Gurgaon</option>
-                    </select>
+                    </SmartSelect>
                   </div>
                 )}
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-semibold text-gray-500">Per page</label>
-                  <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}
+                  <SmartSelect value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}
                     className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-500/30">
                     {pageSizeOptions.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  </SmartSelect>
                 </div>
               </div>
             )}

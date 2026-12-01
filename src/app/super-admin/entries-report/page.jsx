@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PRIORITY_META = {
   high: {
@@ -528,9 +529,9 @@ export default function EntriesReportPage() {
                   </div>
                   <label className="block">
                     <span className="block mb-1.5 text-xs font-medium text-gray-600">Date field</span>
-                    <select value={filters.dateField} onChange={(e) => setFilters((f) => ({ ...f, dateField: e.target.value }))} className={inputClass(false, "pr-8")}>
+                    <SmartSelect value={filters.dateField} onChange={(e) => setFilters((f) => ({ ...f, dateField: e.target.value }))} className={inputClass(false, "pr-8")}>
                       {DATE_FIELDS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-                    </select>
+                    </SmartSelect>
                   </label>
                   <label className="block">
                     <span className="block mb-1.5 text-xs font-medium text-gray-600">From</span>
@@ -542,9 +543,9 @@ export default function EntriesReportPage() {
                   </label>
                   <label className="block">
                     <span className="block mb-1.5 text-xs font-medium text-gray-600">Sort</span>
-                    <select value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))} className={inputClass(false, "pr-8")}>
+                    <SmartSelect value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))} className={inputClass(false, "pr-8")}>
                       {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                    </select>
+                    </SmartSelect>
                   </label>
                   <fieldset className="lg:col-span-3">
                     <legend className="mb-1.5 text-xs font-medium text-gray-600">Priority</legend>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button, EmptyState, ErrorState, Skeleton, buttonClass, inputClass } from "@/components/ui";
 import { formatDate as fmtDate } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_OPTIONS =["NEW","NOT_VISITED","CONSULTED","NOT_CONVERTED","BOOKING_DONE","SURGERY_BOOKED","CLOSED"];
 
@@ -66,13 +67,13 @@ function DrawerField({ label, children }) {
 
 function DSelect({ value, onChange, options }) {
   return (
-    <select
+    <SmartSelect
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={inputClass(false)}
     >
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+    </SmartSelect>
   );
 }
 
@@ -566,7 +567,7 @@ useEffect(() => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-2.5 border-t border-gray-200">
             <div className="flex items-center gap-2">
               <label htmlFor="pt-per-page" className="hidden sm:inline text-xs text-gray-500 whitespace-nowrap">Rows per page</label>
-              <select
+              <SmartSelect
                 id="pt-per-page"
                 aria-label="Rows per page"
                 value={perPage}
@@ -574,7 +575,7 @@ useEffect(() => {
                 className={inputClass(false, "h-8 w-auto pr-7")}
               >
                 {pageSizeOptions.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              </SmartSelect>
             </div>
             <div className="flex items-center gap-3">
               <p className="text-xs text-gray-500 tabular-nums">

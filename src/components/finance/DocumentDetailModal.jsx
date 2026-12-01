@@ -5,6 +5,7 @@ import { Ban, Check, Loader2, Pencil, X } from "lucide-react";
 import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
 import { formatAgeing } from "@/lib/ageing";
 import { INCENTIVE_PURPOSES } from "@/constants/incentivePurposes";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const toDateInputValue = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
 
@@ -226,7 +227,7 @@ export default function DocumentDetailModal({ documentId, kind, onClose, onChang
                                 {e.patientPhone && <div className="text-gray-400 text-xs">{e.patientPhone}</div>}
                               </td>
                               <td className="px-4 py-2.5 align-top">
-                                <select
+                                <SmartSelect
                                   value={editForm.purpose}
                                   onChange={(ev) => setEditForm((f) => ({ ...f, purpose: ev.target.value }))}
                                   className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -234,7 +235,7 @@ export default function DocumentDetailModal({ documentId, kind, onClose, onChang
                                   {INCENTIVE_PURPOSES.map((p) => (
                                     <option key={p} value={p}>{p}</option>
                                   ))}
-                                </select>
+                                </SmartSelect>
                               </td>
                               <td className="px-4 py-2.5 align-top">
                                 <input

@@ -36,6 +36,7 @@ import {
   HelpCircle,
   Gift,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PATIENT_EXPENSE_SUBTYPES = ["Patient Meals", "PATIENT EMI"];
 
@@ -731,7 +732,7 @@ function AdminCreateTransactionPageInner() {
             </p>
             {needsPeriodPicker && (
               <div className="grid grid-cols-2 gap-2">
-                <select
+                <SmartSelect
                   value={payablePeriodMonth}
                   onChange={(e) => setPayablePeriodMonth(e.target.value)}
                   className="px-2 py-1.5 border border-amber-300 rounded-lg text-sm"
@@ -742,7 +743,7 @@ function AdminCreateTransactionPageInner() {
                       {new Date(2000, m - 1).toLocaleString("en", { month: "long" })}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
                 <input
                   type="number"
                   value={payablePeriodYear}
@@ -789,7 +790,7 @@ function AdminCreateTransactionPageInner() {
               Logs money actually paid out now, against an existing payable. The Amount field
               above is how much is being paid.
             </p>
-            <select
+            <SmartSelect
               value={selectedPayableId}
               onChange={(e) => setSelectedPayableId(e.target.value)}
               className="w-full px-2 py-1.5 border border-indigo-300 rounded-lg text-sm"
@@ -802,7 +803,7 @@ function AdminCreateTransactionPageInner() {
                     {payableLabel(p)}
                   </option>
                 ))}
-            </select>
+            </SmartSelect>
             {payOnly &&
               !payablesLoading &&
               openPayables.filter((p) => p.status !== "Paid").length === 0 && (
@@ -1513,7 +1514,7 @@ function AdminCreateTransactionPageInner() {
                               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Salary Month
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.salaryMonth}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -1533,7 +1534,7 @@ function AdminCreateTransactionPageInner() {
                                     </option>
                                   ),
                                 )}
-                              </select>
+                              </SmartSelect>
                             </div>
                             <div>
                               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
@@ -1640,7 +1641,7 @@ function AdminCreateTransactionPageInner() {
                                 Commission Type{" "}
                                 <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.expenseType}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -1656,7 +1657,7 @@ function AdminCreateTransactionPageInner() {
                                     {t}
                                   </option>
                                 ))}
-                              </select>
+                              </SmartSelect>
                             </div>
 
                             <div className="mt-4">
@@ -1748,7 +1749,7 @@ function AdminCreateTransactionPageInner() {
                               Expense Type{" "}
                               <span className="text-red-500">*</span>
                             </label>
-                            <select
+                            <SmartSelect
                               value={expenseData.expenseType}
                               onChange={(e) =>
                                 setExpenseData({
@@ -1764,7 +1765,7 @@ function AdminCreateTransactionPageInner() {
                                   {t}
                                 </option>
                               ))}
-                            </select>
+                            </SmartSelect>
                           </div>
                         )}
 
@@ -1828,7 +1829,7 @@ function AdminCreateTransactionPageInner() {
                         <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           Category <span className="text-red-500">*</span>
                         </label>
-                        <select
+                        <SmartSelect
                           value={expenseData.payableCategory}
                           onChange={(e) =>
                             setExpenseData({
@@ -1844,12 +1845,12 @@ function AdminCreateTransactionPageInner() {
                               {cat}
                             </option>
                           ))}
-                        </select>
+                        </SmartSelect>
 
                         <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                           {expenseData.payableCategory} Sub-type <span className="text-red-500">*</span>
                         </label>
-                        <select
+                        <SmartSelect
                           value={expenseData.rentSubType}
                           onChange={(e) =>
                             setExpenseData({
@@ -1865,7 +1866,7 @@ function AdminCreateTransactionPageInner() {
                               {t}
                             </option>
                           ))}
-                        </select>
+                        </SmartSelect>
 
                         <div className="mt-4">
                           <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
@@ -2014,7 +2015,7 @@ function AdminCreateTransactionPageInner() {
                                 Expense Category{" "}
                                 <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.expenseCategory}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -2031,14 +2032,14 @@ function AdminCreateTransactionPageInner() {
                                     {cat}
                                   </option>
                                 ))}
-                              </select>
+                              </SmartSelect>
                             </div>
                             <div>
                               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                                 Expense Type{" "}
                                 <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SmartSelect
                                 value={expenseData.expenseType}
                                 onChange={(e) =>
                                   setExpenseData({
@@ -2057,7 +2058,7 @@ function AdminCreateTransactionPageInner() {
                                     {type}
                                   </option>
                                 ))}
-                              </select>
+                              </SmartSelect>
                             </div>
                             <div>
                               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
@@ -2137,7 +2138,7 @@ function AdminCreateTransactionPageInner() {
                           <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                             Payment Method
                           </label>
-                          <select
+                          <SmartSelect
                             value={expenseData.method}
                             onChange={(e) =>
                               setExpenseData({
@@ -2155,7 +2156,7 @@ function AdminCreateTransactionPageInner() {
                                 {o.label}
                               </option>
                             ))}
-                          </select>
+                          </SmartSelect>
                           {expenseData.method === "offset_settlement" && (
                             <p className="text-xs text-amber-600 mt-1">
                               No cash movement; settles against an existing balance
@@ -2209,7 +2210,7 @@ function AdminCreateTransactionPageInner() {
                             <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                               Branch
                             </label>
-                            <select
+                            <SmartSelect
                               value={expenseData.branch}
                               onChange={(e) =>
                                 setExpenseData({
@@ -2243,7 +2244,7 @@ function AdminCreateTransactionPageInner() {
                               <option value="Bhopal">Bhopal</option>
                               <option value="Nagpur">Nagpur</option>
                               <option value="Dehradun">Dehradun</option>
-                            </select>
+                            </SmartSelect>
                           </div>
                         )}
                         <div>

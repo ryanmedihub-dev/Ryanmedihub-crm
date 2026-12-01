@@ -11,6 +11,7 @@ import {
   Page, Card, Field, Btn, IconBtn, Chip, Row, DataTable, Empty, Spinner,
   input, inputBad, num, when, td, tr, th,
 } from "@/components/stocks/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const blankItem = () => ({
   id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -302,7 +303,7 @@ export default function StockTransferPage() {
                     {session.user.branch}
                   </div>
                 ) : (
-                  <select
+                  <SmartSelect
                     value={fromLocation}
                     onChange={(e) => handleFromLocationChange(e.target.value)}
                     className={input}
@@ -313,7 +314,7 @@ export default function StockTransferPage() {
                         {loc}
                       </option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 )}
               </Field>
 

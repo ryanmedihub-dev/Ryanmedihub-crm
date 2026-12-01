@@ -12,6 +12,7 @@ import TransactionSummaryPanel from "@/components/TransactionSummaryPanel";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { Scissors, Heart, Pill, Wallet, Save, Loader2 } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const SERVICE_PROCEDURES = ["PRP", "GFC", "Alopecia", "Canacot", "Headwash", "Other"];
 
@@ -70,7 +71,7 @@ export default function RevenueSection({
                 <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Procedure <span className="text-red-500">*</span>
                 </label>
-                <select
+                <SmartSelect
                   value={data.procedure}
                   onChange={(e) => set({ procedure: e.target.value })}
                   className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -79,13 +80,13 @@ export default function RevenueSection({
                   <option value="DHI">DHI</option>
                   <option value="Turkish DHI">Turkish DHI</option>
                   <option value="Beard Transplant">Beard Transplant</option>
-                </select>
+                </SmartSelect>
               </div>
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                   Payment Type <span className="text-red-500">*</span>
                 </label>
-                <select
+                <SmartSelect
                   value={data.paymentType}
                   onChange={(e) => set({ paymentType: e.target.value })}
                   className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -93,7 +94,7 @@ export default function RevenueSection({
                   <option value="Booking">Booking</option>
                   <option value="Pending">Pending</option>
                   <option value="Full-payment">Full Payment</option>
-                </select>
+                </SmartSelect>
               </div>
             </div>
           </TransactionSectionCard>
@@ -116,7 +117,7 @@ export default function RevenueSection({
                   {category === "SERVICE" ? "Service Type" : "Medicine"} <span className="text-red-500">*</span>
                 </label>
                 {category === "SERVICE" ? (
-                  <select
+                  <SmartSelect
                     value={data.procedure}
                     onChange={(e) => set({ procedure: e.target.value })}
                     className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -124,7 +125,7 @@ export default function RevenueSection({
                     {SERVICE_PROCEDURES.map((p) => (
                       <option key={p} value={p}>{p.toUpperCase()}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 ) : (
                   <SearchableSelect
                     options={medicines}
@@ -266,7 +267,7 @@ export function BranchDateRemarks({ data, onChange, branches }) {
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div>
         <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Branch</label>
-        <select
+        <SmartSelect
           value={data.branch}
           onChange={(e) => onChange({ branch: e.target.value })}
           className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -274,7 +275,7 @@ export function BranchDateRemarks({ data, onChange, branches }) {
           {list.map((b) => (
             <option key={b} value={b}>{b}</option>
           ))}
-        </select>
+        </SmartSelect>
       </div>
       <div>
         <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Date</label>

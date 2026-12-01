@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export function EmptyState({ hasFilters }) {
   return (
@@ -44,7 +45,7 @@ export function Pagination({
       </p>
 
       <div className="flex items-center gap-2">
-        <select
+        <SmartSelect
           value={perPage}
           onChange={(e) => {
             setPerPage(Number(e.target.value));
@@ -57,7 +58,7 @@ export function Pagination({
               {n} / page
             </option>
           ))}
-        </select>
+        </SmartSelect>
 
         <button aria-label="Previous page"
           disabled={page <= 1}

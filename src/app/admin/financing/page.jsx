@@ -33,6 +33,7 @@ import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { settlementLinesFor } from "@/lib/advanceSettlements";
 import { useToast } from "@/components/Toast";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STAT_TONES = {
   violet: "text-indigo-600 bg-indigo-50",
@@ -167,7 +168,7 @@ function FinancingPageInner() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <SmartSelect
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
               className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white shadow-xs"
@@ -178,7 +179,7 @@ function FinancingPageInner() {
                   {b}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
             <ToggleSwitch checked={includeCancelled} onChange={setIncludeCancelled} label="Include cancelled" />
             {filtersActive && (
               <button
@@ -597,7 +598,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
             title="Borrowing Transactions"
             count={rowsMeta.total}
             right={
-              <select
+              <SmartSelect
                 value={directionFilter}
                 onChange={(e) => setDirectionFilter(e.target.value)}
                 className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs bg-white"
@@ -605,7 +606,7 @@ function BorrowingsTab({ branch, includeCancelled, toast }) {
                 <option value="">All directions</option>
                 <option value="IN">Received</option>
                 <option value="OUT">Repayment</option>
-              </select>
+              </SmartSelect>
             }
           >
             {rowsError ? (
@@ -1061,7 +1062,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
             title="Advance Transactions"
             count={rowsMeta.total}
             right={
-              <select
+              <SmartSelect
                 value={directionFilter}
                 onChange={(e) => setDirectionFilter(e.target.value)}
                 className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs bg-white"
@@ -1069,7 +1070,7 @@ function AdvancesTab({ branch, includeCancelled, toast }) {
                 <option value="">All directions</option>
                 <option value="OUT">Advanced</option>
                 <option value="IN">Recovered</option>
-              </select>
+              </SmartSelect>
             }
           >
             {rowsError ? (

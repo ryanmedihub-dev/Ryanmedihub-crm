@@ -36,6 +36,7 @@ import DocumentHistory from "./DocumentHistory";
 import TransactionDetailModal from "./TransactionDetailModal";
 import { confirmAction } from "@/components/ui/confirm";
 import DocumentDetailModal from "./DocumentDetailModal";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DELETE_ENDPOINTS = {
   TRANSPLANT: "/api/transactions/transplant/delete",
@@ -713,7 +714,7 @@ export default function DrillDownTable({
                   className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs w-32"
                 />
               )}
-              <select
+              <SmartSelect
                 value={scope.status}
                 onChange={(e) => updateScope({ status: e.target.value })}
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -722,8 +723,8 @@ export default function DrillDownTable({
                 {statusOptions.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
-              </select>
-              <select
+              </SmartSelect>
+              <SmartSelect
                 value={scope.ageing}
                 onChange={(e) => updateScope({ ageing: e.target.value })}
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -732,12 +733,12 @@ export default function DrillDownTable({
                 {AGEING_BUCKETS.map((b) => (
                   <option key={b.value} value={b.value}>{b.label}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </>
           )}
           {!isControlled && (
             <>
-              <select
+              <SmartSelect
                 value={scope.branch}
                 onChange={(e) => updateScope({ branch: e.target.value })}
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -746,7 +747,7 @@ export default function DrillDownTable({
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <DebouncedDateInput
                 value={scope.dateFrom}
                 onCommit={(v) => updateScope({ dateFrom: v })}

@@ -32,6 +32,7 @@ import {
   Droplet,
 } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
   const predefinedBenefits = [
@@ -177,7 +178,7 @@ const PRPManager = ({ prpSessions, onChange, onAdd, onRemove }) => {
                 />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select
+                  <SmartSelect
                     value={session.type || "PRP"}
                     onChange={(e) => onChange(index, "type", e.target.value)}
                     className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -185,7 +186,7 @@ const PRPManager = ({ prpSessions, onChange, onAdd, onRemove }) => {
                     {SESSION_TYPES.map((t) => (
                       <option key={t} value={t}>{t}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
               </div>
             </div>

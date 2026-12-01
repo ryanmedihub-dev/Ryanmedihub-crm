@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
 import { formatDate as fmtDate } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUSES  = ["Applied", "Interview Scheduled", "Selected", "Rejected", "On Hold"];
 const EXP_TYPES = ["Fresher", "Experienced"];
@@ -95,9 +96,9 @@ function Field({ label, name, value, onChange, type = "text", required, textarea
         {label}{required && <span className="text-red-400 ml-0.5">*</span>}
       </label>
       {options ? (
-        <select name={name} value={value} onChange={onChange} className={`${cls} h-9`}>
+        <SmartSelect name={name} value={value} onChange={onChange} className={`${cls} h-9`}>
           {options.map((o) => typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </SmartSelect>
       ) : textarea ? (
         <textarea name={name} value={value} onChange={onChange} rows={3} placeholder={placeholder}
           className={`${cls} min-h-20 py-2 resize-none`} />
@@ -483,7 +484,7 @@ function FilterDrawer({ filters, setFilters, positions, sources, hrEmployees, on
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <F label="Sort By">
-            <select value={filters.sortBy} onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value }))} className={sel}>
+            <SmartSelect value={filters.sortBy} onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value }))} className={sel}>
               <option value="newest">Newest Applied First</option>
               <option value="oldest">Oldest Applied First</option>
               <option value="name">Name A–Z</option>
@@ -491,7 +492,7 @@ function FilterDrawer({ filters, setFilters, positions, sources, hrEmployees, on
               <option value="salary_desc">Salary High–Low</option>
               <option value="rating">Highest Rating</option>
               <option value="interview_asc">Interview Date ↑</option>
-            </select>
+            </SmartSelect>
           </F>
 
           <F label="Assigned HR">
@@ -506,18 +507,18 @@ function FilterDrawer({ filters, setFilters, positions, sources, hrEmployees, on
           </F>
 
           <F label="Experience Type">
-            <select value={filters.experienceType} onChange={(e) => setFilters((f) => ({ ...f, experienceType: e.target.value }))} className={sel}>
+            <SmartSelect value={filters.experienceType} onChange={(e) => setFilters((f) => ({ ...f, experienceType: e.target.value }))} className={sel}>
               <option value="">All Types</option>
               {EXP_TYPES.map((t) => <option key={t}>{t}</option>)}
-            </select>
+            </SmartSelect>
           </F>
 
           <F label="Source">
-            <select value={filters.source} onChange={(e) => setFilters((f) => ({ ...f, source: e.target.value }))} className={sel}>
+            <SmartSelect value={filters.source} onChange={(e) => setFilters((f) => ({ ...f, source: e.target.value }))} className={sel}>
               <option value="">All Sources</option>
               <option value="qr">Visited via QR</option>
               <option value="direct">Applied Online</option>
-            </select>
+            </SmartSelect>
           </F>
 
           <F label="Position">

@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { useChartColors } from "@/lib/theme";
 import SalesSidebar from "@/components/Sidebars/SalesSidebar";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 // Validated categorical palette (dataviz skill), assigned in fixed order.
 const COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
@@ -113,14 +114,14 @@ export default function PerformancePage() {
             <input type="date" aria-label="Start date" value={filters.startDate} onChange={(e) => handleFilterChange("startDate", e.target.value)} className="h-9 px-3 text-sm text-gray-800 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow]" />
             <span className="text-xs text-gray-400">to</span>
             <input type="date" aria-label="End date" value={filters.endDate} onChange={(e) => handleFilterChange("endDate", e.target.value)} className="h-9 px-3 text-sm text-gray-800 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow]" />
-            <select aria-label="Branch" value={filters.branch} onChange={(e) => handleFilterChange("branch", e.target.value)} className="h-9 pl-3 pr-8 text-sm text-gray-800 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow]">
+            <SmartSelect aria-label="Branch" value={filters.branch} onChange={(e) => handleFilterChange("branch", e.target.value)} className="h-9 pl-3 pr-8 text-sm text-gray-800 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow]">
               <option value="">All branches</option>
               <option value="Delhi">Delhi</option>
               <option value="Mumbai">Mumbai</option>
               <option value="Hyderabad">Hyderabad</option>
               <option value="Noida">Noida</option>
               <option value="Gurgaon">Gurgaon</option>
-            </select>
+            </SmartSelect>
             <button onClick={resetFilters} className="h-9 px-2.5 rounded-lg text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">Reset</button>
           </div>
         </div>

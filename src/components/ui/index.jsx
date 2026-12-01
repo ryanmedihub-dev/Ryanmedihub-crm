@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { AlertCircle, ChevronLeft, ChevronRight, Inbox, Loader2, X } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -99,9 +100,9 @@ export function Input({ invalid, className, ...rest }) {
 
 export function Select({ invalid, className, children, ...rest }) {
   return (
-    <select className={inputClass(invalid, cx("pr-8 cursor-pointer", className))} aria-invalid={invalid || undefined} {...rest}>
+    <SmartSelect className={inputClass(invalid, cx("pr-8 cursor-pointer", className))} aria-invalid={invalid || undefined} {...rest}>
       {children}
-    </select>
+    </SmartSelect>
   );
 }
 
@@ -239,13 +240,13 @@ export function Pagination({ page, pageSize, total, onPage, onPageSize, sizes = 
         {onPageSize && (
           <label className="flex items-center gap-1.5">
             <span className="hidden sm:inline">Rows</span>
-            <select
+            <SmartSelect
               value={pageSize}
               onChange={(e) => onPageSize(Number(e.target.value))}
               className="h-8 pl-2 pr-7 rounded-lg border border-gray-200 bg-white text-[13px] text-gray-700 hover:border-gray-300 focus:outline-none focus:border-indigo-500"
             >
               {sizes.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+            </SmartSelect>
           </label>
         )}
         <span className="tabular-nums px-1">Page <span className="font-medium text-gray-900">{page}</span> of {pages}</span>

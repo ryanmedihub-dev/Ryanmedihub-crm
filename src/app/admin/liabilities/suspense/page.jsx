@@ -7,6 +7,7 @@ import LedgerScopeBar from "@/components/finance/LedgerScopeBar";
 import LedgerExportButton from "@/components/finance/LedgerExportButton";
 import LedgerMetrics from "@/components/finance/LedgerMetrics";
 import { useLedgerScope } from "@/components/finance/LedgerScopeProvider";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_OPTIONS = [
   { value: "open", label: "Open (unresolved)" },
@@ -66,7 +67,7 @@ export default function LiabilitiesSuspensePage() {
         {accounts.length > 0 && (
           <AccountMultiSelect options={accounts} selected={picked} onChange={setPicked} label="Accounts" />
         )}
-        <select
+        <SmartSelect
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
@@ -74,7 +75,7 @@ export default function LiabilitiesSuspensePage() {
           {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
-        </select>
+        </SmartSelect>
       </div>
       <DrillDownTable
         levels={2}

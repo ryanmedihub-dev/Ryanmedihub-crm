@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Gift, Wallet } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -265,7 +266,7 @@ export default function EmployeeDetailPage() {
           </div>
 
           <div className="flex flex-wrap gap-2 mb-4">
-            <select
+            <SmartSelect
               value={month}
               onChange={(e) => { setMonth(e.target.value); setPage(1); }}
               className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
@@ -274,7 +275,7 @@ export default function EmployeeDetailPage() {
               {MONTH_NAMES.map((m, i) => (
                 <option key={m} value={i + 1}>{m}</option>
               ))}
-            </select>
+            </SmartSelect>
             <input
               type="number"
               value={year}
@@ -282,7 +283,7 @@ export default function EmployeeDetailPage() {
               placeholder="Year"
               className="w-24 px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
             />
-            <select
+            <SmartSelect
               value={purpose}
               onChange={(e) => { setPurpose(e.target.value); setPage(1); }}
               className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
@@ -291,7 +292,7 @@ export default function EmployeeDetailPage() {
               {purposeOptions.map((p) => (
                 <option key={p} value={p}>{p}</option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
 
           {rowsLoading ? (

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import { ALL_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const BRANCHES    = ["All", ...ALL_BRANCHES];
 const DATE_RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
@@ -260,19 +261,19 @@ export default function SuperAdminPerformancePage() {
             <div className="flex items-center gap-2 flex-wrap">
               <div className="relative">
                 <MapPin className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                <select value={branch} onChange={(e) => setBranch(e.target.value)}
+                <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)}
                   className="pl-7 pr-7 py-2 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 appearance-none cursor-pointer shadow-sm">
                   {BRANCHES.map((b) => <option key={b}>{b}</option>)}
-                </select>
+                </SmartSelect>
                 <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
               </div>
 
               <div className="relative">
                 <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                <select value={dateRange} onChange={(e) => setDateRange(e.target.value)}
+                <SmartSelect value={dateRange} onChange={(e) => setDateRange(e.target.value)}
                   className="pl-7 pr-7 py-2 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 appearance-none cursor-pointer shadow-sm">
                   {DATE_RANGES.map((r) => <option key={r}>{r}</option>)}
-                </select>
+                </SmartSelect>
                 <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
               </div>
 

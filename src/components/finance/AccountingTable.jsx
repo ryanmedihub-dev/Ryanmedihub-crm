@@ -6,6 +6,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { STATUS_STYLES } from "@/lib/financeUI";
 import { ALL_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AccountingTable({
   bare = false,
@@ -113,7 +114,7 @@ export default function AccountingTable({
           </div>
         )}
         {showStatus && (
-          <select
+          <SmartSelect
             value={draft.status}
             onChange={(e) => apply({ status: e.target.value })}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
@@ -122,10 +123,10 @@ export default function AccountingTable({
             {statusOptions.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
-          </select>
+          </SmartSelect>
         )}
         {showCategory && (
-          <select
+          <SmartSelect
             value={draft.category}
             onChange={(e) => apply({ category: e.target.value })}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
@@ -134,10 +135,10 @@ export default function AccountingTable({
             {categoryOptions.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
             ))}
-          </select>
+          </SmartSelect>
         )}
         {showBranch && (
-          <select
+          <SmartSelect
             value={draft.branch}
             onChange={(e) => apply({ branch: e.target.value })}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
@@ -146,7 +147,7 @@ export default function AccountingTable({
             {ALL_BRANCHES.map((b) => (
               <option key={b} value={b}>{b}</option>
             ))}
-          </select>
+          </SmartSelect>
         )}
         {showDateRange && (
           <>

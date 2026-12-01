@@ -13,8 +13,10 @@ import {
   BarChart3
 } from "lucide-react";
 import Sidebar from "@/components/Sidebars/SurgerySidebar";
-import { buttonClass, inputClass } from "@/components/ui";
 import Topbar from "@/components/Topbar";
+import SmartSelect from "@/components/ui/SmartSelect";
+import { FilterField, selectClass } from "@/components/reports/FilterBar";
+import { buttonClass, inputClass, ErrorState } from "@/components/ui";
 
 export default function SurgeryReports() {
   const [loading, setLoading] = useState(true);
@@ -24,6 +26,7 @@ export default function SurgeryReports() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reportType, setReportType] = useState("all");
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     fetchReports();
@@ -31,6 +34,7 @@ export default function SurgeryReports() {
 
   const fetchReports = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams({
         branch,
@@ -41,12 +45,13 @@ export default function SurgeryReports() {
       });
 
       const response = await fetch(`/api/surgery/reports?${params}`);
+      if (!response.ok) throw new Error(`Surgery reports API returned ${response.status}`);
       const data = await response.json();
       setReports(data);
     } catch (error) {
       console.error("Error:", error);
-      // Show zeros rather than placeholder figures.
       setReports(null);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -64,105 +69,132 @@ export default function SurgeryReports() {
     }).format(amount || 0);
   };
 
-
+  const getTechniqueColor = (technique) => {
+    const colors = {
+      FUE: "bg-blue-100 text-blue-700",
+      "TURKISH DHI": "bg-purple-100 text-purple-700",
+      "INDIAN DHI": "bg-pink-100 text-pink-700",
+      HYBRID: "bg-green-100 text-green-700",
+      PRP: "bg-yellow-100 text-yellow-700",
+      GFC: "bg-orange-100 text-orange-700",
+    };
+    return colors[technique] || "bg-gray-100 text-gray-700";
+  };
 
   return (
     <div className="flex min-h-screen bg-gray-50">
       <Sidebar role="surgery" />
-      <main className="flex-1 min-w-0 px-4 pt-16 pb-6 sm:px-6 lg:p-8">
+      <main className="flex-1 p-4 lg:p-8">
 
         <div className="mb-6">
-          <div className="flex items-end justify-between gap-4 mb-4">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-xl font-semibold tracking-tight text-gray-900">Surgery Reports</h1>
-              <p className="mt-1 text-sm text-gray-500">Surgeries by technique and location for the selected period</p>
+              <h1 className="text-2xl font-bold text-gray-900">Surgery Reports</h1>
+              <p className="text-sm text-gray-600 mt-1 mb-5">Comprehensive surgery analytics and reports</p>
             </div>
             <button
               onClick={handleExportReport}
-              className={buttonClass("secondary")}
+              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
             >
               <Download className="w-4 h-4" />
               Export Report
             </button>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value)}
-                className={inputClass()}
-              >
-                <option value="all">All Reports</option>
-                <option value="medical">Medical Reports</option>
-                <option value="surgery">Surgery Reports</option>
-                <option value="documents">Documents Reports</option>
-              </select>
-
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className={inputClass()}
-                placeholder="Start Date"
-              />
-
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className={inputClass()}
-                placeholder="End Date"
-              />
-
-              <button
-                onClick={fetchReports}
-                className={buttonClass("primary", "md", "justify-center")}
-              >
-                Apply Filters
+          <section aria-label="Report filters" className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <FilterField label="Report type" className="w-full sm:w-52">
+                <SmartSelect value={reportType} onChange={(e) => setReportType(e.target.value)} className={selectClass}>
+                  <option value="all">All reports</option>
+                  <option value="medical">Medical reports</option>
+                  <option value="surgery">Surgery reports</option>
+                  <option value="documents">Documents reports</option>
+                </SmartSelect>
+              </FilterField>
+              <FilterField label="From">
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass(false, "w-40")} />
+              </FilterField>
+              <FilterField label="To">
+                <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className={inputClass(false, "w-40")} />
+              </FilterField>
+              <button type="button" onClick={fetchReports} className={buttonClass("primary")}>
+                Apply dates
               </button>
             </div>
-          </div>
+          </section>
         </div>
 
         {loading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-gray-200 border-t-indigo-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
           </div>
+        ) : loadError ? (
+          <ErrorState description="The surgery figures didn't load, so nothing is shown rather than wrong numbers." onRetry={fetchReports} />
         ) : (
           <div className="space-y-6">
-            <div className="stagger grid grid-cols-2 lg:grid-cols-4 gap-px bg-gray-100 border border-gray-200 rounded-xl overflow-hidden">
-              {[
-                ["Total surgeries", (reports?.summary?.totalSurgeries || 0).toLocaleString("en-IN")],
-                ["Completed", (reports?.summary?.completedSurgeries || 0).toLocaleString("en-IN")],
-                ["Avg. grafts / surgery", reports?.summary?.averageGrafts?.toLocaleString("en-IN") || 0],
-                ["Total revenue", formatCurrency(reports?.summary?.totalRevenue)],
-              ].map(([label, value]) => (
-                <div key={label} className="min-w-0 bg-white px-5 py-4">
-                  <p className="text-[13px] font-medium text-gray-500 truncate">{label}</p>
-                  <p className="mt-1.5 text-xl font-semibold tracking-tight text-gray-900 tabular-nums whitespace-nowrap">{value}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <Activity className="w-5 h-5 text-blue-600" />
+                  </div>
                 </div>
-              ))}
+                <h3 className="text-2xl font-bold text-gray-900">{reports?.summary?.totalSurgeries || 0}</h3>
+                <p className="text-sm text-gray-600 mt-1">Total Surgeries</p>
+              </div>
+
+              <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="p-2 bg-green-100 rounded-lg">
+                    <Users className="w-5 h-5 text-green-600" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">{reports?.summary?.completedSurgeries || 0}</h3>
+                <p className="text-sm text-gray-600 mt-1">Completed</p>
+              </div>
+
+              <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <TrendingUp className="w-5 h-5 text-purple-600" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">{reports?.summary?.averageGrafts?.toLocaleString() || 0}</h3>
+                <p className="text-sm text-gray-600 mt-1">Avg. Grafts/Surgery</p>
+              </div>
+
+              <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="p-2 bg-amber-100 rounded-lg">
+                    <BarChart3 className="w-5 h-5 text-amber-600" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900">{formatCurrency(reports?.summary?.totalRevenue)}</h3>
+                <p className="text-sm text-gray-600 mt-1">Total Revenue</p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-4">
-                <h3 className="text-sm font-semibold text-gray-900 mb-4">
-                  Surgeries by technique
+              <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-indigo-600" />
+                  Technique Distribution
                 </h3>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {reports?.techniqueBreakdown && Object.entries(reports.techniqueBreakdown).map(([technique, data]) => (
-                    <div key={technique} className="space-y-1.5">
+                    <div key={technique} className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-700">{technique}</span>
+                        <span className={`px-3 py-1 text-sm font-medium rounded-full ${getTechniqueColor(technique)}`}>
+                          {technique}
+                        </span>
                         <div className="flex items-center gap-3">
-                          <span className="text-sm text-gray-900 tabular-nums">{data.count}</span>
-                          <span className="w-12 text-right text-xs text-gray-500 tabular-nums">{data.percentage}%</span>
+                          <span className="text-sm font-medium text-gray-900">{data.count} surgeries</span>
+                          <span className="text-sm text-gray-600">{data.percentage}%</span>
                         </div>
                       </div>
-                      <div className="w-full bg-gray-100 rounded-full h-1.5">
+                      <div className="w-full bg-gray-200 rounded-full h-2">
                         <div
-                          className="bg-indigo-500 h-1.5 rounded-full"
+                          className="bg-linear-to-r from-green-500 to-green-600 h-2 rounded-full transition-all duration-300"
                           style={{ width: `${data.percentage}%` }}
                         ></div>
                       </div>
@@ -171,23 +203,27 @@ export default function SurgeryReports() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-4">
-                <h3 className="text-sm font-semibold text-gray-900 mb-4">
-                  Surgeries by location
+              <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-green-600" />
+                  Location Distribution
                 </h3>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {reports?.locationBreakdown && Object.entries(reports.locationBreakdown).map(([location, data]) => (
-                    <div key={location} className="space-y-1.5">
+                    <div key={location} className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-700">{location}</span>
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4 text-gray-400" />
+                          <span className="text-sm font-medium text-gray-700">{location}</span>
+                        </div>
                         <div className="flex items-center gap-3">
-                          <span className="text-sm text-gray-900 tabular-nums">{data.count}</span>
-                          <span className="w-12 text-right text-xs text-gray-500 tabular-nums">{data.percentage}%</span>
+                          <span className="text-sm font-medium text-gray-900">{data.count} surgeries</span>
+                          <span className="text-sm text-gray-600">{data.percentage}%</span>
                         </div>
                       </div>
-                      <div className="w-full bg-gray-100 rounded-full h-1.5">
+                      <div className="w-full bg-gray-200 rounded-full h-2">
                         <div
-                          className="bg-indigo-500 h-1.5 rounded-full"
+                          className="bg-linear-to-r from-blue-500 to-blue-600 h-2 rounded-full transition-all duration-300"
                           style={{ width: `${data.percentage}%` }}
                         ></div>
                       </div>
@@ -197,38 +233,39 @@ export default function SurgeryReports() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200">
-              <div className="px-5 py-3.5 border-b border-gray-100">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Recent surgeries
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+              <div className="p-6 border-b border-gray-100">
+                <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-gray-600" />
+                  Recent Surgery Details
                 </h3>
               </div>
-              <div>
+              <div className="p-6">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full">
                     <thead className="bg-gray-50 border-b border-gray-200">
                       <tr>
-                        <th className="text-left h-9 px-4 text-xs font-medium text-gray-500">Patient</th>
-                        <th className="text-left h-9 px-4 text-xs font-medium text-gray-500">Branch</th>
-                        <th className="text-left h-9 px-4 text-xs font-medium text-gray-500">Technique</th>
-                        <th className="text-left h-9 px-4 text-xs font-medium text-gray-500">Grafts</th>
-                        <th className="text-left h-9 px-4 text-xs font-medium text-gray-500">Amount</th>
-                        <th className="text-left h-9 px-4 text-xs font-medium text-gray-500">Date</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase">Patient</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase">Branch</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase">Technique</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase">Grafts</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase">Amount</th>
+                        <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700 uppercase">Date</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {reports?.recentSurgeries?.map((surgery) => (
                         <tr key={surgery._id} className="hover:bg-gray-50">
-                          <td className="py-2.5 px-4 font-medium text-gray-900">{surgery.personal?.name}</td>
-                          <td className="py-2.5 px-4 text-sm text-gray-600">{surgery.personal?.branch}</td>
-                          <td className="py-2.5 px-4">
-                            <span className="inline-flex items-center h-5 px-2 rounded-md bg-gray-100 text-xs font-medium text-gray-700">
+                          <td className="py-3 px-4 font-medium text-gray-900">{surgery.personal?.name}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">{surgery.personal?.branch}</td>
+                          <td className="py-3 px-4">
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${getTechniqueColor(surgery.surgery?.technique)}`}>
                               {surgery.surgery?.technique}
                             </span>
                           </td>
-                          <td className="py-2.5 px-4 text-sm text-gray-700">{surgery.surgery?.graftsImplanted}</td>
-                          <td className="py-2.5 px-4 text-sm font-medium text-gray-900">{formatCurrency(surgery.payments?.totalAmount)}</td>
-                          <td className="py-2.5 px-4 text-sm text-gray-600">
+                          <td className="py-3 px-4 text-sm text-gray-700">{surgery.surgery?.graftsImplanted}</td>
+                          <td className="py-3 px-4 text-sm font-medium text-gray-900">{formatCurrency(surgery.payments?.totalAmount)}</td>
+                          <td className="py-3 px-4 text-sm text-gray-600">
                             {new Date(surgery.surgery?.surgeryDate).toLocaleDateString('en-IN')}
                           </td>
                         </tr>

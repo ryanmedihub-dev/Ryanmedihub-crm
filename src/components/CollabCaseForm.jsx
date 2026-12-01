@@ -8,6 +8,7 @@ import { deriveCaseSplit, deriveCrystallisation } from "@/lib/collabFormula";
 import { REVENUE_METHODS } from "@/constants/paymentMethods";
 import { Building2, Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PROCEDURE_OPTIONS = [
   "Sapphire FUE",
@@ -206,7 +207,7 @@ export default function CollabCaseForm({
           <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             Partner Clinic <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={clinic}
             onChange={(e) => setClinic(e.target.value)}
             className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -217,7 +218,7 @@ export default function CollabCaseForm({
                 {c}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
       </div>
 
@@ -293,7 +294,7 @@ export default function CollabCaseForm({
         </div>
         <div>
           <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Procedure</label>
-          <select
+          <SmartSelect
             value={procedure}
             onChange={(e) => setProcedure(e.target.value)}
             className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -303,7 +304,7 @@ export default function CollabCaseForm({
                 {p}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
       </div>
 
@@ -432,7 +433,7 @@ export default function CollabCaseForm({
           <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
             {paymentSource === "us" ? "Payment Method" : "Collection Mode"}
           </label>
-          <select
+          <SmartSelect
             value={method}
             onChange={(e) => setMethod(e.target.value)}
             className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -442,7 +443,7 @@ export default function CollabCaseForm({
                 {m.label}
               </option>
             ))}
-          </select>
+          </SmartSelect>
           {paymentSource === "clinic" && (
             <p className="text-[11px] text-gray-400 mt-1">Which instrument {clinic || "the clinic"} collected with.</p>
           )}

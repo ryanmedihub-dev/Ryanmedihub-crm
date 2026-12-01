@@ -27,6 +27,7 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import VendorLedgerModal from "@/components/finance/VendorLedgerModal";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { fetchInterleavedRows } from "@/lib/finance/headedExport";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 
 const initials = (name) =>
@@ -283,7 +284,7 @@ export default function AdminVendorsPage() {
                 />
               </div>
               <div className="h-8 w-px bg-gray-100 hidden sm:block" />
-              <select
+              <SmartSelect
                 value={scope.branch}
                 onChange={(e) => setScope((s) => ({ ...s, branch: e.target.value }))}
                 className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-gray-700"
@@ -292,7 +293,7 @@ export default function AdminVendorsPage() {
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <input
                 type="date"
                 value={scope.dateFrom}

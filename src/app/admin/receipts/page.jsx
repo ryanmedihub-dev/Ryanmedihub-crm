@@ -9,6 +9,7 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { receiptPaymentHeadSheets } from "@/lib/finance/headedExport";
 import FinancingTransactions from "@/components/finance/FinancingTransactions";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 function monthStart() {
   const d = new Date();
@@ -120,7 +121,7 @@ function ReceiptsPageInner() {
               onCommit={setTo}
               className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
             />
-            <select
+            <SmartSelect
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
               className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
@@ -131,7 +132,7 @@ function ReceiptsPageInner() {
                   {b}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
 
           <CashReconciliation from={from} to={to} branch={branch} />

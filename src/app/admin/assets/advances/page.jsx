@@ -12,6 +12,7 @@ import LedgerExportButton from "@/components/finance/LedgerExportButton";
 import LedgerMetrics from "@/components/finance/LedgerMetrics";
 import { useLedgerScope } from "@/components/finance/LedgerScopeProvider";
 import { useDebounced } from "@/lib/useDebounced";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AssetsAdvancesPage() {
   const { scope, scopeQS } = useLedgerScope();
@@ -107,7 +108,7 @@ export default function AssetsAdvancesPage() {
           placeholder="Account"
           className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm w-36"
         />
-        <select
+        <SmartSelect
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
@@ -115,7 +116,7 @@ export default function AssetsAdvancesPage() {
           <option value="open">Open (remaining &gt; 0)</option>
           <option value="settled">Fully settled</option>
           <option value="">All</option>
-        </select>
+        </SmartSelect>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">

@@ -17,6 +17,7 @@ import {
   ScrollText,
 } from "lucide-react";
 import { formatDate as fmtDate } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const TAG_OPTIONS = [
   "Google Leads",
@@ -365,7 +366,7 @@ export default function SuperAdminLeadsPage() {
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 mb-2">
                   <Tag className="w-3 h-3" /> Source
                 </label>
-                <select
+                <SmartSelect
                   value={pendingFilters.tag}
                   onChange={(e) =>
                     setPendingFilters((p) => ({ ...p, tag: e.target.value }))
@@ -376,12 +377,12 @@ export default function SuperAdminLeadsPage() {
                   {TAG_OPTIONS.map((t) => (
                     <option key={t}>{t}</option>
                   ))}
-                </select>
+                </SmartSelect>
 
                 <label className="flex items-center gap-1.5 mt-4 text-xs font-semibold text-gray-600 mb-2">
                   <Users className="w-3 h-3" /> City
                 </label>
-                <select
+                <SmartSelect
                   value={pendingFilters.city}
                   onChange={(e) =>
                     setPendingFilters((p) => ({ ...p, city: e.target.value }))
@@ -392,7 +393,7 @@ export default function SuperAdminLeadsPage() {
                   {LOCATION_OPTIONS.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
-                </select>
+                </SmartSelect>
               </div>
 
               <div className="bg-gray-50 rounded-xl px-3.5 py-3 border border-gray-100">
@@ -706,7 +707,7 @@ export default function SuperAdminLeadsPage() {
                 </button>
               </div>
 
-              <select
+              <SmartSelect
                 value={perPage}
                 onChange={(e) => {
                   setPerPage(Number(e.target.value));
@@ -719,7 +720,7 @@ export default function SuperAdminLeadsPage() {
                     {n} / page
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
           </div>
         </div>

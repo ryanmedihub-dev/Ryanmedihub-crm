@@ -7,6 +7,7 @@ import { useToast } from "@/components/Toast";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { Target, Loader2, User } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const getTodayIST = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -179,7 +180,7 @@ export default function TargetIncentiveForm() {
           <label className={labelCls}>
             Branch <span className="text-red-500">*</span>
           </label>
-          <select
+          <SmartSelect
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
             className={inputCls}
@@ -190,7 +191,7 @@ export default function TargetIncentiveForm() {
                 {b}
               </option>
             ))}
-          </select>
+          </SmartSelect>
         </div>
 
         <div className="md:col-span-2">

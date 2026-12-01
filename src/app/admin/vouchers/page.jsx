@@ -9,6 +9,7 @@ import SearchableSelect from "@/components/SearchableSelect";
 import TransactionFieldSet, { validateTransactionFields } from "@/components/TransactionFieldSet";
 import useMasterData from "@/lib/useMasterData";
 import { useToast } from "@/components/Toast";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const RECEIVABLE_PURPOSE_VALUES = ["PATIENT_DUE", "COLLAB_SETTLEMENT", "REFUND_DUE", "ADVANCE_RECOVERY", "OTHER"];
 
@@ -384,7 +385,7 @@ function VouchersPageInner() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Category</label>
-                  <select
+                  <SmartSelect
                     value={category}
                     onChange={(e) => { setCategory(e.target.value); setSubType(""); }}
                     className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -393,11 +394,11 @@ function VouchersPageInner() {
                     {PAYABLE_EXPENSE_DROPDOWN_CATEGORIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Sub-type</label>
-                  <select
+                  <SmartSelect
                     value={subType}
                     onChange={(e) => setSubType(e.target.value)}
                     disabled={!category}
@@ -407,14 +408,14 @@ function VouchersPageInner() {
                     {subTypeOptions.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Purpose</label>
-                  <select
+                  <SmartSelect
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -423,13 +424,13 @@ function VouchersPageInner() {
                     {RECEIVABLE_PURPOSE_VALUES.map((p) => (
                       <option key={p} value={p}>{p.replace(/_/g, " ")}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
                     Revenue Category <span className="text-gray-400 font-normal">(optional)</span>
                   </label>
-                  <select
+                  <SmartSelect
                     value={revenueCategory}
                     onChange={(e) => setRevenueCategory(e.target.value)}
                     className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -438,7 +439,7 @@ function VouchersPageInner() {
                     {["Transplant", "Services", "Medicine"].map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
               </div>
             )}

@@ -2,6 +2,7 @@
 
 import { Calendar, Check, X } from "lucide-react";
 import { useState } from "react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function Topbar({
   title,
@@ -51,7 +52,7 @@ export default function Topbar({
           <div className="flex flex-wrap items-center gap-2">
             {typeof setBranch === "function" ? (
               <div className="flex items-center gap-2">
-                <select
+                <SmartSelect
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
                   aria-label="Branch"
@@ -62,11 +63,11 @@ export default function Topbar({
                       {b === "All" ? "All Branches" : b}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               </div>
             ) : null}
             <div className="flex items-center gap-2 relative">
-              <select
+              <SmartSelect
                 value={timeRange}
                 onChange={(e) => {
                   setTimeRange(e.target.value);
@@ -82,7 +83,7 @@ export default function Topbar({
                     {range === "Custom" ? "Custom Range" : range}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
 
               {timeRange === "Custom" && (
                 <button

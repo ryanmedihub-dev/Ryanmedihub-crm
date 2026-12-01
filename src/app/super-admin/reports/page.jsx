@@ -2,9 +2,6 @@
 
 import { useState, useMemo } from "react";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
-import ReportCard from "@/app/admin/reports/ReportCard";
-import ReportsSnapshot from "@/components/reports/ReportsSnapshot";
-import { ReportsScope, ReportLibrary } from "@/components/reports/ReportsLayout";
 import { ALL_BRANCHES } from "@/lib/branches";
 import {
   Download,
@@ -36,6 +33,9 @@ import {
   History,
   UserX,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
+import { Segmented, SearchField, FilterField, MoreFiltersButton, ClearButton, AdvancedFilters, selectClass } from "@/components/reports/FilterBar";
+import { buttonClass, inputClass } from "@/components/ui";
 
 const BRANCHES = ["All", ...ALL_BRANCHES];
 
@@ -76,7 +76,7 @@ const COLOR_MAP = {
   orange: { accent: "bg-orange-500",  soft: "bg-orange-50",  text: "text-orange-700", border: "border-orange-200", badge: "bg-orange-100 text-orange-700" },
   blue:   { accent: "bg-blue-500",    soft: "bg-blue-50",    text: "text-blue-700",   border: "border-blue-200",   badge: "bg-blue-100 text-blue-700" },
   green:  { accent: "bg-emerald-500", soft: "bg-emerald-50", text: "text-emerald-700",border: "border-emerald-200",badge: "bg-emerald-100 text-emerald-700" },
-  purple: { accent: "bg-indigo-500",  soft: "bg-purple-50",  text: "text-purple-700", border: "border-purple-200", badge: "bg-purple-100 text-purple-700" },
+  purple: { accent: "bg-purple-500",  soft: "bg-purple-50",  text: "text-purple-700", border: "border-purple-200", badge: "bg-purple-100 text-purple-700" },
   red:    { accent: "bg-red-500",     soft: "bg-red-50",     text: "text-red-700",    border: "border-red-200",    badge: "bg-red-100 text-red-700" },
   indigo: { accent: "bg-indigo-500",  soft: "bg-indigo-50",  text: "text-indigo-700", border: "border-indigo-200", badge: "bg-indigo-100 text-indigo-700" },
   teal:   { accent: "bg-teal-500",    soft: "bg-teal-50",    text: "text-teal-700",   border: "border-teal-200",   badge: "bg-teal-100 text-teal-700" },
@@ -353,6 +353,107 @@ function buildDateRange(preset, custom) {
 
 function PieChart(props) { return <BarChart2 {...props} />; }
 
+function ReportCard({ report, filters, loadingId, favorites, onDownload, onToggleFavorite }) {
+  const c = COLOR_MAP[report.color] || COLOR_MAP.blue;
+  const Icon = report.icon;
+  const isLoading = loadingId === report.id;
+  const isFav = favorites.includes(report.id);
+
+  return (
+    <div
+      className={`bg-white rounded-2xl border ${c.border} shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col group`}
+    >
+      <div className={`h-1 ${c.accent}`} />
+
+      <div className="p-5 flex flex-col flex-1">
+        <div className="flex items-start justify-between mb-3">
+          <div className={`w-10 h-10 rounded-xl ${c.soft} flex items-center justify-center shrink-0`}>
+            <Icon className={`w-5 h-5 ${c.text}`} />
+          </div>
+          <button
+            onClick={() => onToggleFavorite(report.id)}
+            className={`p-1.5 rounded-lg transition-colors ${
+              isFav ? "text-amber-500 bg-amber-50" : "text-gray-300 hover:text-amber-400 hover:bg-amber-50"
+            }`}
+            title={isFav ? "Remove from favorites" : "Add to favorites"}
+          >
+            <Star className={`w-4 h-4 ${isFav ? "fill-amber-500" : ""}`} />
+          </button>
+        </div>
+
+        <div className="mb-2">
+          <span className={`text-[10px] font-bold uppercase tracking-widest ${c.text} opacity-80`}>
+            {report.category}
+          </span>
+          <h3 className="font-semibold text-gray-900 text-sm mt-0.5 leading-snug">
+            {report.name}
+          </h3>
+        </div>
+
+        <p className="text-xs text-gray-500 leading-relaxed flex-1 mb-4">
+          {report.description}
+        </p>
+
+        {report.filters.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {report.filters.includes("branch") && filters.branch && filters.branch !== "All" && (
+              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                {filters.branch}
+              </span>
+            )}
+            {report.filters.includes("status") && filters.status && (
+              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                {filters.status}
+              </span>
+            )}
+            {report.filters.includes("technique") && filters.technique && (
+              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                {filters.technique}
+              </span>
+            )}
+            {report.filters.includes("procedure") && filters.procedure && (
+              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                {filters.procedure}
+              </span>
+            )}
+            {report.filters.includes("paymentType") && filters.paymentType && (
+              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                {filters.paymentType}
+              </span>
+            )}
+            {report.filters.includes("hrStatus") && filters.hrStatus && (
+              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                {filters.hrStatus}
+              </span>
+            )}
+          </div>
+        )}
+
+        <button
+          onClick={() => onDownload(report)}
+          disabled={isLoading}
+          className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 ${
+            isLoading
+              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+              : `${c.accent} text-white hover:opacity-90 hover:shadow-md active:scale-95`
+          }`}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            <>
+              <Download className="w-4 h-4" />
+              Download Excel
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function Toast({ toast, onDismiss }) {
   if (!toast) return null;
@@ -376,7 +477,7 @@ function Toast({ toast, onDismiss }) {
           <p className="text-xs mt-0.5 opacity-80">{toast.message}</p>
         )}
       </div>
-      <button aria-label="Close"
+      <button
         onClick={onDismiss}
         className="p-1 rounded-lg hover:bg-black/10 transition-colors"
       >
@@ -557,77 +658,248 @@ export default function SuperAdminReportsPage() {
     return counts;
   }, []);
 
-  const range = buildDateRange(datePreset, customDates);
-  const grouped = useMemo(() => {
-    const pinned = visibleReports.filter((r) => favorites.includes(r.id));
-    const byCat = CATEGORIES.filter((cat) => cat !== "All")
-      .map((cat) => ({ title: cat, items: visibleReports.filter((r) => r.category === cat) }))
-      .filter((g) => g.items.length);
-    return pinned.length ? [{ title: "Pinned", items: pinned, pinned: true }, ...byCat] : byCat;
-  }, [visibleReports, favorites]);
-
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-gray-50">
       <SuperAdminSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-      <main className="flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-        <div className="max-w-[1500px] space-y-6">
-          <ReportsScope
-            title="Reports"
-            description={`The period at a glance, and ${REPORTS.length} Excel exports for the same period and branch.`}
-            branches={BRANCHES}
-            branch={filters.branch}
-            onBranch={(b) => setFilters((f) => ({ ...f, branch: b }))}
-            presets={DATE_PRESETS}
-            preset={datePreset}
-            onPreset={setDatePreset}
-            pendingCustom={pendingCustom}
-            setPendingCustom={setPendingCustom}
-            customDates={customDates}
-            onApplyCustom={applyCustomDates}
-          />
+      <div className="flex-1 overflow-auto">
+        <div className="p-4 sm:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto space-y-6">
 
-          {(datePreset !== "custom" || customDates.from) && (
-            <ReportsSnapshot branch={filters.branch} from={range.from} to={range.to} preset={datePreset} />
-          )}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="w-9 h-9 rounded-xl bg-linear-to-br from-amber-500 via-orange-500 to-red-500 flex items-center justify-center shadow-md">
+                    <FileBarChart className="w-5 h-5 text-white" />
+                  </div>
+                  <h1 className="text-2xl font-bold text-gray-900">Reports Center</h1>
+                </div>
+                <p className="text-sm text-gray-500 ml-12">
+                  Generate and download {REPORTS.length} report & log types across all modules
+                </p>
+              </div>
 
-          <ReportLibrary
-            total={visibleReports.length}
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            showFilters={showFilters}
-            setShowFilters={setShowFilters}
-            activeFilterCount={activeFilterCount}
-            onReset={clearFilters}
-            filterFields={[
-              ["status", "Patient status", PATIENT_STATUSES, (s) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (m) => m.toUpperCase())],
-              ["technique", "Technique", TECHNIQUES],
-              ["procedure", "Procedure", PROCEDURES],
-              ["paymentType", "Payment type", PAYMENT_TYPES],
-              ["hrStatus", "Candidate status", HR_STATUSES],
-            ]}
-            filters={filters}
-            setFilters={setFilters}
-            categories={CATEGORIES}
-            categoryCounts={categoryCounts}
-            activeCategory={activeCategory}
-            setActiveCategory={setActiveCategory}
-            groups={grouped}
-            renderReport={(report) => (
-              <ReportCard
-                key={report.id}
-                compact
-                report={report}
-                filters={filters}
-                loadingId={loadingId}
-                favorites={favorites}
-                onDownload={handleDownload}
-                onToggleFavorite={toggleFavorite}
-              />
+              <div className="flex items-center gap-3 ml-12 sm:ml-0">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                  <span className="text-sm font-semibold text-amber-700">{favorites.length} Favorited</span>
+                </div>
+              </div>
+            </div>
+
+            <section aria-label="Report filters" className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchField value={searchTerm} onChange={setSearchTerm} placeholder="Search reports by name or category" className="flex-1 min-w-56" />
+                <MoreFiltersButton
+                  open={showFilters}
+                  count={[filters.status, filters.technique, filters.procedure, filters.paymentType, filters.hrStatus].filter(Boolean).length}
+                  onClick={() => setShowFilters(!showFilters)}
+                />
+                {(activeFilterCount > 0 || searchTerm) && <ClearButton onClick={clearFilters} />}
+              </div>
+
+              <FilterField inline label="Date">
+                <Segmented label="Date range" options={DATE_PRESETS} value={datePreset} onChange={setDatePreset} />
+              </FilterField>
+
+              {datePreset === "custom" && (
+                <div className="flex flex-wrap items-end gap-3 sm:pl-17">
+                  <FilterField label="From">
+                    <input
+                      type="date"
+                      value={pendingCustom.from}
+                      onChange={(e) => setPendingCustom((p) => ({ ...p, from: e.target.value }))}
+                      className={inputClass(false, "w-40")}
+                    />
+                  </FilterField>
+                  <FilterField label="To">
+                    <input
+                      type="date"
+                      value={pendingCustom.to}
+                      min={pendingCustom.from}
+                      onChange={(e) => setPendingCustom((p) => ({ ...p, to: e.target.value }))}
+                      className={inputClass(false, "w-40")}
+                    />
+                  </FilterField>
+                  <button type="button" onClick={applyCustomDates} disabled={!pendingCustom.from} className={buttonClass("primary")}>
+                    Apply
+                  </button>
+                  {customDates.from && (
+                    <span className="pb-2.5 text-xs text-gray-500 tabular-nums">
+                      Applied: {customDates.from} – {customDates.to || customDates.from}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <FilterField inline label="Branch">
+                <Segmented label="Branch" options={BRANCHES} value={filters.branch} onChange={(b) => setFilters((f) => ({ ...f, branch: b }))} />
+              </FilterField>
+
+              {showFilters && (
+                <AdvancedFilters cols="lg:grid-cols-5">
+                  <FilterField label="Patient status">
+                    <SmartSelect
+                      value={filters.status}
+                      onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All statuses</option>
+                      {PATIENT_STATUSES.map((v) => (
+                        <option key={v} value={v}>{v.replace(/_/g, " ")}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Technique">
+                    <SmartSelect
+                      value={filters.technique}
+                      onChange={(e) => setFilters((f) => ({ ...f, technique: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All techniques</option>
+                      {TECHNIQUES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Procedure">
+                    <SmartSelect
+                      value={filters.procedure}
+                      onChange={(e) => setFilters((f) => ({ ...f, procedure: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All procedures</option>
+                      {PROCEDURES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="Payment type">
+                    <SmartSelect
+                      value={filters.paymentType}
+                      onChange={(e) => setFilters((f) => ({ ...f, paymentType: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All payment types</option>
+                      {PAYMENT_TYPES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                  <FilterField label="HR candidate status">
+                    <SmartSelect
+                      value={filters.hrStatus}
+                      onChange={(e) => setFilters((f) => ({ ...f, hrStatus: e.target.value }))}
+                      className={selectClass}
+                    >
+                      <option value="">All statuses</option>
+                      {HR_STATUSES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </SmartSelect>
+                  </FilterField>
+                </AdvancedFilters>
+              )}
+            </section>
+
+            <div role="tablist" aria-label="Report categories" className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-hide">
+              {CATEGORIES.map((cat) => {
+                const on = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                      on ? "bg-indigo-50 text-indigo-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                    }`}
+                  >
+                    {cat}
+                    <span className={`text-xs tabular-nums ${on ? "text-indigo-600" : "text-gray-400"}`}>{categoryCounts[cat]}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {visibleReports.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-gray-200 p-16 text-center">
+                <Search className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-500 font-medium">No reports match your search.</p>
+                <button
+                  onClick={() => { setSearchTerm(""); setActiveCategory("All"); }}
+                  className="mt-3 text-sm text-amber-600 hover:underline"
+                >
+                  Clear search
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-gray-500 font-medium">
+                    Showing <span className="font-bold text-gray-900">{visibleReports.length}</span> reports
+                    {searchTerm && ` for "${searchTerm}"`}
+                  </p>
+                  {loadingId && (
+                    <div className="flex items-center gap-2 text-sm text-amber-600 font-medium">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Generating report...
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {visibleReports.map((report) => (
+                    <ReportCard
+                      key={report.id}
+                      report={report}
+                      filters={filters}
+                      loadingId={loadingId}
+                      favorites={favorites}
+                      onDownload={handleDownload}
+                      onToggleFavorite={toggleFavorite}
+                    />
+                  ))}
+                </div>
+              </>
             )}
-          />
+
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+              <h3 className="text-sm font-bold text-gray-900 mb-3">
+                Quick Reference — Report Coverage
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { label: "Patient Reports", count: 7, color: "bg-blue-50 text-blue-700 border-blue-200", icon: HeartPulse },
+                  { label: "Staff Reports", count: 6, color: "bg-purple-50 text-purple-700 border-purple-200", icon: Users },
+                  { label: "Financial Reports", count: 6, color: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: IndianRupee },
+                  { label: "HR Reports", count: 6, color: "bg-amber-50 text-amber-700 border-amber-200", icon: Briefcase },
+                  { label: "Leads & Inventory", count: 3, color: "bg-pink-50 text-pink-700 border-pink-200", icon: Package },
+                  { label: "Audit Logs", count: 4, color: "bg-red-50 text-red-700 border-red-200", icon: ShieldAlert },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    onClick={() => {
+                      if (item.label === "Leads & Inventory") setActiveCategory("All");
+                      else if (item.label === "HR Reports") setActiveCategory("HR Reports");
+                      else setActiveCategory(item.label);
+                    }}
+                    className={`flex items-center gap-3 p-3 rounded-xl border ${item.color} transition-all hover:shadow-sm`}
+                  >
+                    <item.icon className="w-5 h-5 shrink-0" />
+                    <div className="text-left">
+                      <p className="text-xs font-bold leading-none">{item.count} reports</p>
+                      <p className="text-[10px] mt-0.5 opacity-80">{item.label}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+          </div>
         </div>
-      </main>
+      </div>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>

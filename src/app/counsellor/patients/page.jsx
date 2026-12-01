@@ -18,6 +18,7 @@ import {
   Calendar,
   LogOut,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_OPTIONS = [
   "NEW",
@@ -377,7 +378,7 @@ function PatientDashboardContent() {
                 of <b>{total}</b> patients
               </p>
               <div className="flex items-center gap-3">
-                <select
+                <SmartSelect
                   className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500"
                   value={perPage}
                   onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}
@@ -387,7 +388,7 @@ function PatientDashboardContent() {
                       {n} / page
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
                 <div className="flex items-center gap-1">
                   <button aria-label="Previous page"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -667,7 +668,7 @@ function Input({ type = "text", value, onChange, placeholder, className = "" }) 
 
 function Select({ value, onChange, options }) {
   return (
-    <select
+    <SmartSelect
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-colors bg-white"
@@ -677,7 +678,7 @@ function Select({ value, onChange, options }) {
           {o.label}
         </option>
       ))}
-    </select>
+    </SmartSelect>
   );
 }
 

@@ -7,6 +7,7 @@ import { formatCurrency } from "@/lib/financeUI";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const inputClass =
   "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 disabled:bg-slate-50 disabled:text-slate-400";
@@ -158,7 +159,7 @@ export default function EditAdvanceModal({ advance, onClose, onSuccess, toast })
               </div>
               <div>
                 <label className={labelClass}>Account</label>
-                <select
+                <SmartSelect
                   value={account}
                   onChange={(e) => setAccount(e.target.value)}
                   disabled={advance.isCancelled}
@@ -167,7 +168,7 @@ export default function EditAdvanceModal({ advance, onClose, onSuccess, toast })
                   {ACCOUNTS.map((a) => (
                     <option key={a} value={a}>{a}</option>
                   ))}
-                </select>
+                </SmartSelect>
               </div>
             </div>
 
@@ -190,7 +191,7 @@ export default function EditAdvanceModal({ advance, onClose, onSuccess, toast })
 
             <div>
               <label className={labelClass}>Branch</label>
-              <select
+              <SmartSelect
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 disabled={advance.isCancelled}
@@ -200,7 +201,7 @@ export default function EditAdvanceModal({ advance, onClose, onSuccess, toast })
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>

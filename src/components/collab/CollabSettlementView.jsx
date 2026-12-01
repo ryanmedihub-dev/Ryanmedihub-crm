@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const TABS = [
   { key: "pending", label: "Pending", icon: Clock },
@@ -301,7 +302,7 @@ export default function CollabSettlementView({ sidebar = null }) {
                   </button>
                 )}
               </div>
-              <select
+              <SmartSelect
                 value={clinicFilter}
                 onChange={(e) => {
                   setClinicFilter(e.target.value);
@@ -315,7 +316,7 @@ export default function CollabSettlementView({ sidebar = null }) {
                     {b}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
               <div className="flex gap-2">
                 <input
                   type="date"

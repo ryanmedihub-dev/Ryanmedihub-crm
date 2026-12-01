@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   X, Pencil, CheckCircle, User, Briefcase, CalendarDays, Star,
 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const EXP_TYPES = ["Fresher", "Experienced"];
 
@@ -15,12 +16,12 @@ function Field({ label, name, value, onChange, type = "text", required, textarea
         {label}{required && <span className="text-red-400 ml-0.5">*</span>}
       </label>
       {options ? (
-        <select name={name} value={value} onChange={onChange} className={cls}>
+        <SmartSelect name={name} value={value} onChange={onChange} className={cls}>
           {options.map((o) => typeof o === "string"
             ? <option key={o} value={o}>{o}</option>
             : <option key={o.value} value={o.value}>{o.label}</option>
           )}
-        </select>
+        </SmartSelect>
       ) : textarea ? (
         <textarea name={name} value={value} onChange={onChange} rows={3} placeholder={placeholder}
           className={`${cls} resize-none`} />

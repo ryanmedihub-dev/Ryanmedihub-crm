@@ -9,6 +9,7 @@ import {
   Loader2, Edit2, Trash2, Ban, RotateCcw, X, ArrowLeftRight, ArrowRight, FileDown, CheckCircle2,
 } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const STATUS_TABS = [
   { value: "active", label: "Active" },
@@ -218,19 +219,19 @@ export default function ContraManager() {
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">Account (either side)</label>
-            <select value={account} onChange={(e) => setAccount(e.target.value)}
+            <SmartSelect value={account} onChange={(e) => setAccount(e.target.value)}
               className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150">
               <option value="">All accounts</option>
               {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
+            </SmartSelect>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">Branch</label>
-            <select value={branch} onChange={(e) => setBranch(e.target.value)}
+            <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)}
               className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150">
               <option value="">All branches</option>
               {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
+            </SmartSelect>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1.5">From date</label>
@@ -417,14 +418,14 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Fld label="From account">
-              <select value={form.fromAccount} onChange={(e) => set({ fromAccount: e.target.value })} className={inp}>
+              <SmartSelect value={form.fromAccount} onChange={(e) => set({ fromAccount: e.target.value })} className={inp}>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="To account">
-              <select value={form.toAccount} onChange={(e) => set({ toAccount: e.target.value })} className={inp}>
+              <SmartSelect value={form.toAccount} onChange={(e) => set({ toAccount: e.target.value })} className={inp}>
                 {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             {sameAccount && (
               <p className="sm:col-span-2 text-xs text-red-600 -mt-2">
@@ -440,10 +441,10 @@ function EditModal({ form, setForm, row, busy, onClose, onSave }) {
                 onChange={(e) => set({ date: e.target.value })} className={inp} />
             </Fld>
             <Fld label="Branch">
-              <select value={form.branch} onChange={(e) => set({ branch: e.target.value })} className={inp}>
+              <SmartSelect value={form.branch} onChange={(e) => set({ branch: e.target.value })} className={inp}>
                 <option value="">Company-level</option>
                 {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
+              </SmartSelect>
             </Fld>
             <Fld label="Reference">
               <input type="text" value={form.reference}

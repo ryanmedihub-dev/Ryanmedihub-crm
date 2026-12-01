@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import useMasterData from "@/lib/useMasterData";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function BankRoutingFields({
   costType,
@@ -46,7 +47,7 @@ export default function BankRoutingFields({
       <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
         {isExpense ? "Paid From Account" : "Received In Account"}
       </label>
-      <select
+      <SmartSelect
         value={furtherMode || ""}
         onChange={(e) =>
           onChange(
@@ -66,7 +67,7 @@ export default function BankRoutingFields({
         {furtherMode && !accounts.includes(furtherMode) && (
           <option value={furtherMode}>{furtherMode}</option>
         )}
-      </select>
+      </SmartSelect>
     </div>
   );
 
@@ -76,7 +77,7 @@ export default function BankRoutingFields({
     <>
       <div>
         <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Receipt Mode</label>
-        <select
+        <SmartSelect
           value={receiptMode || ""}
           onChange={(e) => onChange({ receiptMode: e.target.value, furtherMode })}
           className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -90,7 +91,7 @@ export default function BankRoutingFields({
           {receiptMode && !receiptModes.includes(receiptMode) && (
             <option value={receiptMode}>{receiptMode}</option>
           )}
-        </select>
+        </SmartSelect>
       </div>
       {furtherModeField}
     </>

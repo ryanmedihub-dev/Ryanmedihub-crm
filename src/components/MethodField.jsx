@@ -3,6 +3,7 @@
 import BankRoutingFields from "@/components/BankRoutingFields";
 import ExternalPartyFields from "@/components/ExternalPartyFields";
 import useMasterData from "@/lib/useMasterData";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 function paymentIdConfig(method) {
   if (method === "card") return { placeholder: "Please enter card last no.", required: true };
@@ -37,7 +38,7 @@ export default function MethodField({
     <>
       <div>
         <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Payment Method</label>
-        <select
+        <SmartSelect
           value={value.method}
           onChange={(e) => onChange({ method: e.target.value })}
           className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -45,7 +46,7 @@ export default function MethodField({
           {options.map((o) => (
             <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
           ))}
-        </select>
+        </SmartSelect>
         {value.method === "offset_settlement" && (
           <p className="text-xs text-amber-600 mt-1">
             No cash movement; settles against an existing balance

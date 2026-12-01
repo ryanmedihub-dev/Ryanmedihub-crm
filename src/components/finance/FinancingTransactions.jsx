@@ -5,6 +5,7 @@ import { AlertTriangle, Link2 } from "lucide-react";
 import AccountingTable from "@/components/finance/AccountingTable";
 import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
 import { settlementLinesFor } from "@/lib/advanceSettlements";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const CONFIG = {
   advance: {
@@ -132,7 +133,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
-        <select
+        <SmartSelect
           value={direction}
           onChange={(e) => setDirection(e.target.value)}
           className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
@@ -142,7 +143,7 @@ export default function FinancingTransactions({ kind, from, to, branch = "" }) {
               {d.label}
             </option>
           ))}
-        </select>
+        </SmartSelect>
       </div>
       {error ? (
         <div className="flex items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">

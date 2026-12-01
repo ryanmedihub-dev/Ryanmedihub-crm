@@ -4,6 +4,7 @@
 
 import { Filter, Search, Star } from "lucide-react";
 import { buttonClass, inputClass } from "@/components/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 // Page title + the scope (branch, period) that drives the snapshot and every export.
 export function ReportsScope({
@@ -32,9 +33,9 @@ export function ReportsScope({
             ))}
           </div>
           {branches && !branchLocked && (
-            <select aria-label="Branch" value={branch} onChange={(e) => onBranch(e.target.value)} className={inputClass(false, "w-auto pr-8 sm:ml-auto")}>
+            <SmartSelect aria-label="Branch" value={branch} onChange={(e) => onBranch(e.target.value)} className={inputClass(false, "w-auto pr-8 sm:ml-auto")}>
               {branches.map((b) => <option key={b} value={b}>{b === "All" ? "All branches" : b}</option>)}
-            </select>
+            </SmartSelect>
           )}
         </div>
       </header>
@@ -104,14 +105,14 @@ export function ReportLibrary({
           {filterFields.map(([key, label, opts, fmt]) => (
             <label key={key} className="block">
               <span className="block mb-1.5 text-xs font-medium text-gray-600">{label}</span>
-              <select value={filters[key] || ""} onChange={(e) => setFilters((f) => ({ ...f, [key]: e.target.value }))} className={inputClass(false, "pr-8")}>
+              <SmartSelect value={filters[key] || ""} onChange={(e) => setFilters((f) => ({ ...f, [key]: e.target.value }))} className={inputClass(false, "pr-8")}>
                 <option value="">Any</option>
                 {opts.map((o) => {
                   const v = typeof o === "object" ? o.value : o;
                   const l = typeof o === "object" ? o.label : fmt ? fmt(o) : o;
                   return <option key={v} value={v}>{l}</option>;
                 })}
-              </select>
+              </SmartSelect>
             </label>
           ))}
           {extraFilters}

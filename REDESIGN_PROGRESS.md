@@ -706,3 +706,32 @@ Signed-in QA restored: the user signed in through a visible Chrome window on the
 - [ ] `/surgery/patients/edit/[id]`
 - [ ] `/surgery/reports` — fake fallback removed only
 - [x] `/surgery/visited` — card grid → table, primitives, fake data removed (session 3)
+
+## Session 8: Global searchable dropdowns (req. 18)
+- One engine: `components/ui/Combobox.jsx` (single) and `components/ui/MultiCombobox.jsx` (multi). Search inside the panel, highlighted matches, arrow keys / Home / End / Enter / Escape (doesn't close the surrounding modal) / Tab, clear button, loading, error and no-results states. Fixed panel portalled into the open `<dialog>` or `<body>`, so it is never clipped and flips up near the bottom.
+- `components/ui/SmartSelect.jsx`: drop-in replacement for `<select>` (same props and `<option>` children; onChange gets a native-like `{target:{value,name,id}}`). 8+ options become searchable; shorter or uncontrolled lists stay native. Prompt rows ("Select …") become the placeholder, while "All …" rows stay choosable. `required` and `name` still work through a hidden input.
+- Codemod: 203 `<select>` in 79 files became `<SmartSelect>`. `ui/Select` and `InputField` (`select`, `searchable-select`) route through it too.
+- `SearchableSelect` (object options, server `onSearch`) re-built on Combobox, with its API unchanged. `SearchableMultiSelect` and `MultiSelect` re-built on MultiCombobox, with their APIs unchanged; they gain chips, remove-one, select all/matches, clear all, and keyboard support.
+- globals.css: native selects that stay native get the same chevron as the combobox.
+- Verified in the browser: reports branch filter (keyboard search and pick), the financing modal (panel above the modal, Escape, focus return, clear), server-search party picker (results, highlight, selection kept on reopen), transactions Branch multi-select (select all, chips, remove). Lint 0 errors, `next build` passes.
+- Not verified: dark-mode screenshot (the QA browser session expired).
+
+## Session 8b: Super-admin dashboard rebuilt
+- `app/super-admin/dashboard/page.jsx` rewritten. Same APIs (`/api/super-admin/dashboard` POST, receivables and payables summaries); no API change.
+- KPI strip: revenue, surgeries, new leads, lead-to-surgery %. Each shows the change vs the previous equal window, loaded by a second POST that doesn't block the page.
+- Daily revenue with average per day, best day and days with revenue. Outstanding balances: to receive, to pay, and the net position.
+- Patient pipeline, revenue by procedure (top 6 + "n more"), payment-method mix, PRP & GFC, recruitment, team and inventory, each with a link to its page.
+- Periods: Today / 7 days / 30 days (default) / This month / Custom. The period choice is remembered per viewer.
+- Build passes. Visual check pending a fresh sign-in.
+
+### Session 8 (2026-11-30)
+- **Reception sidebar:** grouped into Front desk / PRP / Money with sentence-case labels (Dashboard stays on top). Config-only; AppSidebar unchanged.
+- **Reception dashboard:** title "Front desk" + today's date and branch; Consult form + Add patient actions. One pipeline panel (Appointments > Visited > Converted with stage-to-stage  percentages, a converted / visited-unpaid / not-visited proportion bar) with Revenue beside it. "Recently visited" rows show visit time (date only when the stored time is UTC midnight), counsellor and status. New "Still to arrive today" panel uses `upcomingAppointments`, which the API already returned but the page ignored. Error state with retry instead of silent zeros. No API change.
+- **Not yet screenshotted:** the QA Chrome (CDP 9222) was not running.
+- **Collab sidebar:** same grouping as reception (Front desk / PRP / Money; Settlement under Money).
+- **All 7 /reports pages restored to their pre-redesign versions (7780eb5^)** at the user's request: admin, super-admin, hr, sales, surgery, reception, collab, plus admin ReportCard.jsx / Toast.jsx. Native <select> swapped to SmartSelect again (searchable-select rollout). Surgery reports: the fake "+12% / +8% / +15%" badges stay removed. `components/reports/*` kept (super-admin dashboard uses them). Do not redesign /reports again unless asked.
+- **/reports filter sections redesigned** (user request, rest of each page stays original): shared `components/reports/FilterBar.jsx` (Segmented, SearchField, FilterField, MoreFiltersButton, ClearButton, AdvancedFilters, selectClass). Admin + super-admin: search row with More filters count and Clear all, Date and Branch quick-pick rows, custom range inline, category pills neutral/blue. Reception + collab: search + category + More filters + count, Period quick-pick, inline custom dates, 3-col advanced grid. HR: compact date row. Surgery: labelled row, brand Apply; its invented fallback figures on API failure removed. Sales unchanged (uses shared Topbar).
+- **HR sidebar:** sentence-case labels, group "Candidates" (was Recruitment), Reports as a plain bottom link, roleLabel "HR staff".
+- **HR dashboard** rebuilt on the reception pattern: title "Recruitment", period quick-pick + inline custom dates, Candidates primary action. Overview panel (candidates / visited QR / applied online with source shares, status composition bar with legend, selection rate beside). Daily intake chart (flat fills, no gradients), Positions as a ranked bar list, Recent candidates with added date, By recruiter table (right-aligned numbers, single-hue rate bar instead of red/amber/green). Error state with retry (failures used to leave stale or empty figures silently). No API change.
+- **Sales sidebar:** grouped (Patients / Team / Money), sentence case; `/sales/performance` was unreachable from the nav and is now under Team.
+- **Sales dashboard** rebuilt on the reception pattern: Book appointment action; pipeline Appointments > Visited (API `contacted`) > Converted with trends, proportion bar, Not visited / Not converted links; Revenue beside. Agents table sorted by leads (API sorts by conversion rate, which contradicted the old "Top 5 by leads" label). New Upcoming appointments panel from `upcomingAppointments` (returned by the API, never shown). Error state instead of silently zeroing. No API change.

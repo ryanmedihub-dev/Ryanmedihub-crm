@@ -3,99 +3,7 @@
 import { useId, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { inputClass } from "@/components/ui";
-
-function SearchableSelect({ id, value, onChange, options, label, placeholder, required, disabled }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const wrapperRef = useRef(null);
-
-  const selected = options.find((o) => o.value === value);
-
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-        setOpen(false);
-        setQuery("");
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const filtered = query
-    ? options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()))
-    : options;
-
-  const pick = (v) => {
-    onChange({ target: { value: v } });
-    setOpen(false);
-    setQuery("");
-  };
-
-  return (
-    <div className="relative" ref={wrapperRef}>
-      <input
-        id={id}
-        type="text"
-        role="combobox"
-        aria-expanded={open}
-        aria-autocomplete="list"
-        className={inputClass(false)}
-        value={open ? query : selected?.label || ""}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          if (!open) setOpen(true);
-        }}
-        onFocus={() => {
-          setOpen(true);
-          setQuery("");
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") { setOpen(false); setQuery(""); }
-          if (e.key === "Enter" && open && filtered.length === 1) { e.preventDefault(); pick(filtered[0].value); }
-        }}
-        placeholder={placeholder || `Search ${label || ""}`}
-        required={required}
-        disabled={disabled}
-        autoComplete="off"
-      />
-      {open && !disabled && (
-        <ul
-          role="listbox"
-          className="pop-in absolute z-30 mt-1 w-full max-h-60 overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg py-1"
-        >
-          {!query && !options.some((o) => o.value === "") && (
-            <li
-              role="option"
-              aria-selected={!value}
-              onMouseDown={(e) => { e.preventDefault(); pick(""); }}
-              className="px-3 py-1.5 text-sm text-gray-400 cursor-pointer hover:bg-gray-50"
-            >
-              Select {label}
-            </li>
-          )}
-          {filtered.length === 0 ? (
-            <li className="px-3 py-1.5 text-sm text-gray-400">No matches</li>
-          ) : (
-            filtered.map((option) => (
-              <li
-                key={option.value}
-                role="option"
-                aria-selected={option.value === value}
-                onMouseDown={(e) => { e.preventDefault(); pick(option.value); }}
-                className={`px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-50 ${
-                  option.value === value ? "text-indigo-700 font-medium bg-indigo-50/60" : "text-gray-700"
-                }`}
-              >
-                {option.label}
-              </li>
-            ))
-          )}
-        </ul>
-      )}
-    </div>
-  );
-}
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function InputField({
   label,
@@ -133,14 +41,14 @@ export default function InputField({
           disabled={disabled}
         />
       ) : type === "select" ? (
-        <select id={id} className={`${base} cursor-pointer`} value={value} onChange={onChange} required={required} disabled={disabled}>
+        <SmartSelect id={id} className={`${base} cursor-pointer`} value={value} onChange={onChange} required={required} disabled={disabled}>
           <option value="">Select {label}</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </SmartSelect>
       ) : type === "combobox" ? (
         <>
           <input
@@ -164,16 +72,14 @@ export default function InputField({
           </datalist>
         </>
       ) : type === "searchable-select" ? (
-        <SearchableSelect
-          id={id}
-          value={value}
-          onChange={onChange}
-          options={options}
-          label={label}
-          placeholder={placeholder}
-          required={required}
-          disabled={disabled}
-        />
+        <SmartSelect searchable id={id} value={value ?? ""} onChange={onChange} required={required} disabled={disabled} placeholder={placeholder || `Search ${label || ""}`}>
+          <option value="">{placeholder || `Select ${label || ""}`}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SmartSelect>
       ) : type === "radio" ? (
         <div className="inline-flex flex-wrap gap-1 p-1 bg-gray-100 rounded-lg" role="radiogroup" aria-label={label}>
           {options.map((option) => {
@@ -231,7 +137,7 @@ export default function InputField({
             </div>
           )}
 
-          <select
+          <SmartSelect
             id={id}
             className={`${base} cursor-pointer`}
             value=""
@@ -250,7 +156,7 @@ export default function InputField({
                   {option.label}
                 </option>
               ))}
-          </select>
+          </SmartSelect>
         </div>
       ) : type === "checkbox" ? (
         <div className="flex items-center">

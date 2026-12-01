@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/financeUI";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { ADVANCE_TYPES } from "@/constants/advanceTypes";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const SUBTYPES = ADVANCE_TYPES;
 
@@ -475,7 +476,7 @@ export default function RecordAdvanceModal({
                   <span className="text-red-500">*</span>
                 </label>
 
-                <select
+                <SmartSelect
                   value={subType}
                   onChange={(e) =>
                     setSubType(e.target.value)
@@ -491,7 +492,7 @@ export default function RecordAdvanceModal({
                       {type}
                     </option>
                   ))}
-                </select>
+                </SmartSelect>
               </section>
             )}
 
@@ -524,7 +525,7 @@ export default function RecordAdvanceModal({
                     </span>
                   </label>
 
-                  <select
+                  <SmartSelect
                     value={account}
                     onChange={(e) =>
                       setAccount(e.target.value)
@@ -540,7 +541,7 @@ export default function RecordAdvanceModal({
                         {acc}
                       </option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
 
                 {}
@@ -643,7 +644,7 @@ export default function RecordAdvanceModal({
                       Branch
                     </label>
 
-                    <select
+                    <SmartSelect
                       value={branch}
                       onChange={(e) =>
                         setBranch(e.target.value)
@@ -659,7 +660,7 @@ export default function RecordAdvanceModal({
                           {b}
                         </option>
                       ))}
-                    </select>
+                    </SmartSelect>
 
                     <p className="mt-1.5 text-xs leading-4 text-slate-400">
                       Leave blank for a company-level

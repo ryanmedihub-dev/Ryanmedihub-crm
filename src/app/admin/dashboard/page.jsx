@@ -14,6 +14,7 @@ import { AGEING_BUCKET_ORDER, iso, periodRange } from "./dashboardMath";
 import { AttentionRow, BasisTag, SplitBar, StatementPanel, StatementRow } from "./DashboardCards";
 import { buttonClass } from "@/components/ui";
 import { useDashboardData } from "./useDashboardData";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DashboardCharts = dynamic(() => import("@/components/finance/DashboardCharts"), {
   ssr: false,
@@ -161,19 +162,19 @@ export default function AdminDashboard() {
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap shrink-0">
-              <select aria-label="Branch" value={draftBranch} onChange={(e) => setDraftBranch(e.target.value)} className={selectCls}>
+              <SmartSelect aria-label="Branch" value={draftBranch} onChange={(e) => setDraftBranch(e.target.value)} className={selectCls}>
                 <option value="">All branches</option>
                 {ALL_BRANCHES.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
-              </select>
+              </SmartSelect>
               <AccountMultiSelect options={ACCOUNTS} selected={draftAccounts} onChange={setDraftAccounts} />
-              <select aria-label="Period" value={draftPreset} onChange={(e) => setDraftPreset(e.target.value)} className={selectCls}>
+              <SmartSelect aria-label="Period" value={draftPreset} onChange={(e) => setDraftPreset(e.target.value)} className={selectCls}>
                 <option value="month">This month</option>
                 <option value="30">Last 30 days</option>
                 <option value="90">Last 90 days</option>
                 <option value="custom">Custom range</option>
-              </select>
+              </SmartSelect>
               {draftPreset === "custom" && (
                 <>
                   <input

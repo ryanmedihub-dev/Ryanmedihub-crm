@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Loader2, Gift } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
 import { INCENTIVE_PURPOSES, purposeForRole } from "@/constants/incentivePurposes";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const getTodayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
@@ -100,7 +101,7 @@ export default function AddIncentiveModal({ patientId, onClose, onSuccess }) {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Purpose <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -109,7 +110,7 @@ export default function AddIncentiveModal({ patientId, onClose, onSuccess }) {
                 {INCENTIVE_PURPOSES.map((p) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">

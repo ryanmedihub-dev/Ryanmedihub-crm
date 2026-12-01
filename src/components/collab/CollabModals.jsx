@@ -5,6 +5,7 @@ import { Building2, Wallet, X, Loader2 } from "lucide-react";
 import BankRoutingFields from "@/components/BankRoutingFields";
 import { REVENUE_METHODS } from "@/constants/paymentMethods";
 import { formatCurrency } from "@/lib/financeUI";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export const inputCls =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30";
@@ -352,13 +353,13 @@ export function RecordCollectionModal({ collabCase, onClose, onSuccess, toast })
 
             <div>
               <label className={labelCls}>Payment Method</label>
-              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputCls}>
+              <SmartSelect value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputCls}>
                 {[...REVENUE_METHODS, { value: "other", label: "Other" }].map((m) => (
                   <option key={m.value} value={m.value}>
                     {m.label}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
           </div>
         </section>
@@ -613,13 +614,13 @@ export function SettleModal({ clinic, balance, openCases, onClose, onSuccess, to
           </div>
           <div>
             <label className={labelCls}>Mode</label>
-            <select value={mode} onChange={(e) => setMode(e.target.value)} className={inputCls}>
+            <SmartSelect value={mode} onChange={(e) => setMode(e.target.value)} className={inputCls}>
               {["banking", "upi", "cash", "card", "other"].map((m) => (
                 <option key={m} value={m}>
                   {m.toUpperCase()}
                 </option>
               ))}
-            </select>
+            </SmartSelect>
           </div>
         </div>
 

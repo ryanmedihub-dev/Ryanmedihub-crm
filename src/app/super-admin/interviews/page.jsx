@@ -5,6 +5,7 @@ import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import { Eye, RefreshCw, Search, Star } from "lucide-react";
 import { Badge, Button, EmptyState, ErrorState, Modal, Pagination, Skeleton, inputClass, table } from "@/components/ui";
 import { useDebounced } from "@/lib/useDebounced";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const DATE_RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "All Time", "Custom"];
 
@@ -208,18 +209,18 @@ export default function InterviewsPage() {
               <p className="mt-1 text-sm text-gray-500">People who applied online or walked in after scanning the QR code.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label="Date range" value={dateRange} onChange={(e) => setDateRange(e.target.value)} className={inputClass(false, "w-auto pr-8")}>
+              <SmartSelect aria-label="Date range" value={dateRange} onChange={(e) => setDateRange(e.target.value)} className={inputClass(false, "w-auto pr-8")}>
                 {DATE_RANGES.map((r) => <option key={r}>{r}</option>)}
-              </select>
+              </SmartSelect>
               {dateRange === "Custom" && (
                 <>
                   <input type="date" aria-label="From" value={custom.from} onChange={(e) => setCustom((p) => ({ ...p, from: e.target.value }))} className={inputClass(false, "w-auto")} />
                   <input type="date" aria-label="To" value={custom.to} min={custom.from} onChange={(e) => setCustom((p) => ({ ...p, to: e.target.value }))} className={inputClass(false, "w-auto")} />
                 </>
               )}
-              <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass(false, "w-auto pr-8")}>
+              <SmartSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass(false, "w-auto pr-8")}>
                 {HR_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
+              </SmartSelect>
               <Button size="icon" aria-label="Refresh" title="Refresh" onClick={() => fetchCandidates(pagination.page)} disabled={loading}>
                 <RefreshCw className={`w-4 h-4 ${loading && loaded ? "animate-spin" : ""}`} aria-hidden />
               </Button>

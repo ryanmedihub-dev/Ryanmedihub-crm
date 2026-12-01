@@ -13,6 +13,7 @@ import {
   Page, Card, Stats, Status, Btn, DataTable, Empty, Row,
   inr, num, when, day, td, tr, th,
 } from "@/components/stocks/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const BRANCHES = ["All", "Delhi", "Mumbai", "Hyderabad", "Noida"];
 
@@ -500,7 +501,7 @@ export default function StockAuditPage() {
 
             <div className="lg:col-span-3">
               <label htmlFor="audit-event-type" className={filterLabel}>Event type</label>
-              <select
+              <SmartSelect
                 id="audit-event-type"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value)}
@@ -510,12 +511,12 @@ export default function StockAuditPage() {
                 <option value="PURCHASE">Purchases</option>
                 <option value="SALE">Sales</option>
                 <option value="TRANSFER">Transfers</option>
-              </select>
+              </SmartSelect>
             </div>
 
             <div className="lg:col-span-3">
               <label htmlFor="audit-branch" className={filterLabel}>Branch</label>
-              <select
+              <SmartSelect
                 id="audit-branch"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -527,7 +528,7 @@ export default function StockAuditPage() {
                     {b === "All" ? "All branches" : b}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
           </div>
 
@@ -535,7 +536,7 @@ export default function StockAuditPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="audit-date-range" className={filterLabel}>Date range</label>
-              <select
+              <SmartSelect
                 id="audit-date-range"
                 value={dateRange}
                 onChange={(e) => handleDropdownRangeChange(e.target.value)}
@@ -548,7 +549,7 @@ export default function StockAuditPage() {
                   </option>
                 ))}
                 <option value="Custom">Custom</option>
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
@@ -578,7 +579,7 @@ export default function StockAuditPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="audit-vendor" className={filterLabel}>Vendor</label>
-              <select
+              <SmartSelect
                 id="audit-vendor"
                 value={selectedVendor}
                 onChange={(e) => setSelectedVendor(e.target.value)}
@@ -590,12 +591,12 @@ export default function StockAuditPage() {
                     {v}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
               <label htmlFor="audit-product" className={filterLabel}>Product</label>
-              <select
+              <SmartSelect
                 id="audit-product"
                 value={selectedProduct}
                 onChange={(e) => setSelectedProduct(e.target.value)}
@@ -607,12 +608,12 @@ export default function StockAuditPage() {
                     {p}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>
               <label htmlFor="audit-patient" className={filterLabel}>Patient</label>
-              <select
+              <SmartSelect
                 id="audit-patient"
                 value={selectedPatient}
                 onChange={(e) => setSelectedPatient(e.target.value)}
@@ -624,7 +625,7 @@ export default function StockAuditPage() {
                     {pt}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
           </div>
         </div>

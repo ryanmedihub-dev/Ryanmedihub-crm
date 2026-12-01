@@ -11,6 +11,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
 import { formatCurrency } from "@/lib/financeUI";
 import { buttonClass, inputClass } from "@/components/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const SERVICE_PROCEDURES = ["PRP", "GFC", "Alopecia", "Canacot", "Headwash", "Other"];
 
@@ -107,14 +108,14 @@ export default function LineItemsEditor({ kind, items, onChange, medicines = [] 
                     aria-label={`Medicine for ${rowLabel}`}
                   />
                 ) : (
-                  <select
+                  <SmartSelect
                     aria-label={`Service for ${rowLabel}`}
                     value={item.procedure}
                     onChange={(e) => updateItem(item.id, "procedure", e.target.value)}
                     className={inputClass(false, "pr-8")}
                   >
                     {SERVICE_PROCEDURES.map((p) => <option key={p} value={p}>{p}</option>)}
-                  </select>
+                  </SmartSelect>
                 )}
                 {med && (
                   <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-gray-500 tabular-nums">

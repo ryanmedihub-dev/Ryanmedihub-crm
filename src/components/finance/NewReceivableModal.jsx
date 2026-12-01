@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { X, Loader2, FileCheck2 } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
 import { ALL_BRANCHES, COLLAB_BRANCHES } from "@/lib/branches";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const PURPOSES = ["PATIENT_DUE", "COLLAB_SETTLEMENT", "REFUND_DUE", "ADVANCE_RECOVERY", "OTHER"];
 
@@ -228,7 +229,7 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
               <label className={labelClass}>
                 Purpose <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={purpose}
                 onChange={(e) => {
                   setPurpose(e.target.value);
@@ -242,7 +243,7 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
                     {PURPOSE_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </SmartSelect>
             </section>
 
             {}
@@ -259,13 +260,13 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Who owes this? <span className="text-red-500">*</span>
                       </label>
-                      <select value={kind} onChange={(e) => setKind(e.target.value)} className={inputClass}>
+                      <SmartSelect value={kind} onChange={(e) => setKind(e.target.value)} className={inputClass}>
                         <option value="">Select…</option>
                         <option value="PATIENT">Patient</option>
                         <option value="EMPLOYEE">Employee</option>
                         <option value="VENDOR">Vendor</option>
                         <option value="OTHER">Other</option>
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
@@ -359,7 +360,7 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
                       <label className={labelClass}>
                         Clinic <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <SmartSelect
                         value={collabBranch}
                         onChange={(e) => setCollabBranch(e.target.value)}
                         className={inputClass}
@@ -368,13 +369,13 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
                         {COLLAB_BRANCHES.map((b) => (
                           <option key={b} value={b}>{b}</option>
                         ))}
-                      </select>
+                      </SmartSelect>
                     </div>
                   )}
 
                   <div>
                     <label className={labelClass}>Revenue Category</label>
-                    <select
+                    <SmartSelect
                       value={revenueCategory}
                       onChange={(e) => setRevenueCategory(e.target.value)}
                       className={inputClass}
@@ -383,7 +384,7 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
                       {REVENUE_CATEGORIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
-                    </select>
+                    </SmartSelect>
                   </div>
                 </div>
               </section>
@@ -399,13 +400,13 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className={labelClass}>Month</label>
-                    <select value={month} onChange={(e) => setMonth(e.target.value)} className={inputClass}>
+                    <SmartSelect value={month} onChange={(e) => setMonth(e.target.value)} className={inputClass}>
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                         <option key={m} value={m}>
                           {new Date(2000, m - 1).toLocaleString("en", { month: "long" })}
                         </option>
                       ))}
-                    </select>
+                    </SmartSelect>
                   </div>
                   <div>
                     <label className={labelClass}>Year</label>
@@ -464,12 +465,12 @@ export default function NewReceivableModal({ onClose, onSuccess, toast }) {
               <div className="space-y-4">
                 <div>
                   <label className={labelClass}>Branch</label>
-                  <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
+                  <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
                     <option value="">Default (your branch)</option>
                     {ALL_BRANCHES.map((b) => (
                       <option key={b} value={b}>{b}</option>
                     ))}
-                  </select>
+                  </SmartSelect>
                 </div>
                 <div>
                   <label className={labelClass}>Remarks</label>

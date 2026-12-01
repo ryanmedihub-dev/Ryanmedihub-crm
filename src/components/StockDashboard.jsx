@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   MapPin, Package, Search, X, Plus, ShoppingCart, Eye, Pencil, RefreshCw,
-  ArrowLeftRight, ArrowRight, SlidersHorizontal,
+  ArrowLeftRight, ArrowRight, SlidersHorizontal, Download,
 } from "lucide-react";
 import {
   Page, Card, Stats, Status, Chip, Btn, IconBtn, DataTable, Empty,
   input, inr, compact, num, day, td, tr,
 } from "@/components/stocks/ui";
+import SmartSelect from "@/components/ui/SmartSelect";
+import { exportWorkbook } from "@/lib/exportToExcel";
 
 const BRANCHES = ["All", "Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon"];
 
@@ -84,6 +86,28 @@ export default function StockDashboard({ config = {} }) {
     }
   };
 
+  const handleExport = () => exportWorkbook({
+    filename: `Stocks_${selectedLoc}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheets: [{
+      name: "Stocks",
+      rows: stocks.map((s) => ({
+        Product: s.name,
+        Branch: s.location || "",
+        Quantity: s.totalQuantity ?? 0,
+        Unit: s.unit || "",
+        Weight: s.weight ?? "",
+        MRP: s.mrp ?? 0,
+        "Purchase Amt": s.purchaseAmt ?? 0,
+        "Sold Amt": s.soldAmt ?? 0,
+        "GST No": s.gstNo || "",
+        Expiry: s.expiry ? new Date(s.expiry).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }) : "",
+        "Created By": s.createdBy?.name || "",
+      })),
+      colWidths: [30, 12, 10, 8, 8, 12, 14, 12, 18, 12, 18],
+      currencyCols: ["MRP", "Purchase Amt", "Sold Amt"],
+    }],
+  });
+
   const handleRefresh = () => { setRefreshing(true); fetchStocks(); };
 
   const handleClear = () => {
@@ -118,6 +142,7 @@ export default function StockDashboard({ config = {} }) {
       actions={
         <>
           <IconBtn icon={RefreshCw} label="Refresh" onClick={handleRefresh} disabled={refreshing || loading} />
+          <Btn icon={Download} onClick={handleExport} disabled={loading || !stocks.length}>Download Excel</Btn>
           {showPurchase && (
             <Btn icon={ShoppingCart} onClick={() => router.push(purchasePath)}>Record purchase</Btn>
           )}
@@ -214,13 +239,13 @@ export default function StockDashboard({ config = {} }) {
           {branchLocked ? (
             <Chip icon={MapPin}>{userBranch}</Chip>
           ) : (
-            <select
+            <SmartSelect
               value={selectedLoc}
               onChange={(e) => handleLocationChange(e.target.value)}
               className={`${input} sm:w-44 sm:shrink-0`}
             >
               {BRANCHES.map((b) => <option key={b} value={b}>{b === "All" ? "All branches" : b}</option>)}
-            </select>
+            </SmartSelect>
           )}
 
           <label className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-500 shadow-xs">

@@ -8,6 +8,7 @@ import TransactionSummaryPanel from "@/components/TransactionSummaryPanel";
 import { BranchDateRemarks } from "@/components/RevenueSection";
 import useMasterData from "@/lib/useMasterData";
 import { Wallet, Save, Loader2 } from "lucide-react";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function DirectExpenseSection({
   data, onChange, vendors, branches, onSave, saving = false, saveLabel = "Save Expense",
@@ -78,7 +79,7 @@ export default function DirectExpenseSection({
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Expense Category <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.expenseCategory}
                 onChange={(e) => set({ expenseCategory: e.target.value, expenseType: "" })}
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
@@ -90,13 +91,13 @@ export default function DirectExpenseSection({
                 {DIRECT_EXPENSE_CATEGORY_OPTIONS.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
             <div>
               <label className="block text-[13px] font-medium text-gray-700 mb-1.5">
                 Expense Type <span className="text-red-500">*</span>
               </label>
-              <select
+              <SmartSelect
                 value={data.expenseType}
                 onChange={(e) => set({ expenseType: e.target.value })}
                 disabled={!data.expenseCategory}
@@ -109,7 +110,7 @@ export default function DirectExpenseSection({
                 {getExpenseTypes(data.expenseCategory).map((type) => (
                   <option key={type} value={type}>{type}</option>
                 ))}
-              </select>
+              </SmartSelect>
             </div>
 
             <div>

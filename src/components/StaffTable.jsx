@@ -12,6 +12,7 @@ import { fetchInterleavedRows } from "@/lib/finance/headedExport";
 import { useToast } from "@/components/Toast";
 import { buttonClass, inputClass } from "@/components/ui";
 import { confirmAction } from "@/components/ui/confirm";
+import SmartSelect from "@/components/ui/SmartSelect";
 
 const CATEGORY_OPTIONS = ["Doctor", "Agent", "Counsellor", "Technician", "Implanter", "Others", "Hr"];
 
@@ -528,7 +529,7 @@ export default function StaffTable({ config = {} }) {
                   onChange={(e) => setFilter("empId", e.target.value)}
                   className={inputClass(false, "sm:w-40")}
                 />
-                <select
+                <SmartSelect
                   value={filters.status}
                   onChange={(e) => setFilter("status", e.target.value)}
                   className={inputClass(false, "sm:w-36 pr-8")}
@@ -536,7 +537,7 @@ export default function StaffTable({ config = {} }) {
                   <option value="">Any status</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
-                </select>
+                </SmartSelect>
               </div>
               <p className="text-xs font-medium text-slate-500">
                 {loading ? "Loading…" : (
@@ -765,13 +766,13 @@ export default function StaffTable({ config = {} }) {
                 )}
               </p>
               <div className="flex items-center gap-2.5">
-                <select
+                <SmartSelect
                   value={perPage}
                   onChange={(e) => setPerPage(+e.target.value)}
                   className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10"
                 >
                   {[10, 25, 50].map((n) => <option key={n} value={n}>{n} / page</option>)}
-                </select>
+                </SmartSelect>
                 <div className="flex items-center gap-1">
                   <button aria-label="Previous page"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -977,13 +978,13 @@ function FilterDateInput({ label, value, onChange }) {
 
 function FilterSelect({ value, onChange, options }) {
   return (
-    <select
+    <SmartSelect
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10"
     >
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+    </SmartSelect>
   );
 }
 
