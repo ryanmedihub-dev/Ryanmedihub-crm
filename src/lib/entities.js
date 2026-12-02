@@ -1,0 +1,79 @@
+// Entity (books) separation: Ryan Medihub vs La Dolce (Mumbai).
+// The entity of a finance document is DERIVED from its branch — there is no stored
+// entity on documents. Every entity filter in the app must come from this file.
+// Server + client safe: no mongoose / next-auth imports.
+import { ALL_BRANCHES } from "./branches.js";
+
+export const ENTITY = { RYAN: "RYAN", LADOLCE: "LADOLCE", ALL: "ALL" };
+
+export const ENTITIES = {
+  RYAN: { key: "RYAN", label: "Ryan Medihub" },
+  LADOLCE: { key: "LADOLCE", label: "La Dolce", branches: ["Mumbai"] },
+};
+
+export const LADOLCE_BRANCHES = ENTITIES.LADOLCE.branches;
+export const ENTITY_COOKIE = "crm_entity";
+
+export function parseEntity(value) {
+  const v = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return v in ENTITY ? v : null;
+}
+
+export function entityOfBranch(branch) {
+  return LADOLCE_BRANCHES.includes(branch) ? ENTITY.LADOLCE : ENTITY.RYAN;
+}
+
+export function branchesOfEntity(entity) {
+  if (entity === ENTITY.LADOLCE) return [...LADOLCE_BRANCHES];
+  if (entity === ENTITY.RYAN) return ALL_BRANCHES.filter((b) => !LADOLCE_BRANCHES.includes(b));
+  return [...ALL_BRANCHES];
+}
+
+export function branchAllowed(entity, branch) {
+  if (entity === ENTITY.ALL) return true;
+  return entityOfBranch(branch) === entity;
+}
+
+export function isMultiEntityRole(role) {
+  return role === "super-admin" || role === "owner";
+}
+
+export function defaultEntityFor({ role, branch } = {}) {
+  return isMultiEntityRole(role) ? ENTITY.ALL : entityOfBranch(branch);
+}
+
+// The entity a request should be scoped to. activeEntity is set by getScopedSession
+// (entityContext.js); entity comes from the JWT; the last fallback covers tokens
+// minted before User.entity existed.
+export function sessionEntity(session) {
+  const u = session?.user || {};
+  return parseEntity(u.activeEntity) || parseEntity(u.entity) || defaultEntityFor(u);
+}
+
+// RYAN uses $nin so docs with a null / missing branch stay on the Ryan side.
+export function entityBranchFilter(entity, field = "branch") {
+  if (entity === ENTITY.LADOLCE) return { [field]: { $in: [...LADOLCE_BRANCHES] } };
+  if (entity === ENTITY.RYAN) return { [field]: { $nin: [...LADOLCE_BRANCHES] } };
+  return {};
+}
+
+// Narrows a filter a route already built (resolveBranchFilter, ?branch= …) to an entity.
+// Other keys of the existing filter are kept. `field` is a flat (possibly dotted) key.
+export function mergeBranchFilter(entity, existingFilter = {}, field = "branch") {
+  const base = { ...(existingFilter || {}) };
+  if (entity !== ENTITY.LADOLCE && entity !== ENTITY.RYAN) return base;
+  if (!(field in base)) return { ...base, ...entityBranchFilter(entity, field) };
+
+  const cur = base[field];
+  if (cur === null || typeof cur === "string") {
+    base[field] = branchAllowed(entity, cur) ? cur : { $in: [] };
+    return base;
+  }
+  if (cur && typeof cur === "object" && Object.keys(cur).length === 1 && Array.isArray(cur.$in)) {
+    base[field] = { $in: cur.$in.filter((b) => branchAllowed(entity, b)) };
+    return base;
+  }
+  // Any other operator shape: AND it with the entity filter rather than rewriting it.
+  const { [field]: _drop, ...rest } = base;
+  return { ...rest, $and: [...(rest.$and || []), { [field]: cur }, entityBranchFilter(entity, field)] };
+}

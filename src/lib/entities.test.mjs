@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import {
+  ENTITY, entityOfBranch, branchesOfEntity, entityBranchFilter, mergeBranchFilter,
+  branchAllowed, isMultiEntityRole, defaultEntityFor, parseEntity, sessionEntity,
+} from "./entities.js";
+import { ALL_BRANCHES } from "./branches.js";
+
+// entityOfBranch: null / unknown / collab city / "All" → RYAN
+assert.equal(entityOfBranch("Mumbai"), "LADOLCE");
+for (const b of [null, undefined, "", "Delhi", "Patna", "All", "Collab", "Nowhere"]) assert.equal(entityOfBranch(b), "RYAN");
+
+// branchesOfEntity
+assert.deepEqual(branchesOfEntity("LADOLCE"), ["Mumbai"]);
+assert.equal(branchesOfEntity("RYAN").length, ALL_BRANCHES.length - 1);
+assert.ok(!branchesOfEntity("RYAN").includes("Mumbai") && branchesOfEntity("RYAN").includes("Patna"));
+assert.deepEqual(branchesOfEntity("ALL"), ALL_BRANCHES);
+
+// entityBranchFilter
+assert.deepEqual(entityBranchFilter("ALL"), {});
+assert.deepEqual(entityBranchFilter("LADOLCE"), { branch: { $in: ["Mumbai"] } });
+assert.deepEqual(entityBranchFilter("RYAN", "personal.branch"), { "personal.branch": { $nin: ["Mumbai"] } });
+
+// mergeBranchFilter
+const NONE = { $in: [] };
+assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: "Delhi" }), { branch: NONE }); // impossible
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: "Mumbai" }), { branch: NONE }); // impossible
+assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: "Mumbai" }), { branch: "Mumbai" });
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: "Delhi", isCancelled: false }), { branch: "Delhi", isCancelled: false });
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: { $in: ["Delhi", "Mumbai", "Patna"] } }), { branch: { $in: ["Delhi", "Patna"] } });
+assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: { $in: ["Patna", "Pune"] } }), { branch: NONE }); // collab-only ∩ La Dolce
+assert.deepEqual(mergeBranchFilter("LADOLCE", {}), { branch: { $in: ["Mumbai"] } });
+assert.deepEqual(mergeBranchFilter("RYAN", undefined), { branch: { $nin: ["Mumbai"] } });
+assert.deepEqual(mergeBranchFilter("ALL", { branch: "Delhi" }), { branch: "Delhi" });
+assert.deepEqual(mergeBranchFilter("ALL", {}), {});
+// nested (dotted) field, other keys kept
+assert.deepEqual(
+  mergeBranchFilter("LADOLCE", { "personal.branch": "Delhi", status: "x" }, "personal.branch"),
+  { "personal.branch": NONE, status: "x" },
+);
+assert.deepEqual(
+  mergeBranchFilter("RYAN", { status: "x" }, "personal.branch"),
+  { status: "x", "personal.branch": { $nin: ["Mumbai"] } },
+);
+// unknown operator shape → $and, existing $and preserved
+assert.deepEqual(
+  mergeBranchFilter("LADOLCE", { branch: { $ne: "Delhi" }, $and: [{ a: 1 }] }),
+  { $and: [{ a: 1 }, { branch: { $ne: "Delhi" } }, { branch: { $in: ["Mumbai"] } }] },
+);
+// input not mutated
+const input = { branch: "Delhi" };
+mergeBranchFilter("LADOLCE", input);
+assert.deepEqual(input, { branch: "Delhi" });
+
+// branchAllowed — null branch counts as Ryan
+assert.equal(branchAllowed("RYAN", null), true);
+assert.equal(branchAllowed("LADOLCE", null), false);
+assert.equal(branchAllowed("LADOLCE", "Mumbai"), true);
+assert.equal(branchAllowed("RYAN", "Mumbai"), false);
+assert.equal(branchAllowed("ALL", "Mumbai"), true);
+
+// roles / defaults / parsing
+assert.equal(isMultiEntityRole("owner"), true);
+assert.equal(isMultiEntityRole("super-admin"), true);
+assert.equal(isMultiEntityRole("admin"), false);
+assert.equal(defaultEntityFor({ role: "super-admin", branch: "Mumbai" }), "ALL");
+assert.equal(defaultEntityFor({ role: "reception", branch: "Mumbai" }), "LADOLCE");
+assert.equal(defaultEntityFor({ role: "admin", branch: "All" }), "RYAN");
+assert.equal(defaultEntityFor({ role: "collab", branch: "Collab" }), "RYAN");
+assert.equal(parseEntity("ladolce"), "LADOLCE");
+assert.equal(parseEntity("ALL"), "ALL");
+assert.equal(parseEntity("x"), null);
+assert.equal(parseEntity(undefined), null);
+
+// sessionEntity: activeEntity > entity > derived (old tokens)
+assert.equal(sessionEntity({ user: { role: "owner", entity: "ALL", activeEntity: "LADOLCE" } }), "LADOLCE");
+assert.equal(sessionEntity({ user: { role: "admin", entity: "LADOLCE" } }), "LADOLCE");
+assert.equal(sessionEntity({ user: { role: "reception", branch: "Mumbai" } }), "LADOLCE");
+assert.equal(sessionEntity(null), "RYAN");
+assert.equal(ENTITY.ALL, "ALL");
+
+console.log("entities.test.mjs: all assertions passed");

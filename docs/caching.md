@@ -12,8 +12,15 @@ doesn't add HTTP timeouts to every request.
 This is a multi-branch, multi-role system (`resolveBranchFilter()` in `src/lib/branches.js`) —
 the same URL returns different data for a Delhi admin, a Collab user, and an owner. Any route
 whose response depends on the session **must** pass `session` into `cacheKey()`, which folds
-`role` and `branch` into the key. Omitting it on a scoped route is a data-leak bug, not a
+`role`, `branch` and the **entity** (`e=RYAN|LADOLCE|ALL`, from `sessionEntity()` in
+`src/lib/entities.js`) into the key. Omitting it on a scoped route is a data-leak bug, not a
 performance trade-off.
+
+The entity matters because a super-admin / owner can switch between Ryan Medihub, La Dolce and
+Combined (the `crm_entity` cookie, resolved by `getScopedSession()` in `src/lib/entityContext.js`).
+Their role and branch never change, so without `e=` a "La Dolce" response would be served to
+the same user viewing "Combined". A route that builds its key **without** `session` (e.g. keyed on
+an already-resolved branch) must put the entity into `parts` itself.
 
 ## Namespaces
 
@@ -47,6 +54,9 @@ Fixed list — add a new one here before using it in code.
 | `master-data/lists` (global, not session-scoped — same for every role) | 60s |
 
 ## `CACHE_VERSION`
+
+The code default is `v2` (bumped for the entity separation). An explicit `CACHE_VERSION` env var
+overrides it; the `e=` segment changed every session-scoped key anyway, so old keys can't match.
 
 Bump the `CACHE_VERSION` env var on any deploy that changes the *shape* of a cached payload
 (new/renamed field, different array vs object, etc.). It's prefixed into every key
