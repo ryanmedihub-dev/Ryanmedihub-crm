@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import mongoose from "mongoose";
+import { loadLibs, measure as sharedMeasure } from "./_measure.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OURS = path.resolve(HERE, "../..");
@@ -23,20 +24,8 @@ const compareRoot = args.includes("--compare") ? path.resolve(args[args.indexOf(
 
 await mongoose.connect(process.env.MONGODB_URI);
 
-async function loadLibs(root) {
-  const lib = (p) => import(pathToFileURL(path.join(root, "src", p)).href);
-  const [{ default: Transactions }, { default: Payable }, { default: Receivable }, rollup, pay, rec, cf, fin, md] = await Promise.all([
-    lib("models/Transactions.js"), lib("models/Payable.js"), lib("models/Receivable.js"),
-    lib("lib/accountRollup.js"), lib("lib/payableAggregation.js"), lib("lib/receivableAggregation.js"),
-    lib("lib/cashFlowAggregation.js"), lib("lib/owner/metrics/finance.js"), lib("lib/masterData/index.js"),
-  ]);
-  if (md.warmup) await md.warmup();
-  return { Transactions, Payable, Receivable, ...rollup, ...pay, ...rec, ...cf, ...fin };
-}
-
 const { mergeBranchFilter } = await import(pathToFileURL(path.join(OURS, "src/lib/entities.js")).href);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const sum = (rows, k) => r2(rows.reduce((t, r) => t + (Number(r[k]) || 0), 0));
 
 function ranges() {
   const now = new Date();
@@ -49,32 +38,7 @@ function ranges() {
   };
 }
 
-// `entity` is ignored by pre-phase libs (they have no such option) → they return ALL.
-async function measure(L, { from, to }, entity) {
-  const out = {};
-  const rev = await L.Transactions.aggregate([
-    { $match: mergeBranchFilter(entity, { costType: "Revenue", approvalStatus: { $nin: ["PENDING", "REJECTED"] }, date: { $gte: new Date(from), $lte: new Date(to) } }) },
-    { $group: { _id: "$transactionCategory", total: { $sum: "$amount" } } },
-  ]);
-  for (const r of rev) out[`revenue.${r._id || "none"}`] = r2(r.total);
-  const prof = await L.getBranchProfitability({ from, to, entity });
-  out["profitability.revenue"] = prof.totals.revenue;
-  out["profitability.expense"] = prof.totals.expense;
-  out["expenses.total"] = (await L.getExpenseSummary({ from, to, entity })).totalExpense;
-  const pay = await L.Payable.aggregate(L.buildPayableGroupedStages(L.Transactions.collection.name, { level: 1, from, to, entity }));
-  for (const k of ["opening", "movement", "settled", "closing"]) out[`payables.${k}`] = sum(pay, k);
-  const rec = await L.Receivable.aggregate(L.buildReceivableGroupedStages(L.Transactions.collection.name, { level: 1, from, to, entity }));
-  for (const k of ["opening", "movement", "settled", "closing"]) out[`receivables.${k}`] = sum(rec, k);
-  for (const costType of ["Revenue", "Expenses"]) {
-    const cfRows = await L.Transactions.aggregate(L.buildCashFlowGroupedStages({ level: 1, costType, from, to, entity }));
-    out[`cashflow.${costType}.movement`] = sum(cfRows, "movement");
-    out[`cashflow.${costType}.opening`] = sum(cfRows, "opening");
-  }
-  for (const a of await L.getAccountRollup({ from, to, entity })) {
-    for (const k of ["opening", "movement", "settled", "closing"]) out[`account.${a.key}.${k}`] = a[k];
-  }
-  return out;
-}
+const measure = (L, range, entity) => sharedMeasure(L, range, entity, { mergeBranchFilter });
 
 let failures = 0;
 const fail = (msg) => { failures++; console.log("  ✗", msg); };

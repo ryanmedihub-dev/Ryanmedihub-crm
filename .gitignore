@@ -46,3 +46,4 @@ scripts/reports/dryrun_direct_import_*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+scripts/entity/out/
