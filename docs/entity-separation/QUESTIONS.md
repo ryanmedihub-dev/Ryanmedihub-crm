@@ -65,3 +65,19 @@ These are exactly the values the migration will write, so nothing changes when i
 **Q18. Account checks on edits fire only when the account or branch changes.** The 6 mis-routed legacy rows (D2) can still have their amount / notes edited. Moving them, or changing their account, must pick a valid account.
 
 **Q19. Close-book "Opening balances" in the Combined view lists Ryan's company-level seeds only.** Per-branch seeds of both books are listed. Company-level seeds are per books now, and the screen shows one row per account; marked with a `ponytail:` comment.
+
+
+## Phase 5
+
+**Q20. Browser check still to do (needs a person with logins).** Run `npm run dev`, then at 1440px, in light and dark:
+1. **super-admin:** the switcher sits in the header. Click Ryan Medihub, then La Dolce, then Combined: the page reloads each time, and the admin dashboard totals change (Combined = Ryan + La Dolce).
+2. **owner:** the switcher sits in the owner top bar, and `/owner/finance` follows it.
+3. **La Dolce admin** (e.g. Shaukeen, branch Mumbai): the brand reads "La Dolce", the badge reads "La Dolce", there is no Collab Settlement in the sidebar, and Transactions shows only Mumbai rows.
+4. **Ryan admin:** the badge reads "Ryan Medihub" and there are no Mumbai rows.
+5. **manage-users:** the Books field and column are there; choosing branch Mumbai switches Books to La Dolce.
+
+Save screenshots to `docs/entity-separation/screens/`.
+
+**Q21. The brand keeps the "R" mark for La Dolce.** The pack says "same mark, same styling", so only the word changes. Say so if La Dolce should get its own letter.
+
+**Q22. Admin / super-admin `/reports` pages are not redesigned (your rule).** Only their Excel export gained the books in the file name and first row. Exports from reception / collab / super-admin report pages that write files themselves (patient-centric reports) are unchanged.

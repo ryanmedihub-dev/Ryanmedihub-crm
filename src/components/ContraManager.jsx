@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { useToast } from "@/components/Toast";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
@@ -164,11 +165,12 @@ export default function ContraManager() {
       "Moves balances": r.isCancelled ? "No" : "Yes",
       "Recorded by": r.createdBy?.name || "",
     }));
-    const ws = utils.json_to_sheet(sheet);
+    const books = await currentBooks();
+    const ws = booksSheet(utils, sheet, books);
     ws["!cols"] = [13, 20, 20, 14, 12, 22, 30, 11, 15, 18].map((wch) => ({ wch }));
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Contra Entries");
-    writeFile(wb, `contra-entries_${status}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    writeFile(wb, booksFileName(`contra-entries_${status}_${new Date().toISOString().slice(0, 10)}.xlsx`, books));
   };
 
   return (

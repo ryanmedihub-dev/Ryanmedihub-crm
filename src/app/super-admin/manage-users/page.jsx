@@ -5,6 +5,10 @@ import { Crown, Plus, Search, Shield, Trash2, Edit3, X, Eye, EyeOff } from "luci
 import { confirmAction } from "@/components/ui/confirm";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import SmartSelect from "@/components/ui/SmartSelect";
+import { ENTITIES, defaultEntityFor, isMultiEntityRole } from "@/lib/entities";
+
+// Books shown for a user (rows saved before User.entity existed fall back to the derived value).
+const booksLabel = (u) => (isMultiEntityRole(u.role) ? "All books" : ENTITIES[u.entity || defaultEntityFor(u)]?.label || "—");
 
 const ALL_ROLES = ["super-admin", "admin", "sales", "reception", "collab", "surgery", "counsellor", "stock", "hr"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon", "Collab", "All"];
@@ -28,6 +32,7 @@ function UserModal({ user, onClose, onSuccess }) {
     email:    user?.email    || "",
     role:     user?.role     || "reception",
     branch:   user?.branch   || "All",
+    entity:   user?.entity   || defaultEntityFor({ role: user?.role || "reception", branch: user?.branch || "All" }),
     password: "",
   });
   const [showPwd, setShowPwd] = useState(false);
@@ -35,7 +40,9 @@ function UserModal({ user, onClose, onSuccess }) {
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
-    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    // Books default follows the branch: Mumbai → La Dolce, otherwise Ryan Medihub.
+    setForm((p) => ({ ...p, [name]: value, ...(name === "branch" ? { entity: value === "Mumbai" ? "LADOLCE" : "RYAN" } : {}) }));
     setError("");
   };
 
@@ -44,9 +51,11 @@ function UserModal({ user, onClose, onSuccess }) {
     setLoading(true);
     setError("");
     try {
+      // super-admin / owner always see all books — the model forces it, so no entity is sent.
+      const payload = isMultiEntityRole(form.role) ? { ...form, entity: undefined } : form;
       const body = isEdit
-        ? { userId: user._id, ...form }
-        : form;
+        ? { userId: user._id, ...payload }
+        : payload;
       const url = isEdit
         ? "/api/admin/users/update-user"
         : "/api/admin/users/create-user";
@@ -124,6 +133,19 @@ function UserModal({ user, onClose, onSuccess }) {
                 ))}
               </SmartSelect>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Books</label>
+            {isMultiEntityRole(form.role) ? (
+              <p className="h-9 flex items-center text-sm text-gray-500">All books</p>
+            ) : (
+              <SmartSelect name="entity" value={form.entity} onChange={handleChange} className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs placeholder:text-gray-400 hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full">
+                <option value="RYAN" disabled={form.branch === "Mumbai"}>Ryan Medihub</option>
+                <option value="LADOLCE" disabled={!["Mumbai", "All"].includes(form.branch)}>La Dolce</option>
+              </SmartSelect>
+            )}
+            <p className="mt-1 text-xs text-gray-500">Which company&apos;s finance this user sees. A change takes effect within 5 minutes — no re-login needed.</p>
           </div>
 
           <div>
@@ -329,7 +351,7 @@ export default function SuperAdminManageUsers() {
             <table className="min-w-full divide-y divide-gray-100">
               <thead className="bg-gray-50">
                 <tr>
-                  {["User", "Role", "Branch", "Last Login", "Created", "Actions"].map((h) => (
+                  {["User", "Role", "Branch", "Books", "Last Login", "Created", "Actions"].map((h) => (
                     <th key={h} className="px-5 py-3 text-left text-xs font-medium text-gray-500">{h}</th>
                   ))}
                 </tr>
@@ -337,7 +359,7 @@ export default function SuperAdminManageUsers() {
               <tbody className="divide-y divide-gray-50">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-gray-400 text-sm">
+                    <td colSpan={7} className="px-5 py-12 text-center text-gray-400 text-sm">
                       No users found
                     </td>
                   </tr>
@@ -361,6 +383,7 @@ export default function SuperAdminManageUsers() {
                         </span>
                       </td>
                       <td className="px-5 py-3 text-sm text-gray-600">{u.branch || "—"}</td>
+                      <td className="px-5 py-3 text-sm text-gray-600">{booksLabel(u)}</td>
                       <td className="px-5 py-3 text-sm text-gray-500">
                         {u.lastLogin ? new Date(u.lastLogin).toLocaleDateString("en-IN") : "Never"}
                       </td>

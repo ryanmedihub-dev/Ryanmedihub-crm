@@ -189,3 +189,30 @@ Checks: `scripts/entity/phase4-checks.mjs`. It disables every Mongoose write in 
 | `lib/periodLock.js` | `checkPeriodLock({ furtherMode, date, branch }, next)` locks per `entityOfBranch(branch)`. An edit into another branch checks the target books too. A missing `branch` means either books' close blocks (conservative). "All accounts closed" counts that books' accounts. `loadClosedPeriodSnapshot(entity?)`, `blockReasonFromSnapshot(…, entity)` |
 | callers | all ~20 object-literal callers now pass the branch. The grouped routes' lock badges use the viewed entity (Combined = either books) |
 | **Audit F2** | fixed: the four legacy create routes call `checkPeriodLock` (423, `periodLocked: true`) |
+
+
+---
+
+# Phase 5 — UI
+
+| Piece | What |
+|---|---|
+| `components/EntitySwitcher.jsx` | `EntitySwitcher`: segmented **Ryan Medihub \| La Dolce \| Combined** (FilterBar `Segmented`, `role="radiogroup"`, `aria-label="Books"`), only for super-admin / owner. It writes the `crm_entity` cookie (`path=/; max-age=1y; SameSite=Lax`) and then reloads the page. The initial value comes from the cookie (missing → Combined). Labels shorten to Ryan / LDC / All below `md`. `EntityBadge`: neutral `Badge` with a fixed user's books |
+| `Sidebars/AppSidebar.jsx` | the badge sits after the breadcrumb and the switcher left of page search. Brand reads "La Dolce" for a fixed La Dolce user ("RyanCRM" otherwise, same mark). Items marked `ryanOnly` are hidden while La Dolce's books are on screen (fixed La Dolce user, or the switcher on La Dolce) |
+| `owner/OwnerTopbar.js` | switcher first in the top actions |
+| Excel exports | `exportWorkbook` (all finance exports incl. `lib/finance/*Export.js`, payments, receipts, vendors, staff finance, entries report) plus the direct writers (close book, contra, suspense, dashboard drill-down, admin reports) put the books in the file name (`…_LaDolce.xlsx`, `…_RyanMedihub.xlsx`, `…_Combined.xlsx`) and a first row "Books: La Dolce" / "Books: Combined (Ryan Medihub + La Dolce)". Currency formatting and autofilter shifted by one row. The stock export opts out (`books: false`, shared data) |
+| User management | `/super-admin/manage-users` (its own `UserModal`) and `components/UserFormModal.jsx` (currently unused) get a **Books** field. Super-admin / owner show read-only "All books". It defaults from the branch (Mumbai → La Dolce, otherwise Ryan); invalid combinations are disabled; a hint says changes apply within 5 minutes. A "Books" column is added to the list. The create / update APIs accept `entity` and return model validation errors as the modal's message (400) |
+| Close book | Combined view: one quiet line "Combined view — choose Ryan Medihub or La Dolce to close books." (Phase 4 hides the buttons) |
+
+## Ryan-only navigation (hidden in a La Dolce view)
+
+| Item | Why |
+|---|---|
+| Admin → **Collab Settlement** (`/admin/collab-settlement`, incl. `/patient`) | collab clinics are all Ryan's books; the API returns empty lists / 403 for La Dolce (Phase 2 / 3), so a direct visit shows the page's normal empty state |
+| The whole **collab** panel | collab users are always Ryan (branch "Collab") — no La Dolce user can reach it |
+
+Nothing else returns Ryan-only data: every other finance screen follows the active books (Phase 3).
+
+## Not done in this session
+
+The browser screenshots (`docs/entity-separation/screens/`, light + dark at 1440px) need a browser and test logins, and neither is available here (no Playwright / Puppeteer in the repo, no browser tool attached). The same scenarios are covered server-side by `phase3-route-checks.mjs` (Ryan admin: no Mumbai rows; La Dolce admin: Mumbai only; Combined: both) and the baseline (Combined = Ryan + La Dolce). See the manual checklist in QUESTIONS.md Q20.

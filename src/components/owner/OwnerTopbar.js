@@ -5,6 +5,7 @@ import { useShell } from "./ShellContext";
 import AiStatusBeacon from "./ai/AiStatusBeacon";
 import { relativeTime } from "@/lib/ai/client/aiLabels";
 import { Menu, Sun, Moon, Sparkles } from "lucide-react";
+import EntitySwitcher from "@/components/EntitySwitcher";
 
 function aiStatusText(aiState) {
   if (!aiState) return null;
@@ -46,6 +47,7 @@ export default function OwnerTopbar({ title, subtitle, controls, aiState }) {
       </div>
 
       <div className="top-actions">
+        <EntitySwitcher />
         <AiStatusBeacon />
         <button type="button" className="ai-cmdk-btn" onClick={openCommandBar} title="Ask AI or search commands (⌘K)">
           <Sparkles size={14} className="ai-cmdk-icon" />

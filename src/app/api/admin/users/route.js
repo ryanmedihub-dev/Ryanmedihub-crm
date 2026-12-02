@@ -18,7 +18,7 @@ export async function GET(req) {
     await connectDB();
 
     const users = await User.find({})
-      .select('name email role branch createdAt lastLogin')
+      .select('name email role branch entity createdAt lastLogin')
       .sort({ createdAt: -1 })
       .lean();
 

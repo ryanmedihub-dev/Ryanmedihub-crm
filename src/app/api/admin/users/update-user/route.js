@@ -19,7 +19,7 @@ export async function POST(req) {
 
     await connectDB();
 
-    const { userId, name, email, role, branch, password } = await req.json();
+    const { userId, name, email, role, branch, password, entity } = await req.json();
 
     if (!userId) {
       return NextResponse.json(
@@ -89,6 +89,12 @@ export async function POST(req) {
       user.branch = branch;
     }
 
+    // Books (RYAN / LADOLCE); validated by the model. Takes effect within the 5-minute session
+    // revalidation, no re-login needed.
+    if (entity !== undefined) {
+      user.entity = entity || null;
+    }
+
     if (password) {
       if (password.length < 6) {
         return NextResponse.json(
@@ -111,11 +117,17 @@ export async function POST(req) {
         email: user.email,
         role: user.role,
         branch: user.branch,
+        entity: user.entity,
         sessionVersion: user.sessionVersion,
       }
     });
 
   } catch (error) {
+    if (error?.name === "ValidationError") {
+      // Model rules (User pre-validate): books vs role / branch — shown in the modal as-is.
+      const first = Object.values(error.errors || {})[0];
+      return NextResponse.json({ success: false, message: first?.message || error.message, field: first?.path }, { status: 400 });
+    }
     console.error("Update user error:", error);
     return NextResponse.json(
       { success: false, message: "An error occurred while updating user" },

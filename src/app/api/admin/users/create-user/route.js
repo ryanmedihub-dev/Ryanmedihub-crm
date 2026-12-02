@@ -18,7 +18,7 @@ export async function POST(req) {
 
     await connectDB();
 
-    const { name, email, password, role: newRole, branch } = await req.json();
+    const { name, email, password, role: newRole, branch, entity } = await req.json();
 
     if (!name || !email || !password || !newRole) {
       return NextResponse.json(
@@ -73,6 +73,8 @@ export async function POST(req) {
       password,
       role: newRole,
       branch: branch || 'All',
+      // null → derived from role / branch by the model (Mumbai → La Dolce)
+      entity: entity || null,
       sessionVersion: 0,
     });
 
@@ -89,10 +91,16 @@ export async function POST(req) {
         email: newUser.email,
         role: newUser.role,
         branch: newUser.branch,
+        entity: newUser.entity,
       }
     });
 
   } catch (error) {
+    if (error?.name === "ValidationError") {
+      // Model rules (User pre-validate): books vs role / branch — shown in the modal as-is.
+      const first = Object.values(error.errors || {})[0];
+      return NextResponse.json({ success: false, message: first?.message || error.message, field: first?.path }, { status: 400 });
+    }
     console.error("Create user error:", error);
     return NextResponse.json(
       { success: false, message: "An error occurred while creating user" },

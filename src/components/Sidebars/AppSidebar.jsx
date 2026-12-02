@@ -9,6 +9,8 @@ import {
   PanelLeftClose, PanelLeftOpen, Search, Sun, X,
 } from "lucide-react";
 import { readTheme, saveTheme } from "@/lib/theme";
+import EntitySwitcher, { EntityBadge } from "@/components/EntitySwitcher";
+import { sessionEntity } from "@/lib/entities";
 
 const COLLAPSE_KEY = "sidebar-collapsed";
 const GROUPS_KEY = "sidebar-groups-closed";
@@ -102,9 +104,15 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, sideb
   const isActive = (href, exact) =>
     exact ? pathname === href : pathname === href || pathname?.startsWith(href + "/");
   const allowed = (roles) => !roles || roles.includes(role);
+  // Items marked ryanOnly (e.g. Collab Settlement — collab clinics are Ryan's books) are hidden
+  // whenever La Dolce's books are on screen.
+  const ladolceView = !!session?.user && sessionEntity(session) === "LADOLCE";
+  const shownItem = (i) => allowed(i.roles) && !(i.ryanOnly && ladolceView);
+  // Brand: a fixed La Dolce user sees "La Dolce"; everyone else keeps "RyanCRM".
+  const brand = session?.user?.entity === "LADOLCE" ? "La Dolce" : "RyanCRM";
   const visibleSections = sections
     .filter((s) => allowed(s.roles))
-    .map((s) => ({ ...s, items: s.items.filter((i) => allowed(i.roles)) }))
+    .map((s) => ({ ...s, items: s.items.filter(shownItem) }))
     .filter((s) => s.items.length);
 
   // Breadcrumb: the deepest nav entry that owns the current path.
@@ -192,6 +200,9 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, sideb
           </ol>
         </nav>
 
+        <EntityBadge className="hidden sm:inline-flex" />
+        <EntitySwitcher />
+
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
@@ -240,12 +251,12 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, sideb
       >
         {/* Brand: same height as the header so both rows share one baseline */}
         <div className={`h-(--header-h) shrink-0 flex items-center gap-2.5 px-4 ${rail ? "lg:px-0 lg:justify-center" : ""}`}>
-          <Link href={homeHref} className="flex items-center gap-2.5 min-w-0 rounded-md" title={rail ? "RyanCRM" : undefined}>
+          <Link href={homeHref} className="flex items-center gap-2.5 min-w-0 rounded-md" title={rail ? brand : undefined}>
             <span className="w-7 h-7 shrink-0 rounded-lg bg-indigo-600 text-white grid place-items-center text-[13px] font-semibold tracking-tight shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]">
               R
             </span>
             <span className={`min-w-0 leading-tight ${rail ? "lg:hidden" : ""}`}>
-              <span className="block text-[13.5px] font-semibold tracking-tight text-gray-900">RyanCRM</span>
+              <span className="block text-[13.5px] font-semibold tracking-tight text-gray-900">{brand}</span>
               <span className="block text-xs text-gray-500 truncate">{panel}</span>
             </span>
           </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { useToast } from "@/components/Toast";
 import { useSession } from "next-auth/react";
 import useMasterData from "@/lib/useMasterData";
@@ -28,9 +29,11 @@ import SmartSelect from "@/components/ui/SmartSelect";
 
 async function writeSheet({ filename, sheets }) {
   const { utils, writeFile } = await import("xlsx");
+  const books = await currentBooks();
+  filename = booksFileName(filename, books);
   const wb = utils.book_new();
   for (const { name, rows, colWidths } of sheets) {
-    const ws = utils.json_to_sheet(rows);
+    const ws = booksSheet(utils, rows, books);
     if (colWidths) ws["!cols"] = colWidths.map((w) => ({ wch: w }));
     utils.book_append_sheet(wb, ws, name);
   }
@@ -122,9 +125,9 @@ export default function CloseBookPage() {
                 Every rupee attributed to one of the {accounts.length} accounts. Closing a period
                 freezes its figures and locks edits to transactions dated inside it.
               </p>
-              <p className="mt-1 text-sm font-medium text-gray-800">
+              <p className="mt-1 text-sm text-gray-600">
                 {readOnly
-                  ? "Combined view (Ryan Medihub + La Dolce) — read-only. Switch to one company to close or reopen books."
+                  ? "Combined view — choose Ryan Medihub or La Dolce to close books."
                   : `Closing ${label} books`}
               </p>
             </div>
