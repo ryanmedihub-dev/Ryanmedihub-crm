@@ -20,9 +20,40 @@ import {
   Clock,
   CheckCircle2,
   X,
+  Download,
 } from "lucide-react";
 import { confirmAction } from "@/components/ui/confirm";
 import SmartSelect from "@/components/ui/SmartSelect";
+import { exportWorkbook } from "@/lib/exportToExcel";
+
+const MONEY_COLS = ["Package", "Clinic Share", "Collected By Us", "Collected By Clinic", "Patient Outstanding", "Receivable", "Payable"];
+
+export function exportCollabCases(cases, filename, sheetName = "Cases") {
+  return exportWorkbook({
+    filename: `${filename}-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheets: [
+      {
+        name: sheetName,
+        currencyCols: MONEY_COLS,
+        rows: cases.map((c) => ({
+          Date: formatDate(c.createdAt),
+          Patient: c.patientName || "",
+          Phone: c.patientPhone || "",
+          Clinic: c.clinic || "",
+          Procedure: c.procedure || "",
+          Status: c.status || "",
+          Package: c.packageAmount || 0,
+          "Clinic Share": c.clinicShare || 0,
+          "Collected By Us": c.collectedByUs || 0,
+          "Collected By Clinic": c.collectedByClinic || 0,
+          "Patient Outstanding": c.patientOutstanding || 0,
+          Receivable: c.receivableValue || 0,
+          Payable: c.payableValue || 0,
+        })),
+      },
+    ],
+  });
+}
 
 const TABS = [
   { key: "pending", label: "Pending", icon: Clock },
@@ -238,13 +269,26 @@ export default function CollabSettlementView({ sidebar = null }) {
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Collab Settlement</h1>
               <p className="mt-1 text-sm text-gray-500">Patient-wise settlement overview across all partner clinics</p>
             </div>
-            <button
-              onClick={() => setShowCreate(true)}
-              className={buttonClass("primary")}
-            >
-              <Plus className="w-4 h-4" />
-              New collab case
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() =>
+                  activeCases.length
+                    ? exportCollabCases(activeCases, `collab-settlement-${activeTab}`, TABS.find((t) => t.key === activeTab)?.label)
+                    : toast.error("Nothing to export")
+                }
+                className={buttonClass("secondary")}
+              >
+                <Download className="w-4 h-4" />
+                Download Excel
+              </button>
+              <button
+                onClick={() => setShowCreate(true)}
+                className={buttonClass("primary")}
+              >
+                <Plus className="w-4 h-4" />
+                New collab case
+              </button>
+            </div>
           </div>
 
           {}

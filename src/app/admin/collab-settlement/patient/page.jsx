@@ -8,6 +8,8 @@ import MetricCard from "@/components/MetricCard";
 import { useToast } from "@/components/Toast";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 import { RecordCollectionModal, SettleModal } from "@/components/collab/CollabModals";
+import { exportCollabCases } from "@/components/collab/CollabSettlementView";
+import { buttonClass } from "@/components/ui";
 import {
   ArrowLeft,
   Wallet,
@@ -17,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Building2,
+  Download,
 } from "lucide-react";
 
 function clinicNetForPatient(cases) {
@@ -127,6 +130,17 @@ export default function PatientCollabSettlementPage() {
                 Every open payable and receivable a patient's collab cases created, in one place
               </p>
             </div>
+            {cases.length > 0 && (
+              <button
+                onClick={() =>
+                  exportCollabCases(cases, `collab-${(patientName || "patient").replace(/[^\w-]+/g, "_")}`, patientName || "Patient")
+                }
+                className={buttonClass("secondary")}
+              >
+                <Download className="w-4 h-4" />
+                Download Excel
+              </button>
+            )}
           </div>
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">

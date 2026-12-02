@@ -12,44 +12,76 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { COLLAB_BRANCHES } from "@/lib/branches";
 import { cacheKey, cached } from "@/lib/cache";
-import { escapeRegex } from "@/lib/escapeRegex";
 
 const ALLOWED_ROLES = ["collab", "admin", "super-admin"];
+
+// [PAYSYNC-ADJ] — collab sheet sync ka "adjustment" payable/receivable (jab sheet
+// ka amount case ke main payable/receivable se zyada tha). Remarks mein case id hai.
+const ADJ_REMARK = /^\[PAYSYNC-ADJ\] case ([a-f0-9]{24})/;
 
 async function attachSettlementValues(rows, txCollection) {
   const payableIds = rows.map((r) => r.clinicSharePayable).filter(Boolean);
   const receivableIds = rows.map((r) => r.clinicShareReceivable).filter(Boolean);
 
-  const [payables, receivables] = await Promise.all([
+  const [payables, receivables, adjPayables, adjReceivables] = await Promise.all([
     payableIds.length
       ? Payable.aggregate([
           { $match: { _id: { $in: payableIds } } },
           ...buildPayableAggregationStages(txCollection),
-          { $project: { pending: 1, totalAmount: 1, paid: 1, status: 1 } },
+          { $project: { pending: 1, totalAmount: 1, paid: 1, status: 1, isCancelled: 1 } },
         ])
       : [],
     receivableIds.length
       ? Receivable.aggregate([
           { $match: { _id: { $in: receivableIds } } },
           ...buildReceivableAggregationStages(txCollection),
-          { $project: { pending: 1, totalAmount: 1, received: 1, status: 1 } },
+          { $project: { pending: 1, totalAmount: 1, received: 1, status: 1, isCancelled: 1 } },
         ])
       : [],
+    Payable.aggregate([
+      { $match: { isCancelled: { $ne: true }, remarks: { $regex: "^\\[PAYSYNC-ADJ\\] case " } } },
+      ...buildPayableAggregationStages(txCollection),
+      { $project: { pending: 1, totalAmount: 1, remarks: 1 } },
+    ]),
+    Receivable.aggregate([
+      { $match: { isCancelled: { $ne: true }, remarks: { $regex: "^\\[PAYSYNC-ADJ\\] case " } } },
+      ...buildReceivableAggregationStages(txCollection),
+      { $project: { pending: 1, totalAmount: 1, remarks: 1 } },
+    ]),
   ]);
 
+  // Cancelled payable/receivable ka koi bakaya nahi hota — use standing mein mat gino
+  const live = (doc) => (doc && doc.isCancelled !== true ? doc : null);
   const payableBy = new Map(payables.map((p) => [String(p._id), p]));
   const receivableBy = new Map(receivables.map((r) => [String(r._id), r]));
 
-  for (const row of rows) {
-    const p = row.clinicSharePayable ? payableBy.get(String(row.clinicSharePayable)) : null;
-    const r = row.clinicShareReceivable ? receivableBy.get(String(row.clinicShareReceivable)) : null;
+  const adjByCase = (list) => {
+    const map = new Map();
+    for (const d of list) {
+      const m = String(d.remarks || "").match(ADJ_REMARK);
+      if (!m) continue;
+      const cur = map.get(m[1]) || { pending: 0, totalAmount: 0 };
+      cur.pending += d.pending || 0;
+      cur.totalAmount += d.totalAmount || 0;
+      map.set(m[1], cur);
+    }
+    return map;
+  };
+  const adjPayBy = adjByCase(adjPayables);
+  const adjRecBy = adjByCase(adjReceivables);
 
-    row.payableValue = p ? p.pending : null;
-    row.payableTotal = p ? p.totalAmount : null;
-    row.payableStatus = p ? p.status : null;
-    row.receivableValue = r ? r.pending : null;
-    row.receivableTotal = r ? r.totalAmount : null;
-    row.receivableStatus = r ? r.status : null;
+  for (const row of rows) {
+    const p = live(row.clinicSharePayable ? payableBy.get(String(row.clinicSharePayable)) : null);
+    const r = live(row.clinicShareReceivable ? receivableBy.get(String(row.clinicShareReceivable)) : null);
+    const ap = adjPayBy.get(String(row._id));
+    const ar = adjRecBy.get(String(row._id));
+
+    row.payableValue = p || ap ? (p?.pending || 0) + (ap?.pending || 0) : null;
+    row.payableTotal = p || ap ? (p?.totalAmount || 0) + (ap?.totalAmount || 0) : null;
+    row.payableStatus = p ? p.status : ap ? (ap.pending > 0 ? "Pending" : "Paid") : null;
+    row.receivableValue = r || ar ? (r?.pending || 0) + (ar?.pending || 0) : null;
+    row.receivableTotal = r || ar ? (r?.totalAmount || 0) + (ar?.totalAmount || 0) : null;
+    row.receivableStatus = r ? r.status : ar ? (ar.pending > 0 ? "Pending" : "Received") : null;
   }
 }
 
@@ -195,7 +227,7 @@ async function computeCases({ match, search, page, limit, txCollection, patientC
     ];
 
     if (search) {
-      const searchRegex = { $regex: escapeRegex(search), $options: "i" };
+      const searchRegex = { $regex: search, $options: "i" };
       basePipeline.push({
         $match: {
           $or: [
