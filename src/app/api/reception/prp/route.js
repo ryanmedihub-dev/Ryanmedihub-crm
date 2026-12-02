@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -22,7 +23,7 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const { start, end } = prpRange(searchParams);
     const branch = session.user.branch;
-    const branchFilter = branch && branch !== "All" ? { branch } : {};
+    const branchFilter = mergeBranchFilter(sessionEntity(session), branch && branch !== "All" ? { branch } : {});
     const patientBranchFilter = branch && branch !== "All" ? { "personal.branch": branch } : {};
 
     const data = await loadPrpSessions({ start, end, branchFilter, patientBranchFilter });

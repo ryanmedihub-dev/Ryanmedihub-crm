@@ -1,6 +1,7 @@
 
 
 import { NextResponse } from "next/server";
+// entity: exempt — entity enforced inside createExpenseWithSettlement / createExpense (settlementDenied, writeDenied)
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";

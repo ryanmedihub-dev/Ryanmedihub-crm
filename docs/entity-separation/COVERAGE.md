@@ -80,3 +80,67 @@ Checks: `node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts
 | `owner/marketing/campaign-leads/*` | `UploadBatch` here is a lead-import log, not finance. |
 | `lib/entryCore/createRevenue/createAdvance/createBorrowing/createReceivable/createSuspense/createCollab*` | Only reached through `runGuards` (`/api/entries/create`); the legacy routes have their own guards above. |
 | `lib/muskanCommission.js`, `lib/externalPartyDerivation.js`, `lib/reverseTransaction.js` | Derived documents copy the triggering transaction's branch, so they're always in the same books as a write that was already guarded. |
+
+
+---
+
+# Phase 3 — read-path coverage
+
+Gate: `npm run check:entity` (`scripts/entity/check-coverage.mjs`). It fails when an API route / lib imports a finance model or aggregation lib without going through `lib/entities` / `lib/entityContext`, threading an `entity` option, using `{ finance: true }`, or carrying an `// entity: exempt — <reason>` comment.
+
+Baseline: `scripts/entity/phase3-baseline.mjs --compare <worktree of the Phase 2 commit>`. For this month, last month and the last 12 months it checks RYAN + LADOLCE = ALL, and ALL (new code) = ALL (pre-phase code run seconds apart). The figures checked are revenue by category, branch profitability, expenses, payables and receivables opening / raised / settled / closing, cash-flow in / out, and every account's opening / movement / settled / closing. Route spot check: `scripts/entity/phase3-route-checks.mjs` (transactions list + admin dashboard drill-down per entity).
+
+## How the active entity reaches every route
+
+The NextAuth `session` callback sets `session.user.activeEntity` on every `getServerSession()`. Fixed users get their own entity; super-admin / owner get the `crm_entity` cookie, default ALL. So routes kept their existing session getter and read the books via `sessionEntity(session)`. `getScopedSession()` still exists and uses the same rule.
+
+## Shared libs (each takes `entity`, default `"ALL"` inside the lib only)
+
+| Lib | Where the filter applies |
+|---|---|
+| `lib/accountBalances.js` | every `build*Match` (balance, contra, suspense, borrowing, advance), so also every `$unionWith` / ledger union sub-pipeline; `compute*Movements`, `computeNetMovement`, `getOpeningBalance(s)`, `getAccountBalance`; per-branch seed anchors narrowed to the entity, company-level anchors only for ALL (Phase 4) |
+| `lib/accountRollup.js` | passes `entity` to all of the above |
+| `lib/payableAggregation.js`, `lib/receivableAggregation.js` | grouped stages' first `$match` |
+| `lib/cashFlowAggregation.js` | `buildCashBasisMatch` (grouped + leaf) |
+| `lib/accountPeriods.js` | `computeMovements` / `computePeriodFigures` take `entity` (used by Phase 4) |
+| `lib/receivableAllocation.js` | `fetchOpenReceivablesForPatient(…, branch, entity)` |
+| `lib/owner/metrics/finance.js` | `getBranchProfitability`, `getFinanceTrend`, `getExpenseSummary` |
+| `lib/owner/metrics/patients.js` | cash-received figure only (patient counts stay shared) |
+| `lib/owner/employeeReportQuery.js`, `lib/owner/employeeDetailQuery.js`, `lib/owner/metrics/employees.js` | salary / incentive payables (`buildCompensationMetrics`); agent metrics exempt |
+| `lib/sanya/tools.js` (+ engine, route) | owner's active entity is passed as `ctx.entity` to every finance tool |
+| `lib/ai/features/finance.js` | calls the finance route handlers in-process, so it inherits their scoping |
+
+Inner `$lookup`s that join by document id (a payable's payments, a receivable's receipts, advance settlements) are not filtered separately. The outer document is already in the active books, and the DB has 0 cross-entity links (checked 2026-12-02). Phase 2's `settlementDenied` stops new ones (see Q9).
+
+## Routes
+
+| Route(s) | How |
+|---|---|
+| `payables/{list,grouped,summary}`, `receivables/{list,grouped,summary,open}` | `scopedMerge` / `mergeBranchFilter(entity, …)` on every `$match`; grouped stages get `entity`; level-4 payment rows too |
+| `advances/{list,grouped,open-for-party}`, `borrowings/{list,grouped}` | same |
+| `account-transfers/{list,balances}`, `suspense` (GET), `receipts-payments/reconciliation` | same / `entity` into balance helpers |
+| `payments/grouped`, `receipts/grouped`, `sales/transactions`, `collab/prp` | `resolveBranchFilter` / `resolveBranchScope` with `{ finance: true }` |
+| `close-book/{overview,ledger,pnl,balance-sheet,cash-flow,accounts}` | `entity` into every lib call and inline `$match` |
+| `close-book/opening-balance` (GET) | branch seeds of the active books; company seeds only for ALL |
+| `transactions/{get-all,get-data}` | `scopedMerge` on the query |
+| `transactions/get-by-id`, `transactions/invoice-data`, `payables/[id]`, `receivables/[id]`, `advances/[id]`, `borrowings/[id]`, `account-transfers/[id]`, `suspense/[id]` | `canAccessBranch` (now active-entity aware) → 404 |
+| `admin/dashboard` (+ cache key `entity`), `admin/dashboard/drilldown`, `admin/expense-by-head`, `admin/sales-summary`, `admin/logs` (+ cache key) | entity merged into every transaction / obligation / balance match |
+| `admin/patient-data`, `owner/patients/[id]` | populate of `payments.transactions` restricted to the active books (patient stays shared) |
+| `admin/reports` | every finance report: revenue, expenses, transactions, outstanding (txn part), payment collection, procedure revenue, payables / receivables all, party net balance, suspense, contra, day book, incentives, branch comparison / revenue. Patient reports untouched |
+| `super-admin/{dashboard,reports,logs}`, `super-admin/performance` (company totals) | entity merged; agent rows exempt |
+| `owner/dashboard`, `owner/finance/{expenses,salary-incentive,trend,branch-profitability}`, `owner/patients/overview`, `owner/employees/{overview,[id],*}`, `owner/ai/sanya` | entity into libs / matches |
+| `reception/dashboard`, `sales/dashboard`, `collab/dashboard`, `reception/prp` | revenue matches merged |
+| `employees/finance-summary`, `employees/[id]/incentives`, `stocks/audit` | payables / advances / incentive rows / sale txns merged |
+| `collab-settlement/{balances,cases,settlements}` | `clinic` merged; all collab clinics are Ryan, so a La Dolce view returns empty |
+| `sales/performance` | company revenue totals merged; per-agent revenue exempt |
+
+## Exempt on purpose (Phase 3)
+
+| File | Reason |
+|---|---|
+| `sales/performance` (per-agent rows), `super-admin/performance` (agent perf), `sales/get-patients`, `lib/owner/employeeReportQuery.js` `buildAgentMetrics` | agent performance is cross-entity (README) |
+| `incentives/target`, `lib/incentiveDerivation.js`, `lib/muskanCommission.js` | incentive calculations are HR data. Writes are guarded (Phase 2), and the incentive payable lookup is per books (Q3) |
+| `admin/reports/filters` | distinct dropdown labels only |
+| `patients/update` | populate on a document that is saved back; filtering would drop other-books payment refs |
+| `*/dashboard` "patients with payments" counts | patient metrics (shared) |
+| everything listed with `// entity: exempt —` in code | reason on the comment line |

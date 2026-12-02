@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -99,6 +100,7 @@ export async function GET(request) {
 
     const branchFilterObj = resolveBranchFilter(session, searchParams.get("branch") || "");
     const branch = typeof branchFilterObj.branch === "string" ? branchFilterObj.branch : "";
+    const entity = sessionEntity(session);
 
     const selectedAccounts = accountsParam
       ? accountsParam.split(",").filter((a) => accountsSync().includes(a))
@@ -118,10 +120,12 @@ export async function GET(request) {
     if (Object.keys(dateRange).length) txBase.date = dateRange;
     if (branch) txBase.branch = branch;
     if (selectedAccounts.length > 0) txBase.furtherMode = { $in: selectedAccounts };
+    Object.assign(txBase, mergeBranchFilter(entity, txBase));
 
     const obligationBase = { isCancelled: { $ne: true }, excludeFromPnl: { $ne: true } };
     if (Object.keys(dateRange).length) obligationBase.createdAt = dateRange;
     if (branch) obligationBase.branch = branch;
+    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase));
 
     
     async function txSection({ key, label, match, sort = { date: -1, _id: -1 } }) {
@@ -201,7 +205,7 @@ export async function GET(request) {
       }
 
       const [facet] = await Model.aggregate([
-        { $match: { isCancelled: false, ...(branch ? { branch } : {}) } },
+        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }) },
         ...stages,
         ...post,
         {
@@ -231,15 +235,15 @@ export async function GET(request) {
     
     async function accountSection({ key, label, accounts }) {
       const openingFrom = "1970-01-01";
-      const contraStage = buildContraUnionStage({ from: openingFrom, to, branch });
-      const suspenseStage = buildSuspenseUnionStage({ from: openingFrom, to, branch });
-      const borrowingStage = buildBorrowingUnionStage({ from: openingFrom, to, branch });
-      const advanceStage = buildAdvanceUnionStage({ from: openingFrom, to, branch });
+      const contraStage = buildContraUnionStage({ from: openingFrom, to, branch, entity });
+      const suspenseStage = buildSuspenseUnionStage({ from: openingFrom, to, branch, entity });
+      const borrowingStage = buildBorrowingUnionStage({ from: openingFrom, to, branch, entity });
+      const advanceStage = buildAdvanceUnionStage({ from: openingFrom, to, branch, entity });
 
       const [openings, movementRows] = await Promise.all([
-        getOpeningBalances(accounts, openingFrom, branch || null),
+        getOpeningBalances(accounts, openingFrom, branch || null, entity),
         Transactions.aggregate([
-          { $match: buildBalanceMatch({ accounts, from: openingFrom, to, branch }) },
+          { $match: buildBalanceMatch({ accounts, from: openingFrom, to, branch, entity }) },
           TRANSACTION_TO_MOVEMENT,
           ...(contraStage ? [contraStage] : []),
           ...(suspenseStage ? [suspenseStage] : []),
@@ -292,7 +296,7 @@ export async function GET(request) {
       
       
       const suspenseTo = to && to.length === 10 ? `${to}T23:59:59.999Z` : to;
-      const match = { ...buildSuspenseMatch({ to: suspenseTo, branch }) };
+      const match = { ...buildSuspenseMatch({ to: suspenseTo, branch, entity }) };
       if (selectedAccounts.length > 0) match.account = { $in: selectedAccounts };
 
       const [rows, agg] = await Promise.all([
@@ -387,7 +391,7 @@ export async function GET(request) {
           await txSection({
             key: "receipts",
             label: "Money in",
-            match: { ...buildBalanceMatch({ accounts: cashFlowAccounts, from, to, branch }), costType: "Revenue" },
+            match: { ...buildBalanceMatch({ accounts: cashFlowAccounts, from, to, branch, entity }), costType: "Revenue" },
           }),
         ];
         break;
@@ -398,7 +402,7 @@ export async function GET(request) {
           await txSection({
             key: "payments",
             label: "Money out",
-            match: { ...buildBalanceMatch({ accounts: cashFlowAccounts, from, to, branch }), costType: "Expenses" },
+            match: { ...buildBalanceMatch({ accounts: cashFlowAccounts, from, to, branch, entity }), costType: "Expenses" },
           }),
         ];
         break;
@@ -412,6 +416,7 @@ export async function GET(request) {
           approvalStatus: { $nin: ["PENDING", "REJECTED"] },
         };
         if (branch) salesMatch.branch = branch;
+        Object.assign(salesMatch, mergeBranchFilter(entity, salesMatch));
         if (Object.keys(dateRange).length) salesMatch.date = dateRange;
         sections = [
           await txSection({ key: "gross-sales", label: "Revenue transactions", match: salesMatch }),
@@ -477,7 +482,7 @@ export async function GET(request) {
             key: "unattributed",
             label: "No further-mode account set (all time)",
             match: {
-              ...buildBalanceMatch({ accounts: accountsSync(), from: "1970-01-01", to, branch }),
+              ...buildBalanceMatch({ accounts: accountsSync(), from: "1970-01-01", to, branch, entity }),
               furtherMode: { $in: [null, ""] },
             },
           }),

@@ -3,15 +3,17 @@ import { accountsSync, unsettledMethodsSync } from "@/lib/masterData";
 import { buildBalanceMatch } from "@/lib/accountBalances";
 import { expenseMatch } from "@/lib/transactionFilters";
 import { istDayBucket, periodBounds } from "@/lib/owner/dates";
+import { mergeBranchFilter } from "@/lib/entities";
 
 const round2 = (n) => Math.round((n || 0) * 100) / 100;
 
-export async function getBranchProfitability({ from, to }) {
-  const txBase = {
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function getBranchProfitability({ from, to, entity = "ALL" }) {
+  const txBase = mergeBranchFilter(entity, {
     approvalStatus: { $nin: ["PENDING", "REJECTED"] },
     method: { $nin: unsettledMethodsSync() },
     date: { $gte: new Date(from), $lte: new Date(to) },
-  };
+  });
 
   const [revenueByBranch, expenseByBranch] = await Promise.all([
     Transactions.aggregate([
@@ -44,8 +46,9 @@ export async function getBranchProfitability({ from, to }) {
   return { rows, totals };
 }
 
-export async function getFinanceTrend({ from = "", to = "", branch = "" }) {
-  const match = buildBalanceMatch({ accounts: accountsSync(), from, to, branch });
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function getFinanceTrend({ from = "", to = "", branch = "", entity = "ALL" }) {
+  const match = buildBalanceMatch({ accounts: accountsSync(), from, to, branch, entity });
 
   const rows = await Transactions.aggregate([
     { $match: match },
@@ -73,9 +76,11 @@ export async function getFinanceTrend({ from = "", to = "", branch = "" }) {
   return { daily, totals };
 }
 
-export async function getExpenseSummary({ from = "", to = "", branch = "All", top = 10 }) {
-  const match = expenseMatch();
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function getExpenseSummary({ from = "", to = "", branch = "All", top = 10, entity = "ALL" }) {
+  let match = expenseMatch();
   if (branch && branch !== "All") match.branch = branch;
+  match = mergeBranchFilter(entity, match);
   const dateBounds = periodBounds(from, to);
   if (dateBounds) match.date = dateBounds;
   const [result] = await Transactions.aggregate([

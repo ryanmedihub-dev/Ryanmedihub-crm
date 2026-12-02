@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { withDB } from "@/lib/withDB";
 import Patient from "@/models/Patient";
 import Transactions from "@/models/Transactions";
@@ -72,7 +73,7 @@ const handler = async (req) => {
     const thisMonthStart = new Date(actualToday.getFullYear(), actualToday.getMonth(), 1, 0, 0, 0, 0);
 
     const branchFilter = branch === "All" ? {} : { "personal.branch": branch };
-    const branchFilterTx = branch === "All" ? {} : { branch: branch };
+    const branchFilterTx = mergeBranchFilter(sessionEntity(session), branch === "All" ? {} : { branch: branch });
 
     const getPatientStats = async () => {
       const result = await Patient.aggregate([
@@ -347,7 +348,7 @@ const handler = async (req) => {
     };
 
     const meta = {};
-    const key = cacheKey("finance", { route: "admin-dashboard", branch, from, to });
+    const key = cacheKey("finance", { route: "admin-dashboard", branch, from, to, entity: sessionEntity(session) });
     const payload = await cached(key, 30, () => computeDashboardPayload({
       getPatientStats, getRevenueStats, fromDate, toDate, yesterdayStart, yesterdayEnd, branch,
     }), meta);

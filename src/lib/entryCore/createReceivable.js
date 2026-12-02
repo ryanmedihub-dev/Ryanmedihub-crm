@@ -1,6 +1,7 @@
 
 
 import Receivable, { RECEIVABLE_KIND_VALUES, RECEIVABLE_PURPOSE_VALUES } from "@/models/Receivable";
+// entity: exempt — only reached through runGuards (/api/entries/create), which enforces the entity
 import { ALL_BRANCHES } from "@/lib/branches";
 
 const PATIENT_REQUIRED_PURPOSES = ["PATIENT_DUE", "REFUND_DUE", "ADVANCE_RECOVERY"];

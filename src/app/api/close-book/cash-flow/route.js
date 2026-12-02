@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -31,7 +32,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-cash-flow", from, to, branch, accounts: selectedAccounts.join(",") }, session);
     const data = await cached(key, 15, async () => {
-      const match = buildBalanceMatch({ accounts: selectedAccounts, from, to, branch });
+      const match = buildBalanceMatch({ accounts: selectedAccounts, from, to, branch, entity: sessionEntity(session) });
 
       const [receiptsAgg, paymentsAgg] = await Promise.all([
         Transactions.aggregate([

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { branchAllowed, mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/db.js";
 import Employee from "@/models/Employee";
@@ -41,7 +42,9 @@ export async function GET(request) {
 
     const branchFilter = { costType: "Revenue", method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION, ...dateFilter };
     const branches = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon"];
-    const targetBranches = branch ? branches.filter((b) => b === branch) : branches;
+    // Company revenue totals follow the active books; per-agent figures below stay combined.
+    const entity = sessionEntity(session);
+    const targetBranches = (branch ? branches.filter((b) => b === branch) : branches).filter((b) => branchAllowed(entity, b));
 
     const procedures = ["hair transplant", "prp", "beard transplant", "medicine", "gfc", "mesotherapy"];
     const procedureFilter = {
@@ -49,7 +52,7 @@ export async function GET(request) {
       method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
       procedure: { $in: procedures },
       ...dateFilter,
-      ...(branch ? { branch } : {}),
+      ...mergeBranchFilter(entity, branch ? { branch } : {}),
     };
 
     const now = new Date();
@@ -63,6 +66,7 @@ export async function GET(request) {
       date: { $gte: windowStart, $lte: windowEnd },
     };
     if (branch) revenueMatch.branch = branch;
+    Object.assign(revenueMatch, mergeBranchFilter(entity, revenueMatch));
     const patientMonthMatch = { "personal.visitDate": { $gte: windowStart, $lte: windowEnd } };
     if (branch) patientMonthMatch["personal.branch"] = branch;
 
@@ -78,7 +82,7 @@ export async function GET(request) {
       costType: "Revenue",
       method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
       ...dateFilter,
-      ...(branch ? { branch } : {}),
+      ...mergeBranchFilter(entity, branch ? { branch } : {}),
     };
 
     const [
@@ -144,6 +148,7 @@ export async function GET(request) {
       ...new Set(agentPatientSets.flatMap(({ patients }) => patients.map((p) => String(p._id)))),
     ];
 
+    // entity: exempt — agent performance is cross-entity (see entity-separation README)
     const revenueByPatient = allPatientIds.length
       ? await Transactions.aggregate([
           {

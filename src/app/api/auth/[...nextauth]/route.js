@@ -2,11 +2,25 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-import { defaultEntityFor } from "@/lib/entities";
+import { ENTITY, ENTITY_COOKIE, defaultEntityFor, isMultiEntityRole, parseEntity } from "@/lib/entities";
 
 
 
 const SESSION_REVALIDATE_MS = 5 * 60 * 1000;
+
+// The books a request is scoped to. Resolved here — the session callback runs inside every
+// getServerSession() — so every route gets session.user.activeEntity without changing how it
+// reads the session. Fixed-entity users: their entity, the cookie is ignored. super-admin /
+// owner: the crm_entity switcher cookie, default ALL. Same rule as lib/entityContext.js.
+async function activeEntityFor(user) {
+  if (!isMultiEntityRole(user.role)) return parseEntity(user.entity) || defaultEntityFor(user);
+  try {
+    const { cookies } = await import("next/headers");
+    return parseEntity((await cookies()).get(ENTITY_COOKIE)?.value) || ENTITY.ALL;
+  } catch {
+    return ENTITY.ALL; // no request scope (scripts)
+  }
+}
 
 export const authOptions = {
   providers: [
@@ -121,6 +135,7 @@ export const authOptions = {
         session.user.role = token.role;
         session.user.branch = token.branch;
         session.user.entity = token.entity || defaultEntityFor(token);
+        session.user.activeEntity = await activeEntityFor(session.user);
       }
       return session;
     },

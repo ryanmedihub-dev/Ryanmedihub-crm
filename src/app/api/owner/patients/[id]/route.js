@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { entityBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -36,6 +37,8 @@ export async function GET(req, { params }) {
         .populate({
           path: "payments.transactions",
           select: "date amount method procedure costType transactionCategory",
+          // Patient is shared; only payments of the owner's active books.
+          match: entityBranchFilter(sessionEntity(session)),
           options: { sort: { date: -1 }, limit: 20 },
         })
         .lean();

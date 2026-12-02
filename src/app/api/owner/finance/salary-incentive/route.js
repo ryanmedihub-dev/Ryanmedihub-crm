@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -78,10 +79,10 @@ export async function GET(req) {
     };
 
     const [compById, salaryPayables] = await Promise.all([
-      buildCompensationMetrics(cohort, period),
+      buildCompensationMetrics(cohort, { ...period, entity: sessionEntity(session) }),
       
       
-      Payable.find(payableMatch).select("payee.refId remarks period").lean(),
+      Payable.find(mergeBranchFilter(sessionEntity(session), payableMatch)).select("payee.refId remarks period").lean(),
     ]);
 
     const unitByEmployee = new Map();

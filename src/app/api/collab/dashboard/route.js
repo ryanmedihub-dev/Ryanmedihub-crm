@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { withDB } from "@/lib/withDB";
 import Patient from "@/models/Patient";
 import Transactions from "@/models/Transactions";
@@ -90,9 +91,9 @@ const handler = async (req) => {
     const branchFilter = branch === "All"
       ? { "personal.branch": { $in: COLLAB_BRANCHES } }
       : { "personal.branch": branch };
-    const txBranchFilter = branch === "All"
+    const txBranchFilter = mergeBranchFilter(sessionEntity(session), branch === "All"
       ? { branch: { $in: COLLAB_BRANCHES } }
-      : { branch };
+      : { branch });
 
     const getPatientStats = async () => {
       try {

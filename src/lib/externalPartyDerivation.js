@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+// entity: exempt — derived payable / receivable copies the triggering transaction's branch (same books)
 import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 

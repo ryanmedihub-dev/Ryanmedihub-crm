@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — super-admin / owner bank-routing config (master data); account entity tags are Phase 4
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";

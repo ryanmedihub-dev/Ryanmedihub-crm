@@ -8,6 +8,8 @@ import {
 
 // Fixed-entity users: their own entity — the cookie is never trusted for them.
 // super-admin / owner: the switcher cookie, default ALL.
+// NOTE: the NextAuth session callback already sets session.user.activeEntity with this same
+// rule on every getServerSession(), so routes can just use sessionEntity(session).
 export async function resolveActiveEntity(session) {
   const user = session?.user || {};
   if (!isMultiEntityRole(user.role)) return parseEntity(user.entity) || defaultEntityFor(user);
@@ -41,11 +43,10 @@ export class EntityError extends Error {
 }
 
 // May this user see / touch an EXISTING document on `branch`? Use it to answer 404 for
-// documents of the other entity (never leak that they exist).
+// documents outside the active books (never leak that they exist). Fixed users: their own
+// entity. super-admin / owner: whatever the switcher shows (ALL = everything).
 export function canAccessBranch(session, branch) {
-  const user = session?.user || {};
-  if (isMultiEntityRole(user.role)) return true;
-  return branchAllowed(parseEntity(user.entity) || defaultEntityFor(user), branch);
+  return branchAllowed(sessionEntity(session), branch);
 }
 
 // Route-friendly form of assertWritableBranch: null when every branch is writable,

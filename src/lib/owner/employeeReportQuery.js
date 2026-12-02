@@ -16,6 +16,7 @@ import { getISTStartOfDay, getISTEndOfDay } from "@/lib/dateHelpers";
 import { CONVERTED_STATUSES, VISITED_EXCLUDED_STATUSES } from "@/lib/owner/patientStatus";
 import { sumInterestedBands } from "@/lib/owner/engagementBands";
 import { cacheKey, cached } from "@/lib/cache";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 
 export const UNASSIGNED_TEAM = "(unassigned)";
 
@@ -32,6 +33,7 @@ const rupee0 = (n) => `₹${new Intl.NumberFormat("en-IN").format(Math.round(Num
 
 export const codeKey = (v) => String(v ?? "").trim().toUpperCase().replace(/\s+/g, "");
 
+// entity: exempt — agent performance is cross-entity (see entity-separation README)
 export async function buildAgentMetrics(employees, { from, to }) {
   const metricsById = new Map();
   for (const e of employees) {
@@ -278,14 +280,16 @@ export function payablePeriodMatch(from, to) {
   };
 }
 
-export async function buildCompensationMetrics(employees, { from, to }) {
+// Salary / incentive payables are books data → narrowed to the entity. entity defaults to
+// "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function buildCompensationMetrics(employees, { from, to, entity = "ALL" }) {
   const metricsById = new Map();
   for (const e of employees) {
     metricsById.set(String(e._id), { salaryPayable: 0, salaryPaid: 0, incentivePayable: 0, incentivePaid: 0 });
   }
 
   const ids = employees.map((e) => e._id);
-  const match = { "payee.kind": "EMPLOYEE", "payee.refId": { $in: ids }, isCancelled: { $ne: true }, ...payablePeriodMatch(from, to) };
+  const match = mergeBranchFilter(entity, { "payee.kind": "EMPLOYEE", "payee.refId": { $in: ids }, isCancelled: { $ne: true }, ...payablePeriodMatch(from, to) });
 
   const forPurpose = (purpose, field) => ({ $sum: { $cond: [{ $eq: ["$purpose", purpose] }, `$${field}`, 0] } });
 
@@ -502,14 +506,14 @@ export async function runEmployeeReportQuery(req, section) {
   
   const meta = {};
   const key = cacheKey("owner", { route: "employees-section", section, ...Object.fromEntries(searchParams) }, session);
-  const data = await cached(key, 120, () => queryEmployeeSection({ section, filters, ...pageParams }), meta);
+  const data = await cached(key, 120, () => queryEmployeeSection({ section, filters, ...pageParams, entity: sessionEntity(session) }), meta);
 
   const res = NextResponse.json(data);
   res.headers.set("X-Cache", meta.status);
   return res;
 }
 
-export async function queryEmployeeSection({ section, filters, page, pageSize, skip, limit }) {
+export async function queryEmployeeSection({ section, filters, page, pageSize, skip, limit, entity = "ALL" }) {
   const sortPath = resolveSortPath(section, filters.sortBy);
   const sortDir = filters.sortDir === "desc" ? -1 : 1;
 
@@ -533,7 +537,7 @@ export async function queryEmployeeSection({ section, filters, page, pageSize, s
 
   const periodDays = daysInPeriod(period.from, period.to);
   const [compensationById, sectionResult] = await Promise.all([
-    buildCompensationMetrics(cohort, period),
+    buildCompensationMetrics(cohort, { ...period, entity }),
     (SECTION_METRIC_BUILDERS[section] || buildOtherMetrics)(cohort, period),
   ]);
   const { metricsById: sectionMetricsById, callbyError } = sectionResult;

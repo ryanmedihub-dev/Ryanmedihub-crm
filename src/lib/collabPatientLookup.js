@@ -1,4 +1,5 @@
 import CollabCase from "@/models/CollabCase";
+// entity: exempt — patient lookup for collab rows the caller already scoped
 import Patient from "@/models/Patient";
 
 export async function attachCollabPatients(rows, linkField) {

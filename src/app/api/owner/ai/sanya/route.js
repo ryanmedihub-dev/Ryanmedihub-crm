@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
 import { runSanyaTurn } from "@/lib/sanya/engine";
+import { sessionEntity } from "@/lib/entities";
 import { OPENAI_TOOL_DEFS } from "@/lib/sanya/tools";
 import { SANYA_MODEL, SANYA_MONTHLY_BUDGET_USD, SANYA_RATE_LIMIT } from "@/lib/sanya/config";
 
@@ -39,7 +40,7 @@ export async function POST(req) {
         }
       };
       await runSanyaTurn({
-        user: { email: session.user.email, role: session.user.role },
+        user: { email: session.user.email, role: session.user.role, entity: sessionEntity(session) },
         messages: body.messages,
         emit,
         signal: req.signal,

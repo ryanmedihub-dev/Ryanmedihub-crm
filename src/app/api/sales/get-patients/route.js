@@ -19,6 +19,7 @@ const handler = async (req) => {
     const skip = (page - 1) * limit;
 
     const requestedBranch = searchParams.get("branch");
+    // entity: exempt — agent performance is cross-entity (see entity-separation README)
     const branchFilter = resolveBranchScope(session, requestedBranch, "personal.branch");
 
     const search = searchParams.get("search")?.trim();

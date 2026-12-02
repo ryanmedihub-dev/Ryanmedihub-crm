@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { entityBranchFilter, sessionEntity } from "@/lib/entities";
 import mongoose from "mongoose";
 import { withDB } from "@/lib/withDB";
 import Patient from "@/models/Patient";
@@ -53,7 +54,7 @@ const handler = async (req) => {
 
     const branchScope = hasBranchRestriction ? session.user.branch : "all";
     const meta = {};
-    const key = cacheKey("patients", { route: "admin-patient-data", id, branch: branchScope });
+    const key = cacheKey("patients", { route: "admin-patient-data", id, branch: branchScope, entity: sessionEntity(session) });
     const patient = await cached(key, 30, () => Patient.findOne(query)
       .populate({
         path: 'personal.reference',
@@ -98,7 +99,9 @@ const handler = async (req) => {
       .populate({
         path: 'payments.transactions',
         select: 'date branch paymentType procedure method amount',
-        model: 'Transactions'
+        model: 'Transactions',
+        // The patient is shared; only payments of the active books are listed (entity separation).
+        match: entityBranchFilter(sessionEntity(session)),
       })
       .lean(), meta);
 

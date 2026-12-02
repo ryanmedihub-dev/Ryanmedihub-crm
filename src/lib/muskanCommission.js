@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+// entity: exempt — derived commission payable copies the revenue transaction's branch (same books)
 import Payable from "@/models/Payable";
 import Patient from "@/models/Patient";
 import Employee from "@/models/Employee";

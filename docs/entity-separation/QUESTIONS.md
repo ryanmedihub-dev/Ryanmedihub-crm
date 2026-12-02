@@ -26,3 +26,18 @@ Approvers are the numbers in `ADMIN_WHATSAPP_NUMBERS`, with no user record. Any 
 They import `entryCore` modules directly, and `/api/entries/create` (the only `runGuards` caller) has no UI caller. The entity checks were put inside those `entryCore` modules and the routes themselves (see `COVERAGE.md`), so the effect is the same.
 
 **Q7. Transaction update / delete routes still have no role check.** Any logged-in user can edit or delete any transaction of their own books by id; they now get 404 for the other books. Phase 0 flagged this as pre-existing. Adding role gates would change permissions, which the pack forbids, so it's left as is.
+
+
+## Phase 3
+
+**Q8. The active entity is resolved in the NextAuth `session` callback, not by swapping every route to `getScopedSession()`.** The callback runs inside every `getServerSession()`, so all ~100 finance routes get `session.user.activeEntity` with the same rule (fixed users: own entity, cookie ignored; super-admin / owner: `crm_entity` cookie, default ALL) without touching their session code. `getScopedSession()` remains available. `useSession()` on the client also sees `activeEntity`, which Phase 5's switcher can use.
+
+**Q9. Id-linked `$lookup`s are not entity-filtered inside.** The pack asks for the filter inside every finance `$lookup`. I filtered every outer match and every independent-row `$unionWith` (contra / suspense / borrowing / advance). But the "paid" / "received" lookups join by `payableId` / `receivableId`, and the DB has **0** cross-entity links today (checked for txn↔payable, txn↔receivable, advance↔receivable / payable, borrowing↔payable, contra↔source txn). Phase 2's `settlementDenied` blocks new ones. Filtering those lookups as well would change nothing today, and if a legacy cross link ever appeared it would break RYAN + LADOLCE = ALL. Say so if you still want them.
+
+**Q10. super-admin / owner see 404 for the other books while the switcher shows one entity.** `canAccessBranch` now follows the active entity. On "La Dolce", a Ryan payable opened by id is 404, and it can't be settled from that view. On "Combined" (ALL) everything works as before. Writes of new entries are not limited by the switcher (README).
+
+**Q11. Patient pages (decision D7) — default applied: payments are filtered to the active books.** The patient record stays shared, but `admin/patient-data` and `owner/patients/[id]` list only the active books' payments. Fields stored on the patient (`payments.amountReceived`, `pendingAmount`) are unchanged and still combined.
+
+**Q12. Opening balances under RYAN / LADOLCE use only that entity's branch seed rows.** Company-level (`branch: null`) closes and seeds are used only for ALL until Phase 4 gives `AccountPeriod` an entity. None exist today (all 8 rows are Delhi / Hyderabad seeds), so no figure changes.
+
+**Q13. Baseline method.** A stored snapshot drifts on the live DB (staff entered 4 transactions during this phase). So `phase3-baseline.mjs --compare <worktree>` loads the Phase 2 libs and the new libs side by side and compares ALL seconds apart. Result: every figure equal in all 3 ranges, and RYAN + LADOLCE = ALL everywhere.

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+// entity: exempt — collab clinics are all Ryan Medihub books; writes are guarded by the collab-settlement routes
 import Transactions from "@/models/Transactions";
 import CollabCase from "@/models/CollabCase";
 import Patient from "@/models/Patient";

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — super-admin only (multi-entity); per-entity periods are Phase 4 (TODO(phase4))
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";

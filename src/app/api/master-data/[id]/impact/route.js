@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — super-admin / owner usage count of a master value across all books before retiring it
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";

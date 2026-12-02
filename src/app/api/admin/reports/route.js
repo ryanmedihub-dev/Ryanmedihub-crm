@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { branchAllowed as entityAllows, mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -46,6 +47,8 @@ export async function GET(request) {
     const requestedBranch = searchParams.get("branch");
 
     let branch = requestedBranch || undefined;
+    // Patient reports stay shared; finance reports read only the active books.
+    const entity = sessionEntity(session);
     const role = session.user.role;
     const userBranch = session.user.branch;
     if (role === "collab") {
@@ -98,7 +101,7 @@ export async function GET(request) {
 
     switch (type) {
       case "patients-comprehensive":
-        data = await generateComprehensivePatientReport({
+        data = await generateComprehensivePatientReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -108,27 +111,27 @@ export async function GET(request) {
         break;
 
       case "patients-demographics":
-        data = await generateDemographicsReport({ dateFilter: patientDateFilter, branch });
+        data = await generateDemographicsReport({ entity, dateFilter: patientDateFilter, branch });
         break;
 
       case "patients-status":
-        data = await generateStatusReport({ dateFilter: patientDateFilter, branch, statusFilter });
+        data = await generateStatusReport({ entity, dateFilter: patientDateFilter, branch, statusFilter });
         break;
 
       case "patients-medical":
-        data = await generateMedicalHistoryReport({ dateFilter: patientDateFilter, branch });
+        data = await generateMedicalHistoryReport({ entity, dateFilter: patientDateFilter, branch });
         break;
 
       case "patients-surgery":
-        data = await generateSurgeryScheduleReport({ dateFilter: patientDateFilter, branch, staffFilter });
+        data = await generateSurgeryScheduleReport({ entity, dateFilter: patientDateFilter, branch, staffFilter });
         break;
 
       case "patients-counselling":
-        data = await generateCounsellingOutcomesReport({ dateFilter: patientDateFilter, branch, staffFilter });
+        data = await generateCounsellingOutcomesReport({ entity, dateFilter: patientDateFilter, branch, staffFilter });
         break;
 
       case "outstanding-payments":
-        data = await generateOutstandingPaymentsReport({
+        data = await generateOutstandingPaymentsReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           statusFilter,
@@ -136,7 +139,7 @@ export async function GET(request) {
         break;
 
       case "grafts-analysis":
-        data = await generateGraftsAnalysisReport({
+        data = await generateGraftsAnalysisReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           techniqueFilter,
@@ -148,7 +151,7 @@ export async function GET(request) {
         break;
 
       case "counsellors":
-        data = await generateCounsellorReport({
+        data = await generateCounsellorReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -157,11 +160,11 @@ export async function GET(request) {
         break;
 
       case "agents":
-        data = await generateAgentReport({ dateFilter: patientDateFilter, branch, staffFilter, employees: employeesByRole.agents });
+        data = await generateAgentReport({ entity, dateFilter: patientDateFilter, branch, staffFilter, employees: employeesByRole.agents });
         break;
 
       case "doctors":
-        data = await generateDoctorReport({
+        data = await generateDoctorReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -171,7 +174,7 @@ export async function GET(request) {
         break;
 
       case "implanters":
-        data = await generateImplanterReport({
+        data = await generateImplanterReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -180,7 +183,7 @@ export async function GET(request) {
         break;
 
       case "technicians":
-        data = await generateTechnicianReport({
+        data = await generateTechnicianReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -189,7 +192,7 @@ export async function GET(request) {
         break;
 
       case "techniques":
-        data = await generateTechniqueReport({
+        data = await generateTechniqueReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           techniqueFilter,
@@ -197,7 +200,7 @@ export async function GET(request) {
         break;
 
       case "surgery-schedule":
-        data = await generateSurgeryScheduleReport({
+        data = await generateSurgeryScheduleReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -205,7 +208,7 @@ export async function GET(request) {
         break;
 
       case "counselling-outcomes":
-        data = await generateCounsellingOutcomesReport({
+        data = await generateCounsellingOutcomesReport({ entity,
           dateFilter: patientDateFilter,
           branch,
           staffFilter,
@@ -213,7 +216,7 @@ export async function GET(request) {
         break;
 
       case "revenue":
-        data = await generateRevenueReport({
+        data = await generateRevenueReport({ entity,
           dateFilter: transactionDateFilter,
           branch,
           procedureFilter,
@@ -222,12 +225,12 @@ export async function GET(request) {
         break;
 
       case "expenses":
-        data = await generateExpensesReport({ dateFilter: transactionDateFilter, branch });
+        data = await generateExpensesReport({ entity, dateFilter: transactionDateFilter, branch });
         break;
 
       case "transactions":
       case "transactions-all":
-        data = await generateTransactionsReport({
+        data = await generateTransactionsReport({ entity,
           dateFilter: transactionDateFilter,
           branch,
           procedureFilter,
@@ -236,7 +239,7 @@ export async function GET(request) {
         break;
 
       case "payment-collection":
-        data = await generatePaymentCollectionReport({
+        data = await generatePaymentCollectionReport({ entity,
           dateFilter: transactionDateFilter,
           branch,
           staffFilter,
@@ -244,7 +247,7 @@ export async function GET(request) {
         break;
 
       case "procedure-revenue":
-        data = await generateProcedureRevenueReport({
+        data = await generateProcedureRevenueReport({ entity,
           dateFilter: transactionDateFilter,
           branch,
           procedureFilter,
@@ -252,7 +255,7 @@ export async function GET(request) {
         break;
 
       case "payables-all":
-        data = await generatePayablesAllReport({
+        data = await generatePayablesAllReport({ entity,
           dateFilter: obligationDateFilter,
           branch,
           payableTypeFilter,
@@ -260,7 +263,7 @@ export async function GET(request) {
         break;
 
       case "receivables-all":
-        data = await generateReceivablesAllReport({
+        data = await generateReceivablesAllReport({ entity,
           dateFilter: obligationDateFilter,
           branch,
           revenueCategoryFilter,
@@ -268,35 +271,35 @@ export async function GET(request) {
         break;
 
       case "suspense-all":
-        data = await generateSuspenseReport({ from: fromDate, to: toDate, branch });
+        data = await generateSuspenseReport({ entity, from: fromDate, to: toDate, branch });
         break;
 
       case "contra-all":
-        data = await generateContraReport({ from: fromDate, to: toDate, branch });
+        data = await generateContraReport({ entity, from: fromDate, to: toDate, branch });
         break;
 
       case "finance-daybook":
-        data = await generateFinanceDaybookReport({ from: fromDate, to: toDate, branch });
+        data = await generateFinanceDaybookReport({ entity, from: fromDate, to: toDate, branch });
         break;
 
       case "party-net-balance":
-        data = await generatePartyNetBalanceReport({ dateFilter: obligationDateFilter, branch });
+        data = await generatePartyNetBalanceReport({ entity, dateFilter: obligationDateFilter, branch });
         break;
 
       case "incentives-all":
-        data = await generateIncentivesReport({ from: fromDate, to: toDate, branch });
+        data = await generateIncentivesReport({ entity, from: fromDate, to: toDate, branch });
         break;
 
       case "branch-comparison":
-        data = await generateBranchComparisonReport({ patientDateFilter, transactionDateFilter, branch });
+        data = await generateBranchComparisonReport({ entity, patientDateFilter, transactionDateFilter, branch });
         break;
 
       case "branch-revenue":
-        data = await generateBranchRevenueReport({ dateFilter: transactionDateFilter, branch });
+        data = await generateBranchRevenueReport({ entity, dateFilter: transactionDateFilter, branch });
         break;
 
       case "branch-patients":
-        data = await generateBranchPatientsReport({ dateFilter: patientDateFilter, branch });
+        data = await generateBranchPatientsReport({ entity, dateFilter: patientDateFilter, branch });
         break;
 
       case "stocks-all":
@@ -998,6 +1001,7 @@ async function generateRevenueReport(filters) {
     costType: "Revenue",
   };
   if (filters.branch) query.branch = filters.branch;
+  Object.assign(query, mergeBranchFilter(filters.entity, query));
   if (filters.procedureFilter) query.procedure = filters.procedureFilter;
   if (filters.paymentTypeFilter) query.paymentType = filters.paymentTypeFilter;
 
@@ -1025,6 +1029,7 @@ async function generateExpensesReport(filters) {
     costType: "Expenses",
   };
   if (filters.branch) query.branch = filters.branch;
+  Object.assign(query, mergeBranchFilter(filters.entity, query));
 
   const transactions = await Transactions.find(query).sort({ date: -1 }).lean();
 
@@ -1049,6 +1054,7 @@ async function generateExpensesReport(filters) {
 async function generateTransactionsReport(filters) {
   const query = { ...filters.dateFilter };
   if (filters.branch) query.branch = filters.branch;
+  Object.assign(query, mergeBranchFilter(filters.entity, query));
   if (filters.procedureFilter) query.procedure = filters.procedureFilter;
   if (filters.paymentTypeFilter) query.paymentType = filters.paymentTypeFilter;
 
@@ -1098,10 +1104,10 @@ async function generateOutstandingPaymentsReport(filters) {
 
   const patientIds = patients.map((p) => p._id);
 
-  const transactions = await Transactions.find({
+  const transactions = await Transactions.find(mergeBranchFilter(filters.entity, {
     patient: { $in: patientIds },
     costType: "Revenue",
-  })
+  }))
     .sort({ patient: 1, date: 1 })
     .lean();
 
@@ -1174,6 +1180,7 @@ async function generatePaymentCollectionReport(filters) {
     method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
   };
   if (filters.branch) query.branch = filters.branch;
+  Object.assign(query, mergeBranchFilter(filters.entity, query));
 
   const transactions = await Transactions.find(query)
     .populate("patient", "personal.name counselling.counsellor")
@@ -1235,6 +1242,7 @@ async function generateProcedureRevenueReport(filters) {
     method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
   };
   if (filters.branch) query.branch = filters.branch;
+  Object.assign(query, mergeBranchFilter(filters.entity, query));
   if (filters.procedureFilter) query.procedure = filters.procedureFilter;
 
   const transactions = await Transactions.find(query).lean();
@@ -1271,6 +1279,7 @@ async function generateProcedureRevenueReport(filters) {
 async function generatePayablesAllReport(filters) {
   const match = { isCancelled: { $ne: true }, ...filters.dateFilter };
   if (filters.branch) match.branch = filters.branch;
+  Object.assign(match, mergeBranchFilter(filters.entity, match));
   if (filters.payableTypeFilter) match.purpose = filters.payableTypeFilter;
 
   const txCollection = Transactions.collection.name;
@@ -1451,6 +1460,7 @@ async function generatePayablesAllReport(filters) {
 async function generateReceivablesAllReport(filters) {
   const match = { isCancelled: { $ne: true }, ...filters.dateFilter };
   if (filters.branch) match.branch = filters.branch;
+  Object.assign(match, mergeBranchFilter(filters.entity, match));
   if (filters.revenueCategoryFilter) match.revenueCategory = filters.revenueCategoryFilter;
 
   const txCollection = Transactions.collection.name;
@@ -1677,7 +1687,7 @@ async function employeeCodeMap(ids) {
   return m;
 }
 
-async function generatePartyNetBalanceReport({ dateFilter, branch }) {
+async function generatePartyNetBalanceReport({ dateFilter, branch, entity }) {
   const txCollection = Transactions.collection.name;
   const KINDS = ["EMPLOYEE", "VENDOR"];
   const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -1699,6 +1709,8 @@ async function generatePartyNetBalanceReport({ dateFilter, branch }) {
     payableMatch.branch = branch;
     receivableMatch.branch = branch;
   }
+  Object.assign(payableMatch, mergeBranchFilter(entity, payableMatch));
+  Object.assign(receivableMatch, mergeBranchFilter(entity, receivableMatch));
 
   const [payables, receivables] = await Promise.all([
     Payable.aggregate([
@@ -1884,9 +1896,10 @@ async function generatePartyNetBalanceReport({ dateFilter, branch }) {
   return out;
 }
 
-async function generateSuspenseReport({ from, to, branch }) {
+async function generateSuspenseReport({ from, to, branch, entity }) {
   const match = {};
   if (branch) match.branch = branch;
+  Object.assign(match, mergeBranchFilter(entity, match));
   if (from || to) {
     match.date = {};
     if (from) match.date.$gte = from;
@@ -1916,9 +1929,10 @@ async function generateSuspenseReport({ from, to, branch }) {
   }));
 }
 
-async function generateContraReport({ from, to, branch }) {
+async function generateContraReport({ from, to, branch, entity }) {
   const match = {};
   if (branch) match.branch = branch;
+  Object.assign(match, mergeBranchFilter(entity, match));
   if (from || to) {
     match.date = {};
     if (from) match.date.$gte = from;
@@ -1969,7 +1983,7 @@ async function generateContraReport({ from, to, branch }) {
   return out;
 }
 
-async function generateFinanceDaybookReport({ from, to, branch }) {
+async function generateFinanceDaybookReport({ from, to, branch, entity }) {
   const createdRange = {};
   if (from) createdRange.$gte = from;
   if (to) createdRange.$lte = to;
@@ -1979,7 +1993,7 @@ async function generateFinanceDaybookReport({ from, to, branch }) {
   const withBranch = (extra = {}) => {
     const q = { ...base, ...extra };
     if (branch) q.branch = branch;
-    return q;
+    return mergeBranchFilter(entity, q);
   };
   const [payables, receivables, advances, borrowings, txns, transfers, suspense] =
     await Promise.all([
@@ -2130,9 +2144,10 @@ async function generateFinanceDaybookReport({ from, to, branch }) {
   return rows.map((r) => r.row);
 }
 
-async function generateIncentivesReport({ from, to, branch }) {
+async function generateIncentivesReport({ from, to, branch, entity }) {
   const rowMatch = { "incentives.isCancelled": { $ne: true } };
   if (branch) rowMatch["incentives.branch"] = branch;
+  Object.assign(rowMatch, mergeBranchFilter(entity, rowMatch, "incentives.branch"));
   if (from || to) {
     rowMatch["incentives.date"] = {};
     if (from) rowMatch["incentives.date"].$gte = from;
@@ -2220,7 +2235,7 @@ async function generateBranchComparisonReport(filters) {
   const patientQuery = { ...filters.patientDateFilter };
   const txQuery = { ...filters.transactionDateFilter };
 
-  const targetBranches = ALL_BRANCHES.filter((b) => branchAllowed(filters.branch, b));
+  const targetBranches = ALL_BRANCHES.filter((b) => branchAllowed(filters.branch, b) && entityAllows(filters.entity, b));
 
   const branchData = await Promise.all(
     targetBranches.map(async (branch) => {
@@ -2284,6 +2299,7 @@ async function generateBranchRevenueReport(filters) {
     method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
   };
   if (filters.branch) query.branch = filters.branch;
+  Object.assign(query, mergeBranchFilter(filters.entity, query));
 
   const transactions = await Transactions.find(query).lean();
 

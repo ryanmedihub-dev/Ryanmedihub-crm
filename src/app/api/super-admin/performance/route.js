@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -23,7 +24,7 @@ export async function POST(req) {
     const toDate   = new Date(to);
 
     const branchQ   = branch === "All" ? {} : { "personal.branch": branch };
-    const txBranchQ = branch === "All" ? {} : { branch };
+    const txBranchQ = mergeBranchFilter(sessionEntity(session), branch === "All" ? {} : { branch });
 
     const patientFunnelPromise = Patient.aggregate([
       { $facet: {
@@ -81,7 +82,7 @@ export async function POST(req) {
     ]);
 
     const revByBranchPromise = Transactions.aggregate([
-      { $match: { date: { $gte: fromDate, $lte: toDate }, method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION } },
+      { $match: mergeBranchFilter(sessionEntity(session), { date: { $gte: fromDate, $lte: toDate }, method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION }) },
       { $group: {
         _id: { branch: "$branch", type: "$costType" },
         amount: { $sum: "$amount" },
@@ -114,6 +115,7 @@ export async function POST(req) {
       { $unwind: { path: "$emp", preserveNullAndEmptyArrays: true } },
     ]);
 
+    // entity: exempt — agent performance is cross-entity (see entity-separation README)
     const agentPerfPromise = Patient.aggregate([
       { $match: { ...branchQ, "personal.visitDate": { $gte: fromDate, $lte: toDate }, "personal.reference": { $exists: true, $ne: null } } },
       { $group: {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { scopedMerge } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -110,7 +111,7 @@ async function computePayablesList({
     }
 
     const txCollection = Transactions.collection.name;
-    const basePipeline = [{ $match: match }, ...buildPayableAggregationStages(txCollection)];
+    const basePipeline = [{ $match: scopedMerge(session, match) }, ...buildPayableAggregationStages(txCollection)];
     if (status) basePipeline.push({ $match: { status } });
     if (outstandingOnly) basePipeline.push({ $match: { pending: { $gt: 0 } } });
     if (ageingBucket) basePipeline.push({ $match: { ageingBucket, pending: { $gt: 0 } } });

@@ -267,12 +267,13 @@ async function computePerformanceForEmployee(employee, section, { from, to }) {
   return perfById.get(String(employee._id)) || null;
 }
 
-export async function loadEmployeeDetail(employee, { from, to, searchParams }) {
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function loadEmployeeDetail(employee, { from, to, searchParams, entity = "ALL" }) {
   const section = employeeSection(employee.role);
   const builder = SECTION_DETAIL_BUILDERS[section];
 
   const [compById, performance, sectionData] = await Promise.all([
-    buildCompensationMetrics([employee], { from, to }),
+    buildCompensationMetrics([employee], { from, to, entity }),
     computePerformanceForEmployee(employee, section, { from, to }),
     builder
       ? builder(employee, { from, to, searchParams })

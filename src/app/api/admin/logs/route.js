@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -122,8 +123,9 @@ export async function GET(request) {
     }
 
     const meta = {};
-    const key = cacheKey("admin-logs", { type, hasBranch, branch, from, to });
-    const { data } = await cached(key, 30, () => computeLogs({ type, hasBranch, branch, dateFrom, dateTo }), meta);
+    const entity = sessionEntity(session);
+    const key = cacheKey("admin-logs", { type, hasBranch, branch, from, to, entity });
+    const { data } = await cached(key, 30, () => computeLogs({ type, hasBranch, branch, dateFrom, dateTo, entity }), meta);
 
     const res = NextResponse.json({ success: true, data });
     res.headers.set("X-Cache", meta.status);
@@ -137,7 +139,7 @@ export async function GET(request) {
   }
 }
 
-async function computeLogs({ type, hasBranch, branch, dateFrom, dateTo }) {
+async function computeLogs({ type, hasBranch, branch, dateFrom, dateTo, entity }) {
     let data = [];
 
     switch (type) {
@@ -203,7 +205,7 @@ async function computeLogs({ type, hasBranch, branch, dateFrom, dateTo }) {
       }
 
       case "transaction-changes-log": {
-        const txQuery = hasBranch ? { branch } : {};
+        const txQuery = mergeBranchFilter(entity, hasBranch ? { branch } : {});
 
         
         

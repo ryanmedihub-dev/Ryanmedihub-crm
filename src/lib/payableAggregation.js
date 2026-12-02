@@ -1,5 +1,6 @@
 import { buildAgeingStages } from "@/lib/ageing";
 import { settledAgainstPayableExpr } from "@/lib/advanceSettlements";
+import { mergeBranchFilter } from "@/lib/entities";
 
 /*
  * Advance money settled against each payable, as one-element "advanceSettlementAgg" ([{ paid, paymentCount }]).
@@ -152,7 +153,8 @@ export function buildPayableAggregationStages(
   ];
 }
 
-export function buildPayableGroupedStages(txCollectionName, { level, category, subType, branch, from, to, groupBy = "category", subGroupBy, purpose, payeeKind, party, borrowingsCollectionName = "borrowings", advancesCollectionName = "advances" } = {}) {
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export function buildPayableGroupedStages(txCollectionName, { level, category, subType, branch, entity = "ALL", from, to, groupBy = "category", subGroupBy, purpose, payeeKind, party, borrowingsCollectionName = "borrowings", advancesCollectionName = "advances" } = {}) {
   const isVendor = groupBy === "vendor";
   
   
@@ -169,6 +171,7 @@ export function buildPayableGroupedStages(txCollectionName, { level, category, s
   else if (payeeKind) match["payee.kind"] = payeeKind;
   if (purpose) match.purpose = Array.isArray(purpose) ? { $in: purpose } : purpose;
   if (branch) match.branch = branch;
+  Object.assign(match, mergeBranchFilter(entity, match));
   
   
   

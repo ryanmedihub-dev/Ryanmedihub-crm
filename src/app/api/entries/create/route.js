@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — entity is enforced in lib/entryCore/guards.js (runGuards) and inside the entryCore writers
 import connectDB from "@/lib/db";
 import { runGuards, GuardError } from "@/lib/entryCore/guards";
 import { dispatchEntry } from "@/lib/entryCore";

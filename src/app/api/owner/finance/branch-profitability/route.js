@@ -1,5 +1,6 @@
 
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -18,7 +19,7 @@ export async function POST(req) {
     if (!from || !to) {
       return NextResponse.json({ success: false, message: "from and to are required" }, { status: 400 });
     }
-    const { rows } = await getBranchProfitability({ from, to });
+    const { rows } = await getBranchProfitability({ from, to, entity: sessionEntity(session) });
 
     return NextResponse.json({ success: true, rows });
   } catch (err) {

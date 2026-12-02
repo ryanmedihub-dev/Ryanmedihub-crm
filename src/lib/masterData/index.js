@@ -1,6 +1,7 @@
 
 
 import dbConnect from "@/lib/db";
+// entity: exempt — master-data sync / routing config; ACCOUNT / PAYMENT_METHOD entity tags are Phase 4
 import MasterData from "@/models/MasterData";
 import BankRoutingRule from "@/models/BankRoutingRule";
 

@@ -21,7 +21,7 @@ export async function GET(req) {
 
     const { searchParams } = new URL(req.url);
     const { start, end } = prpRange(searchParams);
-    const branchFilter = resolveBranchFilter(session, null, "branch");
+    const branchFilter = resolveBranchFilter(session, null, "branch", { finance: true });
     const patientBranchFilter = resolveBranchFilter(session, null, "personal.branch");
 
     const data = await loadPrpSessions({ start, end, branchFilter, patientBranchFilter });

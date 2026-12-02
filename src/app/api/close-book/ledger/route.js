@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -54,7 +55,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-ledger", account, from, to, transactionCategory, method, branch, page, limit }, session);
     const data = await cached(key, 15, () => computeLedger({
-      account, from, to, transactionCategory, method, branch, page, limit,
+      account, from, to, transactionCategory, method, branch, page, limit, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -65,7 +66,7 @@ export async function GET(request) {
   }
 }
 
-async function computeLedger({ account, from, to, transactionCategory, method, branch, page, limit }) {
+async function computeLedger({ account, from, to, transactionCategory, method, branch, page, limit, entity }) {
     const match = buildBalanceMatch({
       account,
       from,
@@ -73,6 +74,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       transactionCategory,
       method,
       branch,
+      entity,
     });
 
     const started = Date.now();
@@ -82,6 +84,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       from,
       to,
       branch,
+      entity,
       transactionCategory,
       method,
     });
@@ -91,6 +94,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       from,
       to,
       branch,
+      entity,
       transactionCategory,
       method,
     });
@@ -100,6 +104,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       from,
       to,
       branch,
+      entity,
       transactionCategory,
       method,
     });
@@ -109,12 +114,13 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       from,
       to,
       branch,
+      entity,
       transactionCategory,
       method,
     });
 
     const [opening, [result]] = await Promise.all([
-      getOpeningBalance(account, from, branch || null),
+      getOpeningBalance(account, from, branch || null, entity),
       Transactions.aggregate([
         { $match: match },
         {

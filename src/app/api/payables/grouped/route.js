@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -81,7 +82,7 @@ export async function GET(request) {
       data = await cached(key, 45, () => computeGroupedPayables({
         level, category, subType, groupBy, isParty, subGroupBy, subGroupByParty, vendorId,
         branch, from, to, party, status, ageing, documentId, page, limit, purpose, payeeKind,
-        searchParams,
+        searchParams, entity: sessionEntity(session),
       }), meta);
     } catch (err) {
       if (err instanceof Response) return err; 
@@ -99,7 +100,7 @@ export async function GET(request) {
 async function computeGroupedPayables({
   level, category, subType, groupBy, isParty, subGroupBy, subGroupByParty, vendorId,
   branch, from, to, party, status, ageing, documentId, page, limit, purpose, payeeKind,
-  searchParams,
+  searchParams, entity,
 }) {
     if (level < 3) {
       
@@ -115,6 +116,7 @@ async function computeGroupedPayables({
           category,
           subType,
           branch,
+          entity,
           from,
           to,
           groupBy,
@@ -142,6 +144,7 @@ async function computeGroupedPayables({
         if (to) txMatch.date.$lte = new Date(to);
       }
 
+      Object.assign(txMatch, mergeBranchFilter(entity, txMatch));
       const [rows, total] = await Promise.all([
         Transactions.aggregate([
           { $match: txMatch },
@@ -207,6 +210,7 @@ async function computeGroupedPayables({
     }
     match.isCancelled = status === "Cancelled" ? true : { $ne: true };
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
     if (party && !isParty && !subGroupByParty) match["payee.label"] = { $regex: party, $options: "i" };
     if (purpose) match.purpose = { $in: purpose };
     if (payeeKind && groupBy !== "vendor" && !isParty) match["payee.kind"] = payeeKind;

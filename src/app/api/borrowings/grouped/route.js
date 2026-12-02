@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -42,7 +43,7 @@ export async function GET(request) {
     let data;
     try {
       data = await cached(key, 45, () => computeGroupedBorrowings({
-        level, subType, branch, from, to, party, status, documentId, page, limit,
+        level, subType, branch, from, to, party, status, documentId, page, limit, entity: sessionEntity(session),
       }), meta);
     } catch (err) {
       if (err instanceof Response) return err;
@@ -57,11 +58,11 @@ export async function GET(request) {
   }
 }
 
-async function computeGroupedBorrowings({ level, subType, branch, from, to, party, status, documentId, page, limit }) {
+async function computeGroupedBorrowings({ level, subType, branch, from, to, party, status, documentId, page, limit, entity }) {
     if (level === 1) {
       const rows = await Payable.aggregate([
         { $match: { expenseCategory: CATEGORY } },
-        ...buildPayableGroupedStages(Transactions.collection.name, { level: 1, branch, from, to }),
+        ...buildPayableGroupedStages(Transactions.collection.name, { level: 1, branch, entity, from, to }),
       ]);
       return { success: true, rows };
     }
@@ -72,6 +73,7 @@ async function computeGroupedBorrowings({ level, subType, branch, from, to, part
           level: 2,
           category: CATEGORY,
           branch,
+          entity,
           from,
           to,
         }),
@@ -93,6 +95,7 @@ async function computeGroupedBorrowings({ level, subType, branch, from, to, part
         if (to) rowMatch.date.$lte = new Date(to);
       }
 
+      Object.assign(rowMatch, mergeBranchFilter(entity, rowMatch));
       const [rows, total] = await Promise.all([
         Borrowing.aggregate([
           { $match: rowMatch },
@@ -145,6 +148,7 @@ async function computeGroupedBorrowings({ level, subType, branch, from, to, part
     if (subType) match.expenseSubType = subType;
     match.isCancelled = status === "Cancelled" ? true : { $ne: true };
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
     if (party) match["payee.label"] = { $regex: party, $options: "i" };
 
     const stages = [

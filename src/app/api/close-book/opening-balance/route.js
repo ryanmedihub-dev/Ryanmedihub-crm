@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { branchAllowed, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -36,7 +37,10 @@ export async function GET(request) {
       transactionCount: 0,
     })
       .sort({ periodEnd: 1 })
-      .lean();
+      .lean()
+      // Branch seeds of the active books only; company-level (branch: null) seeds are combined
+      // books and only shown for ALL until Phase 4 gives periods an entity.
+      .then((rows) => rows.filter((s) => (s.branch ? branchAllowed(sessionEntity(session), s.branch) : sessionEntity(session) === "ALL")));
 
     const pick = new Map();
     for (const s of seeds) {

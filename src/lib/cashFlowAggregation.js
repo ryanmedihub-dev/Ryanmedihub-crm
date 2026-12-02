@@ -1,7 +1,9 @@
 import { nonCashMethodsSync } from "@/lib/masterData";
 import { APPROVAL_EXCLUDED } from "@/lib/accountBalances";
+import { mergeBranchFilter } from "@/lib/entities";
 
-export function buildCashBasisMatch({ costType, branchFilter, to, account, receiptMode } = {}) {
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export function buildCashBasisMatch({ costType, branchFilter, to, account, receiptMode, entity = "ALL" } = {}) {
   const match = {
     approvalStatus: { $nin: APPROVAL_EXCLUDED },
     method: { $nin: nonCashMethodsSync() },
@@ -12,7 +14,7 @@ export function buildCashBasisMatch({ costType, branchFilter, to, account, recei
   if (account) match.furtherMode = account;
   if (receiptMode) match.receiptMode = receiptMode;
   if (to) match.date = { $lte: new Date(to) };
-  return match;
+  return mergeBranchFilter(entity, match);
 }
 
 export function receiptHeadMatch(head) {
@@ -35,8 +37,9 @@ const RECEIPT_HEAD_EXPR = {
   },
 };
 
-export function buildCashFlowGroupedStages({ level, costType, head, groupBy = "account", branchFilter, from, to }) {
-  const match = buildCashBasisMatch({ costType, branchFilter, to });
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export function buildCashFlowGroupedStages({ level, costType, head, groupBy = "account", branchFilter, from, to, entity = "ALL" }) {
+  const match = buildCashBasisMatch({ costType, branchFilter, to, entity });
 
   const isRevenue = costType === "Revenue";
   const accountField = groupBy === "mode" ? "$receiptMode" : "$furtherMode";
@@ -104,8 +107,9 @@ export function buildCashFlowGroupedStages({ level, costType, head, groupBy = "a
   ];
 }
 
-export function buildCashFlowLeafMatch({ costType, head, sub, groupBy = "account", branchFilter, from, to }) {
-  const match = buildCashBasisMatch({ costType, branchFilter, to });
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export function buildCashFlowLeafMatch({ costType, head, sub, groupBy = "account", branchFilter, from, to, entity = "ALL" }) {
+  const match = buildCashBasisMatch({ costType, branchFilter, to, entity });
   if (from) match.date = { ...(match.date || {}), $gte: new Date(from) };
 
   if (costType === "Revenue") {

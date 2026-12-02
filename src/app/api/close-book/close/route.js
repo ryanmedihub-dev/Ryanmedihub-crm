@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — close / period lock per entity is Phase 4 (TODO(phase4)); today periods are company-level (branch: null)
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";

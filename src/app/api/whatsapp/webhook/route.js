@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — no user session — approvers are env-configured numbers (docs/entity-separation/QUESTIONS.md Q5)
 import crypto from "crypto";
 import connectDB from "@/lib/db";
 import Transactions from "@/models/Transactions";

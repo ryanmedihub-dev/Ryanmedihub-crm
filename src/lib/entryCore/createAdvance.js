@@ -1,6 +1,7 @@
 
 
 import mongoose from "mongoose";
+// entity: exempt — only reached through runGuards (/api/entries/create), which enforces the entity
 import Advance, { ADVANCE_PARTY_KINDS } from "@/models/Advance";
 import Receivable from "@/models/Receivable";
 import { accountsSync } from "@/lib/masterData";

@@ -5,7 +5,8 @@ import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { entityBranchFilter, entityOfBranch } from "@/lib/entities";
 
 // branch (optional): only receivables in the same books (entity) as that branch.
-export async function fetchOpenReceivablesForPatient(patientId, session, branch = undefined) {
+// entity (optional): only receivables of those books (RYAN | LADOLCE; ALL = no filter).
+export async function fetchOpenReceivablesForPatient(patientId, session, branch = undefined, entity = undefined) {
   if (!patientId) return [];
   const pipeline = [
     {
@@ -14,6 +15,7 @@ export async function fetchOpenReceivablesForPatient(patientId, session, branch 
         "payer.refId": new mongoose.Types.ObjectId(patientId),
         isCancelled: false,
         ...(branch !== undefined ? entityBranchFilter(entityOfBranch(branch)) : {}),
+        ...(entity ? entityBranchFilter(entity) : {}),
       },
     },
     ...buildReceivableAggregationStages(Transactions.collection.name),

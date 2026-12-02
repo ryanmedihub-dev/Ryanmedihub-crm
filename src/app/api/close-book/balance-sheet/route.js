@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -38,7 +39,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-balance-sheet", from, to, branch }, session);
-    const data = await cached(key, 15, () => computeBalanceSheet({ from, to, branch }), meta);
+    const data = await cached(key, 15, () => computeBalanceSheet({ from, to, branch, entity: sessionEntity(session) }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
     return res;
@@ -48,15 +49,15 @@ export async function GET(request) {
   }
 }
 
-async function computeBalanceSheet({ from, to, branch }) {
+async function computeBalanceSheet({ from, to, branch, entity }) {
     const started = Date.now();
 
-    const contraStage = buildContraUnionStage({ from, to, branch });
-    const suspenseStage = buildSuspenseUnionStage({ from, to, branch });
+    const contraStage = buildContraUnionStage({ from, to, branch, entity });
+    const suspenseStage = buildSuspenseUnionStage({ from, to, branch, entity });
     const [openings, movementRows] = await Promise.all([
-      getOpeningBalances(accountsSync(), from, branch || null),
+      getOpeningBalances(accountsSync(), from, branch || null, entity),
       Transactions.aggregate([
-        { $match: buildBalanceMatch({ accounts: accountsSync(), from, to, branch }) },
+        { $match: buildBalanceMatch({ accounts: accountsSync(), from, to, branch, entity }) },
         TRANSACTION_TO_MOVEMENT,
         ...(contraStage ? [contraStage] : []),
         ...(suspenseStage ? [suspenseStage] : []),
@@ -108,7 +109,7 @@ async function computeBalanceSheet({ from, to, branch }) {
     const [unattributed] = await Transactions.aggregate([
       {
         $match: {
-          ...buildBalanceMatch({ accounts: accountsSync(), from, to, branch }),
+          ...buildBalanceMatch({ accounts: accountsSync(), from, to, branch, entity }),
           furtherMode: { $in: [null, ""] },
         },
       },

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -30,7 +31,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "admin-expense-by-head", from, to, branch, accounts: selectedAccounts.join(","), limit }, session);
-    const data = await cached(key, 60, () => computeExpenseByHead({ from, to, branch, selectedAccounts, limit }), meta);
+    const data = await cached(key, 60, () => computeExpenseByHead({ from, to, branch, selectedAccounts, limit, entity: sessionEntity(session) }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
     return res;
@@ -40,7 +41,7 @@ export async function GET(request) {
   }
 }
 
-async function computeExpenseByHead({ from, to, branch, selectedAccounts, limit }) {
+async function computeExpenseByHead({ from, to, branch, selectedAccounts, limit, entity }) {
     const dateRange = {};
     if (from) dateRange.$gte = new Date(from);
     if (to) dateRange.$lte = new Date(to);
@@ -52,10 +53,12 @@ async function computeExpenseByHead({ from, to, branch, selectedAccounts, limit 
     if (Object.keys(dateRange).length) txBase.date = dateRange;
     if (branch) txBase.branch = branch;
     if (selectedAccounts.length > 0) txBase.furtherMode = { $in: selectedAccounts };
+    Object.assign(txBase, mergeBranchFilter(entity, txBase));
 
     const obligationBase = { isCancelled: { $ne: true }, excludeFromPnl: { $ne: true } };
     if (Object.keys(dateRange).length) obligationBase.createdAt = dateRange;
     if (branch) obligationBase.branch = branch;
+    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase));
 
     const [directRows, payableRows] = await Promise.all([
       Transactions.aggregate([

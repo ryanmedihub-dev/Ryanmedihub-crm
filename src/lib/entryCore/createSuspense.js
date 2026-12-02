@@ -1,6 +1,7 @@
 
 
 import SuspenseEntry from "@/models/SuspenseEntry";
+// entity: exempt — only reached through runGuards (/api/entries/create), which enforces the entity
 import { accountsSync } from "@/lib/masterData";
 import { ALL_BRANCHES } from "@/lib/branches";
 

@@ -10,7 +10,6 @@ const stub = (code) => ({ url: "data:text/javascript," + encodeURIComponent(code
 
 const STUBS = {
   "next/headers": "export const cookies = async () => ({ get: () => globalThis.__entityCookie });",
-  "next/server": "export const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) }; export const after = () => {};",
   "next-auth": "export default () => () => {}; export const getServerSession = async () => globalThis.__session ?? null;",
   "next-auth/next": "export const getServerSession = async () => globalThis.__session ?? null;",
   "next-auth/providers/credentials": "export default (o) => o;",
@@ -19,7 +18,12 @@ const STUBS = {
 export async function resolve(spec, ctx, next) {
   if (STUBS[spec]) return stub(STUBS[spec]);
   if (spec.startsWith("@/")) {
-    const base = path.join(SRC, spec.slice(2));
+    // "@/" resolves inside the src/ tree of the importing file, so a second checkout (e.g. a
+    // git worktree of an older commit) can be loaded side by side; scripts fall back to ours.
+    const parent = ctx.parentURL?.startsWith("file:") ? fileURLToPath(ctx.parentURL) : "";
+    const i = parent.lastIndexOf(`${path.sep}src${path.sep}`);
+    const srcRoot = i >= 0 ? parent.slice(0, i + 4) : SRC;
+    const base = path.join(srcRoot, spec.slice(2));
     for (const c of [base, base + ".js", path.join(base, "index.js")]) {
       if (fs.existsSync(c) && fs.statSync(c).isFile()) return next(pathToFileURL(c).href, ctx);
     }

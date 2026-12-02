@@ -1,6 +1,7 @@
 
 
 import mongoose from "mongoose";
+// entity: exempt — only reached through runGuards; receivable allocation is scoped via receivableAllocation's branch arg
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
 import Stock from "@/models/Stock";

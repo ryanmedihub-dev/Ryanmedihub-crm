@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — entity enforced per row by runValidatePipeline({ session }) and createPayable's writeDenied
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";

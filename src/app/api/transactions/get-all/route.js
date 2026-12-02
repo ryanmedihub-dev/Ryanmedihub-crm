@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, scopedMerge } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -130,6 +131,8 @@ async function computeTransactionsGetAll({
         query.branch = { $in: branches };
       }
     }
+
+    Object.assign(query, scopedMerge(session, query));
 
     if (payableId) {
       query.payableId = payableId;

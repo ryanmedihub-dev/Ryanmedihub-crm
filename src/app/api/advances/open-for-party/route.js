@@ -1,6 +1,7 @@
 
 
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -32,7 +33,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "advances-open-for-party", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, branch }), meta);
+      data = await cached(key, 45, () => computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, branch, entity: sessionEntity(session) }), meta);
     } catch (err) {
       if (err instanceof Response) return err;
       throw err;
@@ -46,7 +47,7 @@ export async function GET(request) {
   }
 }
 
-async function computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, branch }) {
+async function computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, branch, entity }) {
     if (!ADVANCE_PARTY_KINDS.includes(partyKind)) {
       throw NextResponse.json({ error: `partyKind must be one of: ${ADVANCE_PARTY_KINDS.join(", ")}` }, { status: 400 });
     }
@@ -64,6 +65,7 @@ async function computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, 
       match["party.label"] = partyLabel; 
     }
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
 
     const rows = await Advance.find(match).sort({ date: 1 }).lean();
     if (rows.length === 0) {

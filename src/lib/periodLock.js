@@ -1,4 +1,5 @@
 import AccountPeriod, { isOpeningSeed } from "@/models/AccountPeriod";
+// entity: exempt — period lock per entity is Phase 4 (TODO(phase4)); locks are company-level today
 import { accountsSync } from "@/lib/masterData";
 
 

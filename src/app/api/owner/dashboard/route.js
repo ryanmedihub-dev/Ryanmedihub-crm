@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import dbConnect from "@/lib/db";
 import Patient from "@/models/Patient";
 import Transactions from "@/models/Transactions";
@@ -25,9 +26,10 @@ function prevWindow(from, to) {
   return { prevFrom, prevTo };
 }
 
-async function revenueFacet(branch, from, to, prevFrom, prevTo) {
-  const base = { costType: "Revenue", method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION };
+async function revenueFacet(branch, from, to, prevFrom, prevTo, entity) {
+  let base = { costType: "Revenue", method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION };
   if (branch !== "All") base.branch = branch;
+  base = mergeBranchFilter(entity, base);
 
   const [row] = await Transactions.aggregate([
     { $match: base },
@@ -165,7 +167,7 @@ export const GET = withCallbyRoute(async (req, session) => {
   const key = cacheKey("owner", { route: "dashboard", ...Object.fromEntries(searchParams) }, session);
   const data = await cached(key, 60, async () => {
     const [revenue, surgeries, funnel, attention, performers] = await Promise.all([
-      revenueFacet(branch, from, to, prevFrom, prevTo),
+      revenueFacet(branch, from, to, prevFrom, prevTo, sessionEntity(session)),
       surgeriesFacet(branch, from, to, prevFrom, prevTo),
       compactFunnel(from, to),
       attentionSummary(),

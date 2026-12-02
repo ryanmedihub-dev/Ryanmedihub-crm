@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -105,7 +106,7 @@ export async function GET(request) {
       }
 
       case "transaction-changes-log": {
-        const txQuery = branch ? { branch } : {};
+        const txQuery = mergeBranchFilter(sessionEntity(session), branch ? { branch } : {});
 
         const transactions = await Transactions.find(txQuery)
           .select(

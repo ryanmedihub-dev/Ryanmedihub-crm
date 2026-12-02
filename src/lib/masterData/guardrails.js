@@ -1,6 +1,7 @@
 
 
 import Transactions from "@/models/Transactions";
+// entity: exempt — usage counts of a master value across all books before it is retired
 import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import AccountPeriod from "@/models/AccountPeriod";
