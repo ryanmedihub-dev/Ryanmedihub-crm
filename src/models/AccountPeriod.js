@@ -18,6 +18,10 @@ const accountPeriodSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Whose books this close / seed belongs to. Rows written before the field existed read as RYAN
+    // (periodEntityMatch). The Phase 6 migration back-fills it and swaps the unique index.
+    entity: { type: String, enum: ["RYAN", "LADOLCE"], required: true, default: "RYAN" },
+
     periodStart: { type: Date, required: true },
     periodEnd: { type: Date, required: true },
 
@@ -57,9 +61,17 @@ export function isOpeningSeed(period) {
   );
 }
 
-accountPeriodSchema.index({ account: 1, branch: 1, periodStart: 1, periodEnd: 1 }, { unique: true });
+accountPeriodSchema.index({ account: 1, entity: 1, branch: 1, periodStart: 1, periodEnd: 1 }, { unique: true });
 
-accountPeriodSchema.index({ account: 1, branch: 1, isClosed: 1, periodEnd: -1 });
+accountPeriodSchema.index({ account: 1, entity: 1, branch: 1, isClosed: 1, periodEnd: -1 });
+
+// Mongo match for one entity's periods; RYAN also matches rows with no entity yet (pre-migration).
+export function periodEntityMatch(entity) {
+  if (entity === "LADOLCE") return { entity: "LADOLCE" };
+  if (entity === "RYAN") return { entity: { $in: ["RYAN", null] } };
+  return {};
+}
+export const periodEntityOf = (p) => p?.entity || "RYAN";
 
 export default mongoose.models.AccountPeriod ||
   mongoose.model("AccountPeriod", accountPeriodSchema);

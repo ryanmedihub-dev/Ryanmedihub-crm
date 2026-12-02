@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -74,9 +74,11 @@ export async function POST(req) {
     }
     const entityError = writeDenied(session, branch || null);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(account, branch || null);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const advanceDate = date ? new Date(date) : new Date();
-    const lockReason = await checkPeriodLock({ furtherMode: account, date: advanceDate });
+    const lockReason = await checkPeriodLock({ furtherMode: account, date: advanceDate, branch: branch || null });
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
     }

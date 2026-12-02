@@ -123,6 +123,7 @@ export async function POST(request, { params }) {
         const fromLock = await checkPeriodLock({
           furtherMode: settlementTransfer.toAccount,
           date: result.reversal.date,
+          branch: settlementTransfer.branch ?? null,
         });
         if (fromLock) {
           throw new ReversalError(423, { error: fromLock, periodLocked: true });
@@ -130,6 +131,7 @@ export async function POST(request, { params }) {
         const toLock = await checkPeriodLock({
           furtherMode: settlementTransfer.fromAccount,
           date: result.reversal.date,
+          branch: settlementTransfer.branch ?? null,
         });
         if (toLock) {
           throw new ReversalError(423, { error: toLock, periodLocked: true });

@@ -13,7 +13,8 @@ import {
 import { expenseTypesSync, nonCashMethodsSync } from "@/lib/masterData";
 import { backDateGuard } from "@/lib/backDateGuard";
 import { cacheInvalidate } from "@/lib/cache";
-import { settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { checkPeriodLock } from "@/lib/periodLock";
 
 const NO_GIVER_CATEGORIES = [
   "Salary",
@@ -128,6 +129,11 @@ export async function POST(req) {
 
     const entityError = writeDenied(session, branch || session.user.branch);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(furtherMode, branch || session.user.branch);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
+    // Audit F2: creation honours the period lock like every other write (423, runGuards' shape).
+    const lockReason = await checkPeriodLock({ furtherMode, date: date || new Date(), branch: branch || session.user.branch });
+    if (lockReason) return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
 
     let payableDoc = null;
     if (payableId) {

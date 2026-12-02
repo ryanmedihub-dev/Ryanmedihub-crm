@@ -64,7 +64,7 @@ export async function POST(req) {
     }
     const entityError = writeDenied(session, branch || session.user.branch);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const lockReason = await checkPeriodLock({ furtherMode: null, date: dueDate || new Date() });
+    const lockReason = await checkPeriodLock({ furtherMode: null, date: dueDate || new Date(), branch: branch || session.user.branch });
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
     }

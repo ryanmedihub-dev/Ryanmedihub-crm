@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import Receivable from "@/models/Receivable";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -87,6 +87,8 @@ export async function PUT(req) {
     }
     const entityError = writeDenied(session, branch || existingTransaction.branch);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     if (receivableId) {
       const linked = await Receivable.findById(receivableId).select("branch").lean();
       const block = linked && settlementDenied(session, { docBranch: linked.branch, entryBranch: branch || existingTransaction.branch, notFound: "Receivable not found" });
@@ -98,7 +100,7 @@ export async function PUT(req) {
       return NextResponse.json(backDateError.body, { status: backDateError.status });
     }
 
-    const locked = await periodLockResponse(existingTransaction, { date, furtherMode });
+    const locked = await periodLockResponse(existingTransaction, { date, furtherMode, branch });
     if (locked) {
       return NextResponse.json(locked.body, { status: locked.status });
     }

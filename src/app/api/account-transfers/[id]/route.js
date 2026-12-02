@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -66,6 +66,11 @@ export async function PUT(req, { params }) {
     if (branch !== undefined) {
       const entityError = writeDenied(session, branch || null);
       if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    }
+    if (fromAccount !== undefined || toAccount !== undefined || branch !== undefined) {
+      const nextBranch = branch !== undefined ? branch || null : transfer.branch;
+      const accountError = accountDenied(fromAccount ?? transfer.fromAccount, nextBranch) || accountDenied(toAccount ?? transfer.toAccount, nextBranch);
+      if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     }
 
     const performedBy = { name: session.user.name, email: session.user.email };

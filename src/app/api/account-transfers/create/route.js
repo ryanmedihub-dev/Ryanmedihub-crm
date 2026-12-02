@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -65,9 +65,11 @@ export async function POST(req) {
         { status: 400 },
       );
     }
-    // TODO(phase4): account check — both accounts must be usable by this entity (accountsForEntity).
+    // Both sides of a contra must be accounts of the transfer's books (or SHARED).
     const entityError = writeDenied(session, branch || null);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(fromAccount, branch || null) || accountDenied(toAccount, branch || null);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     if (sourceTransactionId && !mongoose.Types.ObjectId.isValid(sourceTransactionId)) {
       return NextResponse.json({ error: "Invalid sourceTransactionId" }, { status: 400 });
@@ -75,11 +77,11 @@ export async function POST(req) {
     const kind = transferKind && TRANSFER_KINDS.includes(transferKind) ? transferKind : "MANUAL";
 
     const transferDate = date ? new Date(date) : new Date();
-    const fromLock = await checkPeriodLock({ furtherMode: fromAccount, date: transferDate });
+    const fromLock = await checkPeriodLock({ furtherMode: fromAccount, date: transferDate, branch: branch || null });
     if (fromLock) {
       return NextResponse.json({ error: fromLock, periodLocked: true }, { status: 423 });
     }
-    const toLock = await checkPeriodLock({ furtherMode: toAccount, date: transferDate });
+    const toLock = await checkPeriodLock({ furtherMode: toAccount, date: transferDate, branch: branch || null });
     if (toLock) {
       return NextResponse.json({ error: toLock, periodLocked: true }, { status: 423 });
     }

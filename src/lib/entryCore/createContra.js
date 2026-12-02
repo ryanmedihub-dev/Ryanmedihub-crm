@@ -7,7 +7,7 @@ import { accountsSync } from "@/lib/masterData";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { getAccountBalance } from "@/lib/accountBalances";
 import { checkPeriodLock } from "@/lib/periodLock";
-import { settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, settlementDenied, writeDenied } from "@/lib/entityContext";
 
 const TRANSFER_KINDS = ["MANUAL", "LOAN_SETTLEMENT", "LOAN_CANCELLATION"];
 
@@ -21,16 +21,18 @@ export async function createContra({ payload, session: authSession }) {
   if (!(parsedAmount > 0)) return { error: "Amount must be greater than zero", status: 400 };
   if (branch && !ALL_BRANCHES.includes(branch)) return { error: `branch must be one of: ${ALL_BRANCHES.join(", ")}`, status: 400 };
   if (sourceTransactionId && !mongoose.Types.ObjectId.isValid(sourceTransactionId)) return { error: "Invalid sourceTransactionId", status: 400 };
-  // A company-level contra (no branch) counts as Ryan. TODO(phase4): account check — both
-  // accounts must be usable by this entity (accountsForEntity).
+  // A company-level contra (no branch) counts as Ryan. Both sides must be accounts of the
+  // transfer's books (or SHARED).
   const entityError = writeDenied(authSession, branch || null);
   if (entityError) return { error: entityError, status: 403 };
+  const accountError = accountDenied(fromAccount, branch || null) || accountDenied(toAccount, branch || null);
+  if (accountError) return { error: accountError, status: 400 };
   const kind = transferKind && TRANSFER_KINDS.includes(transferKind) ? transferKind : "MANUAL";
 
   const transferDate = date ? new Date(date) : new Date();
-  const fromLock = await checkPeriodLock({ furtherMode: fromAccount, date: transferDate });
+  const fromLock = await checkPeriodLock({ furtherMode: fromAccount, date: transferDate, branch: branch || null });
   if (fromLock) return { error: fromLock, periodLocked: true, status: 423 };
-  const toLock = await checkPeriodLock({ furtherMode: toAccount, date: transferDate });
+  const toLock = await checkPeriodLock({ furtherMode: toAccount, date: transferDate, branch: branch || null });
   if (toLock) return { error: toLock, periodLocked: true, status: 423 };
 
   if (kind === "LOAN_SETTLEMENT" && sourceTransactionId) {

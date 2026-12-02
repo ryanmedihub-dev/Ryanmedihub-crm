@@ -95,6 +95,7 @@ export async function reverseTransaction({
   const reversalLock = await checkPeriodLock({
     furtherMode: original.furtherMode,
     date: reversalDate,
+    branch: original.branch,
   });
   if (reversalLock) {
     throw new ReversalError(423, {

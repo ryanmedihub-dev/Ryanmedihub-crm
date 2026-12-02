@@ -14,6 +14,9 @@ import {
   getPayableExpenseDropdownCategories as mdPayableDropdown,
   getNonCashMethods as mdNonCash,
   getUnsettledMethods as mdUnsettled,
+  methodsForEntitySync,
+  accountEntitySync,
+  methodEntitySync,
 } from "@/lib/masterData";
 
 import {
@@ -149,6 +152,12 @@ export async function getMethodOptions(category, { forEdit = false } = {}) {
   if (active.has(ext)) out.push(ext);
 
   return out.map((v) => ({ value: v, label: labelOf(v) }));
+}
+
+// Method options a branch's books may use (own + SHARED). entity = RYAN | LADOLCE | ALL.
+export async function methodsForEntity(entity, category, opts = {}) {
+  const options = await getMethodOptions(category, opts);
+  return methodsForEntitySync(entity, options);
 }
 
 export async function getBankRoutingDefaults(branch, transactionCategory, method) {

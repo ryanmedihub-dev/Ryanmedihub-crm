@@ -41,3 +41,27 @@ They import `entryCore` modules directly, and `/api/entries/create` (the only `r
 **Q12. Opening balances under RYAN / LADOLCE use only that entity's branch seed rows.** Company-level (`branch: null`) closes and seeds are used only for ALL until Phase 4 gives `AccountPeriod` an entity. None exist today (all 8 rows are Delhi / Hyderabad seeds), so no figure changes.
 
 **Q13. Baseline method.** A stored snapshot drifts on the live DB (staff entered 4 transactions during this phase). So `phase3-baseline.mjs --compare <worktree>` loads the Phase 2 libs and the new libs side by side and compares ALL seconds apart. Result: every figure equal in all 3 ranges, and RYAN + LADOLCE = ALL everywhere.
+
+
+## Phase 4
+
+**Q1 update — F2 is fixed.** The legacy create routes now honour the period lock (Phase 4 rewrote the lock).
+
+**Q14. Rows with no entity use the migration's defaults, not "null = RYAN".** The pack says `null` reads as RYAN. But with the new server check, that would reject every Mumbai entry into Mumbai Receipts until Phase 6 runs. So a `null` row falls back to `ACCOUNT_ENTITY` / `METHOD_ENTITY`:
+- Mumbai Receipts → LADOLCE
+- Bajaj Loan, Fibe Loan → SHARED (**your decision D1 — default applied: shared**)
+- every other account → RYAN
+- HDFC / ICICI bank-transfer methods → RYAN
+- all generic methods (cash, card, UPI, banking, loans, offset, paid-to / by-other, other) → SHARED
+
+These are exactly the values the migration will write, so nothing changes when it runs.
+
+**Q15. La Dolce admins can't add accounts / methods themselves.** `/api/master-data` is super-admin / owner only, and the pack forbids changing permissions. A super-admin / owner adds them; a new row gets the creator's active books (Combined → Ryan), editable in the new "Books" column.
+
+**Q16. Until Phase 6 swaps the unique index, a shared account (Bajaj / Fibe) can't be closed for both books over the exact same period.** The DB still has the old unique `{account, branch, periodStart, periodEnd}` index, so the second close returns 409 ("A snapshot already exists…"). The model already declares the entity-aware index; Phase 6 drops the old one.
+
+**Q17. La Dolce has no account of its own for paying expenses yet.** A Mumbai expense paid in cash can only land in a La Dolce or shared account: today Mumbai Receipts, Bajaj Loan or Fibe Loan. Ryan's Cash Book is refused. Add La Dolce's real cash book / bank account(s) in Master data → Accounts (Books = La Dolce), plus a matching bank-transfer payment method, before La Dolce's accounts team records cash or bank expenses. The pack says not to invent names in code.
+
+**Q18. Account checks on edits fire only when the account or branch changes.** The 6 mis-routed legacy rows (D2) can still have their amount / notes edited. Moving them, or changing their account, must pick a valid account.
+
+**Q19. Close-book "Opening balances" in the Combined view lists Ryan's company-level seeds only.** Per-branch seeds of both books are listed. Company-level seeds are per books now, and the screen shows one row per account; marked with a `ponytail:` comment.

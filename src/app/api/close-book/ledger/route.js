@@ -296,7 +296,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
         runningBalance: round2(openingBalance + r.runningDelta),
         lockReason:
           r.sourceKind === "TRANSACTION"
-            ? await checkPeriodLock({ furtherMode: account, date: r.date })
+            ? await checkPeriodLock({ furtherMode: account, date: r.date, branch: r.branch })
             : null,
       })),
     );

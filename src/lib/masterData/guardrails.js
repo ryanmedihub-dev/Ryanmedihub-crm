@@ -2,6 +2,7 @@
 
 import Transactions from "@/models/Transactions";
 // entity: exempt — usage counts of a master value across all books before it is retired
+import { ENTITY, SHARED, entityBranchFilter } from "@/lib/entities";
 import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import AccountPeriod from "@/models/AccountPeriod";
@@ -152,4 +153,21 @@ export async function computeMethodFlagImpact(value, current, next) {
       "Estimate — sums the amounts that move in or out of each total; it does not re-run the " +
       "full P&L pipeline. A change can take up to ~60s to appear on every server instance.",
   };
+}
+
+// Entries that would end up in the wrong books if an ACCOUNT / PAYMENT_METHOD row were retagged
+// to `nextTag` (RYAN | LADOLCE | SHARED): rows on the OTHER books' branches that use the value.
+const BRANCHED = new Set(["Transactions", "AccountTransfer", "Advance", "Borrowing", "SuspenseEntry"]);
+export async function computeEntityConflict(kind, value, nextTag) {
+  if (nextTag === SHARED || !["ACCOUNT", "PAYMENT_METHOD"].includes(kind)) return { total: 0, byPath: [] };
+  const otherBooks = nextTag === ENTITY.LADOLCE ? ENTITY.RYAN : ENTITY.LADOLCE;
+  const byPath = await Promise.all(
+    (USAGE_MAP[kind] || [])
+      .filter(([model]) => BRANCHED.has(model))
+      .map(async ([model, path]) => ({
+        model, path,
+        count: await MODELS[model].countDocuments({ [path]: value, ...entityBranchFilter(otherBooks) }),
+      })),
+  );
+  return { total: byPath.reduce((t, r) => t + r.count, 0), byPath: byPath.filter((r) => r.count) };
 }

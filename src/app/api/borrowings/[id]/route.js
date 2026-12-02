@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -295,6 +295,8 @@ export async function PUT(req, { params }) {
       const entityError = writeDenied(session, branch || null);
       if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
     }
+    const accountError = accountChangeDenied(borrowing, { account, branch: branch === undefined ? undefined : branch || null });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     const parsedAmount = amount !== undefined ? parseFloat(amount) : borrowing.amount;
     if (!(parsedAmount > 0)) {
       return NextResponse.json({ error: "Amount must be greater than zero" }, { status: 400 });
@@ -303,8 +305,8 @@ export async function PUT(req, { params }) {
     const nextAccount = account ?? borrowing.account;
     const nextDate = date ? new Date(date) : borrowing.date;
     const lockReason = await checkPeriodLock(
-      { furtherMode: borrowing.account, date: borrowing.date },
-      { furtherMode: nextAccount, date: nextDate },
+      { furtherMode: borrowing.account, date: borrowing.date, branch: borrowing.branch ?? null },
+      { furtherMode: nextAccount, date: nextDate, branch: branch !== undefined ? branch || null : undefined },
     );
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });

@@ -6,6 +6,7 @@ import MasterData, { MASTER_DATA_KINDS } from "@/models/MasterData";
 import { invalidate } from "@/lib/masterData";
 import { computeUsage } from "@/lib/masterData/guardrails";
 import { cacheInvalidate } from "@/lib/cache";
+import { ACCOUNT_ENTITIES, ENTITY, sessionEntity } from "@/lib/entities";
 
 const ALLOWED_ROLES = ["super-admin", "owner"];
 
@@ -94,6 +95,11 @@ export async function POST(req) {
     isNonCash: kind === "PAYMENT_METHOD" ? !!body.isNonCash : false,
     isUnsettled: kind === "PAYMENT_METHOD" ? !!body.isUnsettled : false,
     appliesTo: kind === "PAYMENT_METHOD" ? body.appliesTo || "BOTH" : "BOTH",
+    // Accounts / methods belong to some books: as chosen, else the creator's active books
+    // (Combined → Ryan Medihub).
+    entity: ["ACCOUNT", "PAYMENT_METHOD"].includes(kind)
+      ? ACCOUNT_ENTITIES.includes(body.entity) ? body.entity : sessionEntity(session) === ENTITY.LADOLCE ? ENTITY.LADOLCE : ENTITY.RYAN
+      : null,
     
     isSystem: false,
     isActive: true,

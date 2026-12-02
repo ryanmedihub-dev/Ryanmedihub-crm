@@ -54,7 +54,7 @@ export async function POST(req) {
     }
     const period = { month: when.getMonth() + 1, year: when.getFullYear() };
 
-    const lockReason = await checkPeriodLock({ furtherMode: null, date: when });
+    const lockReason = await checkPeriodLock({ furtherMode: null, date: when, branch });
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
     }

@@ -1,4 +1,4 @@
-import AccountPeriod from "@/models/AccountPeriod";
+import AccountPeriod, { periodEntityMatch } from "@/models/AccountPeriod";
 import { accountsSync, nonCashMethodsSync } from "@/lib/masterData";
 import { mergeBranchFilter } from "@/lib/entities";
 
@@ -434,10 +434,12 @@ async function resolveAnchor(account, asOf, branch, entity = "ALL") {
     };
   }
 
-  // TODO(phase4): branch:null periods are combined books; per-entity periods come in Phase 4.
-  const closedPeriod = entity !== "ALL" ? null : await AccountPeriod.findOne({
+  // Company-level closes are per books (AccountPeriod.entity). getOpeningBalance never asks for
+  // ALL without a branch — it sums RYAN + LADOLCE instead.
+  const closedPeriod = await AccountPeriod.findOne({
     account,
     branch: null,
+    ...periodEntityMatch(entity),
     isClosed: true,
     periodEnd: { $lte: asOf },
     $expr: { $ne: ["$periodStart", "$periodEnd"] },
@@ -485,9 +487,10 @@ async function resolveAnchor(account, asOf, branch, entity = "ALL") {
     };
   }
 
-  const companySeed = entity !== "ALL" ? null : await AccountPeriod.findOne({
+  const companySeed = await AccountPeriod.findOne({
     account,
     branch: null,
+    ...periodEntityMatch(entity),
     isClosed: true,
     periodEnd: { $lte: asOf },
   })
@@ -547,6 +550,21 @@ export async function computeNetMovement(account, from, to, branch = null, sessi
 }
 
 export async function getOpeningBalance(account, periodStart, branch = null, entity = "ALL") {
+  // Combined books = Ryan + La Dolce, each anchored on its own closes / seeds.
+  if (!branch && entity === "ALL") {
+    const [r, l] = await Promise.all([
+      getOpeningBalance(account, periodStart, null, "RYAN"),
+      getOpeningBalance(account, periodStart, null, "LADOLCE"),
+    ]);
+    return {
+      openingBalance: round2(r.openingBalance + l.openingBalance),
+      source: r.source || l.source,
+      seeded: r.seeded || l.seeded,
+      derivedFromBranches: r.derivedFromBranches || l.derivedFromBranches,
+      anchorBalance: round2(r.anchorBalance + l.anchorBalance),
+      carriedForward: round2(r.carriedForward + l.carriedForward),
+    };
+  }
   const asOf = new Date(periodStart);
   const anchor = await resolveAnchor(account, asOf, branch, entity);
 

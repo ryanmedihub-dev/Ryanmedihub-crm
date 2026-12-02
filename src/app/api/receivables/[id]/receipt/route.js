@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessBranch, settlementDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -110,6 +110,8 @@ export async function POST(req, { params }) {
     const routing = transactionCategory
       ? await getBankRoutingDefaults(branch, transactionCategory, method)
       : { receiptMode: "", furtherMode: "" };
+    const accountError = accountDenied(furtherModeInput ?? routing.furtherMode, branch);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const patient =
       receivable.relatedPatient ||

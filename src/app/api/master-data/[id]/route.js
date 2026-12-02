@@ -13,6 +13,8 @@ import {
   computeMethodFlagImpact,
 } from "@/lib/masterData/guardrails";
 import { cacheInvalidate } from "@/lib/cache";
+import { ACCOUNT_ENTITIES, ENTITIES, accountEntityTag, methodEntityTag } from "@/lib/entities";
+import { computeEntityConflict } from "@/lib/masterData/guardrails";
 
 const ALLOWED_ROLES = ["super-admin", "owner"];
 
@@ -133,6 +135,28 @@ export async function PATCH(req, { params }) {
     }
     logs.push({ action: "Note Added", note: `appliesTo ${row.appliesTo} → ${body.appliesTo}` });
     row.appliesTo = body.appliesTo;
+  }
+
+  // Books of an account / method (only super-admin / owner reach this route — it moves money
+  // between books). Blocked while the other books' branches already use the value.
+  if (body.entity !== undefined && ["ACCOUNT", "PAYMENT_METHOD"].includes(row.kind) && (body.entity || null) !== (row.entity || null)) {
+    const next = body.entity || null;
+    if (next !== null && !ACCOUNT_ENTITIES.includes(next)) {
+      return NextResponse.json({ error: "entity must be RYAN, LADOLCE or SHARED" }, { status: 400 });
+    }
+    const tagOf = (e) => (row.kind === "ACCOUNT" ? accountEntityTag(row.value, e) : methodEntityTag(row.value, e));
+    const prevTag = tagOf(row.entity), nextTag = tagOf(next);
+    if (prevTag !== nextTag) {
+      const conflict = await computeEntityConflict(row.kind, row.value, nextTag);
+      if (conflict.total > 0) {
+        return NextResponse.json({
+          error: `${row.label} is already used by ${conflict.total} entries on the other books' branches, so it can't become ${ENTITIES[nextTag]?.label || "Shared"} only.`,
+          conflict,
+        }, { status: 409 });
+      }
+    }
+    logs.push({ action: "Note Added", note: `entity ${row.entity || `(default ${prevTag})`} → ${next || `(default ${nextTag})`}` });
+    row.entity = next;
   }
 
   

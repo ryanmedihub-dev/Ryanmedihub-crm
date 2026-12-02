@@ -16,6 +16,15 @@ export const METHOD_LABELS = {
   other: "Other",
 };
 
+// Books a payment method belongs to when its master-data row has no entity yet. Generic
+// methods (cash, card, UPI, loans, specials) are SHARED; bank-specific transfers are Ryan's banks.
+// Not listed = SHARED.
+export const METHOD_ENTITY = {
+  hdfc_skin_bank_transfer: "RYAN",
+  hdfc_ryan_medihub_bank_transfer: "RYAN",
+  icici_medihub_bank_transfer: "RYAN",
+};
+
 const opt = (value) => ({ value, label: METHOD_LABELS[value] || value });
 
 export const EXPENSE_METHODS = [

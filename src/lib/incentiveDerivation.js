@@ -42,7 +42,7 @@ export async function findOrCreateIncentivePayable({
   }).session(session);
   if (existing) return existing;
 
-  const lockReason = await checkPeriodLock({ furtherMode: null, date: date || new Date() });
+  const lockReason = await checkPeriodLock({ furtherMode: null, date: date || new Date(), branch });
   if (lockReason) {
     throw new IncentiveError(423, { error: lockReason, periodLocked: true });
   }

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-// entity: exempt — super-admin / owner bank-routing config (master data); account entity tags are Phase 4
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -7,6 +6,7 @@ import BankRoutingRule from "@/models/BankRoutingRule";
 import { invalidate } from "@/lib/masterData";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { cacheInvalidate } from "@/lib/cache";
+import { accountDenied } from "@/lib/entityContext";
 
 const ALLOWED_ROLES = ["super-admin", "owner"];
 const CATEGORIES = ["TRANSPLANT", "SERVICE", "MEDICINE"];
@@ -52,6 +52,9 @@ export async function POST(req) {
     return NextResponse.json({ error: `transactionCategory must be one of: ${CATEGORIES.join(", ")}` }, { status: 400 });
   }
   if (!method) return NextResponse.json({ error: "method is required" }, { status: 400 });
+  // A branch may only route into an account of its own books or a SHARED one.
+  const accountError = accountDenied(furtherMode, branch);
+  if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
   const performedBy = { name: session.user.name, email: session.user.email };
   const existing = await BankRoutingRule.findOne({ branch, transactionCategory, method });

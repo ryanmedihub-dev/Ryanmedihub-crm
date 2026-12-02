@@ -27,6 +27,8 @@ import {
   withLegacyMethod,
 } from "@/constants/paymentMethods";
 
+import { accountEntityTag, entityOfBranch, methodEntityTag, tagUsableBy } from "@/lib/entities";
+
 const METHOD_OPTION_CATEGORIES = ["EXPENSE", "TRANSPLANT", "SERVICE", "MEDICINE"];
 
 const FALLBACK = {
@@ -95,11 +97,23 @@ export default function useMasterData() {
     nonCashMethods: md.nonCashMethods,
     unsettledMethods: md.unsettledMethods,
 
-    getMethodOptions: (category, { forEdit = false } = {}) => {
+    // branch (optional): only methods usable by that branch's books (own + SHARED).
+    getMethodOptions: (category, { forEdit = false, branch } = {}) => {
       const slot = md.methodOptions?.[category];
-      if (slot) return forEdit ? slot.edit : slot.new;
-      return literalMethodOptions(category, { forEdit });
+      const options = slot ? (forEdit ? slot.edit : slot.new) : literalMethodOptions(category, { forEdit });
+      if (!branch) return options;
+      const books = entityOfBranch(branch);
+      return options.filter((o) => tagUsableBy(methodEntityTag(o.value, md.methodEntity?.[o.value]), books));
     },
+    // Accounts usable by a branch's books (own + SHARED); no branch → every account.
+    accountsFor: (branch) => {
+      if (!branch) return md.accounts;
+      const books = entityOfBranch(branch);
+      return md.accounts.filter((a) => tagUsableBy(accountEntityTag(a, md.accountEntity?.[a]), books));
+    },
+    accountEntityOf: (account) => accountEntityTag(account, md.accountEntity?.[account]),
+    // Accounts a set of books may use (RYAN | LADOLCE → own + SHARED; ALL / none → every account).
+    accountsForEntity: (entity) => md.accounts.filter((a) => tagUsableBy(accountEntityTag(a, md.accountEntity?.[a]), entity)),
     withLegacyMethod,
 
     getBankRoutingDefaults: (branch, transactionCategory, method) => {

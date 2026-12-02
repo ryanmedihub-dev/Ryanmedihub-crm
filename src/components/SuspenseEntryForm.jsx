@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import useMasterData from "@/lib/useMasterData";
 import TransactionSectionCard from "@/components/TransactionSectionCard";
 import ReceiptUpload from "@/components/ReceiptUpload";
 import { useToast } from "@/components/Toast";
-import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 import { HelpCircle, Loader2, Save, CheckCircle2, Link2 } from "lucide-react";
@@ -23,6 +23,10 @@ const emptyForm = () => ({
 
 export default function SuspenseEntryForm({ onSaved }) {
   const toast = useToast();
+  // Accounts of the selected branch's books (own + shared).
+
+  const { accountsFor } = useMasterData();
+
   const [data, setData] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [entries, setEntries] = useState([]);
@@ -142,7 +146,7 @@ export default function SuspenseEntryForm({ onSaved }) {
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Which account did it move through?</option>
-                {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
+                {accountsFor(data.branch).map((a) => <option key={a} value={a}>{a}</option>)}
               </SmartSelect>
             </div>
 

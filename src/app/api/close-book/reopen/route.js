@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-// entity: exempt — super-admin only (multi-entity); per-entity periods are Phase 4 (TODO(phase4))
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
 import connectDB from "@/lib/db";
-import AccountPeriod, { isOpeningSeed } from "@/models/AccountPeriod";
+import AccountPeriod, { isOpeningSeed, periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
+import { closeBookEntity } from "@/lib/entityContext";
+import { sessionEntity } from "@/lib/entities";
 import { recomputeChain } from "@/lib/accountPeriods";
 import { cacheInvalidate } from "@/lib/cache";
 
@@ -22,6 +23,9 @@ export async function POST(req) {
     }
 
     await connectDB();
+    const books = closeBookEntity(session);
+    if (books.error) return NextResponse.json({ error: books.error }, { status: 400 });
+    const entity = books.entity;
 
     const { periodId, account, from, to, reason } = await req.json();
 
@@ -34,10 +38,10 @@ export async function POST(req) {
 
     const query = periodId
       ? { _id: periodId }
-      : { account, branch: null, periodStart: new Date(from), periodEnd: new Date(to) };
+      : { account, branch: null, ...periodEntityMatch(entity), periodStart: new Date(from), periodEnd: new Date(to) };
     const period = await AccountPeriod.findOne(query);
 
-    if (!period) {
+    if (!period || periodEntityOf(period) !== entity) {
       return NextResponse.json({ error: "Period not found" }, { status: 404 });
     }
     if (!period.isClosed) {
@@ -76,6 +80,7 @@ export async function POST(req) {
           actor,
           reason: `Cascaded from reopening ${period.periodStart.toISOString().slice(0, 10)} – ${period.periodEnd.toISOString().slice(0, 10)}: ${trimmedReason}`,
           session: dbSession,
+          entity,
         });
       });
     } finally {
@@ -116,6 +121,7 @@ export async function GET(request) {
     const query = {
       isClosed: true,
       branch: null,
+      ...periodEntityMatch(sessionEntity(session)),
       $expr: { $ne: ["$periodStart", "$periodEnd"] },
     };
     if (account) query.account = account;

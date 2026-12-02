@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import useMasterData from "@/lib/useMasterData";
 import { X, Landmark, Loader2 } from "lucide-react";
-import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency } from "@/lib/financeUI";
 import { useToast } from "@/components/Toast";
 import SmartSelect from "@/components/ui/SmartSelect";
 
 const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
-const BANK_OPTIONS = ACCOUNTS.filter((a) => !LOAN_ACCOUNTS.includes(a));
 
 const inputClass =
   "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 disabled:bg-slate-50 disabled:text-slate-400";
@@ -31,6 +30,9 @@ export default function LoanSettlementModal({
   const [settlementId, setSettlementId] = useState("");
   const [branch, setBranch] = useState(defaultBranch || "");
   const [noBranch, setNoBranch] = useState(!defaultBranch);
+  // Banks of the selected branch's books (own + shared); company-level shows every bank.
+  const { accountsFor } = useMasterData();
+  const BANK_OPTIONS = accountsFor(noBranch ? null : branch).filter((a) => !LOAN_ACCOUNTS.includes(a));
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [remaining, setRemaining] = useState(null);

@@ -98,10 +98,10 @@ export async function runValidatePipeline(rows, { session = null } = {}) {
   }
 
   const periodLockCache = new Map();
-  const lockReasonFor = async (date) => {
-    const key = (date ? new Date(date) : new Date()).toISOString().slice(0, 10);
+  const lockReasonFor = async (date, branch) => {
+    const key = `${(date ? new Date(date) : new Date()).toISOString().slice(0, 10)}|${branch || ""}`;
     if (!periodLockCache.has(key)) {
-      periodLockCache.set(key, await checkPeriodLock({ furtherMode: null, date: date || new Date() }));
+      periodLockCache.set(key, await checkPeriodLock({ furtherMode: null, date: date || new Date(), branch: branch || session?.user?.branch }));
     }
     return periodLockCache.get(key);
   };
@@ -247,7 +247,7 @@ export async function runValidatePipeline(rows, { session = null } = {}) {
     }
 
     
-    const lockReason = await lockReasonFor(row.dueDate);
+    const lockReason = await lockReasonFor(row.dueDate, row.branch);
     if (lockReason) {
       result.errors.push(lockReason);
       result.periodLocked = true;

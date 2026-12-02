@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { CROSS_ENTITY_SETTLEMENT_ERROR, sameEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -53,6 +53,8 @@ export async function PUT(req, { params }) {
       const entityError = writeDenied(session, branch || null);
       if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
     }
+    const accountError = accountChangeDenied(entry, { account, branch: branch === undefined ? undefined : branch || null });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     const parsedAmount = amount === undefined ? entry.amount : parseFloat(amount);
     if (!(parsedAmount > 0)) {
       return NextResponse.json({ error: "Amount must be greater than zero" }, { status: 400 });

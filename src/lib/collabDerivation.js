@@ -23,7 +23,8 @@ function categoryForProcedure(procedure) {
 }
 
 async function assertNotLocked(furtherMode, date, label) {
-  const reason = await checkPeriodLock({ furtherMode: furtherMode || "", date });
+  // Collab clinics are Ryan books (branch null = company-level = RYAN).
+  const reason = await checkPeriodLock({ furtherMode: furtherMode || "", date, branch: null });
   if (reason) {
     throw new Error(`Cannot record ${label}: ${reason}`);
   }

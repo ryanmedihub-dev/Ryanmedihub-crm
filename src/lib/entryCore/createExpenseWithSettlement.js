@@ -82,7 +82,7 @@ export async function createExpenseWithSettlement({ payload, session: authSessio
     };
   }
 
-  const lockReason = await checkPeriodLock({ furtherMode: furtherMode || null, date: date || new Date() });
+  const lockReason = await checkPeriodLock({ furtherMode: furtherMode || null, date: date || new Date(), branch: payload.branch || authSession.user.branch });
   if (lockReason) return { error: lockReason, status: 423, periodLocked: true };
 
   

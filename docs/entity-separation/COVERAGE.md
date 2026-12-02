@@ -144,3 +144,48 @@ Inner `$lookup`s that join by document id (a payable's payments, a receivable's 
 | `patients/update` | populate on a document that is saved back; filtering would drop other-books payment refs |
 | `*/dashboard` "patients with payments" counts | patient metrics (shared) |
 | everything listed with `// entity: exempt —` in code | reason on the comment line |
+
+
+---
+
+# Phase 4 — accounts, payment methods, close book, period lock
+
+Checks: `scripts/entity/phase4-checks.mjs`. It disables every Mongoose write in its process and serves closed periods from memory, so it is safe on the live DB. Baseline still RYAN + LADOLCE = ALL, and ALL = Phase 3 code (`phase3-baseline.mjs --compare`).
+
+## Books of accounts / methods
+
+| Piece | What |
+|---|---|
+| `models/MasterData.js` | `entity: RYAN \| LADOLCE \| SHARED \| null` (ACCOUNT / PAYMENT_METHOD) |
+| `constants/bankRouting.js` `ACCOUNT_ENTITY`, `constants/paymentMethods.js` `METHOD_ENTITY` | defaults for rows with no entity (same values the Phase 6 migration writes): Mumbai Receipts → LADOLCE; Bajaj / Fibe Loan → SHARED; other accounts → RYAN. Bank-transfer methods → RYAN; every generic method → SHARED |
+| `lib/entities.js` | `accountEntityTag`, `methodEntityTag`, `tagUsableBy` (pure, client-safe) |
+| `lib/masterData` | `accountEntitySync`, `methodEntitySync`, `accountsForEntity(Sync)`, `methodsForEntitySync`, `methodsForEntity` (lists.js); `accountsSync()` still returns every account |
+| `/api/master-data/lists` + `useMasterData` | `accountEntity` / `methodEntity` maps; `accountsFor(branch)`, `accountsForEntity(entity)`, `getMethodOptions(cat, { branch })` |
+| `/admin/settings/master-data` | "Books" select on Account and Payment-method rows (API is super-admin / owner only). Changes logged in the row log + `MasterDataAudit`. New rows default to the creator's active books (Combined → Ryan) |
+| `lib/masterData/guardrails.js` `computeEntityConflict` | retagging is refused (409 + counts) while the other books' branches already use the value |
+
+## Where accounts are enforced
+
+- **Forms filter by the selected branch's books:** `BankRoutingFields`, `MethodField` (so `TransactionFieldSet`, `RevenueSection`, `DirectExpenseSection`), the admin create page's expense method / account, `ContraEntryForm`, `SuspenseEntryForm`, `RecordAdvanceModal`, `RecordBorrowingModal`, `EditAdvanceModal`, `EditBorrowingModal`, `LoanSettlementModal`. A default routed to the other books' account is left blank. Collab forms keep static lists (collab is Ryan only).
+- **Server, `accountDenied(account, branch)` → 400** "HDFC Skin is a Ryan Medihub account; this entry belongs to La Dolce.":
+  - `runGuards`
+  - legacy `transactions/{transplant,service,medicine,expense}/create`
+  - `createExpense`, `settleReceivable`, `receivables/[id]/receipt`
+  - `advances/create`, `borrowings/create`, `suspense` POST
+  - `account-transfers/create` + `createContra` (both sides; the `TODO(phase4)` markers are removed)
+- **Edits** (`transactions/*/update`, `advances/[id]`, `borrowings/[id]`, `suspense/[id]`, `account-transfers/[id]` PUT): re-checked only when the account or branch changes (`accountChangeDenied`), so already mis-routed legacy rows (D2) stay editable.
+- **Bank routing** (`master-data/routing`, `routing/[id]`): a rule may only route into its branch's books or a SHARED account. The literal Mumbai defaults are verified in phase4-checks.
+- **Shared-account balances** always use the Phase 3 entity branch filter: Combined shows the combined balance, RYAN / LADOLCE their share.
+
+## Close book & period lock per books
+
+| Piece | What |
+|---|---|
+| `models/AccountPeriod.js` | `entity: RYAN \| LADOLCE` (default RYAN). Declares unique `{account, entity, branch, periodStart, periodEnd}` + `{account, entity, branch, isClosed, periodEnd}`; the DB index swap is Phase 6. `periodEntityMatch(entity)` treats rows without an entity as RYAN |
+| `lib/accountBalances.js` | company-level closes / seeds are per books; the Combined opening = RYAN opening + LADOLCE opening |
+| `lib/accountPeriods.js` | `computePeriodFigures(…, entity)`, `recomputeChain({ …, entity })` |
+| `close-book/close`, `reopen`, `opening-balance` | books = `closeBookEntity(session)`: fixed users → own; super-admin / owner → switcher; **Combined → 400** "Choose Ryan Medihub or La Dolce to close books". Accounts = `accountsForEntitySync(entity)`; every AccountPeriod query / insert carries `entity`; a branch opening must belong to those books |
+| `/admin/close-book` | "Closing La Dolce books" / Combined read-only line; Close / Close All hidden in Combined; account pickers use the books' accounts |
+| `lib/periodLock.js` | `checkPeriodLock({ furtherMode, date, branch }, next)` locks per `entityOfBranch(branch)`. An edit into another branch checks the target books too. A missing `branch` means either books' close blocks (conservative). "All accounts closed" counts that books' accounts. `loadClosedPeriodSnapshot(entity?)`, `blockReasonFromSnapshot(…, entity)` |
+| callers | all ~20 object-literal callers now pass the branch. The grouped routes' lock badges use the viewed entity (Combined = either books) |
+| **Audit F2** | fixed: the four legacy create routes call `checkPeriodLock` (423, `periodLocked: true`) |

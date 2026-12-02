@@ -12,6 +12,14 @@ export const ACCOUNTS = [
   "Pine Lab",
 ];
 
+// Books an account belongs to when its master-data row has no entity yet (same defaults the
+// Phase 6 migration writes). Not listed = RYAN. Real La Dolce banks are added via Master data.
+export const ACCOUNT_ENTITY = {
+  "Mumbai Receipts": "LADOLCE",
+  "Bajaj Loan": "SHARED",
+  "Fibe Loan": "SHARED",
+};
+
 export const NON_CASH_METHODS = [
   "offset_settlement",
   "including-package",

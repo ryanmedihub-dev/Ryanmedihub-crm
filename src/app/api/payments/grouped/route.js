@@ -111,7 +111,7 @@ async function computeGroupedPayments({ level, head, sub, allHeads, branchFilter
     const rowsWithLock = await Promise.all(
       rows.map(async (r) => ({
         ...r,
-        lockReason: await checkPeriodLock({ furtherMode: r.account, date: r.date }),
+        lockReason: await checkPeriodLock({ furtherMode: r.account, date: r.date, branch: r.branch }),
       })),
     );
 

@@ -1,102 +1,114 @@
-import AccountPeriod, { isOpeningSeed } from "@/models/AccountPeriod";
-// entity: exempt — period lock per entity is Phase 4 (TODO(phase4)); locks are company-level today
-import { accountsSync } from "@/lib/masterData";
+import AccountPeriod, { isOpeningSeed, periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
+import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
+import { ENTITY, entityOfBranch } from "@/lib/entities";
 
+// Period lock per books (entity). A close covers one account of one entity's books
+// (AccountPeriod.entity; rows from before the field existed count as RYAN).
+//
+// Which books a lock check is for:
+//   • transaction / object with a `branch` (null = company-level → RYAN) → entityOfBranch(branch)
+//   • no `branch` at all (unknown)                                         → ALL: a close of either
+//     books blocks (conservative — callers should pass the branch)
 
 const fmt = (d) =>
   new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
-async function closedPeriodsCovering(account, date) {
+const lockEntityOf = (obj) => (obj && obj.branch !== undefined ? entityOfBranch(obj.branch) : ENTITY.ALL);
+const accountsOf = (entity) => (entity === ENTITY.ALL ? accountsSync() : accountsForEntitySync(entity));
+
+async function closedPeriodsCovering(account, date, entity) {
   const rows = await AccountPeriod.find({
     account,
     branch: null,
     isClosed: true,
     periodStart: { $lte: new Date(date) },
     periodEnd: { $gte: new Date(date) },
+    ...periodEntityMatch(entity),
   }).lean();
   return rows.filter((p) => !isOpeningSeed(p));
 }
 
-async function blockReasonFor(account, date) {
+const closedMessage = (account, p) =>
+  `${account} is closed for ${fmt(p.periodStart)} – ${fmt(p.periodEnd)}. Reopen that period to change this transaction.`;
+const allClosedMessage = (p, n) =>
+  `The books are closed for ${fmt(p.periodStart)} – ${fmt(p.periodEnd)} across all ${n} accounts. Reopen the period to change this transaction.`;
+
+async function blockReasonFor(account, date, entity) {
   if (!date) return null;
 
   if (account && accountsSync().includes(account)) {
-    const [closed] = await closedPeriodsCovering(account, date);
-    if (closed) {
-      return `${account} is closed for ${fmt(closed.periodStart)} – ${fmt(closed.periodEnd)}. Reopen that period to change this transaction.`;
-    }
-    return null;
+    const [closed] = await closedPeriodsCovering(account, date, entity);
+    return closed ? closedMessage(account, closed) : null;
   }
 
+  // No account (obligations etc.): blocked only when every account of these books is closed.
+  const accounts = accountsOf(entity);
   const perAccount = await Promise.all(
-    accountsSync().map(async (a) => ({ account: a, closed: (await closedPeriodsCovering(a, date))[0] })),
+    accounts.map(async (a) => ({ account: a, closed: (await closedPeriodsCovering(a, date, entity))[0] })),
   );
-  if (perAccount.every((r) => r.closed)) {
-    const p = perAccount[0].closed;
-    return `The books are closed for ${fmt(p.periodStart)} – ${fmt(p.periodEnd)} across all ${accountsSync().length} accounts. Reopen the period to change this transaction.`;
+  if (perAccount.length && perAccount.every((r) => r.closed)) {
+    return allClosedMessage(perAccount[0].closed, accounts.length);
   }
   return null;
 }
 
-export async function loadClosedPeriodSnapshot() {
-  const rows = await AccountPeriod.find({ branch: null, isClosed: true }).lean();
+// entity (optional): only that entity's closes. Omit for every closed period (rows keep their
+// entity so blockReasonFromSnapshot can tell them apart).
+export async function loadClosedPeriodSnapshot(entity = ENTITY.ALL) {
+  const rows = await AccountPeriod.find({ branch: null, isClosed: true, ...periodEntityMatch(entity) }).lean();
   return rows.filter((p) => !isOpeningSeed(p));
 }
 
-function coveringFromSnapshot(snapshot, account, date) {
+function coveringFromSnapshot(snapshot, account, date, entity) {
   const t = new Date(date).getTime();
   return snapshot.find(
     (p) =>
       p.account === account &&
+      (entity === ENTITY.ALL || !entity || periodEntityOf(p) === entity) &&
       new Date(p.periodStart).getTime() <= t &&
       new Date(p.periodEnd).getTime() >= t,
   );
 }
 
-export function blockReasonFromSnapshot(snapshot, account, date) {
+// entity: books of the row being checked (RYAN | LADOLCE), or ALL / omitted for "either books".
+export function blockReasonFromSnapshot(snapshot, account, date, entity = ENTITY.ALL) {
   if (!date) return null;
 
   if (account && accountsSync().includes(account)) {
-    const closed = coveringFromSnapshot(snapshot, account, date);
-    return closed
-      ? `${account} is closed for ${fmt(closed.periodStart)} – ${fmt(closed.periodEnd)}. Reopen that period to change this transaction.`
-      : null;
+    const closed = coveringFromSnapshot(snapshot, account, date, entity);
+    return closed ? closedMessage(account, closed) : null;
   }
 
-  const perAccount = accountsSync().map((a) => coveringFromSnapshot(snapshot, a, date));
-  if (perAccount.every(Boolean)) {
-    const p = perAccount[0];
-    return `The books are closed for ${fmt(p.periodStart)} – ${fmt(p.periodEnd)} across all ${accountsSync().length} accounts. Reopen the period to change this transaction.`;
-  }
+  const accounts = accountsOf(entity);
+  const perAccount = accounts.map((a) => coveringFromSnapshot(snapshot, a, date, entity));
+  if (perAccount.length && perAccount.every(Boolean)) return allClosedMessage(perAccount[0], accounts.length);
   return null;
 }
 
+// transaction: { furtherMode, date, branch } (a Transactions doc works). next: the edit, if any —
+// a change of date, account OR branch (possibly into the other books) checks the target too.
 export async function checkPeriodLock(transaction, next = null) {
   if (!transaction) return null;
 
-  const checks = [
-    { account: transaction.furtherMode, date: transaction.date, side: "current" },
-  ];
+  const currentEntity = lockEntityOf(transaction);
+  const checks = [{ account: transaction.furtherMode, date: transaction.date, entity: currentEntity, side: "current" }];
 
   if (next) {
     const nextDate = next.date !== undefined && next.date !== null ? next.date : transaction.date;
     const nextAccount =
-      next.furtherMode !== undefined && next.furtherMode !== null
-        ? next.furtherMode
-        : transaction.furtherMode;
+      next.furtherMode !== undefined && next.furtherMode !== null ? next.furtherMode : transaction.furtherMode;
+    const nextEntity = next.branch !== undefined && next.branch !== null ? entityOfBranch(next.branch) : currentEntity;
     const movedDate = new Date(nextDate).getTime() !== new Date(transaction.date).getTime();
     const movedAccount = nextAccount !== transaction.furtherMode;
-    if (movedDate || movedAccount) {
-      checks.push({ account: nextAccount, date: nextDate, side: "target" });
+    if (movedDate || movedAccount || nextEntity !== currentEntity) {
+      checks.push({ account: nextAccount, date: nextDate, entity: nextEntity, side: "target" });
     }
   }
 
   for (const c of checks) {
-    const reason = await blockReasonFor(c.account, c.date);
+    const reason = await blockReasonFor(c.account, c.date, c.entity);
     if (reason) {
-      return c.side === "target"
-        ? `That change would move this transaction into a closed period. ${reason}`
-        : reason;
+      return c.side === "target" ? `That change would move this transaction into a closed period. ${reason}` : reason;
     }
   }
   return null;

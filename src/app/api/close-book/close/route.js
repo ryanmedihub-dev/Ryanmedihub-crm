@@ -1,20 +1,22 @@
 import { NextResponse } from "next/server";
-// entity: exempt — close / period lock per entity is Phase 4 (TODO(phase4)); today periods are company-level (branch: null)
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
 import connectDB from "@/lib/db";
-import AccountPeriod from "@/models/AccountPeriod";
-import { accountsSync } from "@/lib/masterData";
+import AccountPeriod, { periodEntityMatch } from "@/models/AccountPeriod";
+import { accountsForEntitySync } from "@/lib/masterData";
+import { closeBookEntity } from "@/lib/entityContext";
 import { computePeriodFigures } from "@/lib/accountPeriods";
 import { cacheInvalidate } from "@/lib/cache";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 
-function parseAccounts(param) {
-  if (!param) return accountsSync();
+// Accounts of the books being closed (own + SHARED).
+function parseAccounts(param, entity) {
+  const usable = accountsForEntitySync(entity);
+  if (!param) return usable;
   const wanted = param.split(",").map((a) => a.trim()).filter(Boolean);
-  return wanted.filter((a) => accountsSync().includes(a));
+  return wanted.filter((a) => usable.includes(a));
 }
 
 export async function GET(request) {
@@ -25,11 +27,14 @@ export async function GET(request) {
       return NextResponse.json({ error: "Forbidden — admin access required" }, { status: 403 });
     }
     await connectDB();
+    const books = closeBookEntity(session);
+    if (books.error) return NextResponse.json({ error: books.error }, { status: 400 });
+    const entity = books.entity;
 
     const { searchParams } = new URL(request.url);
     const from = searchParams.get("from");
     const to = searchParams.get("to");
-    const accounts = parseAccounts(searchParams.get("accounts"));
+    const accounts = parseAccounts(searchParams.get("accounts"), entity);
     if (!from || !to) {
       return NextResponse.json({ error: "from and to dates are required" }, { status: 400 });
     }
@@ -42,10 +47,11 @@ export async function GET(request) {
 
     const preview = await Promise.all(
       accounts.map(async (account) => {
-        const figures = await computePeriodFigures(account, from, to);
+        const figures = await computePeriodFigures(account, from, to, null, entity);
         const existing = await AccountPeriod.findOne({
           account,
           branch: null,
+          ...periodEntityMatch(entity),
           periodStart: new Date(from),
           periodEnd: new Date(to),
         }).lean();
@@ -60,6 +66,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       success: true,
+      entity,
       period: { from, to },
       accounts: preview,
       grandTotal: preview.reduce(
@@ -87,9 +94,12 @@ export async function POST(req) {
       return NextResponse.json({ error: "Forbidden — admin access required" }, { status: 403 });
     }
     await connectDB();
+    const books = closeBookEntity(session);
+    if (books.error) return NextResponse.json({ error: books.error }, { status: 400 });
+    const entity = books.entity;
 
     const { from, to, accounts: requested, notes } = await req.json();
-    const accounts = parseAccounts(Array.isArray(requested) ? requested.join(",") : requested);
+    const accounts = parseAccounts(Array.isArray(requested) ? requested.join(",") : requested, entity);
 
     if (!from || !to) {
       return NextResponse.json({ error: "from and to dates are required" }, { status: 400 });
@@ -111,6 +121,7 @@ export async function POST(req) {
     const already = await AccountPeriod.find({
       account: { $in: accounts },
       branch: null,
+      ...periodEntityMatch(entity),
       periodStart,
       periodEnd,
       isClosed: true,
@@ -131,13 +142,14 @@ export async function POST(req) {
       await dbSession.withTransaction(async () => {
         closed = [];
         for (const account of accounts) {
-          const figures = await computePeriodFigures(account, periodStart, periodEnd, dbSession);
+          const figures = await computePeriodFigures(account, periodStart, periodEnd, dbSession, entity);
           const [doc] = await AccountPeriod.findOneAndUpdate(
-            { account, branch: null, periodStart, periodEnd },
+            { account, branch: null, ...periodEntityMatch(entity), periodStart, periodEnd },
             {
               $set: {
                 account,
                 branch: null,
+                entity,
                 periodStart,
                 periodEnd,
                 ...figures,
@@ -169,7 +181,7 @@ export async function POST(req) {
     return NextResponse.json(
       {
         success: true,
-        message: `Closed ${closed.length} account${closed.length === 1 ? "" : "s"} for this period`,
+        message: `Closed ${closed.length} account${closed.length === 1 ? "" : "s"} of the ${entity === "LADOLCE" ? "La Dolce" : "Ryan Medihub"} books for this period`,
         periods: closed,
       },
       { status: 201 },

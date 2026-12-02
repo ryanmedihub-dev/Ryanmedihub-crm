@@ -3,6 +3,8 @@
 // entity on documents. Every entity filter in the app must come from this file.
 // Server + client safe: no mongoose / next-auth imports.
 import { ALL_BRANCHES } from "./branches.js";
+import { ACCOUNT_ENTITY } from "../constants/bankRouting.js";
+import { METHOD_ENTITY } from "../constants/paymentMethods.js";
 
 export const ENTITY = { RYAN: "RYAN", LADOLCE: "LADOLCE", ALL: "ALL" };
 
@@ -42,6 +44,23 @@ export function sameEntity(branchA, branchB) {
 
 export const CROSS_ENTITY_SETTLEMENT_ERROR =
   "Ryan Medihub and La Dolce keep separate books — an entry on one can't settle a document on the other.";
+
+// ── Accounts / payment methods ──────────────────────────────────────────────
+// Master-data ACCOUNT / PAYMENT_METHOD rows carry entity RYAN | LADOLCE | SHARED. A row with no
+// entity falls back to ACCOUNT_ENTITY / METHOD_ENTITY (the defaults the migration writes).
+export const SHARED = "SHARED";
+export const ACCOUNT_ENTITIES = ["RYAN", "LADOLCE", "SHARED"];
+
+export function accountEntityTag(name, stored) {
+  return stored || ACCOUNT_ENTITY[name] || ENTITY.RYAN;
+}
+export function methodEntityTag(value, stored) {
+  return stored || METHOD_ENTITY[value] || SHARED;
+}
+// Can books `entity` (RYAN | LADOLCE | ALL) use an account / method tagged `tag`?
+export function tagUsableBy(tag, entity) {
+  return !entity || entity === ENTITY.ALL || tag === SHARED || tag === entity;
+}
 
 export function isMultiEntityRole(role) {
   return role === "super-admin" || role === "owner";

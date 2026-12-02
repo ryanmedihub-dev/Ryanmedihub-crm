@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-// entity: exempt — super-admin / owner bank-routing config (master data); account entity tags are Phase 4
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -7,6 +6,7 @@ import mongoose from "mongoose";
 import BankRoutingRule from "@/models/BankRoutingRule";
 import { invalidate } from "@/lib/masterData";
 import { cacheInvalidate } from "@/lib/cache";
+import { accountDenied } from "@/lib/entityContext";
 
 const ALLOWED_ROLES = ["super-admin", "owner"];
 
@@ -42,6 +42,8 @@ export async function PATCH(req, { params }) {
     changed = true;
   }
   if (body.furtherMode !== undefined) {
+    const accountError = accountDenied(String(body.furtherMode ?? ""), rule.branch);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     rule.furtherMode = String(body.furtherMode ?? "");
     changed = true;
   }

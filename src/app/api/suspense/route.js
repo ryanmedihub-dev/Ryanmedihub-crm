@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { scopedMerge } from "@/lib/entityContext";
+import { accountDenied, scopedMerge } from "@/lib/entityContext";
 import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -156,6 +156,8 @@ export async function POST(req) {
     }
     const entityError = writeDenied(session, branch || null);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(account, branch || null);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const entry = new SuspenseEntry({
       account,

@@ -135,7 +135,7 @@ async function computeGroupedBorrowings({ level, subType, branch, from, to, part
       const closedPeriods = await loadClosedPeriodSnapshot();
       const rowsWithLock = rows.map((r) => ({
         ...r,
-        lockReason: blockReasonFromSnapshot(closedPeriods, r.account, r.date),
+        lockReason: blockReasonFromSnapshot(closedPeriods, r.account, r.date, entity),
       }));
 
       return { success: true, rows: rowsWithLock, total, page, limit };
@@ -172,7 +172,7 @@ async function computeGroupedBorrowings({ level, subType, branch, from, to, part
     const closedPeriods = await loadClosedPeriodSnapshot();
     const rows = pageRows.map((r) => ({
       ...r,
-      lockReason: blockReasonFromSnapshot(closedPeriods, null, r.createdAt || new Date()),
+      lockReason: blockReasonFromSnapshot(closedPeriods, null, r.createdAt || new Date(), entity),
     }));
 
     return { success: true, rows, total, page, limit };

@@ -1,9 +1,11 @@
 // Server-only entity context: which books (Ryan / La Dolce / combined) a request is scoped to.
 import { cookies } from "next/headers";
 import { requireSession } from "@/lib/apiGuard";
+import { accountEntitySync } from "@/lib/masterData";
 import {
   CROSS_ENTITY_SETTLEMENT_ERROR, ENTITIES, ENTITY, ENTITY_COOKIE, branchAllowed, defaultEntityFor,
-  entityBranchFilter, isMultiEntityRole, mergeBranchFilter, parseEntity, sameEntity, sessionEntity,
+  entityBranchFilter, entityOfBranch, isMultiEntityRole, mergeBranchFilter, parseEntity, sameEntity, sessionEntity,
+  tagUsableBy,
 } from "@/lib/entities";
 
 // Fixed-entity users: their own entity — the cookie is never trusted for them.
@@ -86,4 +88,32 @@ export function assertWritableBranch(session, branch) {
     403,
     `This entry belongs to ${name(other)}. Your account can only record ${ENTITIES[own].label} entries.`,
   );
+}
+
+// A money movement on `branch` may only use an account of that branch's books (or a SHARED one).
+// null when allowed (or when there is no account, e.g. non-cash methods), else the 400 message.
+export function accountDenied(account, branch) {
+  if (!account) return null;
+  const tag = accountEntitySync(account);
+  const books = entityOfBranch(branch);
+  if (tagUsableBy(tag, books)) return null;
+  return `${account} is a ${ENTITIES[tag]?.label || tag} account; this entry belongs to ${ENTITIES[books].label}.`;
+}
+
+// Edits: only re-check the account when the account or the branch actually changes, so editing
+// e.g. the amount of an already mis-routed legacy row is not blocked (PHASE0 D2).
+export function accountChangeDenied(existing, { account, branch } = {}) {
+  const nextAccount = account !== undefined ? account : existing.furtherMode ?? existing.account;
+  const nextBranch = branch || existing.branch;
+  const prevAccount = existing.furtherMode ?? existing.account;
+  if (nextAccount === prevAccount && nextBranch === existing.branch) return null;
+  return accountDenied(nextAccount, nextBranch);
+}
+
+// Close book / period writes are per books. Fixed users: their own. super-admin / owner: the
+// switcher; the Combined (ALL) view is read-only for the close book.
+export const CLOSE_BOOK_NEEDS_ENTITY = "Choose Ryan Medihub or La Dolce to close books — the Combined view is read-only for the close book.";
+export function closeBookEntity(session) {
+  const entity = sessionEntity(session);
+  return entity === ENTITY.ALL ? { error: CLOSE_BOOK_NEEDS_ENTITY } : { entity };
 }
