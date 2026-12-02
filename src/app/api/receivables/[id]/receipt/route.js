@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, settlementDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -69,7 +70,7 @@ export async function POST(req, { params }) {
     }
 
     const receivable = await Receivable.findById(id);
-    if (!receivable) {
+    if (!receivable || !canAccessBranch(session, receivable.branch)) {
       return NextResponse.json({ error: "Receivable not found" }, { status: 404 });
     }
     if (receivable.isCancelled) {
@@ -100,6 +101,8 @@ export async function POST(req, { params }) {
     }
 
     const branch = branchInput || receivable.branch || session.user.branch;
+    const entityBlock = settlementDenied(session, { docBranch: receivable.branch, entryBranch: branch, notFound: "Receivable not found" });
+    if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
     const transactionCategory =
       CATEGORY_BY_REVENUE_CATEGORY[String(receivable.revenueCategory || "").toLowerCase()] ||
       undefined;

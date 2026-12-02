@@ -34,6 +34,15 @@ export function branchAllowed(entity, branch) {
   return entityOfBranch(branch) === entity;
 }
 
+// True when both branches belong to the same books. Used for settlements: a Mumbai receipt
+// can never settle a Ryan receivable, whoever records it.
+export function sameEntity(branchA, branchB) {
+  return entityOfBranch(branchA) === entityOfBranch(branchB);
+}
+
+export const CROSS_ENTITY_SETTLEMENT_ERROR =
+  "Ryan Medihub and La Dolce keep separate books — an entry on one can't settle a document on the other.";
+
 export function isMultiEntityRole(role) {
   return role === "super-admin" || role === "owner";
 }

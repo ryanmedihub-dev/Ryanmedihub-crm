@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -36,7 +37,7 @@ export async function GET(req, { params }) {
       { $match: { _id: new mongoose.Types.ObjectId(id) } },
       ...buildPayableAggregationStages(Transactions.collection.name),
     ]);
-    if (!payable) {
+    if (!payable || !canAccessBranch(session, payable.branch)) {
       return NextResponse.json({ error: "Payable not found" }, { status: 404 });
     }
 
@@ -98,7 +99,7 @@ export async function PATCH(req, { params }) {
     const { totalAmount, dueDate, isCancelled, note, cascadeTds } = await req.json();
 
     const payable = await Payable.findById(id);
-    if (!payable) {
+    if (!payable || !canAccessBranch(session, payable.branch)) {
       return NextResponse.json({ error: "Payable not found" }, { status: 404 });
     }
 
@@ -239,7 +240,7 @@ export async function DELETE(req, { params }) {
     }
 
     const payable = await Payable.findById(id);
-    if (!payable) {
+    if (!payable || !canAccessBranch(session, payable.branch)) {
       return NextResponse.json({ error: "Payable not found" }, { status: 404 });
     }
 

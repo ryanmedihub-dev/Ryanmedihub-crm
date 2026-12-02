@@ -6,6 +6,7 @@ import { REVENUE_METHODS } from "@/constants/paymentMethods";
 import { getBankRoutingDefaults } from "@/lib/masterData/lists";
 import { unsettledMethodsSync, nonCashMethodsSync } from "@/lib/masterData";
 import { deriveReceiptTransactionCategory } from "@/lib/entryEngine/derive";
+import { settlementDenied } from "@/lib/entityContext";
 
 const ALLOWED_METHODS = REVENUE_METHODS.map((m) => m.value);
 
@@ -23,6 +24,12 @@ export async function settleReceivable({ receivableId, payload, session: authSes
 
   const receivable = await Receivable.findById(receivableId);
   if (!receivable) return { error: "Receivable not found", status: 404 };
+  const entityBlock = settlementDenied(authSession, {
+    docBranch: receivable.branch,
+    entryBranch: branchInput || receivable.branch || authSession.user.branch,
+    notFound: "Receivable not found",
+  });
+  if (entityBlock) return entityBlock;
   if (receivable.isCancelled) return { error: "This receivable has been cancelled", status: 400 };
 
   const [receivedAgg] = await Transactions.aggregate([

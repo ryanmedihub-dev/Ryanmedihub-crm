@@ -3,6 +3,7 @@ import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";
 import { commissionPayablesFilter } from "@/lib/muskanCommission";
+import { canAccessBranch } from "@/lib/entityContext";
 
 function creatorLinks(transaction) {
   const links = [];
@@ -18,14 +19,19 @@ function creatorLinks(transaction) {
 const modelFor = (kind) => (kind === "payable" ? Payable : Receivable);
 const linkFieldFor = (kind) => (kind === "payable" ? "payableId" : "receivableId");
 
-export async function checkCascadeOnDelete(transaction, session = null) {
+// authSession (optional): a fixed-entity user is blocked when the cascade would touch a
+// document in the other books. Links share the transaction's branch by construction, so
+// this only fires on legacy data whose branch was edited across entities.
+export async function checkCascadeOnDelete(transaction, session = null, authSession = null) {
   const reasons = [];
   const willCancel = [];
+  let crossEntity = 0;
 
   for (const link of creatorLinks(transaction)) {
     const Model = modelFor(link.kind);
     const doc = await Model.findById(link.id).session(session || null);
     if (!doc) continue;
+    if (authSession && !canAccessBranch(authSession, doc.branch)) crossEntity++;
 
     const others = await Transactions.countDocuments({
       [linkFieldFor(link.kind)]: link.id,
@@ -55,6 +61,13 @@ export async function checkCascadeOnDelete(transaction, session = null) {
           `that already has ${paid} payment(s) recorded against it. Delete those payments first.`,
       );
     }
+  }
+
+  if (crossEntity > 0) {
+    reasons.push(
+      `This transaction is linked to ${crossEntity} ${crossEntity === 1 ? "document" : "documents"} in the other books ` +
+        `(Ryan Medihub / La Dolce). Only a super-admin can delete it.`,
+    );
   }
 
   return { blocked: reasons.length > 0, reasons, willCancel };

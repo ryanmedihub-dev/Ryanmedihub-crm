@@ -3,6 +3,8 @@
 import crypto from "node:crypto";
 import { warmup, expenseTypesSync } from "@/lib/masterData";
 import { ALL_BRANCHES, COLLAB_BRANCHES } from "@/lib/branches";
+import { writeDenied } from "@/lib/entityContext";
+import { ENTITIES, entityOfBranch, sessionEntity } from "@/lib/entities";
 import { TDS_TAX_TYPES } from "@/constants/expenseCategories";
 import { computeTaxBreakdown, round2 } from "@/lib/taxMath";
 import { checkPeriodLock } from "@/lib/periodLock";
@@ -67,7 +69,9 @@ function canonicalHash(payload) {
   return crypto.createHash("sha256").update(JSON.stringify(sortDeep(payload))).digest("hex");
 }
 
-export async function runValidatePipeline(rows) {
+// session (optional): rows whose branch the uploader may not write (other entity) become
+// row-level errors; the rest of the file still validates.
+export async function runValidatePipeline(rows, { session = null } = {}) {
   await warmup();
   const ctx = buildCtx();
 
@@ -116,6 +120,13 @@ export async function runValidatePipeline(rows) {
       rowHash: null,
       periodLocked: false,
     };
+
+    if (session) {
+      const branch = row.branch || session.user?.branch;
+      if (writeDenied(session, branch)) {
+        result.errors.push(`branch ${branch || "(none)"} belongs to ${ENTITIES[entityOfBranch(branch)].label} — your account can only record ${ENTITIES[sessionEntity(session)].label} entries.`);
+      }
+    }
 
     if (!row.purpose || result.errors.length > 0) {
       

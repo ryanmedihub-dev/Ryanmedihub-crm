@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../auth/[...nextauth]/route";
 import Transaction from "@/models/Transactions";
@@ -65,12 +66,14 @@ export async function PUT(req) {
     }
 
     const existingTransaction = await Transaction.findById(transactionId);
-    if (!existingTransaction) {
+    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
       return NextResponse.json(
         { error: "Transaction not found" },
         { status: 404 }
       );
     }
+    const entityError = writeDenied(session, branch || existingTransaction.branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     const backDateError = backDateGuard(session.user.role, existingTransaction.date, date);
     if (backDateError) {

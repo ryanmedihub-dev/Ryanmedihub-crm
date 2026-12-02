@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { writeDenied } from "@/lib/entityContext";
+import { COLLAB_BRANCHES } from "@/lib/branches";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -24,6 +26,9 @@ export async function PATCH(req, { params }) {
     if (!ALLOWED_ROLES.includes(session.user.role)) {
       return NextResponse.json({ error: "Forbidden — admin access required" }, { status: 403 });
     }
+    // Collab cities are all Ryan Medihub books — La Dolce accounts can't write here.
+    const entityError = writeDenied(session, COLLAB_BRANCHES[0]);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     await connectDB();
 
@@ -201,6 +206,9 @@ export async function DELETE(req, { params }) {
     if (!ALLOWED_ROLES.includes(session.user.role)) {
       return NextResponse.json({ error: "Forbidden — admin access required" }, { status: 403 });
     }
+    // Collab cities are all Ryan Medihub books — La Dolce accounts can't write here.
+    const entityError = writeDenied(session, COLLAB_BRANCHES[0]);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     await connectDB();
 

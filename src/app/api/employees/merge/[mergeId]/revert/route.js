@@ -21,6 +21,7 @@ export async function POST(request, { params }) {
     const { status, body } = await runRevert({
       mergeId,
       actor: { name: session.user.name, email: session.user.email },
+      authSession: session,
     });
     if (status < 400) await cacheInvalidate("employees", "owner");
     return NextResponse.json(body, { status });

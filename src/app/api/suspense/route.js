@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -152,6 +153,8 @@ export async function POST(req) {
         { status: 400 },
       );
     }
+    const entityError = writeDenied(session, branch || null);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     const entry = new SuspenseEntry({
       account,

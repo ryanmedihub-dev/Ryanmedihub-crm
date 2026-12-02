@@ -14,6 +14,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { EMPLOYEE_REFERENCES } from "@/constants/employeeReferences";
+import { ENTITY, ENTITIES, entityBranchFilter, isMultiEntityRole, sessionEntity } from "@/lib/entities";
 
 const MODELS = { Employee, Patient, Interviewer, Payable, Advance, Borrowing, Receivable, Transactions };
 const getModel = (name) => {
@@ -28,6 +29,30 @@ const sameId = (a, b) => String(a) === String(b);
 const FIELD_KEYS = ["name", "phone", "email", "employeeId", "role", "branch", "isactive", "salaryStructure", "incentiveRate"];
 
 const pathCond = (ref, empId) => ({ [ref.path]: empId, ...(ref.guard || {}) });
+
+const FINANCE_MODELS = new Set(["Payable", "Advance", "Borrowing", "Receivable", "Transactions"]);
+
+// Finance docs a merge / revert would re-point that sit in the OTHER books than a
+// fixed-entity user's. super-admin / owner → always 0. Returns { count, message }.
+export async function otherEntityFinanceRefs({ authSession, empId = null, docIdsByModel = null }) {
+  if (!authSession || isMultiEntityRole(authSession.user?.role)) return { count: 0 };
+  const other = sessionEntity(authSession) === ENTITY.LADOLCE ? ENTITY.RYAN : ENTITY.LADOLCE;
+  const otherFilter = entityBranchFilter(other);
+  let count = 0;
+  if (empId) {
+    for (const ref of EMPLOYEE_REFERENCES.filter((r) => FINANCE_MODELS.has(r.model))) {
+      count += await getModel(ref.model).countDocuments({ ...pathCond(ref, oid(empId)), ...otherFilter });
+    }
+  }
+  for (const [model, ids] of Object.entries(docIdsByModel || {})) {
+    if (!FINANCE_MODELS.has(model) || !ids.size) continue;
+    count += await getModel(model).countDocuments({ _id: { $in: [...ids].map(oid) }, ...otherFilter });
+  }
+  return {
+    count,
+    message: `This employee has ${count} ${ENTITIES[other].label} finance ${count === 1 ? "record" : "records"}. Only a super-admin can merge them.`,
+  };
+}
 
 async function countReferences(empId, session) {
   const rows = await Promise.all(
@@ -493,7 +518,7 @@ export async function runMerge({ survivorId, duplicateId, fieldChoices = {}, con
   };
 }
 
-export async function runRevert({ mergeId, actor }) {
+export async function runRevert({ mergeId, actor, authSession = null }) {
   if (!mongoose.Types.ObjectId.isValid(mergeId)) return { status: 400, body: { success: false, error: "Invalid merge id" } };
   const merge = await EmployeeMerge.findById(mergeId).lean();
   if (!merge) return { status: 404, body: { success: false, error: "Merge record not found" } };
@@ -519,6 +544,9 @@ export async function runRevert({ mergeId, actor }) {
     touchedByModel[o.model] = touchedByModel[o.model] || new Set();
     (o.documentIds || []).forEach((id) => touchedByModel[o.model].add(String(id)));
   }
+  const cross = await otherEntityFinanceRefs({ authSession, docIdsByModel: touchedByModel });
+  if (cross.count > 0) return { status: 409, body: { success: false, error: cross.message.replace("merge", "revert") } };
+
   for (const [model, idSet] of Object.entries(touchedByModel)) {
     const Model = getModel(model);
     const changed = await Model.countDocuments({ _id: { $in: [...idSet].map(oid) }, updatedAt: { $gt: new Date(since + 2000) } });

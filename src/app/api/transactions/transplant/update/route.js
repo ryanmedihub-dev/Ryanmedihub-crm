@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import Transactions from "@/models/Transactions";
@@ -33,12 +34,14 @@ export async function PUT(req) {
     }
 
     const existingTransaction = await Transactions.findById(data.transactionId);
-    if (!existingTransaction) {
+    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
       return NextResponse.json(
         { success: false, message: "Transaction not found" },
         { status: 404 }
       );
     }
+    const entityError = writeDenied(session, data.branch || existingTransaction.branch);
+    if (entityError) return NextResponse.json({ success: false, message: entityError }, { status: 403 });
 
     if (existingTransaction.transactionCategory !== "TRANSPLANT") {
       return NextResponse.json(

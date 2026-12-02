@@ -2,8 +2,8 @@
 import { cookies } from "next/headers";
 import { requireSession } from "@/lib/apiGuard";
 import {
-  ENTITIES, ENTITY, ENTITY_COOKIE, branchAllowed, defaultEntityFor, entityBranchFilter,
-  isMultiEntityRole, mergeBranchFilter, parseEntity, sessionEntity,
+  CROSS_ENTITY_SETTLEMENT_ERROR, ENTITIES, ENTITY, ENTITY_COOKIE, branchAllowed, defaultEntityFor,
+  entityBranchFilter, isMultiEntityRole, mergeBranchFilter, parseEntity, sameEntity, sessionEntity,
 } from "@/lib/entities";
 
 // Fixed-entity users: their own entity — the cookie is never trusted for them.
@@ -38,6 +38,38 @@ export class EntityError extends Error {
     this.name = "EntityError";
     this.status = status;
   }
+}
+
+// May this user see / touch an EXISTING document on `branch`? Use it to answer 404 for
+// documents of the other entity (never leak that they exist).
+export function canAccessBranch(session, branch) {
+  const user = session?.user || {};
+  if (isMultiEntityRole(user.role)) return true;
+  return branchAllowed(parseEntity(user.entity) || defaultEntityFor(user), branch);
+}
+
+// Route-friendly form of assertWritableBranch: null when every branch is writable,
+// otherwise the 403 message. Each route wraps it in its own error JSON shape.
+export function writeDenied(session, ...branches) {
+  try {
+    for (const b of branches) assertWritableBranch(session, b);
+    return null;
+  } catch (e) {
+    if (e instanceof EntityError) return e.message;
+    throw e;
+  }
+}
+
+// A write that settles / links an existing document (receipt against a receivable, payment
+// against a payable, advance against a payable …). Returns null or { status, error }:
+// 404 when the user can't see the existing doc, 403 when they can't write the new entry's
+// branch, 400 when the two sit in different books (applies to super-admin too).
+export function settlementDenied(session, { docBranch, entryBranch, notFound = "Not found" }) {
+  if (!canAccessBranch(session, docBranch)) return { status: 404, error: notFound };
+  const denied = writeDenied(session, entryBranch);
+  if (denied) return { status: 403, error: denied };
+  if (!sameEntity(docBranch, entryBranch)) return { status: 400, error: CROSS_ENTITY_SETTLEMENT_ERROR };
+  return null;
 }
 
 // Multi-entity users may write any branch (the document's branch decides its entity).

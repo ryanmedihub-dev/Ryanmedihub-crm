@@ -8,6 +8,8 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { createExpense } from "@/lib/entryCore/createExpense";
 import { settleAdvanceAgainstPayable } from "@/lib/entryCore/settleAdvanceAgainstPayable";
+import { canAccessBranch, settlementDenied } from "@/lib/entityContext";
+import { CROSS_ENTITY_SETTLEMENT_ERROR, sameEntity } from "@/lib/entities";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -35,6 +37,10 @@ export async function createExpenseWithSettlement({ payload, session: authSessio
   
   const payable = await Payable.findById(payableId);
   if (!payable) return { error: "Payable not found", status: 404 };
+  const entityBlock = settlementDenied(authSession, {
+    docBranch: payable.branch, entryBranch: payload.branch || authSession.user.branch, notFound: "Payable not found",
+  });
+  if (entityBlock) return entityBlock;
   if (payable.isCancelled) return { error: "This payable has been cancelled", status: 400 };
 
   const advances = await Advance.find({
@@ -45,7 +51,8 @@ export async function createExpenseWithSettlement({ payload, session: authSessio
   const payRef = payable.payee?.refId ? String(payable.payee.refId) : null;
   for (const alloc of allocations) {
     const adv = byId.get(alloc.advanceId);
-    if (!adv) return { error: `Advance ${alloc.advanceId} not found`, status: 404 };
+    if (!adv || !canAccessBranch(authSession, adv.branch)) return { error: `Advance ${alloc.advanceId} not found`, status: 404 };
+    if (!sameEntity(adv.branch, payable.branch)) return { error: CROSS_ENTITY_SETTLEMENT_ERROR, status: 400 };
     if (adv.isCancelled) return { error: `Advance for ${adv.party?.label || "party"} has been cancelled`, status: 400 };
     if (adv.direction !== "OUT") return { error: "Only a paid-out advance can settle a payable", status: 400 };
 

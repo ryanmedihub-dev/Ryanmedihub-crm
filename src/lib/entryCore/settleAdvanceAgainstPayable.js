@@ -8,6 +8,7 @@ import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { foldLegacyIntoArray, totalSettledAmount } from "@/lib/advanceSettlements";
+import { canAccessBranch, settlementDenied } from "@/lib/entityContext";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -43,7 +44,7 @@ export async function settleAdvanceAgainstPayable({
 
   const run = async () => {
     const advance = await Advance.findById(advanceId).session(s);
-    if (!advance) return void (result = { error: "Advance not found", status: 404 });
+    if (!advance || !canAccessBranch(authSession, advance.branch)) return void (result = { error: "Advance not found", status: 404 });
     if (advance.isCancelled) return void (result = { error: "Reinstate this advance before settling it", status: 400 });
     if (advance.direction !== "OUT") {
       return void (result = { error: "Only the advance's own paid-out (OUT) row can settle a payable", status: 400 });
@@ -51,6 +52,8 @@ export async function settleAdvanceAgainstPayable({
 
     const target = await Payable.findById(payableId).session(s);
     if (!target) return void (result = { error: "Payable not found", status: 404 });
+    const entityBlock = settlementDenied(authSession, { docBranch: target.branch, entryBranch: advance.branch, notFound: "Payable not found" });
+    if (entityBlock) return void (result = entityBlock);
     if (target.isCancelled) return void (result = { error: "This payable has been cancelled", status: 400 });
 
     

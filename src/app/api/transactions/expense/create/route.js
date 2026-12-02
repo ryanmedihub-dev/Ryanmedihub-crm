@@ -13,6 +13,7 @@ import {
 import { expenseTypesSync, nonCashMethodsSync } from "@/lib/masterData";
 import { backDateGuard } from "@/lib/backDateGuard";
 import { cacheInvalidate } from "@/lib/cache";
+import { settlementDenied, writeDenied } from "@/lib/entityContext";
 
 const NO_GIVER_CATEGORIES = [
   "Salary",
@@ -125,12 +126,19 @@ export async function POST(req) {
       }
     }
 
+    const entityError = writeDenied(session, branch || session.user.branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+
     let payableDoc = null;
     if (payableId) {
       payableDoc = await Payable.findById(payableId);
       if (!payableDoc) {
         return NextResponse.json({ error: "Payable not found" }, { status: 404 });
       }
+      const entityBlock = settlementDenied(session, {
+        docBranch: payableDoc.branch, entryBranch: branch || session.user.branch, notFound: "Payable not found",
+      });
+      if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
       if (payableDoc.isCancelled) {
         return NextResponse.json(
           { error: "This payable has been cancelled" },

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -64,6 +65,9 @@ export async function POST(req) {
         { status: 400 },
       );
     }
+    // TODO(phase4): account check — both accounts must be usable by this entity (accountsForEntity).
+    const entityError = writeDenied(session, branch || null);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     if (sourceTransactionId && !mongoose.Types.ObjectId.isValid(sourceTransactionId)) {
       return NextResponse.json({ error: "Invalid sourceTransactionId" }, { status: 400 });
@@ -82,9 +86,11 @@ export async function POST(req) {
 
     if (kind === "LOAN_SETTLEMENT" && sourceTransactionId) {
       const sourceTx = await Transactions.findById(sourceTransactionId).lean();
-      if (!sourceTx) {
+      if (!sourceTx || !canAccessBranch(session, sourceTx.branch)) {
         return NextResponse.json({ error: "Source transaction not found" }, { status: 404 });
       }
+      const entityBlock = settlementDenied(session, { docBranch: sourceTx.branch, entryBranch: branch || null, notFound: "Source transaction not found" });
+      if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
       const [alreadyAgg] = await AccountTransfer.aggregate([
         {
           $match: {

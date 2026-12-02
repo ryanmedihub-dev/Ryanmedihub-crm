@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch } from "@/lib/entityContext";
 import connectDB from "@/lib/db";
 import { periodLockResponse } from "@/lib/periodLock";
 import { backDateGuard } from "@/lib/backDateGuard";
@@ -40,7 +41,7 @@ export async function DELETE(req) {
         transactionCategory: "MEDICINE"
       });
 
-      if (!transactionsToDelete || transactionsToDelete.length === 0) {
+      if (!transactionsToDelete || transactionsToDelete.length === 0 || transactionsToDelete.some((t) => !canAccessBranch(session, t.branch))) {
         return NextResponse.json(
           { success: false, error: "No transactions found for this batch" },
           { status: 404 }
@@ -49,7 +50,7 @@ export async function DELETE(req) {
     } else {
       const transaction = await Transaction.findById(transactionId);
 
-      if (!transaction) {
+      if (!transaction || !canAccessBranch(session, transaction.branch)) {
         return NextResponse.json(
           { success: false, error: "Transaction not found" },
           { status: 404 }
@@ -77,7 +78,7 @@ export async function DELETE(req) {
         return NextResponse.json(locked.body, { status: locked.status });
       }
 
-      const cascade = await checkCascadeOnDelete(txn);
+      const cascade = await checkCascadeOnDelete(txn, null, session);
       if (cascade.blocked) {
         return NextResponse.json(
           { success: false, error: cascade.reasons.join(" "), cascadeBlocked: true },

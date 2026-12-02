@@ -15,6 +15,7 @@ import { resolveReceivableAllocations } from "@/lib/receivableAllocation";
 import { backDateGuard } from "@/lib/backDateGuard";
 import { cacheInvalidate } from "@/lib/cache";
 import { ALL_BRANCHES } from "@/lib/branches";
+import { writeDenied } from "@/lib/entityContext";
 import { nonCashMethodsSync } from "@/lib/masterData";
 
 export async function POST(req) {
@@ -103,6 +104,8 @@ export async function POST(req) {
         { status: 400 }
       );
     }
+    const entityError = writeDenied(session, resolvedBranch);
+    if (entityError) return NextResponse.json({ success: false, message: entityError }, { status: 403 });
     if (!furtherMode && !nonCashMethodsSync().includes(method)) {
       return NextResponse.json(
         { success: false, message: "Account (received-in account) is required" },
@@ -182,6 +185,7 @@ export async function POST(req) {
               itemAmounts: [txnData.amount],
               choice: receivableAllocationChoice,
               session: dbSession,
+              branch: resolvedBranch,
             });
           const [txn] = await Transactions.create(
             [{ ...txnData, receivableId: resolvedReceivableId, receivableAllocations }],

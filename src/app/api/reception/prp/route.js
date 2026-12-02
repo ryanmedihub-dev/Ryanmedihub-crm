@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -81,6 +82,8 @@ export async function POST(req) {
 
     const sessionDate = date ? new Date(date) : new Date();
     const branch = session.user.branch || body.branch;
+    const entityError = writeDenied(session, branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     let sessionNumber = null;
     let updatedPatient = null;
@@ -244,6 +247,8 @@ export async function PATCH(req) {
 
     const txDate = sessionDate ? new Date(sessionDate) : new Date();
 
+    const prpEntityError = writeDenied(session, patient.personal?.branch || session.user.branch || "");
+    if (prpEntityError) return NextResponse.json({ error: prpEntityError }, { status: 403 });
     const transaction = await Transactions.create({
       transactionCategory: "SERVICE",
       costType: "Revenue",

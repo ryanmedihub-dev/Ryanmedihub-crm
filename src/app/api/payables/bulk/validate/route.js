@@ -30,7 +30,7 @@ export async function POST(req) {
     }
 
     await connectDB();
-    const { summary, results } = await runValidatePipeline(rows);
+    const { summary, results } = await runValidatePipeline(rows, { session });
 
     return NextResponse.json({ summary, results });
   } catch (error) {
