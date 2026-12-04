@@ -8,6 +8,8 @@ const has = (r, field, type) => r.issues.some((i) => i.field === field && (!type
 assert.equal(fileKind("https://res.cloudinary.com/x/a/b.JPG"), "image");
 assert.equal(fileKind("https://res.cloudinary.com/x/upload/fl_attachment:false/a.pdf"), "pdf");
 assert.equal(fileKind("https://res.cloudinary.com/x/a.pdf?v=2"), "pdf");
+assert.equal(fileKind("https://files.ryanmedihub.com/ryan-clinic/p1/aadhar/a_x.pdf"), "pdf");
+assert.equal(fileKind("https://files.ryanmedihub.com/ryan-clinic/p1/photos/a_x.JPG"), "image");
 assert.equal(fileKind("https://drive.google.com/file/d/abc/view?usp=sharing"), "unknown");
 
 // Only the tracked fields are audited - nothing else leaks back in.

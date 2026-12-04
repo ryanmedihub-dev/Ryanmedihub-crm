@@ -96,9 +96,8 @@ Logs: `sudo -u storage pm2 logs crm-storage`. Restart after a code update: `sudo
 ## 6. Nginx site + HTTPS
 
 ```bash
-# Put the CRM's real origin in place of CRM_ORIGIN first:
-sed "s|CRM_ORIGIN|https://<crm domain>|" /opt/crm-storage/nginx/files.conf \
-  > /etc/nginx/sites-available/files.ryanmedihub.com
+# CORS origin in the file is https://www.ryanmedihub.com (the CRM) — edit it if that changes.
+cp /opt/crm-storage/nginx/files.conf /etc/nginx/sites-available/files.ryanmedihub.com
 ln -s /etc/nginx/sites-available/files.ryanmedihub.com /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
 

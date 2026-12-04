@@ -57,7 +57,7 @@ export async function compressImage(file) {
   }
 
   // A JPEG re-encoded as WebP must stop claiming to be a .jpg: the upload route
-  // validates the extension and the stored Cloudinary URL is shown to staff.
+  // validates the extension and the stored file URL is shown to staff.
   if (result.size >= originalSize) {
     // Already well-compressed (common for PNG line art): keep the original.
     return { file, wasCompressed: false, originalSize, compressedSize: originalSize };

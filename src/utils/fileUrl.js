@@ -1,4 +1,7 @@
-// Helpers for reading stored document URLs (Cloudinary).
+// Helpers for reading stored document URLs. Two kinds exist:
+//  - KVM2 storage service (current): https://files.…/ryan-clinic/<id>/<section>/<name>_<random>.<ext>
+//    Served by Nginx with the right Content-Type, PDFs inline — used as-is.
+//  - Cloudinary (legacy, until the migration rewrites them), described below.
 //
 // PDFs are stored as `raw` assets. Legacy uploads (before Nov 2026) got no
 // file extension and had an invalid `fl_attachment:false` transformation
@@ -8,10 +11,10 @@
 //   .../raw/upload/v1731/ryan-clinic/p1/aadhar/aadhar_1731.pdf
 // These helpers read both. Keep using them instead of a bare `.pdf` check.
 
-/** Any `raw` asset in this app is a PDF; newer ones also carry the extension. */
+/** `.pdf` on any host (query ignored), or any Cloudinary `raw` asset. */
 export function isPdfUrl(url = "") {
   const u = String(url).toLowerCase();
-  return u.endsWith(".pdf") || u.includes("/raw/upload/");
+  return u.split(/[?#]/)[0].endsWith(".pdf") || u.includes("/raw/upload/");
 }
 
 /** Our own endpoint for a stored PDF. See src/app/api/files/pdf/route.js. */
@@ -57,11 +60,18 @@ export function parseCloudinaryUrl(url = "") {
   };
 }
 
-/** Display / download filename, with `.pdf` restored for legacy PDF URLs. */
+// KVM keys end in "_" + 16 random bytes base64url (22 chars) before the extension.
+const KVM_SUFFIX_RE = /_[A-Za-z0-9_-]{22}(.[a-z0-9]+)$/i;
+
+/**
+ * Display / download filename: `.pdf` restored for legacy Cloudinary PDF
+ * URLs, the random suffix dropped for KVM URLs (aadhar_x9Kq….pdf → aadhar.pdf).
+ */
 export function fileNameFromUrl(url = "") {
   try {
-    const last = String(url).split("/").pop().split("?")[0];
-    const name = decodeURIComponent(last) || "file";
+    const last = String(url).split("/").pop().split(/[?#]/)[0];
+    let name = decodeURIComponent(last) || "file";
+    if (!String(url).includes("res.cloudinary.com")) name = name.replace(KVM_SUFFIX_RE, "$1");
     return isPdfUrl(url) && !name.toLowerCase().endsWith(".pdf")
       ? `${name}.pdf`
       : name;
