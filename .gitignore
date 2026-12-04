@@ -47,3 +47,6 @@ scripts/reports/dryrun_direct_import_*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# storage migration outputs (contain patient file URLs)
+/scripts/storage/out/
