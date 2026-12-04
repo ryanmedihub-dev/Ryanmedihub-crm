@@ -43,10 +43,21 @@ const OWNER_V2_REDIRECTS = {
 // CSP strategy:
 //  - script-src: 'self' + 'unsafe-inline' retained for Next.js inline hydration
 //    chunks; tighten to nonce-based CSP in a future hardening sprint.
-//  - img-src: 'self' blob: data: + res.cloudinary.com for patient photo uploads.
+//  - img-src / frame-src: + the KVM2 storage origin (STORAGE_PUBLIC_BASE_URL)
+//    for patient files, and res.cloudinary.com for legacy files until the
+//    storage migration (Phase 3) rewrites every URL.
 //  - font-src: 'self' + Google Fonts CDN.
-//  - connect-src: 'self' + Atlas Data API / Upstash Redis REST endpoints.
+//  - connect-src: 'self' + the storage origin (fetch-based file downloads).
 // ---------------------------------------------------------------------------
+// Read at build time; must match the storage service's PUBLIC_BASE_URL.
+const STORAGE_ORIGIN = (() => {
+  try {
+    return new URL(process.env.STORAGE_PUBLIC_BASE_URL || "https://files.ryanmedihub.com").origin;
+  } catch {
+    return "https://files.ryanmedihub.com";
+  }
+})();
+
 const SECURITY_HEADERS = [
   // Enforce HTTPS for 1 year; includeSubDomains covers *.ryanmedihub.com.
   // preload is intentionally omitted until the domain is on the HSTS preload list.
@@ -91,13 +102,14 @@ const SECURITY_HEADERS = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       // Inline styles are common in React component libraries.
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      // Patient photos are served from Cloudinary; blob: for jsPDF canvas export.
-      "img-src 'self' blob: data: https://res.cloudinary.com",
+      // Patient files come from the KVM2 storage service (legacy ones from
+      // Cloudinary); blob: for jsPDF canvas export.
+      `img-src 'self' blob: data: ${STORAGE_ORIGIN} https://res.cloudinary.com`,
       // Google Fonts font files.
       "font-src 'self' https://fonts.gstatic.com",
-      // API calls are same-origin; Upstash Redis REST is called server-side only
-      // (not from the browser), so connect-src stays narrow.
-      "connect-src 'self'",
+      // API calls are same-origin (Upstash Redis REST is server-side only);
+      // the storage origin is allowed for fetch-based file downloads.
+      `connect-src 'self' ${STORAGE_ORIGIN}`,
       // PDF/xlsx generation uses object URLs only; no plugin embeds.
       "object-src 'none'",
       // Disallow <base> tag hijacking.
@@ -108,8 +120,9 @@ const SECURITY_HEADERS = [
       // to X-Frame-Options for modern browsers).
       "frame-ancestors 'self'",
       // Allow embedding patient document PDFs (e.g. lab reports, prescriptions)
-      // inside iframe preview modals from Cloudinary CDN and blob URLs.
-      "frame-src 'self' blob: https://res.cloudinary.com",
+      // inside iframe preview modals from the storage service, legacy
+      // Cloudinary, and blob URLs.
+      `frame-src 'self' blob: ${STORAGE_ORIGIN} https://res.cloudinary.com`,
     ].join("; "),
   },
 ];

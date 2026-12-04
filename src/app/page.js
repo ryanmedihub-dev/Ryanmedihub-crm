@@ -57,7 +57,7 @@ const features = [
     icon: "☁️",
     color: "gold",
     title: "Document Management",
-    desc: "Cloudinary-powered storage for patient photos, consent forms, surgery forms, and consult forms — all linked to patient records.",
+    desc: "Secure storage for patient photos, consent forms, surgery forms, and consult forms — all linked to patient records.",
     featured: false,
   },
   {

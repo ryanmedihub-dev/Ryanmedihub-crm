@@ -1,0 +1,52 @@
+Storage migration — dry runs against production (read-only), 2026-12-04
+Patient ids / file names masked. Full outputs: scripts/storage/out/ (git-ignored).
+
+== inventory.mjs --list-cloudinary ==========================================
+cloud: ddzqqhjdf   db: test
+
+## Collections with Cloudinary URLs
+  patients: 20527 fields in 12075 docs scanned
+  payables: 1 fields in 2382 docs scanned
+  transactions: 17 fields in 50184 docs scanned
+
+## Cloudinary listing (ryan-clinic/)
+  listed: 22476, orphans (not referenced in DB — report only): 1979
+  referenced but not under ryan-clinic/ listing: 48 (size unknown)
+
+## Assets
+  unique: 20545  {"raw":1975,"image":18570}
+  distinct URL strings: 20545
+  total bytes: 5289349351 (4.93 GiB)
+  unparseable URLs: 0
+  unpatchable fields (keys with "." or "$"): 0
+
+DISK CHECK: skipped (STORAGE_UPLOAD_URL not set)   ← needs >= 7.4 GiB free on the KVM2
+
+The 48 unlisted assets (43 image, 5 raw) all answer 404 on Cloudinary today:
+they are dead links already. copy-files.mjs records them as "missing at source";
+rewrite-urls.mjs leaves them untouched and lists them separately.
+
+== copy-files.mjs (dry run) =================================================
+assets: 20545, done: 0, failed: 0, this run: 20545
+  raw   ryan-clinic/<pid>/consentForm/<id>
+        → ryan-clinic/<pid>/consentForm/<id>.pdf
+  image ryan-clinic/<pid>/images/<id>
+        → ryan-clinic/<pid>/images/<id>.jpg
+  …
+planned keys: 20545, collisions → _2: 0, under ryan-clinic/legacy/: 0
+raw assets (PDF download path decided at copy time): 1975
+
+Download probe (in memory, nothing stored): 3 raw PDFs + 2 images via plain
+delivery URL → HTTP 200, byte counts identical to the Admin API `bytes`,
+PDFs start with %PDF-. So plain delivery works for this account's raw assets;
+private_download_url stays as the fallback.
+
+== rewrite-urls.mjs (dry run, before any copy) ==============================
+mapping: 0 URL strings   (no copy has run yet)
+## Would change: 0 fields
+## Not rewritten — URL not copied/verified yet: 20545
+  patients … documents.consentForm.0 — https://res.cloudinary.com/ddzqqhjdf/raw/upload/fl_attachment:false/v…/ryan-clinic/<pid>/consentForm/<id>
+  patients … documents.images.0      — https://res.cloudinary.com/ddzqqhjdf/image/upload/v…/ryan-clinic/<pid>/images/<id>.jpg
+  …
+The before/after samples appear once copy-files.mjs --apply has produced mapping.json
+(needs the deployed storage service).

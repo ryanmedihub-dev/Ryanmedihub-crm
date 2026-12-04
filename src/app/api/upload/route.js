@@ -1,14 +1,10 @@
-import { v2 as cloudinary } from "cloudinary";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { parseCloudinaryUrl } from "@/utils/fileUrl";
+import { putFile, deleteFile, folderFor, MSG_TIMEOUT } from "@/lib/storage";
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+// Storage backend (KVM2 or Cloudinary) is chosen by STORAGE_DRIVER in
+// src/lib/storage. This route only does auth + validation.
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -91,89 +87,22 @@ export async function POST(request) {
       );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    const isPDF = fileExt === ".pdf";
-    const resourceType = isPDF ? "raw" : "image";
-
-    // Readable public_id so the asset is identifiable in the Cloudinary console
-    // (upload_stream has no filename to derive one from). Deliberately WITHOUT
-    // a .pdf extension: this account restricts PDF delivery, so Cloudinary
-    // answers 401 for any asset it recognises as a PDF - signed URLs included.
-    // PDFs are therefore read back through /api/files/pdf, which does not care
-    // about the extension. Do not "fix" this by appending .pdf.
-    const rawPublicId = isPDF
-      ? `${file.name
-          .slice(0, file.name.lastIndexOf("."))
-          .replace(/[^a-zA-Z0-9_-]+/g, "_")
-          .slice(0, 80) || "document"}_${Date.now()}`
-      : null;
-
-    const uploadPromise = new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: patientId
-            ? `ryan-clinic/${patientId}/${section}`
-            : `ryan-clinic/receipts/${section}`,
-          resource_type: resourceType,
-          timeout: 120000,
-          // Incoming transformation: the stored asset is capped and quality-
-          // optimized server-side too, so an uncompressed client upload (or a
-          // caller that skips prepareFileForUpload) still lands small.
-          // `fetch_format` is deliberately absent: f_auto only works at
-          // delivery, and a format-switched URL would make the saved file's
-          // extension lie about its bytes.
-          ...(resourceType === "image" && {
-            quality: "auto:good",
-            width: 2000,
-            crop: "limit",
-          }),
-          ...(isPDF && { public_id: rawPublicId }),
-        },
-        (error, result) => {
-          if (error) {
-            console.error("Cloudinary upload error:", error);
-            reject(error);
-          } else {
-            resolve(result);
-          }
-        }
-      );
-
-      uploadStream.end(buffer);
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const { url, key } = await putFile({
+      buffer,
+      filename: file.name,
+      mimeType: file.type,
+      folder: folderFor({ patientId, section }),
     });
 
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(
-        () => reject(new Error("Upload timeout after 2 minutes")),
-        120000
-      );
-    });
-
-    const result = await Promise.race([uploadPromise, timeoutPromise]);
-
-    // No fl_attachment rewrite for PDFs: raw assets accept no transformations,
-    // so that URL segment broke delivery. A raw .pdf already serves inline.
-    return NextResponse.json({
-      success: true,
-      filePath: result.secure_url,
-      publicId: result.public_id,
-    });
+    // publicId is the Cloudinary public_id or the KVM storage key: callers
+    // only use it as an id and to delete.
+    return NextResponse.json({ success: true, filePath: url, publicId: key });
   } catch (error) {
-    console.error("Upload API error:", error);
+    console.error("Upload API error:", error.message);
 
-    let errorMessage = "Failed to upload file";
-
-    if (error.message?.includes("timeout")) {
-      errorMessage =
-        "Upload timeout - file may be too large or network is slow";
-    } else if (error.http_code === 502) {
-      errorMessage =
-        "Cloudinary service temporarily unavailable. Please try again.";
-    } else if (error.message) {
-      errorMessage = error.message;
-    }
+    let errorMessage = error.message || "Failed to upload file";
+    if (error.message?.includes("timeout")) errorMessage = MSG_TIMEOUT;
 
     return NextResponse.json(
       {
@@ -181,7 +110,7 @@ export async function POST(request) {
         message: errorMessage,
         details: error.message,
       },
-      { status: 500 }
+      { status: error.status || 500 }
     );
   }
 }
@@ -199,67 +128,39 @@ export async function DELETE(request) {
 
   try {
     const body = await request.json();
-    // Callers send either an explicit publicId or just the stored file URL.
-    const parsed = body.publicId ? null : parseCloudinaryUrl(body.filePath);
-    const publicId = body.publicId || parsed?.publicId;
-    const resourceType = body.resourceType || parsed?.resourceType;
-
-    if (!publicId) {
-      return NextResponse.json(
-        { success: false, message: "No public ID provided" },
-        { status: 400 }
-      );
-    }
-
-    // Restrict deletion to files inside the ryan-clinic folder only.
-    if (!String(publicId).startsWith("ryan-clinic/")) {
-      return NextResponse.json(
-        { success: false, message: "Forbidden: cannot delete files outside ryan-clinic folder." },
-        { status: 403 }
-      );
-    }
-
-    const result = await cloudinary.uploader.destroy(publicId, {
-      resource_type: resourceType || "image",
-      timeout: 60000,
-      invalidate: true,
+    // Callers send either an explicit publicId (Cloudinary id or KVM key) or
+    // just the stored file URL. deleteFile routes by what the file is, not by
+    // STORAGE_DRIVER, and keeps the ryan-clinic/ guard for both backends.
+    const result = await deleteFile({
+      key: body.publicId || undefined,
+      url: body.publicId ? undefined : body.filePath,
+      resourceType: body.resourceType,
     });
 
     console.log(
-      `User ${session.user.email} deleted Cloudinary asset: ${publicId} — result: ${result.result}`
+      `User ${session.user.email} deleted file: ${body.publicId || body.filePath} — ${result.notFound ? "not found" : "ok"}`
     );
 
-    const isSuccess = result.result === "ok";
-    const isNotFound = result.result === "not found";
-
-    if (isSuccess) {
-      return NextResponse.json({
-        success: true,
-        message: "File deleted successfully",
-      });
-    } else if (isNotFound) {
+    if (result.notFound) {
       return NextResponse.json({
         success: true,
         message: "File not found",
         alreadyDeleted: true,
       });
-    } else {
-      return NextResponse.json({
-        success: false,
-        message: `Unexpected result: ${result.result}`,
-      });
     }
+    return NextResponse.json({
+      success: true,
+      message: "File deleted successfully",
+    });
   } catch (error) {
-    console.error("Delete API error:", error);
+    console.error("Delete API error:", error.message);
 
-    if (error.message && error.message.includes("not found")) {
-      return NextResponse.json({
-        success: true,
-        message: "File not found",
-        alreadyDeleted: true,
-      });
+    if (error.status && error.status < 500) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status }
+      );
     }
-
     return NextResponse.json(
       {
         success: false,
