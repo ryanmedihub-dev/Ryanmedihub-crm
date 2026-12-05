@@ -52,3 +52,7 @@ next-env.d.ts
 /scripts/storage/out/
 scripts/entity/out/
 ladolce-prompts/
+/Branch Payment Mapping.xlsx
+/docs/entity-separation/migration-apply.txt
+/docs/entity-separation/verify-after-apply.txt
+/docs/entity-separation/misrouted-rows.md
