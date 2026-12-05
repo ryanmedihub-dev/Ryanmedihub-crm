@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Filter, X, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { DATE_RANGES, FORWARD_DATE_RANGES, OWNER_BRANCHES } from "@/lib/owner/filters";
 import { useOwnerFilters } from "@/lib/owner/useOwnerFilters";
+import { usePathname } from "next/navigation";
+import useBooksBranches from "@/lib/useBooksBranches";
 
 const DEBOUNCE_MS = 450;
 
@@ -96,6 +98,9 @@ export default function FilterBar({
 
   const showDate = show.includes("date");
   const showBranch = show.includes("branch");
+  // Owner finance pages list only the active books' branches; every other owner page keeps all.
+  const booksBranches = useBooksBranches();
+  const branchOptions = usePathname()?.startsWith("/owner/finance") ? ["All", ...booksBranches] : OWNER_BRANCHES;
   const allExtras = useMemo(() => [...extras, ...advancedExtras], [extras, advancedExtras]);
 
   
@@ -209,7 +214,7 @@ export default function FilterBar({
               <label className="filter-field">
                 <span>Branch</span>
                 <select className="control" value={filters.branch} onChange={(e) => setFilter("branch", e.target.value)}>
-                  {OWNER_BRANCHES.map((b) => (
+                  {branchOptions.map((b) => (
                     <option key={b} value={b}>
                       {b}
                     </option>

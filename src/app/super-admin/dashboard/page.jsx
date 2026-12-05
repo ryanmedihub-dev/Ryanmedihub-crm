@@ -7,7 +7,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, RefreshCw } from "lucide-reac
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import { Button, ErrorState, Skeleton, inputClass } from "@/components/ui";
 import SmartSelect from "@/components/ui/SmartSelect";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { useSession } from "next-auth/react";
 
 const PERIODS = [
@@ -173,6 +173,7 @@ export default function SuperAdminDashboard() {
   const { data: session } = useSession();
   const books = session?.user?.activeEntity || session?.user?.entity;
   const singleBooks = books === "RYAN" || books === "LADOLCE";
+  const booksBranches = useBooksBranches(); // Branch dropdown: active books' branches only
   const [branch, setBranch] = useState("All");
   const [period, setPeriod] = useState("30d");
   const [custom, setCustom] = useState({ from: "", to: "" });
@@ -285,7 +286,7 @@ export default function SuperAdminDashboard() {
             <div className="flex flex-wrap items-center gap-2">
               <SmartSelect aria-label="Branch" value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass(false, "w-48")}>
                 <option value="All">All branches</option>
-                {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
+                {booksBranches.map((b) => <option key={b} value={b}>{b}</option>)}
               </SmartSelect>
               <div role="group" aria-label="Period" className="inline-flex min-h-9 flex-wrap rounded-lg border border-gray-200 bg-gray-100/70 p-0.5">
                 {PERIODS.map((x) => (
