@@ -14,10 +14,11 @@ export const ACCOUNTS = [
 
 // Books an account belongs to when its master-data row has no entity yet (same defaults the
 // Phase 6 migration writes). Not listed = RYAN. Real La Dolce banks are added via Master data.
+// Bajaj / Fibe are Ryan's; La Dolce entries may still use them (entities.js LADOLCE_USABLE_RYAN_ACCOUNTS).
 export const ACCOUNT_ENTITY = {
   "Mumbai Receipts": "LADOLCE",
-  "Bajaj Loan": "SHARED",
-  "Fibe Loan": "SHARED",
+  "Bajaj Loan": "RYAN",
+  "Fibe Loan": "RYAN",
 };
 
 export const NON_CASH_METHODS = [

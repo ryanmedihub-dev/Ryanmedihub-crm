@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import SmartSelect from "@/components/ui/SmartSelect";
 import { MisroutedTag } from "@/components/finance/StatusBadges";
+import MetricDrillPanel from "@/components/finance/MetricDrillPanel";
 
 
 async function writeSheet({ filename, sheets }) {
@@ -622,6 +623,7 @@ function BalanceSheet({ toast }) {
   const { accounts: bookAccounts, readOnly } = useBooks();
   const [closedPeriods, setClosedPeriods] = useState([]);
   const [reopenTarget, setReopenTarget] = useState(null);
+  const [showDue, setShowDue] = useState(false);
 
   const loadClosed = useCallback(async () => {
     try {
@@ -840,6 +842,21 @@ function BalanceSheet({ toast }) {
                       </td>
                     </tr>
                   )}
+                  {data?.interCompany && (
+                    <tr className="border-t border-gray-200">
+                      <td colSpan={4} className="px-4 py-3">
+                        <button onClick={() => setShowDue(true)} className="font-medium text-indigo-700 hover:underline">
+                          {data.interCompany.label}
+                        </button>
+                        <span className="ml-2 text-[11px] text-gray-400">
+                          {data.interCompany.side === "asset" ? "Asset" : "Liability"} · Mumbai money on Ryan&apos;s Bajaj / Fibe, as of {to}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-gray-900">{formatCurrency(data.interCompany.amount)}</td>
+                      <td className="px-4 py-3 text-right text-gray-500">{data.interCompany.count}</td>
+                      <td />
+                    </tr>
+                  )}
                 </>
               )}
             </tbody>
@@ -852,6 +869,16 @@ function BalanceSheet({ toast }) {
           Closing = opening + in − out, per account. Non-cash methods excluded. Query took{" "}
           {data.elapsedMs}ms.
         </p>
+      )}
+
+      {showDue && data?.interCompany && (
+        <MetricDrillPanel
+          metric="inter-company"
+          label={data.interCompany.label}
+          cardValue={data.interCompany.amount}
+          filters={{ to, branch }}
+          onClose={() => setShowDue(false)}
+        />
       )}
 
       {closedPeriods.length > 0 && (

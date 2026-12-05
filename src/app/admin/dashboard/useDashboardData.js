@@ -64,8 +64,19 @@ export function useDashboardData({ from, to, priorFrom, priorTo, customReady, ap
         const payablesTotal = ageingPayJson.overall?.totalPending || 0;
         const suspenseTotal = (suspenseJson.rows || []).reduce((s, r) => s + (r.closing || 0), 0);
 
-        setAssets({ cashTotal, loanTotal, receivablesTotal, total: cashTotal + receivablesTotal });
-        setLiabilities({ payablesTotal, suspenseTotal, total: payablesTotal + suspenseTotal });
+        // Mumbai money on Ryan's Bajaj / Fibe: La Dolce asset / Ryan liability (null when Combined).
+        const interCompany = unattributedJson.interCompany || null;
+        const due = (side) => (interCompany?.side === side ? interCompany.amount : 0);
+        setAssets({
+          cashTotal, loanTotal, receivablesTotal,
+          interCompany: interCompany?.side === "asset" ? interCompany : null,
+          total: cashTotal + receivablesTotal + due("asset"),
+        });
+        setLiabilities({
+          payablesTotal, suspenseTotal,
+          interCompany: interCompany?.side === "liability" ? interCompany : null,
+          total: payablesTotal + suspenseTotal + due("liability"),
+        });
         setCashFlow({
           receipts: cashFlowJson.receipts || 0,
           payments: cashFlowJson.payments || 0,

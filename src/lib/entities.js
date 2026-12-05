@@ -62,6 +62,31 @@ export function tagUsableBy(tag, entity) {
   return !entity || entity === ENTITY.ALL || tag === SHARED || tag === entity;
 }
 
+// Ryan accounts usable by La Dolce entries: the loan financiers. They stay Ryan's books — their
+// balance, ledger and close book hold rows from EVERY branch and show only in the Ryan and
+// Combined views — while a Mumbai sale paid through them is still La Dolce revenue. The Mumbai
+// money on them is inter-company (lib/interCompany.js). No other Ryan account is usable by La Dolce.
+export const LADOLCE_USABLE_RYAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
+export const isLadolceUsableRyanAccount = (account) => LADOLCE_USABLE_RYAN_ACCOUNTS.includes(account);
+
+// May an entry of books `books` post to `account` (tagged `tag`)? Own / SHARED, plus the list above for La Dolce.
+export function entryAccountUsable(account, tag, books) {
+  return tagUsableBy(tag, books) || (books === ENTITY.LADOLCE && isLadolceUsableRyanAccount(account));
+}
+
+// Pseudo-entity with no branches: mergeBranchFilter(NO_ROWS, …) matches nothing.
+export const NO_ROWS = "NONE";
+// Whose branch filter applies to the rows of `account` when books `entity` compute its balance /
+// ledger: the list above → every branch for Ryan / Combined, none for La Dolce.
+export function accountRowsEntity(account, entity) {
+  if (!isLadolceUsableRyanAccount(account) || entity === NO_ROWS) return entity;
+  return entity === ENTITY.LADOLCE ? NO_ROWS : ENTITY.ALL;
+}
+// Books whose closed periods lock a row on `account`: the list above follows Ryan's, any branch.
+export function periodBooksOf(account, entity) {
+  return isLadolceUsableRyanAccount(account) ? ENTITY.RYAN : entity;
+}
+
 // HOTFIX emergency switch: ENTITY_WRITE_ENFORCE="false" turns the entity WRITE checks
 // (entityContext writeDenied / accountDenied / settlementDenied) into a logged allow.
 // Read filters and the period lock never look at it. Returns true when the check is bypassed.
@@ -92,6 +117,7 @@ export function sessionEntity(session) {
 
 // RYAN uses $nin so docs with a null / missing branch stay on the Ryan side.
 export function entityBranchFilter(entity, field = "branch") {
+  if (entity === NO_ROWS) return { [field]: { $in: [] } };
   if (entity === ENTITY.LADOLCE) return { [field]: { $in: [...LADOLCE_BRANCHES] } };
   if (entity === ENTITY.RYAN) return { [field]: { $nin: [...LADOLCE_BRANCHES] } };
   return {};
@@ -101,7 +127,7 @@ export function entityBranchFilter(entity, field = "branch") {
 // Other keys of the existing filter are kept. `field` is a flat (possibly dotted) key.
 export function mergeBranchFilter(entity, existingFilter = {}, field = "branch") {
   const base = { ...(existingFilter || {}) };
-  if (entity !== ENTITY.LADOLCE && entity !== ENTITY.RYAN) return base;
+  if (entity !== ENTITY.LADOLCE && entity !== ENTITY.RYAN && entity !== NO_ROWS) return base;
   if (!(field in base)) return { ...base, ...entityBranchFilter(entity, field) };
 
   const cur = base[field];

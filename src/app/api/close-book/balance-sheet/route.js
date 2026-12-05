@@ -6,6 +6,7 @@ import connectDB from "@/lib/db";
 import Transactions from "@/models/Transactions";
 import { accountsSync } from "@/lib/masterData";
 import {
+  balanceScopes,
   buildBalanceMatch,
   buildContraUnionStage,
   buildSuspenseUnionStage,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/accountBalances";
 import { cacheKey, cached } from "@/lib/cache";
 import { visibleToEntity } from "@/lib/accountRollup";
+import { getInterCompanyDue, interCompanyLine } from "@/lib/interCompany";
 
 const ALLOWED_ROLES = ["admin", "super-admin", "owner"];
 
@@ -53,32 +55,35 @@ export async function GET(request) {
 async function computeBalanceSheet({ from, to, branch, entity }) {
     const started = Date.now();
 
-    const contraStage = buildContraUnionStage({ from, to, branch, entity });
-    const suspenseStage = buildSuspenseUnionStage({ from, to, branch, entity });
-    const [openings, movementRows] = await Promise.all([
-      getOpeningBalances(accountsSync(), from, branch || null, entity),
-      Transactions.aggregate([
-        { $match: buildBalanceMatch({ accounts: accountsSync(), from, to, branch, entity }) },
-        TRANSACTION_TO_MOVEMENT,
-        ...(contraStage ? [contraStage] : []),
-        ...(suspenseStage ? [suspenseStage] : []),
-        {
-          $group: {
-            _id: "$account",
-            totalIn: { $sum: "$in" },
-            totalOut: { $sum: "$out" },
-            transactionCount: { $sum: { $cond: ["$isContra", 0, 1] } },
-            contraCount: { $sum: { $cond: ["$isContra", 1, 0] } },
-            suspenseCount: { $sum: { $cond: ["$isSuspense", 1, 0] } },
-          },
+    // Bajaj / Fibe: every branch's rows for Ryan / Combined, absent for La Dolce (balanceScopes).
+    const scopes = balanceScopes(accountsSync(), entity);
+    const movementsFor = ({ entity: e, accounts: accs }) => Transactions.aggregate([
+      { $match: buildBalanceMatch({ accounts: accs, from, to, branch, entity: e }) },
+      TRANSACTION_TO_MOVEMENT,
+      buildContraUnionStage({ from, to, branch, entity: e }),
+      buildSuspenseUnionStage({ from, to, branch, entity: e }),
+      { $match: { account: { $in: accs } } },
+      {
+        $group: {
+          _id: "$account",
+          totalIn: { $sum: "$in" },
+          totalOut: { $sum: "$out" },
+          transactionCount: { $sum: { $cond: ["$isContra", 0, 1] } },
+          contraCount: { $sum: { $cond: ["$isContra", 1, 0] } },
+          suspenseCount: { $sum: { $cond: ["$isSuspense", 1, 0] } },
         },
-      ]),
+      },
+    ]);
+    const [openings, movementRows, due] = await Promise.all([
+      getOpeningBalances(scopes.flatMap((s) => s.accounts), from, branch || null, entity),
+      Promise.all(scopes.map(movementsFor)).then((r) => r.flat()),
+      getInterCompanyDue({ to, branch }),
     ]);
 
     const elapsedMs = Date.now() - started;
     const byAccount = new Map(movementRows.map((r) => [r._id, r]));
 
-    const accounts = visibleToEntity(accountsSync().map((account) => {
+    const accounts = visibleToEntity(scopes.flatMap((s) => s.accounts).map((account) => {
       const m = byAccount.get(account);
       const openingBalance = round2(openings[account].openingBalance);
       const totalIn = round2(m?.totalIn || 0);
@@ -129,6 +134,8 @@ async function computeBalanceSheet({ from, to, branch, entity }) {
         count: unattributed?.count || 0,
         amount: round2(unattributed?.amount || 0),
       },
+      // Mumbai money on Ryan's Bajaj / Fibe as of `to`: La Dolce asset / Ryan liability; null when Combined.
+      interCompany: interCompanyLine(entity, due),
       elapsedMs,
     };
 }

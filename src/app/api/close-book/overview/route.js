@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { ENTITY, mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -130,7 +130,7 @@ async function assetsOverview({ branch, to, entity }) {
       { key: "receivables", label: "Receivables", amount: receivables, count: sumCount(recGrouped), href: "/admin/assets/receivables" },
       { key: "advances", label: "Advances", amount: advances, count: advAgg?.[0]?.count || 0, href: "/admin/assets/advances" },
       { key: "loan-accounts", label: "Loan Accounts", amount: loans, count: loanRows.length, href: "/admin/assets/loan-accounts" },
-    ],
+    ].filter((s) => s.key !== "loan-accounts" || entity !== ENTITY.LADOLCE), // Bajaj / Fibe are Ryan's
     ageing: recAgeing || [],
     topDocuments: (topRec || []).map((r) => ({
       _id: String(r._id),

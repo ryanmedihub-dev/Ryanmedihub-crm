@@ -108,7 +108,9 @@ export default function CashReconciliation({ from, to, branch }) {
             {recon.suspenseNet !== 0 && <Tile label="± Suspense" value={recon.suspenseNet} tone="amber" />}
             {recon.borrowingNet !== 0 && <Tile label="± Borrowing" value={recon.borrowingNet} tone="violet" />}
             {recon.advanceNet !== 0 && <Tile label="± Advance" value={recon.advanceNet} tone="teal" />}
-            {loanNet !== 0 && <Tile label="± Loan a/c (Bajaj / Fibe)" value={-loanNet} tone="violet" />}
+            {loanNet !== 0 && (
+              <Tile label={recon.loanIsInterCompany ? "± Due from Ryan (Bajaj / Fibe)" : "± Loan a/c (Bajaj / Fibe)"} value={-loanNet} tone="violet" />
+            )}
             <Tile label="= Closing" value={recon.closing} />
           </div>
           {!matches && (

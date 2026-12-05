@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   ENTITY, entityOfBranch, branchesOfEntity, entityBranchFilter, mergeBranchFilter,
   branchAllowed, isMultiEntityRole, defaultEntityFor, parseEntity, sessionEntity, entityWriteBypassed,
+  NO_ROWS, accountRowsEntity, entryAccountUsable, periodBooksOf, LADOLCE_USABLE_RYAN_ACCOUNTS,
 } from "./entities.js";
 import { ALL_BRANCHES } from "./branches.js";
 
@@ -109,5 +110,28 @@ assert.equal(ENTITY.ALL, "ALL");
     delete process.env.ENTITY_WRITE_ENFORCE;
   }
 }
+
+// Bajaj / Fibe: Ryan accounts La Dolce entries may use
+assert.deepEqual(LADOLCE_USABLE_RYAN_ACCOUNTS, ["Bajaj Loan", "Fibe Loan"]);
+assert.ok(entryAccountUsable("Bajaj Loan", "RYAN", "LADOLCE"));            // La Dolce entry on Bajaj: allowed
+assert.ok(entryAccountUsable("Fibe Loan", "RYAN", "LADOLCE"));
+assert.ok(!entryAccountUsable("HDFC Skin", "RYAN", "LADOLCE"));            // any other Ryan account: still refused
+assert.ok(entryAccountUsable("Bajaj Loan", "RYAN", "RYAN"));
+assert.ok(!entryAccountUsable("Mumbai Receipts", "LADOLCE", "RYAN"));
+assert.ok(entryAccountUsable("Bajaj Loan", "SHARED", "LADOLCE"));          // before the tag script ran
+// balance rows: every branch for Ryan / Combined, none for La Dolce; other accounts unchanged
+assert.equal(accountRowsEntity("Bajaj Loan", "RYAN"), "ALL");
+assert.equal(accountRowsEntity("Fibe Loan", "ALL"), "ALL");
+assert.equal(accountRowsEntity("Bajaj Loan", "LADOLCE"), NO_ROWS);
+assert.equal(accountRowsEntity("Bajaj Loan", NO_ROWS), NO_ROWS);           // idempotent: never widens
+assert.equal(accountRowsEntity("Cash Book", "RYAN"), "RYAN");
+assert.equal(accountRowsEntity("Mumbai Receipts", "LADOLCE"), "LADOLCE");
+assert.deepEqual(mergeBranchFilter(NO_ROWS, { furtherMode: "Bajaj Loan" }), { furtherMode: "Bajaj Loan", branch: NONE });
+assert.deepEqual(mergeBranchFilter(NO_ROWS, { branch: "Mumbai" }), { branch: NONE });
+assert.deepEqual(mergeBranchFilter("ALL", { furtherMode: "Bajaj Loan" }), { furtherMode: "Bajaj Loan" });
+// period lock: Bajaj / Fibe rows follow Ryan's closes, whatever the branch
+assert.equal(periodBooksOf("Bajaj Loan", "LADOLCE"), "RYAN");
+assert.equal(periodBooksOf("Fibe Loan", "ALL"), "RYAN");
+assert.equal(periodBooksOf("Mumbai Receipts", "LADOLCE"), "LADOLCE");
 
 console.log("entities.test.mjs: all assertions passed");

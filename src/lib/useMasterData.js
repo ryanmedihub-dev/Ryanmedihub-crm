@@ -27,7 +27,7 @@ import {
   withLegacyMethod,
 } from "@/constants/paymentMethods";
 
-import { accountEntityTag, entityOfBranch, methodEntityTag, tagUsableBy } from "@/lib/entities";
+import { accountEntityTag, entityOfBranch, entryAccountUsable, methodEntityTag, tagUsableBy } from "@/lib/entities";
 
 const METHOD_OPTION_CATEGORIES = ["EXPENSE", "TRANSPLANT", "SERVICE", "MEDICINE"];
 
@@ -105,11 +105,12 @@ export default function useMasterData() {
       const books = entityOfBranch(branch);
       return options.filter((o) => tagUsableBy(methodEntityTag(o.value, md.methodEntity?.[o.value]), books));
     },
-    // Accounts usable by a branch's books (own + SHARED); no branch → every account.
+    // Accounts an entry on `branch` may post to (own + SHARED, La Dolce also Bajaj / Fibe —
+    // entities.js entryAccountUsable); no branch → every account.
     accountsFor: (branch) => {
       if (!branch) return md.accounts;
       const books = entityOfBranch(branch);
-      return md.accounts.filter((a) => tagUsableBy(accountEntityTag(a, md.accountEntity?.[a]), books));
+      return md.accounts.filter((a) => entryAccountUsable(a, accountEntityTag(a, md.accountEntity?.[a]), books));
     },
     accountEntityOf: (account) => accountEntityTag(account, md.accountEntity?.[account]),
     // Accounts a set of books may use (RYAN | LADOLCE → own + SHARED; ALL / none → every account).

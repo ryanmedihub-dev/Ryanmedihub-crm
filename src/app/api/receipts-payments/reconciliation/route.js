@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { ENTITY, mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -93,6 +93,8 @@ export async function GET(request) {
       advanceNet,
       loanReceipts,
       loanPayments,
+      // La Dolce: Bajaj / Fibe are Ryan's, so the Mumbai money on them is "Due from Ryan".
+      loanIsInterCompany: entity === ENTITY.LADOLCE,
     });
   } catch (error) {
     console.error("Error building receipts/payments reconciliation:", error);

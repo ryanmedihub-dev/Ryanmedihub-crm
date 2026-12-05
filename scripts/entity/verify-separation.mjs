@@ -20,7 +20,7 @@ const compareRoot = args.includes("--compare") ? path.resolve(args[args.indexOf(
 
 await mongoose.connect(process.env.MONGODB_URI, { autoIndex: false });
 const ent = await import(pathToFileURL(path.join(ROOT, "src/lib/entities.js")).href);
-const { mergeBranchFilter, LADOLCE_BRANCHES, tagUsableBy } = ent;
+const { mergeBranchFilter, LADOLCE_BRANCHES, LADOLCE_USABLE_RYAN_ACCOUNTS: LOANS, entryAccountUsable } = ent;
 const NEW = await loadLibs(ROOT);
 const OLD = compareRoot ? await loadLibs(compareRoot) : null;
 const { accountEntitySync } = await import("@/lib/masterData");
@@ -66,15 +66,37 @@ const { GET: pnl } = await import("@/app/api/close-book/pnl/route.js");
 const { GET: bs } = await import("@/app/api/close-book/balance-sheet/route.js");
 const yr = { from: new Date(Date.UTC(y - 1, m, 1)).toISOString().slice(0, 10), to: now.toISOString().slice(0, 10) };
 const fig = {};
+const sheet = {};
+// Inter-company (Mumbai money on Ryan's Bajaj / Fibe): + La Dolce asset, − Ryan liability, so the
+// books still add up to Combined, where the two lines net to 0 (no line).
+const icSigned = (ic) => (!ic ? 0 : ic.side === "asset" ? ic.amount : -ic.amount);
 for (const e of ["ALL", "RYAN", "LADOLCE"]) {
   globalThis.__session = asSession("super-admin", "ALL", e);
   const p = await call(pnl, `http://x/api/close-book/pnl?from=${yr.from}&to=${yr.to}`);
   const b = await call(bs, `http://x/api/close-book/balance-sheet?from=${yr.from}&to=${yr.to}`);
+  sheet[e] = b;
   fig[e] = { "pnl.income": p.income, "pnl.expense": p.expense, "pnl.profit": p.profit, ...Object.fromEntries(["openingBalance", "totalIn", "totalOut", "closingBalance", "transactionCount"].map((k) => [`balanceSheet.grandTotal.${k}`, b.grandTotal?.[k] ?? 0])),
     ...Object.fromEntries((b.accounts || []).map((a) => [`balanceSheet.${a.account}.closing`, a.closingBalance])),
-    "balanceSheet.unattributed": b.unattributed?.amount ?? 0 };
+    "balanceSheet.unattributed": b.unattributed?.amount ?? 0,
+    "balanceSheet.interCompany": icSigned(b.interCompany) };
 }
-{ const b = results.at(-1).fails.length; diffFigures("RYAN+LADOLCE vs ALL", sumFigures(fig.RYAN, fig.LADOLCE), fig.ALL, fail); if (results.at(-1).fails.length === b) pass(`P&L + balance sheet totals add up (${Object.keys(fig.ALL).length} figures)`); }
+{ const b = results.at(-1).fails.length; diffFigures("RYAN+LADOLCE vs ALL", sumFigures(fig.RYAN, fig.LADOLCE), fig.ALL, fail); if (results.at(-1).fails.length === b) pass(`P&L + balance sheet totals add up, inter-company lines included (${Object.keys(fig.ALL).length} figures)`); }
+
+section("Bajaj / Fibe — Ryan's accounts, inter-company lines");
+{
+  const [r, l, a] = [sheet.RYAN.interCompany, sheet.LADOLCE.interCompany, sheet.ALL.interCompany];
+  if (r?.side !== "liability" || l?.side !== "asset" || a) fail(`inter-company sides: RYAN ${r?.side}, LADOLCE ${l?.side}, ALL ${a ? "a line" : "none"}`);
+  else if (Math.abs(r.amount - l.amount) > 0.001) fail(`inter-company not equal: Ryan liability ${r.amount} vs La Dolce asset ${l.amount}`);
+  else pass(`La Dolce asset "${l.label}" = Ryan liability "${r.label}" = ₹${l.amount} (${l.count} Mumbai rows); Combined shows none`);
+  const ldLoans = (sheet.LADOLCE.accounts || []).filter((x) => LOANS.includes(x.account)).map((x) => x.account);
+  const ryanLoans = (sheet.RYAN.accounts || []).filter((x) => LOANS.includes(x.account)).map((x) => x.account);
+  ldLoans.length ? fail(`La Dolce balance sheet lists ${ldLoans.join(", ")}`) : pass("La Dolce balance sheet lists no Bajaj / Fibe");
+  ryanLoans.length === LOANS.length ? pass("Ryan balance sheet lists Bajaj and Fibe") : fail(`Ryan balance sheet lists only ${ryanLoans.join(", ") || "none"}`);
+  for (const acc of LOANS) {
+    const close = (e) => (sheet[e].accounts || []).find((x) => x.account === acc)?.closingBalance ?? 0;
+    Math.abs(close("RYAN") - close("ALL")) > 0.011 ? fail(`${acc}: Ryan ${close("RYAN")} ≠ Combined ${close("ALL")} (Ryan must hold every branch's rows)`) : pass(`${acc}: Ryan balance = Combined = ₹${close("RYAN")} (all branches)`);
+  }
+}
 
 // ── 3. Isolation ──────────────────────────────────────────────────────────
 section("Isolation — fixed-entity sessions through the route handlers");
@@ -148,9 +170,9 @@ section("Mumbai transactions' accounts");
     { $match: { branch: { $in: LADOLCE_BRANCHES }, furtherMode: { $nin: [null, ""] } } },
     { $group: { _id: "$furtherMode", n: { $sum: 1 } } },
   ]).toArray();
-  const bad = rows.filter((r) => !tagUsableBy(accountEntitySync(r._id), "LADOLCE"));
+  const bad = rows.filter((r) => !entryAccountUsable(r._id, accountEntitySync(r._id), "LADOLCE"));
   if (bad.length) console.log(`  ! known mis-routed (PHASE0 D2, listed not failed): ${bad.map((b) => `${b._id} ×${b.n}`).join(", ")}`);
-  pass(`${rows.reduce((t, r) => t + r.n, 0)} Mumbai transactions with an account; ${bad.reduce((t, r) => t + r.n, 0)} on a Ryan-only account`);
+  pass(`${rows.reduce((t, r) => t + r.n, 0)} Mumbai transactions with an account; ${bad.reduce((t, r) => t + r.n, 0)} on a Ryan account La Dolce may not use`);
 }
 
 // ── 5. Closed shared-account periods exist in both books ─────────────────

@@ -1,6 +1,6 @@
 import AccountPeriod, { isOpeningSeed, periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
 import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
-import { ENTITY, entityOfBranch } from "@/lib/entities";
+import { ENTITY, entityOfBranch, periodBooksOf } from "@/lib/entities";
 
 // Period lock per books (entity). A close covers one account of one entity's books
 // (AccountPeriod.entity; rows from before the field existed count as RYAN).
@@ -9,6 +9,7 @@ import { ENTITY, entityOfBranch } from "@/lib/entities";
 //   • transaction / object with a `branch` (null = company-level → RYAN) → entityOfBranch(branch)
 //   • no `branch` at all (unknown)                                         → ALL: a close of either
 //     books blocks (conservative — callers should pass the branch)
+//   • Bajaj / Fibe rows, any branch → RYAN (entities.js periodBooksOf: they're Ryan's accounts)
 
 const fmt = (d) =>
   new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
@@ -37,7 +38,7 @@ async function blockReasonFor(account, date, entity) {
   if (!date) return null;
 
   if (account && accountsSync().includes(account)) {
-    const [closed] = await closedPeriodsCovering(account, date, entity);
+    const [closed] = await closedPeriodsCovering(account, date, periodBooksOf(account, entity));
     return closed ? closedMessage(account, closed) : null;
   }
 
@@ -75,7 +76,7 @@ export function blockReasonFromSnapshot(snapshot, account, date, entity = ENTITY
   if (!date) return null;
 
   if (account && accountsSync().includes(account)) {
-    const closed = coveringFromSnapshot(snapshot, account, date, entity);
+    const closed = coveringFromSnapshot(snapshot, account, date, periodBooksOf(account, entity));
     return closed ? closedMessage(account, closed) : null;
   }
 

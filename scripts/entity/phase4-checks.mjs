@@ -40,16 +40,17 @@ let n = 0;
 const ok = (label) => console.log(`  ✓ ${label}`, ++n);
 
 console.log("Period lock per entity");
+CLOSED = [close("Mumbai Receipts", "LADOLCE")];
+assert.match(await checkPeriodLock({ furtherMode: "Mumbai Receipts", date: novDate, branch: "Mumbai" }), /Mumbai Receipts is closed/);
+assert.equal(await checkPeriodLock({ furtherMode: "Mumbai Receipts", date: novDate, branch: "Delhi" }), null);
+ok("Mumbai Receipts closed for Nov as LADOLCE → Mumbai entry locked, a (mis-routed) Delhi one isn't");
 CLOSED = [close("Bajaj Loan", "RYAN")];
-assert.equal(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Mumbai" }), null);
-ok("Bajaj Loan closed for Nov as RYAN → Mumbai Bajaj entry in Nov allowed");
-assert.match(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Delhi" }), /Bajaj Loan is closed/);
-ok("… and a Delhi Bajaj entry in Nov is locked");
-CLOSED = [close("Bajaj Loan", "LADOLCE")];
 assert.match(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Mumbai" }), /Bajaj Loan is closed/);
-ok("Bajaj Loan closed for Nov as LADOLCE → Mumbai Bajaj entry in Nov locked");
-assert.equal(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Delhi" }), null);
-ok("… and a Delhi Bajaj entry stays open");
+assert.match(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Delhi" }), /Bajaj Loan is closed/);
+ok("Bajaj Loan (Ryan's) closed for Nov as RYAN → Mumbai and Delhi Bajaj entries in Nov both locked");
+CLOSED = [close("Bajaj Loan", "LADOLCE")];
+assert.equal(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Mumbai" }), null);
+ok("a La Dolce close of Bajaj locks nothing — Bajaj follows Ryan's closes");
 CLOSED = [{ ...close("Cash Book", "RYAN"), entity: undefined }];
 assert.match(await checkPeriodLock({ furtherMode: "Cash Book", date: novDate, branch: "Delhi" }), /closed/);
 ok("pre-migration period (no entity) counts as RYAN");
@@ -59,27 +60,31 @@ assert.match(
   /move this transaction into a closed period/,
 );
 ok("edit moving a Mumbai entry to Delhi inside Ryan's closed Nov → locked (target books checked)");
-assert.equal(blockReasonFromSnapshot(CLOSED, "Bajaj Loan", novDate, "LADOLCE"), null);
+assert.match(blockReasonFromSnapshot(CLOSED, "Bajaj Loan", novDate, "LADOLCE"), /closed/);
 assert.match(blockReasonFromSnapshot(CLOSED, "Bajaj Loan", novDate, "ALL"), /closed/);
-ok("snapshot badges: per entity, ALL = either books");
+CLOSED = [close("Mumbai Receipts", "LADOLCE")];
+assert.equal(blockReasonFromSnapshot(CLOSED, "Mumbai Receipts", novDate, "RYAN"), null);
+assert.match(blockReasonFromSnapshot(CLOSED, "Mumbai Receipts", novDate, "ALL"), /closed/);
+ok("snapshot badges: per entity (Bajaj → Ryan's), ALL = either books");
 
 console.log("Accounts per books");
 assert.equal(accountDenied("HDFC Skin", "Mumbai"), "HDFC Skin is a Ryan Medihub account; this entry belongs to La Dolce.");
 ok("Mumbai expense paid from HDFC Skin → 400 message");
 assert.equal(accountDenied("Mumbai Receipts", "Mumbai"), null);
 assert.equal(accountDenied("Bajaj Loan", "Mumbai"), null);
-ok("Mumbai entry into a LADOLCE (Mumbai Receipts) or SHARED (Bajaj Loan) account → ok");
+ok("Mumbai entry into a LADOLCE (Mumbai Receipts) account or Ryan's Bajaj Loan (La Dolce-usable) → ok");
 assert.match(accountDenied("Mumbai Receipts", "Delhi"), /La Dolce account; this entry belongs to Ryan Medihub/);
 assert.equal(accountDenied("", "Mumbai"), null);
 ok("Delhi entry into Mumbai Receipts → 400; no account (non-cash) → no check");
-assert.deepEqual(accountsForEntitySync("LADOLCE").sort(), ["Bajaj Loan", "Fibe Loan", "Mumbai Receipts"]);
+const ldAccounts = accountsForEntitySync("LADOLCE");
+assert.ok(ldAccounts.includes("Mumbai Receipts") && !ldAccounts.some((a) => ["Bajaj Loan", "Fibe Loan"].includes(a)), String(ldAccounts));
 assert.ok(!accountsForEntitySync("RYAN").includes("Mumbai Receipts") && accountsForEntitySync("RYAN").includes("Bajaj Loan"));
-ok("accountsForEntity: LADOLCE = Mumbai Receipts + shared loans; RYAN excludes Mumbai Receipts");
+ok("accountsForEntity: LADOLCE has Mumbai Receipts, no Bajaj / Fibe; RYAN includes Bajaj, excludes Mumbai Receipts");
 const { default: literalRouting } = await import("@/constants/bankRouting");
 for (const [cat, methods] of Object.entries(literalRouting.Mumbai)) {
   for (const [m, cell] of Object.entries(methods)) assert.equal(accountDenied(cell.furtherMode, "Mumbai"), null, `Mumbai ${cat}/${m} → ${cell.furtherMode}`);
 }
-ok("every literal Mumbai bank-routing default lands in a LADOLCE / SHARED account");
+ok("every literal Mumbai bank-routing default lands in an account La Dolce may use (own / SHARED / Bajaj, Fibe)");
 
 console.log("Routes (writes disabled)");
 const superAdmin = (activeEntity) => ({ user: { role: "super-admin", branch: "All", entity: "ALL", activeEntity, name: "check", email: "check@local" } });

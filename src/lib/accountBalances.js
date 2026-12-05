@@ -1,10 +1,23 @@
 import AccountPeriod, { periodEntityMatch } from "@/models/AccountPeriod";
 import { accountsSync, nonCashMethodsSync } from "@/lib/masterData";
-import { mergeBranchFilter } from "@/lib/entities";
+import { NO_ROWS, accountRowsEntity, mergeBranchFilter } from "@/lib/entities";
 
 // Every builder / movement / balance function takes `entity` (RYAN | LADOLCE | ALL). It
 // defaults to "ALL" only here — routes must always pass sessionEntity(session) explicitly.
+// Single-account balance / ledger functions map `entity` through accountRowsEntity (Bajaj / Fibe:
+// every branch for Ryan, none for La Dolce); multi-account callers group with balanceScopes().
 export const APPROVAL_EXCLUDED = ["PENDING", "REJECTED"];
+
+// [{ entity, accounts }] — accounts grouped by the branch filter their balance rows use; accounts
+// La Dolce doesn't hold (NO_ROWS) are dropped. Run one movement pipeline per group.
+export function balanceScopes(accounts, entity) {
+  const groups = new Map();
+  for (const a of accounts) {
+    const e = accountRowsEntity(a, entity);
+    if (e !== NO_ROWS) groups.set(e, [...(groups.get(e) || []), a]);
+  }
+  return [...groups].map(([e, accs]) => ({ entity: e, accounts: accs }));
+}
 
 export function buildBalanceMatch({
   account,
@@ -40,7 +53,7 @@ export function buildBalanceMatch({
   }
   if (branch) match.branch = branch;
 
-  return mergeBranchFilter(entity, match);
+  return mergeBranchFilter(account ? accountRowsEntity(account, entity) : entity, match);
 }
 
 export const SIGNED_AMOUNT = {
@@ -90,6 +103,7 @@ export function buildContraLedgerUnionStage({
   collectionName = "accounttransfers",
 } = {}) {
   if (transactionCategory || method) return null;
+  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
@@ -167,6 +181,7 @@ export function buildSuspenseLedgerUnionStage({
   collectionName = "suspenseentries",
 } = {}) {
   if (transactionCategory || method) return null;
+  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
@@ -236,6 +251,7 @@ export function buildBorrowingLedgerUnionStage({
   collectionName = "borrowings",
 } = {}) {
   if (transactionCategory || method) return null;
+  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
@@ -266,6 +282,7 @@ export function buildBorrowingLedgerUnionStage({
 }
 
 export async function computeBorrowingMovements(account, from, to, session = null, branch = null, entity = "ALL") {
+  entity = accountRowsEntity(account, entity);
   const { default: Borrowing } = await import("@/models/Borrowing");
 
   const [agg] = await Borrowing.aggregate([
@@ -329,6 +346,7 @@ export function buildAdvanceLedgerUnionStage({
   collectionName = "advances",
 } = {}) {
   if (transactionCategory || method) return null;
+  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
@@ -359,6 +377,7 @@ export function buildAdvanceLedgerUnionStage({
 }
 
 export async function computeAdvanceMovements(account, from, to, session = null, branch = null, entity = "ALL") {
+  entity = accountRowsEntity(account, entity);
   const { default: Advance } = await import("@/models/Advance");
 
   const [agg] = await Advance.aggregate([
@@ -381,6 +400,7 @@ export async function computeAdvanceMovements(account, from, to, session = null,
 }
 
 export async function computeSuspenseMovements(account, from, to, session = null, branch = null, entity = "ALL") {
+  entity = accountRowsEntity(account, entity);
   const { default: SuspenseEntry } = await import("@/models/SuspenseEntry");
 
   const [agg] = await SuspenseEntry.aggregate([
@@ -458,7 +478,7 @@ async function resolveAnchor(account, asOf, branch, entity = "ALL") {
   }
 
   const perBranch = await AccountPeriod.aggregate([
-    { $match: mergeBranchFilter(entity, { account, branch: { $ne: null }, isClosed: true, periodEnd: { $lte: asOf } }) },
+    { $match: mergeBranchFilter(accountRowsEntity(account, entity), { account, branch: { $ne: null }, isClosed: true, periodEnd: { $lte: asOf } }) },
     { $sort: { periodEnd: -1 } },
     {
       $group: {
@@ -550,6 +570,10 @@ export async function computeNetMovement(account, from, to, branch = null, sessi
 }
 
 export async function getOpeningBalance(account, periodStart, branch = null, entity = "ALL") {
+  // La Dolce's books hold none of Bajaj / Fibe (entities.js accountRowsEntity).
+  if (accountRowsEntity(account, entity) === NO_ROWS) {
+    return { openingBalance: 0, source: null, seeded: false, derivedFromBranches: false, anchorBalance: 0, carriedForward: 0 };
+  }
   // Combined books = Ryan + La Dolce, each anchored on its own closes / seeds.
   if (!branch && entity === "ALL") {
     const [r, l] = await Promise.all([
@@ -601,6 +625,7 @@ export async function getOpeningBalances(accounts, periodStart, branch = null, e
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 export async function computeContraMovements(account, from, to, session = null, branch = null, entity = "ALL") {
+  entity = accountRowsEntity(account, entity);
   const { default: AccountTransfer } = await import("@/models/AccountTransfer");
 
   const [agg] = await AccountTransfer.aggregate([

@@ -10,6 +10,7 @@ import SuspenseEntry from "@/models/SuspenseEntry";
 import { accountsSync, unsettledMethodsSync } from "@/lib/masterData";
 import { resolveBranchFilter } from "@/lib/branches";
 import {
+  balanceScopes,
   buildBalanceMatch,
   buildContraUnionStage,
   buildSuspenseUnionStage,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/accountBalances";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { visibleToEntity } from "@/lib/accountRollup";
+import { INTER_COMPANY, listInterCompanyRows } from "@/lib/interCompany";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
@@ -234,32 +236,31 @@ export async function GET(request) {
     }
 
     
-    async function accountSection({ key, label, accounts }) {
+    async function accountSection({ key, label, accounts: wanted }) {
       const openingFrom = "1970-01-01";
-      const contraStage = buildContraUnionStage({ from: openingFrom, to, branch, entity });
-      const suspenseStage = buildSuspenseUnionStage({ from: openingFrom, to, branch, entity });
-      const borrowingStage = buildBorrowingUnionStage({ from: openingFrom, to, branch, entity });
-      const advanceStage = buildAdvanceUnionStage({ from: openingFrom, to, branch, entity });
+      // Bajaj / Fibe: every branch's rows for Ryan / Combined, absent for La Dolce.
+      const scopes = balanceScopes(wanted, entity);
+      const accounts = scopes.flatMap((s) => s.accounts);
+      const movementsFor = ({ entity: e, accounts: accs }) => Transactions.aggregate([
+        { $match: buildBalanceMatch({ accounts: accs, from: openingFrom, to, branch, entity: e }) },
+        TRANSACTION_TO_MOVEMENT,
+        ...[buildContraUnionStage, buildSuspenseUnionStage, buildBorrowingUnionStage, buildAdvanceUnionStage]
+          .map((build) => build({ from: openingFrom, to, branch, entity: e }))
+          .filter(Boolean),
+        { $match: { account: { $in: accs } } },
+        {
+          $group: {
+            _id: "$account",
+            totalIn: { $sum: "$in" },
+            totalOut: { $sum: "$out" },
+            count: { $sum: 1 },
+          },
+        },
+      ]);
 
       const [openings, movementRows] = await Promise.all([
         getOpeningBalances(accounts, openingFrom, branch || null, entity),
-        Transactions.aggregate([
-          { $match: buildBalanceMatch({ accounts, from: openingFrom, to, branch, entity }) },
-          TRANSACTION_TO_MOVEMENT,
-          ...(contraStage ? [contraStage] : []),
-          ...(suspenseStage ? [suspenseStage] : []),
-          ...(borrowingStage ? [borrowingStage] : []),
-          ...(advanceStage ? [advanceStage] : []),
-          { $match: { account: { $in: accounts } } },
-          {
-            $group: {
-              _id: "$account",
-              totalIn: { $sum: "$in" },
-              totalOut: { $sum: "$out" },
-              count: { $sum: 1 },
-            },
-          },
-        ]),
+        Promise.all(scopes.map(movementsFor)).then((r) => r.flat()),
       ]);
 
       const byAccount = new Map(movementRows.map((r) => [r._id, r]));
@@ -292,6 +293,25 @@ export async function GET(request) {
         hasMore: false,
       };
     }
+
+    // Mumbai money on Ryan's Bajaj / Fibe (lib/interCompany.js): La Dolce asset, Ryan liability.
+    async function interCompanySection() {
+      const res = await listInterCompanyRows({ to, branch, skip: skipFor("inter-company"), limit });
+      return {
+        key: "inter-company",
+        label: "Mumbai receipts minus payments on Bajaj / Fibe",
+        shape: "transactions",
+        total: res.total,
+        count: res.count,
+        rows: res.rows.map((r) => ({
+          id: String(r._id), kind: r.kind, date: r.date, narration: r.narration || "—", party: "—",
+          category: r.kind === "TX" ? "Transaction" : r.kind.charAt(0) + r.kind.slice(1).toLowerCase(),
+          account: r.account, method: r.method || "—", branch: r.branch || "—", amount: round2(r.amount),
+        })),
+        hasMore: skipFor("inter-company") + res.rows.length < res.count,
+      };
+    }
+    const interCompany = INTER_COMPANY[entity] || null; // null in Combined: the two lines net to 0
 
     async function suspenseSection() {
       
@@ -359,6 +379,11 @@ export async function GET(request) {
       case "loans":
         label = "Loan / financing accounts";
         sections = [await accountSection({ key: "loans", label: "Loan accounts", accounts: loanAccounts })];
+        break;
+
+      case "inter-company":
+        label = interCompany?.label || "Inter-company (Bajaj/Fibe)";
+        sections = [await interCompanySection()];
         break;
 
       case "receivables":
@@ -495,6 +520,7 @@ export async function GET(request) {
         sections = await Promise.all([
           accountSection({ key: "cash-bank", label: "Cash & bank", accounts: cashAccounts }),
           pendingDocSection({ key: "receivables", label: "Receivables outstanding", isPayable: false }),
+          ...(interCompany?.side === "asset" ? [interCompanySection()] : []),
         ]);
         break;
 
@@ -503,20 +529,23 @@ export async function GET(request) {
         sections = await Promise.all([
           pendingDocSection({ key: "payables", label: "Payables outstanding", isPayable: true }),
           suspenseSection(),
+          ...(interCompany?.side === "liability" ? [interCompanySection()] : []),
         ]);
         break;
 
       case "net-position": {
         label = "Net Position";
-        const [cash, recv, pay, susp] = await Promise.all([
+        const [cash, recv, pay, susp, ic] = await Promise.all([
           accountSection({ key: "cash-bank", label: "Cash & bank", accounts: cashAccounts }),
           pendingDocSection({ key: "receivables", label: "Receivables outstanding", isPayable: false }),
           pendingDocSection({ key: "payables", label: "Payables outstanding", isPayable: true }),
           suspenseSection(),
+          interCompany ? interCompanySection() : null,
         ]);
         
         
         sections = [cash, recv, { ...pay, sign: -1 }, { ...susp, sign: -1 }];
+        if (ic) sections.push({ ...ic, label: interCompany.label, sign: interCompany.side === "asset" ? 1 : -1 });
         break;
       }
 

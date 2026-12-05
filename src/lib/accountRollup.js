@@ -2,6 +2,7 @@ import Transactions from "@/models/Transactions";
 import { accountsSync, accountEntitySync } from "@/lib/masterData";
 import { ENTITY, tagUsableBy } from "@/lib/entities";
 import {
+  balanceScopes,
   buildBalanceMatch,
   buildContraUnionStage,
   buildSuspenseUnionStage,
@@ -23,26 +24,22 @@ export async function getAccountRollup({ filter = "", from = "", to = "", branch
       : filter === "cash"
         ? accountsSync().filter((a) => !LOAN_ACCOUNTS.includes(a))
         : accountsSync();
-  const accounts = accountsParam
-    ? filterAccounts.filter((a) => accountsParam.split(",").includes(a))
-    : filterAccounts;
+  const scopes = balanceScopes(
+    accountsParam ? filterAccounts.filter((a) => accountsParam.split(",").includes(a)) : filterAccounts,
+    entity,
+  );
+  const accounts = scopes.flatMap((s) => s.accounts);
 
   const openingFrom = from || "1970-01-01";
-  const contraStage = buildContraUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
-  const suspenseStage = buildSuspenseUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
-  const borrowingStage = buildBorrowingUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
-  const advanceStage = buildAdvanceUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
-
-  const [openings, movementRows] = await Promise.all([
-    getOpeningBalances(accounts, openingFrom, branch || null, entity),
-    Transactions.aggregate([
-      { $match: buildBalanceMatch({ accounts, from: openingFrom, to: effectiveTo, branch, entity }) },
+  const movementsFor = ({ entity: e, accounts: accs }) => {
+    const stages = [buildContraUnionStage, buildSuspenseUnionStage, buildBorrowingUnionStage, buildAdvanceUnionStage]
+      .map((build) => build({ from: openingFrom, to: effectiveTo, branch, entity: e }))
+      .filter(Boolean);
+    return Transactions.aggregate([
+      { $match: buildBalanceMatch({ accounts: accs, from: openingFrom, to: effectiveTo, branch, entity: e }) },
       TRANSACTION_TO_MOVEMENT,
-      ...(contraStage ? [contraStage] : []),
-      ...(suspenseStage ? [suspenseStage] : []),
-      ...(borrowingStage ? [borrowingStage] : []),
-      ...(advanceStage ? [advanceStage] : []),
-      { $match: { account: { $in: accounts } } },
+      ...stages,
+      { $match: { account: { $in: accs } } },
       {
         $group: {
           _id: "$account",
@@ -51,7 +48,12 @@ export async function getAccountRollup({ filter = "", from = "", to = "", branch
           count: { $sum: 1 },
         },
       },
-    ]),
+    ]);
+  };
+
+  const [openings, movementRows] = await Promise.all([
+    getOpeningBalances(accounts, openingFrom, branch || null, entity),
+    Promise.all(scopes.map(movementsFor)).then((r) => r.flat()),
   ]);
 
   const byAccount = new Map(movementRows.map((r) => [r._id, r]));

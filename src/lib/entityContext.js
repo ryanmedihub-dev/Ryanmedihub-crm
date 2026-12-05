@@ -5,7 +5,7 @@ import { accountEntitySync } from "@/lib/masterData";
 import {
   CROSS_ENTITY_SETTLEMENT_ERROR, ENTITIES, ENTITY, ENTITY_COOKIE, branchAllowed, defaultEntityFor,
   entityBranchFilter, entityOfBranch, isMultiEntityRole, mergeBranchFilter, parseEntity, sameEntity, sessionEntity,
-  entityWriteBypassed, tagUsableBy,
+  entityWriteBypassed, entryAccountUsable,
 } from "@/lib/entities";
 
 // Who, for the ENTITY_WRITE_ENFORCE=false warn line.
@@ -101,13 +101,14 @@ export function assertWritableBranch(session, branch) {
   );
 }
 
-// A money movement on `branch` may only use an account of that branch's books (or a SHARED one).
+// A money movement on `branch` may only use an account of that branch's books (or a SHARED one;
+// La Dolce also the Ryan loan accounts in LADOLCE_USABLE_RYAN_ACCOUNTS).
 // null when allowed (or when there is no account, e.g. non-cash methods), else the 400 message.
 export function accountDenied(account, branch) {
   if (!account) return null;
   const tag = accountEntitySync(account);
   const books = entityOfBranch(branch);
-  if (tagUsableBy(tag, books)) return null;
+  if (entryAccountUsable(account, tag, books)) return null;
   if (entityWriteBypassed("accountDenied", { branch, account })) return null;
   return `${account} is a ${ENTITIES[tag]?.label || tag} account; this entry belongs to ${ENTITIES[books].label}.`;
 }

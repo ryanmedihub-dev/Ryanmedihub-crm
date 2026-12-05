@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useSession } from "next-auth/react";
+import { sessionEntity } from "@/lib/entities";
 import {
   RefreshCw, X,
 } from "lucide-react";
@@ -31,6 +33,9 @@ const DashboardCharts = dynamic(() => import("@/components/finance/DashboardChar
 
 export default function AdminDashboard() {
   const booksBranches = useBooksBranches(); // finance filter: active books' branches only
+  const { data: session } = useSession();
+  // La Dolce's books don't hold Bajaj / Fibe (Ryan's accounts) — no loan line there.
+  const ladolceBooks = !!session?.user && sessionEntity(session) === "LADOLCE";
   // Accounts of the active books (own + shared, plus other-books accounts holding mis-routed
   // rows, flagged `misrouted`) — the server filters them; see accountRollup.visibleToEntity.
   const [accountRows, setAccountRows] = useState([]);
@@ -294,8 +299,13 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-gray-100">
             <div className="flex flex-col py-2">
               <p className="px-5 pt-3 pb-1 text-xs font-medium text-gray-500">Assets</p>
-              <StatementRow label="Cash & bank" hint="Excludes Bajaj / Fibe" value={assets?.cashTotal} status={status} onDrill={() => openDrill("cash-bank", "Cash & Bank", assets?.cashTotal)} />
-              <StatementRow label="Loan / financing" hint="Bajaj + Fibe balances" value={assets?.loanTotal} tone={assets?.loanTotal < 0 ? "negative" : undefined} status={status} onDrill={() => openDrill("loans", "Loan / financing", assets?.loanTotal)} />
+              <StatementRow label="Cash & bank" hint={ladolceBooks ? undefined : "Excludes Bajaj / Fibe"} value={assets?.cashTotal} status={status} onDrill={() => openDrill("cash-bank", "Cash & Bank", assets?.cashTotal)} />
+              {!ladolceBooks && (
+                <StatementRow label="Loan / financing" hint="Bajaj + Fibe balances" value={assets?.loanTotal} tone={assets?.loanTotal < 0 ? "negative" : undefined} status={status} onDrill={() => openDrill("loans", "Loan / financing", assets?.loanTotal)} />
+              )}
+              {assets?.interCompany && (
+                <StatementRow label={assets.interCompany.label} hint="Mumbai money on Ryan's loan accounts" value={assets.interCompany.amount} status={status} onDrill={() => openDrill("inter-company", assets.interCompany.label, assets.interCompany.amount)} />
+              )}
               <StatementRow label="Receivables" hint={obligationNote || "Outstanding"} value={assets?.receivablesTotal} status={status} onDrill={() => openDrill("receivables", "Receivables", assets?.receivablesTotal)} />
               <div className="mt-auto">
                 <StatementRow total label="Total assets" value={assets?.total} status={status} onDrill={() => openDrill("assets", "Total Assets", assets?.total)} />
@@ -305,6 +315,9 @@ export default function AdminDashboard() {
               <p className="px-5 pt-3 pb-1 text-xs font-medium text-gray-500">Liabilities</p>
               <StatementRow label="Payables" hint={obligationNote || "Outstanding"} value={liabilities?.payablesTotal} status={status} onDrill={() => openDrill("payables", "Payables", liabilities?.payablesTotal)} />
               <StatementRow label="Suspense" hint="Open entries" value={liabilities?.suspenseTotal} status={status} onDrill={() => openDrill("suspense", "Suspense", liabilities?.suspenseTotal)} />
+              {liabilities?.interCompany && (
+                <StatementRow label={liabilities.interCompany.label} hint="Mumbai money on Bajaj / Fibe" value={liabilities.interCompany.amount} status={status} onDrill={() => openDrill("inter-company", liabilities.interCompany.label, liabilities.interCompany.amount)} />
+              )}
               <div className="mt-auto">
                 <StatementRow total label="Total liabilities" value={liabilities?.total} status={status} onDrill={() => openDrill("liabilities", "Total Liabilities", liabilities?.total)} />
               </div>
