@@ -8,7 +8,7 @@ import {
 import AccountMultiSelect from "@/components/finance/AccountMultiSelect";
 import MetricDrillPanel from "@/components/finance/MetricDrillPanel";
 import { formatCurrency } from "@/lib/financeUI";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { AGEING_BUCKET_ORDER, iso, periodRange } from "./dashboardMath";
 import { AttentionRow, BasisTag, SplitBar, StatementPanel, StatementRow } from "./DashboardCards";
 import { buttonClass } from "@/components/ui";
@@ -30,6 +30,7 @@ const DashboardCharts = dynamic(() => import("@/components/finance/DashboardChar
 });
 
 export default function AdminDashboard() {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   // Accounts of the active books (own + shared, plus other-books accounts holding mis-routed
   // rows, flagged `misrouted`) — the server filters them; see accountRollup.visibleToEntity.
   const [accountRows, setAccountRows] = useState([]);
@@ -180,7 +181,7 @@ export default function AdminDashboard() {
             <div className="flex items-center gap-2 flex-wrap shrink-0">
               <SmartSelect aria-label="Branch" value={draftBranch} onChange={(e) => setDraftBranch(e.target.value)} className={selectCls}>
                 <option value="">All branches</option>
-                {ALL_BRANCHES.map((b) => (
+                {booksBranches.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
               </SmartSelect>

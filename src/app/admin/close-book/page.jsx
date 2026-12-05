@@ -8,6 +8,7 @@ import useMasterData from "@/lib/useMasterData";
 import { ENTITIES } from "@/lib/entities";
 import { METHOD_LABELS } from "@/constants/paymentMethods";
 import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { ledgerHeadSheets } from "@/lib/finance/headedExport";
@@ -179,6 +180,7 @@ export default function CloseBookPage() {
 }
 
 function AccountLedger({ toast }) {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const { accounts: bookAccounts, ready, books } = useBooks();
   // Other-books accounts that hold these books' rows (server-flagged `misrouted`): readable
   // here, listed in their own group, never closable.
@@ -388,7 +390,7 @@ function AccountLedger({ toast }) {
           <Field label="Branch">
             <SmartSelect value={branch} onChange={(e) => onFilter(setBranch)(e.target.value)} className={inputCls}>
               <option value="">All</option>
-              {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
+              {booksBranches.map((b) => <option key={b} value={b}>{b}</option>)}
             </SmartSelect>
           </Field>
         </div>
@@ -610,6 +612,7 @@ function AccountLedger({ toast }) {
 }
 
 function BalanceSheet({ toast }) {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const [branch, setBranch] = useState("");
@@ -733,7 +736,7 @@ function BalanceSheet({ toast }) {
           <Field label="Branch">
             <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)} className={inputCls}>
               <option value="">All branches</option>
-              {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
+              {booksBranches.map((b) => <option key={b} value={b}>{b}</option>)}
             </SmartSelect>
           </Field>
         </div>

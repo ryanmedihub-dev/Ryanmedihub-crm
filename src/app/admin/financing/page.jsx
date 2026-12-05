@@ -30,7 +30,7 @@ import EditAdvanceModal from "@/components/finance/EditAdvanceModal";
 import SettleAgainstModal from "@/components/finance/SettleAgainstModal";
 import DocumentHistory from "@/components/finance/DocumentHistory";
 import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { settlementLinesFor } from "@/lib/advanceSettlements";
 import { useToast } from "@/components/Toast";
 import SmartSelect from "@/components/ui/SmartSelect";
@@ -106,6 +106,7 @@ function SectionCard({ icon: Icon, title, count, right, children }) {
 }
 
 function FinancingPageInner() {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const toast = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -174,7 +175,7 @@ function FinancingPageInner() {
               className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white shadow-xs"
             >
               <option value="">All branches</option>
-              {ALL_BRANCHES.map((b) => (
+              {booksBranches.map((b) => (
                 <option key={b} value={b}>
                   {b}
                 </option>

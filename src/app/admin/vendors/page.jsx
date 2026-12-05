@@ -23,7 +23,7 @@ import {
 import { Download } from "lucide-react";
 import MetricCard from "@/components/MetricCard";
 import { formatCurrency } from "@/lib/financeUI";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import VendorLedgerModal from "@/components/finance/VendorLedgerModal";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { fetchInterleavedRows } from "@/lib/finance/headedExport";
@@ -41,6 +41,7 @@ const initials = (name) =>
 
 
 export default function AdminVendorsPage() {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const toast = useToast();
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -290,7 +291,7 @@ export default function AdminVendorsPage() {
                 className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white text-gray-700"
               >
                 <option value="">All branches</option>
-                {ALL_BRANCHES.map((b) => (
+                {booksBranches.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
               </SmartSelect>

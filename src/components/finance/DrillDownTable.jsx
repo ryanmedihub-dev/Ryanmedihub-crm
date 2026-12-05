@@ -19,7 +19,7 @@ import {
 import AccountingTable from "./AccountingTable";
 import DebouncedDateInput from "./DebouncedDateInput";
 import { formatCurrency, formatDate, StatusBadge } from "@/lib/financeUI";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { AGEING_BUCKETS, AGEING_TONE_CLASSES, formatAgeing } from "@/lib/ageing";
 import { useToast } from "@/components/Toast";
 import LockedBadge from "./LockedBadge";
@@ -59,6 +59,7 @@ export default function DrillDownTable({
   scope: controlledScope,
   onScopeChange,
 }) {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const router = useRouter();
   const toast = useToast();
   const { key, apiBase, columnLabels } = sectionConfig;
@@ -744,7 +745,7 @@ export default function DrillDownTable({
                 className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
               >
                 <option value="">All branches</option>
-                {ALL_BRANCHES.map((b) => (
+                {booksBranches.map((b) => (
                   <option key={b} value={b}>{b}</option>
                 ))}
               </SmartSelect>

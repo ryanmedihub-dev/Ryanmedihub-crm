@@ -1,5 +1,5 @@
 import { Building2, CreditCard, Landmark, Link2, Tag } from "lucide-react";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { METHOD_LABELS } from "@/constants/paymentMethods";
 import { FURTHER_MODES } from "@/constants/bankRouting";
 import useMasterData from "@/lib/useMasterData";
@@ -25,9 +25,12 @@ export default function FilterPanel({
   applyFilters,
   hasPendingChanges,
   onReset,
-  branchOptions = ALL_BRANCHES, // null hides the filter (single-branch roles: the server scopes it)
+  branchOptions: branchOptionsProp, // null hides the filter (single-branch roles: the server scopes it)
 }) {
   const { expenseCategories, getExpenseTypes } = useMasterData();
+  // Not passed → the active books' branches (Ryan never lists Mumbai, La Dolce only Mumbai).
+  const booksBranches = useBooksBranches();
+  const branchOptions = branchOptionsProp === undefined ? booksBranches : branchOptionsProp;
 
   return (
     <form

@@ -5,6 +5,7 @@ import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { useToast } from "@/components/Toast";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 import {
   Loader2, Edit2, Trash2, Ban, RotateCcw, X, ArrowLeftRight, ArrowRight, FileDown, CheckCircle2,
@@ -19,6 +20,7 @@ const STATUS_TABS = [
 ];
 
 export default function ContraManager() {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -232,7 +234,7 @@ export default function ContraManager() {
             <SmartSelect value={branch} onChange={(e) => setBranch(e.target.value)}
               className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150">
               <option value="">All branches</option>
-              {ALL_BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
+              {booksBranches.map((b) => <option key={b} value={b}>{b}</option>)}
             </SmartSelect>
           </div>
           <div>

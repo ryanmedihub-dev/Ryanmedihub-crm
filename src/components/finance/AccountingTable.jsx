@@ -5,7 +5,7 @@ import { formatCurrency } from "@/lib/financeUI";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { STATUS_STYLES } from "@/lib/financeUI";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function AccountingTable({
@@ -24,6 +24,7 @@ export default function AccountingTable({
   onRowClick,
   urlSync = true,
 }) {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -144,7 +145,7 @@ export default function AccountingTable({
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
           >
             <option value="">All branches</option>
-            {ALL_BRANCHES.map((b) => (
+            {booksBranches.map((b) => (
               <option key={b} value={b}>{b}</option>
             ))}
           </SmartSelect>

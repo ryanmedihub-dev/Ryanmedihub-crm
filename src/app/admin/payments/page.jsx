@@ -5,7 +5,7 @@ import { Wallet, Download, Loader2 } from "lucide-react";
 import DrillDownTable from "@/components/finance/DrillDownTable";
 import CashReconciliation from "@/components/finance/CashReconciliation";
 import DebouncedDateInput from "@/components/finance/DebouncedDateInput";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { exportWorkbook, fetchAllPages, filterProvenanceRows } from "@/lib/exportToExcel";
 import FinancingTransactions from "@/components/finance/FinancingTransactions";
 import SmartSelect from "@/components/ui/SmartSelect";
@@ -24,6 +24,7 @@ export default function PaymentsPage() {
 }
 
 function PaymentsPageInner() {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(todayStr());
   const [branch, setBranch] = useState("");
@@ -139,7 +140,7 @@ function PaymentsPageInner() {
               className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white shadow-sm"
             >
               <option value="">All branches</option>
-              {ALL_BRANCHES.map((b) => (
+              {booksBranches.map((b) => (
                 <option key={b} value={b}>
                   {b}
                 </option>

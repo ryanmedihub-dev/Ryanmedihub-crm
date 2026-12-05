@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import SearchableMultiSelect from "@/components/SearchableMultiSelect";
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import { ALL_STATUSES, FOCUS_STATUSES, ISSUE_SECTIONS } from "@/lib/entryAudit";
 import { exportWorkbook, fetchAllPages, filterProvenanceRows } from "@/lib/exportToExcel";
 import { Badge, Button, EmptyState, ErrorState, Pagination, Skeleton, buttonClass, inputClass, table } from "@/components/ui";
@@ -238,6 +238,7 @@ function IssueDetails({ row }) {
 /* ── Page ──────────────────────────────────────────────────────────────────── */
 
 export default function EntriesReportPage() {
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const [filters, setFilters] = useState(INITIAL);
   const [applied, setApplied] = useState(INITIAL);
   const [page, setPage] = useState(1);
@@ -509,7 +510,7 @@ export default function EntriesReportPage() {
                 </div>
               </label>
               <div className="w-full sm:w-52">
-                <SearchableMultiSelect label="Branch" icon={Building2} value={filters.branches} onChange={(branches) => setFilters((f) => ({ ...f, branches }))} options={opts(ALL_BRANCHES)} allLabel="All branches" />
+                <SearchableMultiSelect label="Branch" icon={Building2} value={filters.branches} onChange={(branches) => setFilters((f) => ({ ...f, branches }))} options={opts(booksBranches)} allLabel="All branches" />
               </div>
               <div className="w-full sm:w-60">
                 <SearchableMultiSelect label="Status" icon={ClipboardList} value={filters.statuses} onChange={(statuses) => setFilters((f) => ({ ...f, statuses }))} options={opts(ALL_STATUSES)} allLabel="Booking / surgery / closed" />

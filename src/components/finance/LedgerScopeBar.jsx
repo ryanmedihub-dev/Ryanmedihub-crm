@@ -1,12 +1,13 @@
 "use client";
 
-import { ALL_BRANCHES } from "@/lib/branches";
+import useBooksBranches from "@/lib/useBooksBranches";
 import DebouncedDateInput from "@/components/finance/DebouncedDateInput";
 import { useLedgerScope } from "@/components/finance/LedgerScopeProvider";
 import SmartSelect from "@/components/ui/SmartSelect";
 
 export default function LedgerScopeBar({ actions = null }) {
   const { scope, setScope, asOfLabel } = useLedgerScope();
+  const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const dirty = scope.branch || scope.dateFrom || scope.dateTo;
 
   return (
@@ -18,7 +19,7 @@ export default function LedgerScopeBar({ actions = null }) {
           className="h-9 px-3 border border-gray-200 rounded-lg text-sm bg-white hover:border-gray-300 transition-colors"
         >
           <option value="">All branches</option>
-          {ALL_BRANCHES.map((b) => (
+          {booksBranches.map((b) => (
             <option key={b} value={b}>{b}</option>
           ))}
         </SmartSelect>
