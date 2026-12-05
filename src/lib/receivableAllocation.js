@@ -2,8 +2,11 @@ import mongoose from "mongoose";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
+import { entityBranchFilter, entityOfBranch } from "@/lib/entities";
 
-export async function fetchOpenReceivablesForPatient(patientId, session) {
+// branch (optional): only receivables in the same books (entity) as that branch.
+// entity (optional): only receivables of those books (RYAN | LADOLCE; ALL = no filter).
+export async function fetchOpenReceivablesForPatient(patientId, session, branch = undefined, entity = undefined) {
   if (!patientId) return [];
   const pipeline = [
     {
@@ -11,6 +14,8 @@ export async function fetchOpenReceivablesForPatient(patientId, session) {
         "payer.kind": "PATIENT",
         "payer.refId": new mongoose.Types.ObjectId(patientId),
         isCancelled: false,
+        ...(branch !== undefined ? entityBranchFilter(entityOfBranch(branch)) : {}),
+        ...(entity ? entityBranchFilter(entity) : {}),
       },
     },
     ...buildReceivableAggregationStages(Transactions.collection.name),
@@ -58,8 +63,8 @@ async function fenceReceivables(receivableIds, session) {
   );
 }
 
-async function resolveManualQueue({ patientId, allocations, allowOverpayment, session }) {
-  const open = await fetchOpenReceivablesForPatient(patientId, session);
+async function resolveManualQueue({ patientId, allocations, allowOverpayment, session, branch }) {
+  const open = await fetchOpenReceivablesForPatient(patientId, session, branch);
   const byId = new Map(open.map((r) => [String(r._id), r]));
   const entries = [];
   for (const a of allocations) {
@@ -87,6 +92,7 @@ export async function resolveReceivableAllocations({
   itemAmounts,
   choice,
   session,
+  branch = undefined,
 }) {
   const empty = itemAmounts.map(() => ({ receivableId: null, receivableAllocations: [] }));
 
@@ -104,9 +110,10 @@ export async function resolveReceivableAllocations({
       allocations: choice.allocations,
       allowOverpayment: !!choice.allowOverpayment,
       session,
+      branch,
     });
   } else {
-    const open = await fetchOpenReceivablesForPatient(patientId, session);
+    const open = await fetchOpenReceivablesForPatient(patientId, session, branch);
     if (open.length === 0) return empty;
     queueEntries = open.map((r) => ({ receivableId: r._id, remaining: r.pending }));
   }

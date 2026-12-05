@@ -1,0 +1,61 @@
+
+## Sum check — thisMonth (2026-12-01 → 2026-12-02)
+  ✓ 87 figures: RYAN + LADOLCE = ALL (La Dolce revenue ₹123654)
+  ✓ ALL unchanged vs the pre-separation code, to the paisa
+
+## Sum check — lastMonth (2026-11-01 → 2026-11-30)
+  ✓ 115 figures: RYAN + LADOLCE = ALL (La Dolce revenue ₹3609600)
+  ✓ ALL unchanged vs the pre-separation code, to the paisa
+
+## Sum check — fyToDate (2026-04-01 → 2026-12-02)
+  ✓ 116 figures: RYAN + LADOLCE = ALL (La Dolce revenue ₹23939729.76)
+  ✓ ALL unchanged vs the pre-separation code, to the paisa
+
+## Sum check — allTime (2000-01-01 → 2026-12-02)
+  ✓ 116 figures: RYAN + LADOLCE = ALL (La Dolce revenue ₹29328062.76)
+  ✓ ALL unchanged vs the pre-separation code, to the paisa
+
+## Sum check — P&L and balance sheet (route handlers, last 12 months)
+  ✓ P&L + balance sheet totals add up (20 figures)
+
+## Isolation — fixed-entity sessions through the route handlers
+  ✓ transactions/get-all as RYAN: 200 rows, none from the other books
+  ✓ transactions/get-all as LADOLCE: 200 rows, none from the other books
+  ✓ payables/list as RYAN: 200 rows, none from the other books
+  ✓ payables/list as LADOLCE: 46 rows, none from the other books
+  ✓ receivables/list as RYAN: 200 rows, none from the other books
+  ✓ receivables/list as LADOLCE: 0 rows, none from the other books
+  ✓ advances/list as RYAN: 200 rows, none from the other books
+  ✓ advances/list as LADOLCE: 0 rows, none from the other books
+  ✓ borrowings/list as RYAN: 69 rows, none from the other books
+  ✓ borrowings/list as LADOLCE: 0 rows, none from the other books
+  ✓ account-transfers/list as RYAN: 200 rows, none from the other books
+  ✓ account-transfers/list as LADOLCE: 23 rows, none from the other books
+  ✓ suspense as RYAN: 200 rows, none from the other books
+  ✓ suspense as LADOLCE: 3 rows, none from the other books
+  ✓ ?branch=Mumbai as RYAN → empty
+  ✓ Mumbai payable by id as RYAN → 404
+  ✓ Mumbai transaction by id as RYAN → 404
+  ✓ Delhi transaction by id as LADOLCE → 404
+  ✓ forged crm_entity=ALL on a La Dolce admin → still LADOLCE
+  ✓ owner with crm_entity=ALL → ALL (switcher works)
+
+## Mumbai transactions' accounts
+  ! known mis-routed (PHASE0 D2, listed not failed): Paytm ( Delhi T44P ) ×1
+  ✓ 1735 Mumbai transactions with an account; 1 on a Ryan-only account
+
+## Closed shared-account periods
+  ✓ 0 closed shared-account period rows, every one closed in both books
+
+| Check | Result |
+|---|---|
+| Sum check — thisMonth (2026-12-01 → 2026-12-02) | ✓ |
+| Sum check — lastMonth (2026-11-01 → 2026-11-30) | ✓ |
+| Sum check — fyToDate (2026-04-01 → 2026-12-02) | ✓ |
+| Sum check — allTime (2000-01-01 → 2026-12-02) | ✓ |
+| Sum check — P&L and balance sheet (route handlers, last 12 months) | ✓ |
+| Isolation — fixed-entity sessions through the route handlers | ✓ |
+| Mumbai transactions' accounts | ✓ |
+| Closed shared-account periods | ✓ |
+
+verify-separation: all checks passed

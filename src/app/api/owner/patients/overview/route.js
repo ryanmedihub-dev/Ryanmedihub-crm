@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { withDB } from "@/lib/withDB";
@@ -20,7 +21,7 @@ const getHandler = async (req) => {
   const meta = {};
   const key = cacheKey("owner", { route: "patients-overview", ...Object.fromEntries(searchParams) }, session);
   const data = await cached(key, 60, async () => {
-    const stats = await getPatientsByStatus({ dateFrom, dateTo, branch });
+    const stats = await getPatientsByStatus({ dateFrom, dateTo, branch, entity: sessionEntity(session) });
     return { success: true, ...stats };
   }, meta);
 

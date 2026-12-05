@@ -2,6 +2,7 @@
 // A "session row" is either a paid service transaction or a scheduled session on a
 // patient that has no matching payment yet, so the list is the union of two collections.
 import Transactions from "@/models/Transactions";
+// entity: exempt — branch filters are built by the callers with resolveBranchFilter({ finance: true }) / mergeBranchFilter
 import Patient from "@/models/Patient";
 import { unsettledMethodsSync } from "@/lib/masterData";
 import { getISTStartOfDay, getISTEndOfDay } from "@/lib/dateHelpers";

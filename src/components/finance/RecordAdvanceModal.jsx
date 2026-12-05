@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import useMasterData from "@/lib/useMasterData";
 import { X, Loader2 } from "lucide-react";
 import SearchableSelect from "@/components/SearchableSelect";
 import DebouncedDateInput from "@/components/finance/DebouncedDateInput";
 import { formatCurrency } from "@/lib/financeUI";
-import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { ADVANCE_TYPES } from "@/constants/advanceTypes";
 import SmartSelect from "@/components/ui/SmartSelect";
@@ -31,6 +31,12 @@ export default function RecordAdvanceModal({
   const isFurther = mode === "OUT" && !!receivable;
   const isNewAdvance = mode === "OUT" && !receivable;
   const partyLocked = !!receivable;
+
+  // Accounts of the selected branch's books (own + shared).
+
+
+  const { accountsFor } = useMasterData();
+
 
   const [partyKind, setPartyKind] = useState(
     receivable?.payer?.kind || "EMPLOYEE"
@@ -536,7 +542,7 @@ export default function RecordAdvanceModal({
                       Select account...
                     </option>
 
-                    {ACCOUNTS.map((acc) => (
+                    {accountsFor(branch).map((acc) => (
                       <option key={acc} value={acc}>
                         {acc}
                       </option>

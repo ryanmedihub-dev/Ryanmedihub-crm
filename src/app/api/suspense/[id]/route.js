@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { CROSS_ENTITY_SETTLEMENT_ERROR, sameEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -27,7 +29,7 @@ export async function PUT(req, { params }) {
     }
 
     const entry = await SuspenseEntry.findById(id);
-    if (!entry) return NextResponse.json({ error: "Suspense entry not found" }, { status: 404 });
+    if (!entry || !canAccessBranch(session, entry.branch)) return NextResponse.json({ error: "Suspense entry not found" }, { status: 404 });
 
     const { account, direction, amount, date, branch, reference, remarks, receipts } =
       await req.json();
@@ -47,6 +49,12 @@ export async function PUT(req, { params }) {
         { status: 400 },
       );
     }
+    if (branch !== undefined) {
+      const entityError = writeDenied(session, branch || null);
+      if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    }
+    const accountError = accountChangeDenied(entry, { account, branch: branch === undefined ? undefined : branch || null });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     const parsedAmount = amount === undefined ? entry.amount : parseFloat(amount);
     if (!(parsedAmount > 0)) {
       return NextResponse.json({ error: "Amount must be greater than zero" }, { status: 400 });
@@ -120,7 +128,7 @@ export async function DELETE(req, { params }) {
     }
 
     const entry = await SuspenseEntry.findById(id).lean();
-    if (!entry) return NextResponse.json({ error: "Suspense entry not found" }, { status: 404 });
+    if (!entry || !canAccessBranch(session, entry.branch)) return NextResponse.json({ error: "Suspense entry not found" }, { status: 404 });
 
     await SuspenseEntry.deleteOne({ _id: id });
 
@@ -158,7 +166,7 @@ export async function PATCH(req, { params }) {
 
     const { action, transactionId, amount, note } = await req.json();
     const entry = await SuspenseEntry.findById(id);
-    if (!entry) return NextResponse.json({ error: "Suspense entry not found" }, { status: 404 });
+    if (!entry || !canAccessBranch(session, entry.branch)) return NextResponse.json({ error: "Suspense entry not found" }, { status: 404 });
 
     const performedBy = { name: session.user.name, email: session.user.email };
 
@@ -172,8 +180,11 @@ export async function PATCH(req, { params }) {
           { status: 400 },
         );
       }
-      const txn = await Transactions.findById(transactionId).select("amount date").lean();
-      if (!txn) {
+      const txn = await Transactions.findById(transactionId).select("amount date branch").lean();
+      if (txn && canAccessBranch(session, txn.branch) && !sameEntity(txn.branch, entry.branch)) {
+        return NextResponse.json({ error: CROSS_ENTITY_SETTLEMENT_ERROR }, { status: 400 });
+      }
+      if (!txn || !canAccessBranch(session, txn.branch)) {
         return NextResponse.json(
           { error: "That transaction does not exist — create the real entry first, then resolve." },
           { status: 400 },

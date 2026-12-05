@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -69,7 +70,7 @@ export async function GET(req) {
       const { metricsById, callbyError } = await SECTION_METRIC_BUILDERS[section](employees, period);
       return { section, employees, metricsById, callbyError };
     });
-    const [compById, ...sectionResults] = await Promise.all([buildCompensationMetrics(scoped, period), ...sectionJobs]);
+    const [compById, ...sectionResults] = await Promise.all([buildCompensationMetrics(scoped, { ...period, entity: sessionEntity(session) }), ...sectionJobs]);
 
     let totalSalaryPaid = 0;
     let totalIncentivePaid = 0;

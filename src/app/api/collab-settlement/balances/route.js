@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -31,7 +32,8 @@ export async function GET(request) {
       return NextResponse.json({ error: "Invalid clinic" }, { status: 400 });
     }
 
-    const clinicMatch = clinicParam ? clinicParam : { $in: COLLAB_BRANCHES };
+    // Collab clinics are all Ryan Medihub books → a La Dolce view gets an empty result.
+    const clinicMatch = mergeBranchFilter(sessionEntity(session), { clinic: clinicParam ? clinicParam : { $in: COLLAB_BRANCHES } }, "clinic").clinic;
     const txCollection = Transactions.collection.name;
 
     const meta = {};

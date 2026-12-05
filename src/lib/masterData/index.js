@@ -18,6 +18,7 @@ import {
   UNSETTLED_METHODS as LIT_UNSETTLED,
 } from "@/constants/bankRouting";
 import { METHOD_LABELS as LIT_METHOD_LABELS } from "@/constants/paymentMethods";
+import { accountEntityTag, methodEntityTag, tagUsableBy } from "@/lib/entities";
 
 const TTL_MS = 60_000;
 
@@ -105,6 +106,8 @@ const LITERAL_SNAPSHOT = {
   nonCashMethods: [...LIT_NON_CASH],
   unsettledMethods: [...LIT_UNSETTLED],
   methodLabels: { ...LIT_METHOD_LABELS },
+  accountEntity: {},
+  methodEntity: {},
 };
 
 let snap = LITERAL_SNAPSHOT;
@@ -159,6 +162,8 @@ function rebuildSnapshot(byKind) {
       ? methods.filter((r) => r.isUnsettled).map((r) => r.value)
       : [...LIT_UNSETTLED],
     methodLabels,
+    accountEntity: Object.fromEntries((byKind.get("ACCOUNT") || []).map((r) => [r.value, accountEntityTag(r.value, r.entity)])),
+    methodEntity: Object.fromEntries(allMethods.map((r) => [r.value, methodEntityTag(r.value, r.entity)])),
   };
 }
 
@@ -205,6 +210,27 @@ export function unsettledMethodsSync() {
 export function methodLabelsSync() {
   keepWarm();
   return snap.methodLabels;
+}
+
+// ── Entity (books) of accounts / methods. entity = RYAN | LADOLCE | ALL. ──
+export function accountEntitySync(account) {
+  keepWarm();
+  return snap.accountEntity[account] || accountEntityTag(account, null);
+}
+export function methodEntitySync(method) {
+  keepWarm();
+  return snap.methodEntity[method] || methodEntityTag(method, null);
+}
+// Accounts the books may use: own + SHARED (ALL → every account, same as accountsSync()).
+export function accountsForEntitySync(entity) {
+  return accountsSync().filter((a) => tagUsableBy(accountEntitySync(a), entity));
+}
+export async function accountsForEntity(entity) {
+  await fresh();
+  return accountsForEntitySync(entity);
+}
+export function methodsForEntitySync(entity, methods) {
+  return methods.filter((m) => tagUsableBy(methodEntitySync(typeof m === "string" ? m : m.value), entity));
 }
 
 export async function warmup() {

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import Receivable from "@/models/Receivable";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -44,11 +46,20 @@ export async function PUT(req) {
     } = await req.json();
 
     const existingTransaction = await Transactions.findById(transactionId);
-    if (!existingTransaction) {
+    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
       return NextResponse.json(
         { error: "Transaction not found" },
         { status: 404 }
       );
+    }
+    const entityError = writeDenied(session, branch || existingTransaction.branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
+    if (receivableId) {
+      const linked = await Receivable.findById(receivableId).select("branch").lean();
+      const block = linked && settlementDenied(session, { docBranch: linked.branch, entryBranch: branch || existingTransaction.branch, notFound: "Receivable not found" });
+      if (block) return NextResponse.json({ error: block.error }, { status: block.status });
     }
 
     const backDateError = backDateGuard(session.user.role, existingTransaction.date, date);
@@ -56,7 +67,7 @@ export async function PUT(req) {
       return NextResponse.json(backDateError.body, { status: backDateError.status });
     }
 
-    const locked = await periodLockResponse(existingTransaction, { date, furtherMode });
+    const locked = await periodLockResponse(existingTransaction, { date, furtherMode, branch });
     if (locked) {
       return NextResponse.json(locked.body, { status: locked.status });
     }

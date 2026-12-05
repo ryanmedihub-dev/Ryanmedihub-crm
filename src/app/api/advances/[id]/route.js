@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -17,10 +18,10 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 
-async function loadOr404(id) {
+async function loadOr404(id, session) {
   if (!mongoose.Types.ObjectId.isValid(id)) return { error: "Invalid advance id", status: 400 };
   const advance = await Advance.findById(id);
-  if (!advance) return { error: "Advance not found", status: 404 };
+  if (!advance || !canAccessBranch(session, advance.branch)) return { error: "Advance not found", status: 404 };
   return { advance };
 }
 
@@ -33,7 +34,7 @@ export async function GET(req, { params }) {
     }
     await connectDB();
     const { id } = await params;
-    const found = await loadOr404(id);
+    const found = await loadOr404(id, session);
     if (found.error) return NextResponse.json({ error: found.error }, { status: found.status });
     return NextResponse.json({ advance: found.advance });
   } catch (error) {
@@ -99,7 +100,7 @@ export async function PATCH(req, { params }) {
     await connectDB();
 
     const { id } = await params;
-    const found = await loadOr404(id);
+    const found = await loadOr404(id, session);
     if (found.error) return NextResponse.json({ error: found.error }, { status: found.status });
     const advance = found.advance;
 
@@ -215,7 +216,7 @@ export async function PUT(req, { params }) {
     await connectDB();
 
     const { id } = await params;
-    const found = await loadOr404(id);
+    const found = await loadOr404(id, session);
     if (found.error) return NextResponse.json({ error: found.error }, { status: found.status });
     const advance = found.advance;
 
@@ -232,6 +233,12 @@ export async function PUT(req, { params }) {
     if (branch && !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: `branch must be one of: ${ALL_BRANCHES.join(", ")}` }, { status: 400 });
     }
+    if (branch !== undefined) {
+      const entityError = writeDenied(session, branch || null);
+      if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    }
+    const accountError = accountChangeDenied(advance, { account, branch: branch === undefined ? undefined : branch || null });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     const parsedAmount = amount !== undefined ? parseFloat(amount) : advance.amount;
     if (!(parsedAmount > 0)) {
       return NextResponse.json({ error: "Amount must be greater than zero" }, { status: 400 });
@@ -240,8 +247,8 @@ export async function PUT(req, { params }) {
     const nextAccount = account ?? advance.account;
     const nextDate = date ? new Date(date) : advance.date;
     const lockReason = await checkPeriodLock(
-      { furtherMode: advance.account, date: advance.date },
-      { furtherMode: nextAccount, date: nextDate },
+      { furtherMode: advance.account, date: advance.date, branch: advance.branch ?? null },
+      { furtherMode: nextAccount, date: nextDate, branch: branch !== undefined ? branch || null : undefined },
     );
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
@@ -349,7 +356,7 @@ export async function DELETE(req, { params }) {
     await connectDB();
 
     const { id } = await params;
-    const found = await loadOr404(id);
+    const found = await loadOr404(id, session);
     if (found.error) return NextResponse.json({ error: found.error }, { status: found.status });
     const advance = found.advance;
 

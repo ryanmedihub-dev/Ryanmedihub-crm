@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -48,7 +49,11 @@ export async function POST(req, { params }) {
       return NextResponse.json({ cancelled: 0, skipped: [], message: "Batch had no payables." });
     }
 
-    
+    const batchBranches = await Payable.find({ _id: { $in: ids } }).distinct("branch");
+    if (batchBranches.some((b) => !canAccessBranch(session, b))) {
+      return NextResponse.json({ error: "Batch not found" }, { status: 404 });
+    }
+
     const withPaid = await Payable.aggregate([
       { $match: { _id: { $in: ids } } },
       ...buildPayableAggregationStages(Transactions.collection.name),

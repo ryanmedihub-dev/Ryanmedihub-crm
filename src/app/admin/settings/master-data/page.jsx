@@ -20,6 +20,25 @@ import {
 import { confirmAction } from "@/components/ui/confirm";
 import { Modal as UIModal } from "@/components/ui";
 import SmartSelect from "@/components/ui/SmartSelect";
+import { accountEntityTag, methodEntityTag } from "@/lib/entities";
+
+// Which books may use an account / payment method. Changing it moves money between books, so the
+// API refuses it while the other books' branches already use the value (shows the count).
+function EntityCell({ row, onChange }) {
+  const tag = row.kind === "ACCOUNT" ? accountEntityTag(row.value, row.entity) : methodEntityTag(row.value, row.entity);
+  return (
+    <SmartSelect
+      value={tag}
+      onChange={(e) => onChange(e.target.value)}
+      className="text-xs border border-gray-200 rounded px-1.5 py-1"
+      title={row.entity ? "Set in master data" : "Default for this name — pick to set explicitly"}
+    >
+      <option value="RYAN">Ryan Medihub</option>
+      <option value="LADOLCE">La Dolce</option>
+      <option value="SHARED">Shared</option>
+    </SmartSelect>
+  );
+}
 
 const TABS = [
   { key: "heads", label: "Expense Heads" },
@@ -238,7 +257,7 @@ export default function MasterDataSettingsPage() {
       {tab === "heads" && <ExpenseHeadsTab />}
       {tab === "methods" && <MethodsTab />}
       {tab === "receiptModes" && <SimpleListTab kind="RECEIPT_MODE" noun="receipt mode" />}
-      {tab === "accounts" && <SimpleListTab kind="ACCOUNT" noun="account" showRefs />}
+      {tab === "accounts" && <SimpleListTab kind="ACCOUNT" noun="account" showRefs showEntity />}
       {tab === "routing" && <RoutingTab />}
     </div>
   );
@@ -740,6 +759,7 @@ function MethodsTab() {
               <th className="text-left px-3 py-2">Label</th>
               <th className="text-left px-3 py-2">Value</th>
               <th className="text-left px-3 py-2">Applies to</th>
+              <th className="text-left px-3 py-2">Books</th>
               <th className="px-3 py-2">Non-cash</th>
               <th className="px-3 py-2">Unsettled</th>
               <th className="text-right px-3 py-2">Usage</th>
@@ -749,7 +769,7 @@ function MethodsTab() {
           <tbody className="divide-y divide-gray-100">
             {loading && (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-gray-400">
+                <td colSpan={8} className="px-3 py-6 text-center text-gray-400">
                   <Spinner className="inline" />
                 </td>
               </tr>
@@ -779,6 +799,9 @@ function MethodsTab() {
                       <option value="REVENUE">Revenue</option>
                       <option value="EXPENSE">Expense</option>
                     </SmartSelect>
+                  </td>
+                  <td className="px-3 py-2">
+                    <EntityCell row={r} onChange={(entity) => patch(r, { entity }, "Books updated")} />
                   </td>
                   <td className="px-3 py-2 text-center">
                     <Toggle
@@ -1015,7 +1038,7 @@ function MethodCreateModal({ onClose, onSaved }) {
   );
 }
 
-function SimpleListTab({ kind, noun, showRefs = false }) {
+function SimpleListTab({ kind, noun, showRefs = false, showEntity = false }) {
   const toast = useToast();
   const { rows, usage, loading, reload } = useMasterRows(kind);
   const [search, setSearch] = useState("");
@@ -1056,6 +1079,7 @@ function SimpleListTab({ kind, noun, showRefs = false }) {
             <tr>
               <th className="text-left px-3 py-2">Label</th>
               <th className="text-left px-3 py-2">Value</th>
+              {showEntity && <th className="text-left px-3 py-2">Books</th>}
               <th className="text-right px-3 py-2">Usage</th>
               <th className="px-3 py-2"></th>
             </tr>
@@ -1063,7 +1087,7 @@ function SimpleListTab({ kind, noun, showRefs = false }) {
           <tbody className="divide-y divide-gray-100">
             {loading && (
               <tr>
-                <td colSpan={4} className="px-3 py-6 text-center text-gray-400">
+                <td colSpan={showEntity ? 5 : 4} className="px-3 py-6 text-center text-gray-400">
                   <Spinner className="inline" />
                 </td>
               </tr>
@@ -1082,6 +1106,11 @@ function SimpleListTab({ kind, noun, showRefs = false }) {
                       </span>
                     </td>
                     <td className="px-3 py-2 font-mono text-xs text-gray-500">{r.value}</td>
+                    {showEntity && (
+                      <td className="px-3 py-2">
+                        <EntityCell row={r} onChange={(entity) => patch(r, { entity }, "Books updated")} />
+                      </td>
+                    )}
                     <td className="px-3 py-2 text-right tabular-nums text-gray-500">
                       {showRefs && total > 0 ? (
                         <button
@@ -1119,7 +1148,7 @@ function SimpleListTab({ kind, noun, showRefs = false }) {
                   </tr>
                   {showRefs && expanded === r._id && u?.byCollection && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-2 bg-gray-50 text-xs text-gray-500">
+                      <td colSpan={showEntity ? 5 : 4} className="px-6 py-2 bg-gray-50 text-xs text-gray-500">
                         {Object.entries(u.byCollection)
                           .filter(([, n]) => n > 0)
                           .map(([k, n]) => `${k}: ${n}`)

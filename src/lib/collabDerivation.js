@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+// entity: exempt — collab clinics are all Ryan Medihub books; writes are guarded by the collab-settlement routes
 import Transactions from "@/models/Transactions";
 import CollabCase from "@/models/CollabCase";
 import Patient from "@/models/Patient";
@@ -22,7 +23,8 @@ function categoryForProcedure(procedure) {
 }
 
 async function assertNotLocked(furtherMode, date, label) {
-  const reason = await checkPeriodLock({ furtherMode: furtherMode || "", date });
+  // Collab clinics are Ryan books (branch null = company-level = RYAN).
+  const reason = await checkPeriodLock({ furtherMode: furtherMode || "", date, branch: null });
   if (reason) {
     throw new Error(`Cannot record ${label}: ${reason}`);
   }

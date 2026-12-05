@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -41,7 +42,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "advances-list", ...Object.fromEntries(searchParams) }, session);
     const data = await cached(key, 45, () => computeAdvancesList({
       account, direction, receivableId, partyRefId, status, branch, from, to, includeCancelled,
-      party, page, limit,
+      party, page, limit, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -54,7 +55,7 @@ export async function GET(request) {
 
 async function computeAdvancesList({
   account, direction, receivableId, partyRefId, status, branch, from, to, includeCancelled,
-  party, page, limit,
+  party, page, limit, entity,
 }) {
     
     
@@ -73,6 +74,7 @@ async function computeAdvancesList({
     if (direction && ["IN", "OUT"].includes(direction)) match.direction = direction;
     if (receivableId) match.receivableId = new mongoose.Types.ObjectId(receivableId);
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
     if (from || to) {
       match.date = {};
       if (from) match.date.$gte = new Date(from);

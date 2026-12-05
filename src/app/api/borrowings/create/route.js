@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -69,9 +70,13 @@ export async function POST(req) {
     if (branch && !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: `branch must be one of: ${ALL_BRANCHES.join(", ")}` }, { status: 400 });
     }
+    const entityError = writeDenied(session, branch || null);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(account, branch || null);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const borrowingDate = date ? new Date(date) : new Date();
-    const lockReason = await checkPeriodLock({ furtherMode: account, date: borrowingDate });
+    const lockReason = await checkPeriodLock({ furtherMode: account, date: borrowingDate, branch: branch || null });
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
     }
@@ -102,9 +107,11 @@ export async function POST(req) {
         return NextResponse.json({ error: "A valid payableId is required for a repayment" }, { status: 400 });
       }
       const payable = await Payable.findById(payableId);
-      if (!payable) {
+      if (!payable || !canAccessBranch(session, payable.branch)) {
         return NextResponse.json({ error: "Loan (payable) not found" }, { status: 404 });
       }
+      const entityBlock = settlementDenied(session, { docBranch: payable.branch, entryBranch: branch || null, notFound: "Loan (payable) not found" });
+      if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
       if (payable.isCancelled) {
         return NextResponse.json({ error: "This loan has been cancelled" }, { status: 400 });
       }

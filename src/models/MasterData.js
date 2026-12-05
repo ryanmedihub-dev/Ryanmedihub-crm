@@ -46,6 +46,9 @@ const masterDataSchema = new mongoose.Schema(
     
     
     
+    // ACCOUNT / PAYMENT_METHOD only: which books may use it. null = default from
+    // ACCOUNT_ENTITY / METHOD_ENTITY (lib/entities.js accountEntityTag / methodEntityTag).
+    entity: { type: String, enum: ["RYAN", "LADOLCE", "SHARED", null], default: null },
     isNonCash: { type: Boolean, default: false },
     isUnsettled: { type: Boolean, default: false },
     appliesTo: {

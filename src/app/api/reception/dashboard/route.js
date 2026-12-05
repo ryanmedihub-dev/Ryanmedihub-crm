@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { withDB } from "@/lib/withDB";
 import Patient from "@/models/Patient";
 import Transactions from "@/models/Transactions";
@@ -181,7 +182,7 @@ const handler = async (req) => {
           {
             $match: {
               costType: "Revenue",
-              ...(branch === "All" ? {} : { branch }),
+              ...mergeBranchFilter(sessionEntity(session), branch === "All" ? {} : { branch }),
               method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
               $or: [
                 { date: { $gte: fromDate, $lte: toDate } },

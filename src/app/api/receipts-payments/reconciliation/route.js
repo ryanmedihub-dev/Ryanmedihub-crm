@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -38,14 +39,15 @@ export async function GET(request) {
     }
 
     const toPlusInstant = new Date(new Date(to).getTime() + 1);
+    const entity = sessionEntity(session);
 
     const [openings, closings, contraRows, suspenseRows, borrowingRows, advanceRows] = await Promise.all([
-      getOpeningBalances(CASH_ACCOUNTS, from, branch),
-      getOpeningBalances(CASH_ACCOUNTS, toPlusInstant, branch),
-      Promise.all(CASH_ACCOUNTS.map((a) => computeContraMovements(a, from, to, null, branch))),
-      Promise.all(CASH_ACCOUNTS.map((a) => computeSuspenseMovements(a, from, to, null, branch))),
-      Promise.all(CASH_ACCOUNTS.map((a) => computeBorrowingMovements(a, from, to, null, branch))),
-      Promise.all(CASH_ACCOUNTS.map((a) => computeAdvanceMovements(a, from, to, null, branch))),
+      getOpeningBalances(CASH_ACCOUNTS, from, branch, entity),
+      getOpeningBalances(CASH_ACCOUNTS, toPlusInstant, branch, entity),
+      Promise.all(CASH_ACCOUNTS.map((a) => computeContraMovements(a, from, to, null, branch, entity))),
+      Promise.all(CASH_ACCOUNTS.map((a) => computeSuspenseMovements(a, from, to, null, branch, entity))),
+      Promise.all(CASH_ACCOUNTS.map((a) => computeBorrowingMovements(a, from, to, null, branch, entity))),
+      Promise.all(CASH_ACCOUNTS.map((a) => computeAdvanceMovements(a, from, to, null, branch, entity))),
     ]);
 
     const opening = round2(

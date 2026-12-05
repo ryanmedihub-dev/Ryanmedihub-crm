@@ -1,6 +1,7 @@
 
 
 import mongoose from "mongoose";
+// entity: exempt — only reached through runGuards (/api/entries/create), which enforces the entity
 import Borrowing, { BORROWING_PARTY_KINDS } from "@/models/Borrowing";
 import Payable from "@/models/Payable";
 import { ALL_BRANCHES } from "@/lib/branches";

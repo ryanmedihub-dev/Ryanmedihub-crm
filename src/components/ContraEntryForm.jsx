@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import useMasterData from "@/lib/useMasterData";
 import TransactionSectionCard from "@/components/TransactionSectionCard";
 import ReceiptUpload from "@/components/ReceiptUpload";
 import { useToast } from "@/components/Toast";
@@ -23,6 +24,10 @@ const emptyForm = () => ({
 
 export default function ContraEntryForm({ onSaved }) {
   const toast = useToast();
+  // Accounts of the selected branch's books (own + shared).
+
+  const { accountsFor } = useMasterData();
+
   const [data, setData] = useState(emptyForm);
   const [balances, setBalances] = useState(null);
   const [balancesLoading, setBalancesLoading] = useState(true);
@@ -129,7 +134,7 @@ export default function ContraEntryForm({ onSaved }) {
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Select account…</option>
-                {ACCOUNTS.map((a) => (
+                {accountsFor(data.branch).map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
               </SmartSelect>
@@ -146,7 +151,7 @@ export default function ContraEntryForm({ onSaved }) {
                 className="w-full px-3 py-2 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 transition-[border-color,box-shadow] duration-150"
               >
                 <option value="">Select account…</option>
-                {ACCOUNTS.map((a) => (
+                {accountsFor(data.branch).map((a) => (
                   <option key={a} value={a} disabled={a === data.fromAccount}>
                     {a}
                   </option>

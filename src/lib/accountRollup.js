@@ -13,7 +13,8 @@ import {
 
 export const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
 
-export async function getAccountRollup({ filter = "", from = "", to = "", branch = "", accountsParam = "" }) {
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function getAccountRollup({ filter = "", from = "", to = "", branch = "", accountsParam = "", entity = "ALL" }) {
   const effectiveTo = to || new Date().toISOString();
   const filterAccounts =
     filter === "loans"
@@ -26,15 +27,15 @@ export async function getAccountRollup({ filter = "", from = "", to = "", branch
     : filterAccounts;
 
   const openingFrom = from || "1970-01-01";
-  const contraStage = buildContraUnionStage({ from: openingFrom, to: effectiveTo, branch });
-  const suspenseStage = buildSuspenseUnionStage({ from: openingFrom, to: effectiveTo, branch });
-  const borrowingStage = buildBorrowingUnionStage({ from: openingFrom, to: effectiveTo, branch });
-  const advanceStage = buildAdvanceUnionStage({ from: openingFrom, to: effectiveTo, branch });
+  const contraStage = buildContraUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
+  const suspenseStage = buildSuspenseUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
+  const borrowingStage = buildBorrowingUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
+  const advanceStage = buildAdvanceUnionStage({ from: openingFrom, to: effectiveTo, branch, entity });
 
   const [openings, movementRows] = await Promise.all([
-    getOpeningBalances(accounts, openingFrom, branch || null),
+    getOpeningBalances(accounts, openingFrom, branch || null, entity),
     Transactions.aggregate([
-      { $match: buildBalanceMatch({ accounts, from: openingFrom, to: effectiveTo, branch }) },
+      { $match: buildBalanceMatch({ accounts, from: openingFrom, to: effectiveTo, branch, entity }) },
       TRANSACTION_TO_MOVEMENT,
       ...(contraStage ? [contraStage] : []),
       ...(suspenseStage ? [suspenseStage] : []),

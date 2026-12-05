@@ -5,6 +5,7 @@ import connectDB from "@/lib/db";
 import * as md from "@/lib/masterData/lists";
 import { TDS_TAX_TYPES } from "@/constants/expenseCategories";
 import { cacheKey, cached } from "@/lib/cache";
+import { accountEntitySync, methodEntitySync } from "@/lib/masterData";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -72,6 +73,10 @@ export async function GET() {
       unsettledMethods,
       routing,
       tdsTaxTypes: TDS_TAX_TYPES,
+      // Books each account / method belongs to (RYAN | LADOLCE | SHARED) — forms filter by the
+      // entity of the selected branch.
+      accountEntity: Object.fromEntries(accounts.map((a) => [a, accountEntitySync(a)])),
+      methodEntity: Object.fromEntries(Object.keys(methodLabels).map((m) => [m, methodEntitySync(m)])),
     };
   }, meta);
 

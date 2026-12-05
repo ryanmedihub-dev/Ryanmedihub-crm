@@ -2,10 +2,25 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
+import { ENTITY, ENTITY_COOKIE, defaultEntityFor, isMultiEntityRole, parseEntity } from "@/lib/entities";
 
 
 
 const SESSION_REVALIDATE_MS = 5 * 60 * 1000;
+
+// The books a request is scoped to. Resolved here — the session callback runs inside every
+// getServerSession() — so every route gets session.user.activeEntity without changing how it
+// reads the session. Fixed-entity users: their entity, the cookie is ignored. super-admin /
+// owner: the crm_entity switcher cookie, default ALL. Same rule as lib/entityContext.js.
+async function activeEntityFor(user) {
+  if (!isMultiEntityRole(user.role)) return parseEntity(user.entity) || defaultEntityFor(user);
+  try {
+    const { cookies } = await import("next/headers");
+    return parseEntity((await cookies()).get(ENTITY_COOKIE)?.value) || ENTITY.ALL;
+  } catch {
+    return ENTITY.ALL; // no request scope (scripts)
+  }
+}
 
 export const authOptions = {
   providers: [
@@ -49,6 +64,7 @@ export const authOptions = {
             name: user.name,
             role: user.role,
             branch: user.branch || 'All',
+            entity: user.entity || defaultEntityFor(user),
             sessionVersion: user.sessionVersion || 0,
           };
         } catch (error) {
@@ -65,6 +81,7 @@ export const authOptions = {
         token.id = user.id;
         token.role = user.role;
         token.branch = user.branch;
+        token.entity = user.entity;
         token.sessionVersion = user.sessionVersion || 0;
         token.lastValidated = Date.now();
       }
@@ -92,6 +109,13 @@ export const authOptions = {
             return null;
           }
 
+          // Role / branch / entity always come from the DB, so an admin's change to a user
+          // takes effect within SESSION_REVALIDATE_MS without a re-login.
+          token.name = currentUser.name;
+          token.email = currentUser.email;
+          token.role = currentUser.role;
+          token.branch = currentUser.branch || "All";
+          token.entity = currentUser.entity || defaultEntityFor(currentUser);
           token.lastValidated = Date.now();
         } catch (error) {
           console.error("Session validation error:", error);
@@ -99,11 +123,8 @@ export const authOptions = {
         }
       }
 
-      if (trigger === "update" && session) {
-        token.name = session.name;
-        token.email = session.email;
-        token.branch = session.branch;
-      }
+      // useSession().update() is callable from the browser, so its payload is never
+      // trusted: trigger === "update" only forces the DB re-read above.
 
       return token;
     },
@@ -113,6 +134,8 @@ export const authOptions = {
         session.user.id = token.id;
         session.user.role = token.role;
         session.user.branch = token.branch;
+        session.user.entity = token.entity || defaultEntityFor(token);
+        session.user.activeEntity = await activeEntityFor(session.user);
       }
       return session;
     },

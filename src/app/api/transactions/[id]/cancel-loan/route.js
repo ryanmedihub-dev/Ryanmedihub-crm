@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -37,7 +38,7 @@ export async function GET(request, { params }) {
     }
 
     const original = await Transactions.findById(id).lean();
-    if (!original) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
+    if (!original || !canAccessBranch(session, original.branch)) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
 
     if (!LOAN_ACCOUNTS.includes(original.furtherMode)) {
       return NextResponse.json({
@@ -94,7 +95,7 @@ export async function POST(request, { params }) {
 
     await dbSession.withTransaction(async () => {
       const original = await Transactions.findById(id).session(dbSession);
-      if (!original) {
+      if (!original || !canAccessBranch(session, original.branch)) {
         throw new ReversalError(404, { error: "Transaction not found" });
       }
       if (!LOAN_ACCOUNTS.includes(original.furtherMode)) {
@@ -122,6 +123,7 @@ export async function POST(request, { params }) {
         const fromLock = await checkPeriodLock({
           furtherMode: settlementTransfer.toAccount,
           date: result.reversal.date,
+          branch: settlementTransfer.branch ?? null,
         });
         if (fromLock) {
           throw new ReversalError(423, { error: fromLock, periodLocked: true });
@@ -129,6 +131,7 @@ export async function POST(request, { params }) {
         const toLock = await checkPeriodLock({
           furtherMode: settlementTransfer.fromAccount,
           date: result.reversal.date,
+          branch: settlementTransfer.branch ?? null,
         });
         if (toLock) {
           throw new ReversalError(423, { error: toLock, periodLocked: true });

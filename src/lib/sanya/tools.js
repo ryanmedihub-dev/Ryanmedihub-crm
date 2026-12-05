@@ -45,10 +45,10 @@ export const TOOLS = [
     description:
       "Patient counts for a period (by createdAt): total, status funnel (NEW / NOT_VISITED / NOT_CONVERTED / BOOKING_DONE / SURGERY_BOOKED / CLOSED), amount received, conversion rate (SURGERY_BOOKED + CLOSED over total), split by branch. Same numbers as the /owner/patients page.",
     parameters: { type: "object", properties: { ...DATE_PARAMS, ...BRANCH_PARAM }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const branch = branchOf(args);
-      const d = await getPatientsByStatus({ dateFrom: from, dateTo: to, branch });
+      const d = await getPatientsByStatus({ dateFrom: from, dateTo: to, branch, entity: ctx.entity });
       return {
         data: {
           period: { dateFrom: args.dateFrom, dateTo: args.dateTo, branch },
@@ -70,13 +70,13 @@ export const TOOLS = [
     description:
       "Finance for a period: revenue, expense and profit per branch (approved, settled transactions), cash-basis receipts vs payments totals, and the top expense heads. Same numbers as the /owner/finance landing page.",
     parameters: { type: "object", properties: { ...DATE_PARAMS, ...BRANCH_PARAM }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const branch = branchOf(args);
       const [bp, trend, expenses] = await Promise.all([
-        getBranchProfitability({ from, to }),
-        getFinanceTrend({ from, to, branch: branch === "All" ? "" : branch }),
-        getExpenseSummary({ from, to, branch, top: 8 }),
+        getBranchProfitability({ from, to, entity: ctx.entity }),
+        getFinanceTrend({ from, to, branch: branch === "All" ? "" : branch, entity: ctx.entity }),
+        getExpenseSummary({ from, to, branch, top: 8, entity: ctx.entity }),
       ]);
       const rows = branch === "All" ? bp.rows : bp.rows.filter((r) => r.branch === branch);
       return {
@@ -95,10 +95,10 @@ export const TOOLS = [
     name: "get_expense_breakdown",
     description: "Expense heads for a period, grouped by category and sub-type with totals and entry counts (top 25). Same numbers as /owner/finance/expenses.",
     parameters: { type: "object", properties: { ...DATE_PARAMS, ...BRANCH_PARAM }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const branch = branchOf(args);
-      const e = await getExpenseSummary({ from, to, branch, top: 25 });
+      const e = await getExpenseSummary({ from, to, branch, top: 25, entity: ctx.entity });
       return {
         data: {
           period: { dateFrom: args.dateFrom, dateTo: args.dateTo, branch },
@@ -116,7 +116,7 @@ export const TOOLS = [
     description:
       "Lead funnel from callby for a period (by lead created date): leads by status with average attempts, uncontacted / not-connected / contacted / converted counts, follow-ups due, leads by source with conversion rate, and a day-wise series. Not branch-scoped (leads have no branch). Same numbers as /owner/leads.",
     parameters: { type: "object", properties: { ...DATE_PARAMS }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const d = await getLeadFunnel({ dateFrom: from, dateTo: to });
       const byStatus = Object.entries(d.summary || {}).map(([status, v]) => ({ status, leads: v?.leads ?? 0, avgAttempts: v?.avgAttempts ?? 0 }));
@@ -144,7 +144,7 @@ export const TOOLS = [
     description:
       "Call volume from callby for a period: total / incoming / outgoing / missed / rejected / never-attended calls, connected calls, unique clients, total talk time, average duration, active agents count, and calls per hour of day. Not branch-scoped. Same numbers as /owner/calls.",
     parameters: { type: "object", properties: { ...DATE_PARAMS }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const d = await getCallStats({ dateFrom: from, dateTo: to });
       const s = d.selected || {};
@@ -172,7 +172,7 @@ export const TOOLS = [
     description:
       "Marketing for a period: ad spend, leads, cost per lead, converted, CAC, attributed revenue and ROAS per platform (Meta, Google) and per campaign. Spend can be branch-scoped; leads/revenue are all-branch. Same numbers as /owner/marketing.",
     parameters: { type: "object", properties: { ...DATE_PARAMS, ...BRANCH_PARAM }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const branch = branchOf(args);
       const d = await getMarketingSummary({ branch, from, to });
@@ -195,7 +195,7 @@ export const TOOLS = [
     description:
       "Counts of things needing attention right now (threshold rules, not predictions): overdue follow-ups, interested leads with no recent call, stale Booking Done / Surgery Booked patients (with pending amount at risk), and poor-performing employees for the period. Counts only — the page lists the individual records.",
     parameters: { type: "object", properties: { ...DATE_PARAMS }, required: ["dateFrom", "dateTo"] },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const d = await getAttentionItems({ from, to });
       return {
@@ -227,11 +227,11 @@ export const TOOLS = [
       },
       required: ["section", "dateFrom", "dateTo"],
     },
-    async run(args) {
+    async run(args, ctx = {}) {
       const { from, to } = istWindow(args.dateFrom, args.dateTo);
       const branch = branchOf(args);
       const isactive = typeof args.isactive === "boolean" ? args.isactive : null;
-      const d = await getEmployeeStats({ section: args.section, dateFrom: from, dateTo: to, branch, isactive });
+      const d = await getEmployeeStats({ section: args.section, dateFrom: from, dateTo: to, branch, isactive, entity: ctx.entity });
       const slug = { Agent: "agents", Counsellor: "counsellors", Surgery: "surgery-staff", HR: "hr", Other: "other-staff" }[args.section];
       const href = pageLink(`/owner/employees/${slug}`, { ...args, branch }) + (isactive === null ? "" : `&isactive=${isactive}`);
       return {
@@ -256,10 +256,11 @@ export const OPENAI_TOOL_DEFS = TOOLS.map((t) => ({
   function: { name: t.name, description: t.description, parameters: t.parameters },
 }));
 
-export async function runTool(name, args) {
+// ctx.entity: the owner's active books (RYAN | LADOLCE | ALL) — finance tools read only those.
+export async function runTool(name, args, ctx = {}) {
   const tool = BY_NAME.get(name);
   if (!tool) throw new Error(`Unknown tool ${name}`);
-  const result = await tool.run(args || {});
+  const result = await tool.run(args || {}, { entity: ctx.entity || "ALL" });
   assertNoPII(result.data, name);
   return result;
 }

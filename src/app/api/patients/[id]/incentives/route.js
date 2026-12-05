@@ -5,6 +5,8 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
 import { recordPatientIncentive, IncentiveError } from "@/lib/incentiveDerivation";
 import { cacheInvalidate } from "@/lib/cache";
+import { writeDenied } from "@/lib/entityContext";
+import Patient from "@/models/Patient";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 
@@ -26,6 +28,11 @@ export async function POST(req, { params }) {
     }
 
     const { employee, purpose, amount, date, branch, remarks } = await req.json();
+
+    // Same branch resolution as recordPatientIncentive (explicit branch, else the patient's).
+    const effectiveBranch = branch || (await Patient.findById(id).select("personal.branch").lean())?.personal?.branch;
+    const entityError = writeDenied(session, effectiveBranch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     const actor = { name: session.user.name, email: session.user.email, branch: session.user.branch };
     const performedBy = { name: session.user.name, email: session.user.email };

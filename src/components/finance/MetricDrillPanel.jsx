@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { X, AlertTriangle, Check, Download, Search, Loader2 } from "lucide-react";
 import AccountingTable from "./AccountingTable";
 import TransactionDetailModal from "./TransactionDetailModal";
@@ -247,10 +248,11 @@ export default function MetricDrillPanel({ metric, label, cardValue, head, bucke
       }
 
       const { utils, writeFile } = await import("xlsx");
+      const books = await currentBooks();
       const wb = utils.book_new();
 
       for (const sheet of sheets) {
-        const ws = utils.json_to_sheet(sheet.rows);
+        const ws = booksSheet(utils, sheet.rows, books);
         const cols = Object.keys(sheet.rows[0] || {});
         ws["!cols"] = cols.map((k) => {
           const widest = sheet.rows
@@ -258,12 +260,12 @@ export default function MetricDrillPanel({ metric, label, cardValue, head, bucke
             .reduce((max, row) => Math.max(max, String(row[k] ?? "").length), k.length);
           return { wch: Math.min(Math.max(widest + 2, 12), 45) };
         });
-        if (ws["!ref"]) ws["!autofilter"] = { ref: ws["!ref"] };
+        if (ws["!ref"]) ws["!autofilter"] = { ref: books ? ws["!ref"].replace(/^A1/, "A2") : ws["!ref"] }; // row 1 = "Books: …" when present
         cols.forEach((k, idx) => {
           if (!MONEY_HEADER.test(k)) return;
           const letter = utils.encode_col(idx);
           for (let r = 0; r < sheet.rows.length; r++) {
-            const cell = ws[`${letter}${r + 2}`];
+            const cell = ws[`${letter}${r + (books ? 3 : 2)}`];
             if (cell && cell.t === "n") cell.z = INR_FORMAT;
           }
         });
@@ -302,7 +304,7 @@ export default function MetricDrillPanel({ metric, label, cardValue, head, bucke
       utils.book_append_sheet(wb, metaWs, "Info");
 
       const safe = String(label || metric).replace(/[^a-z0-9]+/gi, "_");
-      writeFile(wb, `${safe}_${new Date().toISOString().split("T")[0]}.xlsx`);
+      writeFile(wb, booksFileName(`${safe}_${new Date().toISOString().split("T")[0]}.xlsx`, books));
     } catch (e) {
       console.error("Drill-down export failed:", e);
       setError("Couldn't build the Excel file — try again");

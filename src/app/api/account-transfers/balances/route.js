@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -27,7 +28,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "account-transfers-balances", asOf }, session);
     const data = await cached(key, 45, async () => {
       const entries = await Promise.all(
-        accountsSync().map(async (account) => [account, await getAccountBalance(account, asOf)]),
+        accountsSync().map(async (account) => [account, await getAccountBalance(account, asOf, null, sessionEntity(session))]),
       );
       return { success: true, asOf, balances: Object.fromEntries(entries) };
     }, meta);

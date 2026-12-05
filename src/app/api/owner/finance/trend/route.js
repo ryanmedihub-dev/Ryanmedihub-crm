@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -24,7 +25,7 @@ export async function GET(req) {
     const meta = {};
     const key = cacheKey("owner", { route: "finance-trend", from, to, branch }, session);
     const data = await cached(key, 60, async () => {
-      const { daily } = await getFinanceTrend({ from, to, branch });
+      const { daily } = await getFinanceTrend({ from, to, branch, entity: sessionEntity(session) });
       return { success: true, daily };
     }, meta);
 

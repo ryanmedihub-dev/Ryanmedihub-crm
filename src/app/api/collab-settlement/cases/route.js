@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -107,12 +108,13 @@ export async function GET(request) {
     const dateTo = searchParams.get("dateTo") || "";
     const search = searchParams.get("search") || "";
 
-    const match = { clinic: { $in: COLLAB_BRANCHES } };
+    // Collab clinics are all Ryan Medihub books → a La Dolce view gets an empty result.
+    const match = mergeBranchFilter(sessionEntity(session), { clinic: { $in: COLLAB_BRANCHES } }, "clinic");
     if (clinic) {
       if (!COLLAB_BRANCHES.includes(clinic)) {
         return NextResponse.json({ error: "Invalid clinic" }, { status: 400 });
       }
-      match.clinic = clinic;
+      match.clinic = mergeBranchFilter(sessionEntity(session), { clinic }, "clinic").clinic;
     }
     if (status) match.status = status;
     if (patient) match.patient = new mongoose.Types.ObjectId(patient);

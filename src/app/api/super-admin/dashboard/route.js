@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -25,7 +26,7 @@ export async function POST(req) {
     const toDate   = new Date(to);
 
     const patientBranchFilter = branch === "All" ? {} : { "personal.branch": branch };
-    const txBranchFilter      = branch === "All" ? {} : { branch };
+    const txBranchFilter      = mergeBranchFilter(sessionEntity(session), branch === "All" ? {} : { branch });
 
     const patientStatsPromise = Patient.aggregate([
       { $facet: {

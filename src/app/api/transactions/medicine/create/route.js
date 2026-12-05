@@ -15,6 +15,8 @@ import { resolveReceivableAllocations } from "@/lib/receivableAllocation";
 import { backDateGuard } from "@/lib/backDateGuard";
 import { cacheInvalidate } from "@/lib/cache";
 import { ALL_BRANCHES } from "@/lib/branches";
+import { accountDenied, writeDenied } from "@/lib/entityContext";
+import { checkPeriodLock } from "@/lib/periodLock";
 import { nonCashMethodsSync } from "@/lib/masterData";
 
 export async function POST(req) {
@@ -128,6 +130,13 @@ export async function POST(req) {
     if (!resolvedBranch || !ALL_BRANCHES.includes(resolvedBranch)) {
       return NextResponse.json({ error: "Branch is required" }, { status: 400 });
     }
+    const entityError = writeDenied(session, resolvedBranch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(furtherMode, resolvedBranch);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
+    // Audit F2: creation honours the period lock like every other write (423, runGuards' shape).
+    const lockReason = await checkPeriodLock({ furtherMode, date: date || new Date(), branch: resolvedBranch });
+    if (lockReason) return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
     if (!furtherMode && !nonCashMethodsSync().includes(method)) {
       return NextResponse.json(
         { error: "Account (received-in account) is required" },
@@ -227,6 +236,7 @@ export async function POST(req) {
             itemAmounts,
             choice: receivableAllocationChoice,
             session: dbSession,
+            branch: resolvedBranch,
           });
           return Transactions.create(buildTxnDocs(allocations), { session: dbSession, ordered: true });
         });

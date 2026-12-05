@@ -7,6 +7,7 @@ import Payable from "@/models/Payable";
 import { withExternalPartyLink, createExternalPayable, validateExternalParty } from "@/lib/externalPartyDerivation";
 import { expenseTypesSync, nonCashMethodsSync } from "@/lib/masterData";
 import { EXPENSE_NO_GIVER_CATEGORIES } from "@/lib/entryEngine/derive";
+import { accountDenied, settlementDenied, writeDenied } from "@/lib/entityContext";
 
 export async function createExpense({ payload, session: authSession, dbSession = null }) {
   const {
@@ -16,6 +17,11 @@ export async function createExpense({ payload, session: authSession, dbSession =
   } = payload;
 
   if (!expenseCategory || !amount) return { error: "Missing required fields", status: 400 };
+
+  const entityError = writeDenied(authSession, branch || authSession.user.branch);
+  if (entityError) return { error: entityError, status: 403 };
+  const accountError = accountDenied(furtherMode, branch || authSession.user.branch);
+  if (accountError) return { error: accountError, status: 400 };
 
   
   
@@ -54,6 +60,10 @@ export async function createExpense({ payload, session: authSession, dbSession =
   if (payableId) {
     payableDoc = await Payable.findById(payableId).session(dbSession);
     if (!payableDoc) return { error: "Payable not found", status: 404 };
+    const entityBlock = settlementDenied(authSession, {
+      docBranch: payableDoc.branch, entryBranch: branch || authSession.user.branch, notFound: "Payable not found",
+    });
+    if (entityBlock) return entityBlock;
     if (payableDoc.isCancelled) return { error: "This payable has been cancelled", status: 400 };
 
     

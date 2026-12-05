@@ -14,6 +14,7 @@ const handler = async (req) => {
 
     const [staff, techniques, status] = await Promise.all([
       Employee.find({}, { name: 1, role: 1 }).lean(),
+      // entity: exempt — distinct dropdown labels (procedure / status names), no money figures
       Transactions.distinct("procedure"),
       Transactions.distinct("status"),
     ]);

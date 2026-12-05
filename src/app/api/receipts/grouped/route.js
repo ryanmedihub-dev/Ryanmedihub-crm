@@ -31,7 +31,7 @@ export async function GET(request) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
     const limit = Math.min(200, Math.max(1, parseInt(searchParams.get("limit") || "50")));
 
-    const branchFilter = resolveBranchFilter(session, branch);
+    const branchFilter = resolveBranchFilter(session, branch, "branch", { finance: true });
 
     const meta = {};
     const key = cacheKey("finance", { route: "receipts-grouped", ...Object.fromEntries(searchParams) }, session);
@@ -103,7 +103,7 @@ async function computeGroupedReceipts({ level, head, sub, groupBy, branchFilter,
     const rowsWithLock = await Promise.all(
       rows.map(async (r) => ({
         ...r,
-        lockReason: await checkPeriodLock({ furtherMode: r.account, date: r.date }),
+        lockReason: await checkPeriodLock({ furtherMode: r.account, date: r.date, branch: r.branch }),
       })),
     );
 

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { branchAllowed, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
-import AccountPeriod from "@/models/AccountPeriod";
-import { accountsSync } from "@/lib/masterData";
+import AccountPeriod, { periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
+import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
+import { closeBookEntity } from "@/lib/entityContext";
 import { ALL_BRANCHES } from "@/lib/branches";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
@@ -36,7 +38,15 @@ export async function GET(request) {
       transactionCount: 0,
     })
       .sort({ periodEnd: 1 })
-      .lean();
+      .lean()
+      // Branch seeds of the active books; company-level (branch: null) seeds of those books.
+      // ponytail: the Combined view lists Ryan's company seeds only (one row per account here);
+      // show both books side by side if La Dolce starts using company-level seeds.
+      .then((rows) => {
+        const entity = sessionEntity(session);
+        const companyBooks = entity === "ALL" ? "RYAN" : entity;
+        return rows.filter((s) => (s.branch ? branchAllowed(entity, s.branch) : periodEntityOf(s) === companyBooks));
+      });
 
     const pick = new Map();
     for (const s of seeds) {
@@ -108,12 +118,15 @@ export async function POST(req) {
     }
 
     await connectDB();
+    const books = closeBookEntity(session);
+    if (books.error) return NextResponse.json({ error: books.error }, { status: 400 });
+    const entity = books.entity;
 
     const { account, openingBalance, asOf, notes, branch: branchInput } = await req.json();
 
-    if (!accountsSync().includes(account)) {
+    if (!accountsForEntitySync(entity).includes(account)) {
       return NextResponse.json(
-        { error: `account must be one of: ${accountsSync().join(", ")}` },
+        { error: `account must be one of: ${accountsForEntitySync(entity).join(", ")}` },
         { status: 400 },
       );
     }
@@ -124,6 +137,9 @@ export async function POST(req) {
       );
     }
     const branch = branchInput || null;
+    if (branch && !branchAllowed(entity, branch)) {
+      return NextResponse.json({ error: `${branch} is not part of the books you are setting opening balances for.` }, { status: 400 });
+    }
     const amount = Number(openingBalance);
     if (!Number.isFinite(amount)) {
       return NextResponse.json({ error: "openingBalance must be a number" }, { status: 400 });
@@ -137,11 +153,12 @@ export async function POST(req) {
     }
 
     const seed = await AccountPeriod.findOneAndUpdate(
-      { account, branch, periodStart: asOfDate, periodEnd: asOfDate },
+      { account, branch, ...(branch ? {} : periodEntityMatch(entity)), periodStart: asOfDate, periodEnd: asOfDate },
       {
         $set: {
           account,
           branch,
+          entity,
           periodStart: asOfDate,
           periodEnd: asOfDate,
           openingBalance: amount,

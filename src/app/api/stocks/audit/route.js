@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -40,6 +41,7 @@ export async function GET(req) {
       medicineId: { $in: stockIds },
     };
     if (!isAdmin && userBranch) txQuery.branch = userBranch;
+    Object.assign(txQuery, mergeBranchFilter(sessionEntity(session), txQuery));
 
     const saleTxns = await Transactions.find(txQuery, "medicineId date quantity perUnitCost amount patient patientName patientPhone branch discount method createdBy")
       .populate("patient", "personal.name personal.phone")

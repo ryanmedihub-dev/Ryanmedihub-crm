@@ -50,3 +50,4 @@ next-env.d.ts
 
 # storage migration outputs (contain patient file URLs)
 /scripts/storage/out/
+scripts/entity/out/

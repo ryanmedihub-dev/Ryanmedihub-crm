@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -24,7 +25,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "admin-sales-summary", from, to, branch }, session);
-    const data = await cached(key, 60, () => computeSalesSummary({ from, to, branch }), meta);
+    const data = await cached(key, 60, () => computeSalesSummary({ from, to, branch, entity: sessionEntity(session) }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
     return res;
@@ -34,12 +35,13 @@ export async function GET(request) {
   }
 }
 
-async function computeSalesSummary({ from, to, branch }) {
+async function computeSalesSummary({ from, to, branch, entity }) {
     const match = {
       costType: "Revenue",
       approvalStatus: { $nin: ["PENDING", "REJECTED"] },
     };
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
     if (from || to) {
       match.date = {};
       if (from) match.date.$gte = new Date(from);

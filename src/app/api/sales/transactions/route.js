@@ -16,7 +16,7 @@ const handler = async (req) => {
     const skip = (page - 1) * limit;
 
     const requestedBranch = searchParams.get("branch");
-    const branchFilter = resolveBranchScope(session, requestedBranch, "branch");
+    const branchFilter = resolveBranchScope(session, requestedBranch, "branch", { finance: true });
 
     const query = { costType: "Revenue", ...branchFilter };
 

@@ -3,15 +3,19 @@ import Transactions from "@/models/Transactions";
 import { CONVERTED_STATUSES } from "@/lib/owner/patientStatus";
 import { istDayBucket, periodBounds } from "@/lib/owner/dates";
 import { revenueMatch } from "@/lib/transactionFilters";
+import { mergeBranchFilter } from "@/lib/entities";
 
-export async function getPatientsByStatus({ dateFrom = "", dateTo = "", branch = "All" } = {}) {
+// Patient counts stay shared; only the money (cash received) is narrowed to the entity.
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
+export async function getPatientsByStatus({ dateFrom = "", dateTo = "", branch = "All", entity = "ALL" } = {}) {
   const match = {};
   if (branch && branch !== "All") match["personal.branch"] = branch;
   const createdBounds = periodBounds(dateFrom, dateTo);
   if (createdBounds) match.createdAt = createdBounds;
 
-  const txMatch = { ...revenueMatch(), patient: { $ne: null } };
+  let txMatch = { ...revenueMatch(), patient: { $ne: null } };
   if (branch && branch !== "All") txMatch.branch = branch;
+  txMatch = mergeBranchFilter(entity, txMatch);
   if (createdBounds) txMatch.date = createdBounds;
 
   const [[result], [cash]] = await Promise.all([

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { useToast } from "@/components/Toast";
 import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
@@ -174,11 +175,12 @@ export default function SuspenseManager() {
       "Resolved by txn": e.resolvedTransactionId?._id || e.resolvedTransactionId || "",
       "Recorded by": e.createdBy?.name || "",
     }));
-    const ws = utils.json_to_sheet(rows);
+    const books = await currentBooks();
+    const ws = booksSheet(utils, rows, books);
     ws["!cols"] = [13, 20, 12, 12, 13, 13, 22, 30, 11, 20, 18].map((wch) => ({ wch }));
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Suspense");
-    writeFile(wb, `suspense-entries_${status}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    writeFile(wb, booksFileName(`suspense-entries_${status}_${new Date().toISOString().slice(0, 10)}.xlsx`, books));
   };
 
   return (

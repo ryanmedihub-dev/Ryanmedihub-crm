@@ -87,6 +87,7 @@ export default function StockDashboard({ config = {} }) {
   };
 
   const handleExport = () => exportWorkbook({
+    books: false, // stock is shared, not books data
     filename: `Stocks_${selectedLoc}_${new Date().toISOString().slice(0, 10)}.xlsx`,
     sheets: [{
       name: "Stocks",

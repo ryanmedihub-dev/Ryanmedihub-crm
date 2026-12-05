@@ -15,8 +15,10 @@ export default function BankRoutingFields({
   forEdit = false,
   collapsible = false,
 }) {
-  const { accounts, receiptModes, getBankRoutingDefaults, getExpenseFurtherModeDefault } =
+  const { accountsFor, receiptModes, getBankRoutingDefaults, getExpenseFurtherModeDefault } =
     useMasterData();
+  // Only accounts of the selected branch's books (own + shared) are offered.
+  const accounts = accountsFor(branch);
   const isExpense = costType === "Expenses";
   const mounted = useRef(false);
   const [showRouting, setShowRouting] = useState(false);
@@ -25,6 +27,9 @@ export default function BankRoutingFields({
     const defaults = isExpense
       ? { receiptMode: "", furtherMode: getExpenseFurtherModeDefault(method) }
       : getBankRoutingDefaults(branch, transactionCategory, method);
+    // A default that belongs to the other books (e.g. Ryan's Cash Book for a Mumbai expense) is
+    // left blank so the user picks one of their own accounts.
+    if (defaults.furtherMode && !accounts.includes(defaults.furtherMode)) defaults.furtherMode = "";
     const firstRun = !mounted.current;
     mounted.current = true;
 

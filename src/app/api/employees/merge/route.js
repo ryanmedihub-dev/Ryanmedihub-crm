@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
-import { runMerge } from "@/lib/employees/mergeEngine";
+import { otherEntityFinanceRefs, runMerge } from "@/lib/employees/mergeEngine";
 import { cacheInvalidate } from "@/lib/cache";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
@@ -21,6 +21,9 @@ export async function POST(request) {
     if (!survivorId || !duplicateId) {
       return NextResponse.json({ success: false, error: "survivorId and duplicateId are required" }, { status: 400 });
     }
+
+    const cross = await otherEntityFinanceRefs({ authSession: session, empId: duplicateId });
+    if (cross.count > 0) return NextResponse.json({ success: false, error: cross.message }, { status: 409 });
 
     const { status, body } = await runMerge({
       survivorId,

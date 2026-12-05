@@ -6,6 +6,7 @@ import { getEntryType } from "@/lib/entryEngine/registry";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { backDateGuard } from "@/lib/backDateGuard";
 import { COLLAB_BRANCHES } from "@/lib/branches";
+import { accountDenied, writeDenied } from "@/lib/entityContext";
 
 export class GuardError extends Error {
   constructor(status, body) {
@@ -41,6 +42,15 @@ export async function runGuards({ typeKey, draft, idempotencyKey }) {
   
   
   
+  // Entity (books) check. Collab entries always land on a collab city → Ryan.
+  const entityBranch = typeKey.startsWith("collab.") ? COLLAB_BRANCHES[0] : draft?.branch || session.user.branch;
+  const entityError = writeDenied(session, entityBranch);
+  if (entityError) throw new GuardError(403, { error: entityError });
+  const accountError = [draft?.routing?.furtherMode, draft?.furtherMode, draft?.account, draft?.fromAccount, draft?.toAccount]
+    .map((a) => accountDenied(a, entityBranch))
+    .find(Boolean);
+  if (accountError) throw new GuardError(400, { error: accountError });
+
   const userBranch = session.user.branch;
   if (draft?.branch && userBranch && userBranch !== "All" && !["admin", "super-admin"].includes(session.user.role)) {
     if (userBranch === "Collab") {
@@ -54,7 +64,7 @@ export async function runGuards({ typeKey, draft, idempotencyKey }) {
 
   const dateForLock = draft?.date ? new Date(draft.date) : new Date();
   const accountForLock = draft?.routing?.furtherMode || draft?.account || draft?.fromAccount || null;
-  const lockReason = await checkPeriodLock({ furtherMode: accountForLock, date: dateForLock });
+  const lockReason = await checkPeriodLock({ furtherMode: accountForLock, date: dateForLock, branch: draft?.branch || session.user.branch });
   if (lockReason) throw new GuardError(423, { error: lockReason, periodLocked: true });
 
   const backDateError = backDateGuard(session.user.role, dateForLock);

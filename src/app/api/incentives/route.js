@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -24,6 +25,8 @@ export async function POST(req) {
     if (!branch || !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: "Select a valid branch" }, { status: 400 });
     }
+    const entityError = writeDenied(session, branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     const actor = { name: session.user.name, email: session.user.email, branch: session.user.branch };
     const performedBy = { name: session.user.name, email: session.user.email };

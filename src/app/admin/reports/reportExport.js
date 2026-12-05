@@ -1,4 +1,5 @@
 import { payablePurposeLabel } from "@/constants/payablePurposes";
+import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 
 const INR_FORMAT = '₹#,##,##0';
 const MONEY_COL_RE = /(amount|paid|pending|total|salary|mrp|revenue|expense|profit|value|₹|money in|money out|\bin\b|\bout\b)/i;
@@ -74,8 +75,9 @@ export async function downloadReport(report, { datePreset, customDates, filters 
   }
 
   const { utils, writeFile } = await import("xlsx");
+  const books = await currentBooks();
   const wb = utils.book_new();
-  const ws = utils.json_to_sheet(result.data);
+  const ws = booksSheet(utils, result.data, books);
 
   
   
@@ -90,7 +92,7 @@ export async function downloadReport(report, { datePreset, customDates, filters 
   });
 
   
-  if (ws["!ref"]) ws["!autofilter"] = { ref: ws["!ref"] };
+  if (ws["!ref"]) ws["!autofilter"] = { ref: books ? ws["!ref"].replace(/^A1/, "A2") : ws["!ref"] }; // row 1 = "Books: …" when present
 
   
   const moneyCols = cols.filter((k) => MONEY_COL_RE.test(k));
@@ -99,7 +101,7 @@ export async function downloadReport(report, { datePreset, customDates, filters 
     if (idx === -1) return;
     const colLetter = utils.encode_col(idx);
     for (let r = 0; r < result.data.length; r++) {
-      const cell = ws[`${colLetter}${r + 2}`];
+      const cell = ws[`${colLetter}${r + (books ? 3 : 2)}`];
       if (cell && cell.t === "n") cell.z = INR_FORMAT;
     }
   });
@@ -145,7 +147,7 @@ export async function downloadReport(report, { datePreset, customDates, filters 
     .toISOString()
     .split("T")[0]}.xlsx`;
 
-  writeFile(wb, fileName);
+  writeFile(wb, booksFileName(fileName, books));
 
   return { rowCount: result.data.length, fileName };
 }

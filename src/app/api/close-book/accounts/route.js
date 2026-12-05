@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -40,7 +41,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-accounts", filter, from, to, branch, seriesDays, accountsParam }, session);
     const data = await cached(key, 15, () => computeAccountsRollup({
-      filter, from, to, branch, seriesDays, accountsParam,
+      filter, from, to, branch, seriesDays, accountsParam, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -51,7 +52,7 @@ export async function GET(request) {
   }
 }
 
-async function computeAccountsRollup({ filter, from, to, branch, seriesDays, accountsParam }) {
+async function computeAccountsRollup({ filter, from, to, branch, seriesDays, accountsParam, entity }) {
     if (seriesDays) {
       const days = Math.min(90, Math.max(1, parseInt(seriesDays)));
       const end = new Date();
@@ -60,14 +61,14 @@ async function computeAccountsRollup({ filter, from, to, branch, seriesDays, acc
       start.setHours(0, 0, 0, 0);
 
       const cashAccounts = accountsSync().filter((a) => !LOAN_ACCOUNTS.includes(a));
-      const openings = await getOpeningBalances(cashAccounts, start, branch || null);
+      const openings = await getOpeningBalances(cashAccounts, start, branch || null, entity);
       const startingBalance = cashAccounts.reduce(
         (s, a) => s + (openings[a]?.openingBalance || 0),
         0,
       );
 
       const dailyRows = await Transactions.aggregate([
-        { $match: buildBalanceMatch({ accounts: cashAccounts, from: start, to: end, branch }) },
+        { $match: buildBalanceMatch({ accounts: cashAccounts, from: start, to: end, branch, entity }) },
         {
           $project: {
             day: { $dateToString: { format: "%Y-%m-%d", date: "$date", timezone: "Asia/Kolkata" } },
@@ -91,7 +92,7 @@ async function computeAccountsRollup({ filter, from, to, branch, seriesDays, acc
       return { success: true, series };
     }
 
-    const rows = await getAccountRollup({ filter, from, to, branch, accountsParam });
+    const rows = await getAccountRollup({ filter, from, to, branch, accountsParam, entity });
 
     return { success: true, rows };
 }

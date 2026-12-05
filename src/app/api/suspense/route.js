@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { accountDenied, scopedMerge } from "@/lib/entityContext";
+import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -44,7 +46,7 @@ export async function GET(request) {
         if (to) groupMatch.date.$lte = new Date(`${to}T23:59:59.999Z`);
       }
       const grouped = await SuspenseEntry.aggregate([
-        { $match: groupMatch },
+        { $match: scopedMerge(session, groupMatch) },
         {
           $group: {
             _id: "$account",
@@ -79,15 +81,15 @@ export async function GET(request) {
     }
 
     const [rows, total, openAgg] = await Promise.all([
-      SuspenseEntry.find(match)
+      SuspenseEntry.find(scopedMerge(session, match))
         .sort({ date: -1, createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .populate("resolvedTransactionId", "amount date transactionCategory procedure patientName")
         .lean(),
-      SuspenseEntry.countDocuments(match),
+      SuspenseEntry.countDocuments(scopedMerge(session, match)),
       SuspenseEntry.aggregate([
-        { $match: { isResolved: { $ne: true }, isCancelled: { $ne: true } } },
+        { $match: scopedMerge(session, { isResolved: { $ne: true }, isCancelled: { $ne: true } }) },
         {
           $group: {
             _id: null,
@@ -152,6 +154,10 @@ export async function POST(req) {
         { status: 400 },
       );
     }
+    const entityError = writeDenied(session, branch || null);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountDenied(account, branch || null);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const entry = new SuspenseEntry({
       account,

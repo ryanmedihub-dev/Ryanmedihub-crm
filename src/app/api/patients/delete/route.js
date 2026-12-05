@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — super-admin only (multi-entity) pre-2026 cleanup across all books by design
 import mongoose from "mongoose";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";

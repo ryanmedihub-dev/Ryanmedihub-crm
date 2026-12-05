@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import useMasterData from "@/lib/useMasterData";
 import { X, Loader2, Ban, Trash2, HandCoins } from "lucide-react";
 import DebouncedDateInput from "@/components/finance/DebouncedDateInput";
 import { formatCurrency } from "@/lib/financeUI";
-import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { confirmAction } from "@/components/ui/confirm";
 import SmartSelect from "@/components/ui/SmartSelect";
@@ -15,6 +15,12 @@ const labelClass = "mb-1.5 block text-[13px] font-medium text-gray-700";
 
 export default function EditBorrowingModal({ borrowing, onClose, onSuccess, toast }) {
   const isRepayment = borrowing.direction === "OUT";
+
+  // Accounts of the selected branch's books (own + shared).
+
+
+  const { accountsFor } = useMasterData();
+
 
   const [amount, setAmount] = useState(String(borrowing.amount));
   const [date, setDate] = useState(new Date(borrowing.date).toISOString().split("T")[0]);
@@ -165,7 +171,7 @@ export default function EditBorrowingModal({ borrowing, onClose, onSuccess, toas
                   disabled={borrowing.isCancelled}
                   className={inputClass}
                 >
-                  {ACCOUNTS.map((a) => (
+                  {accountsFor(branch).map((a) => (
                     <option key={a} value={a}>{a}</option>
                   ))}
                 </SmartSelect>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import SmartSelect from "@/components/ui/SmartSelect";
+import { defaultEntityFor, isMultiEntityRole } from "@/lib/entities";
 
 const ROLES = ['sales', 'reception', 'surgery', 'admin', 'counsellor', 'stock', 'hr'];
 const BRANCHES = ['Delhi', 'Mumbai', 'Hyderabad', 'Noida', 'Gurgaon', 'All'];
@@ -15,6 +16,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
     password: '',
     role: 'sales',
     branch: 'All',
+    entity: 'RYAN',
   });
 
   const [error, setError] = useState('');
@@ -28,6 +30,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
         password: '',
         role: user.role || 'sales',
         branch: user.branch || 'All',
+        entity: user.entity || defaultEntityFor({ role: user.role, branch: user.branch }),
       });
     } else {
       setFormData({
@@ -36,15 +39,19 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
         password: '',
         role: 'sales',
         branch: 'All',
+        entity: 'RYAN',
       });
     }
     setError('');
   }, [user, isOpen]);
 
   const handleChange = (e) => {
+    const { name, value } = e.target;
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [name]: value,
+      // Books default follows the branch: Mumbai → La Dolce, otherwise Ryan Medihub.
+      ...(name === 'branch' ? { entity: value === 'Mumbai' ? 'LADOLCE' : 'RYAN' } : {}),
     });
     setError('');
   };
@@ -66,6 +73,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
             email: formData.email,
             role: formData.role,
             branch: formData.branch,
+            ...(!isMultiEntityRole(formData.role) && { entity: formData.entity }),
             ...(formData.password && { password: formData.password }),
           }
         : {
@@ -74,6 +82,7 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
             password: formData.password,
             role: formData.role,
             branch: formData.branch,
+            ...(!isMultiEntityRole(formData.role) && { entity: formData.entity }),
           };
 
       const response = await fetch(endpoint, {
@@ -233,6 +242,31 @@ export default function UserFormModal({ isOpen, onClose, user = null, onSuccess 
                 </option>
               ))}
             </SmartSelect>
+          </div>
+
+          <div>
+            <label htmlFor="entity" className="block text-[13px] font-medium text-gray-700 mb-1.5">
+              Books *
+            </label>
+            {isMultiEntityRole(formData.role) ? (
+              <p className="h-9 flex items-center text-sm text-gray-500">All books</p>
+            ) : (
+              <SmartSelect
+                id="entity"
+                name="entity"
+                required
+                value={formData.entity}
+                onChange={handleChange}
+                className="h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500 transition-[border-color,box-shadow] duration-150 disabled:bg-gray-50 disabled:text-gray-500 w-full"
+                disabled={loading}
+              >
+                <option value="RYAN" disabled={formData.branch === 'Mumbai'}>Ryan Medihub</option>
+                <option value="LADOLCE" disabled={!['Mumbai', 'All'].includes(formData.branch)}>La Dolce</option>
+              </SmartSelect>
+            )}
+            <p className="mt-1 text-xs text-gray-500">
+              Which company&apos;s finance this user sees. A change takes effect within 5 minutes — no re-login needed.
+            </p>
           </div>
 
           <div className="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200">

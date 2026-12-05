@@ -34,7 +34,7 @@ const SECTIONS = [
     items: [
       { label: "Patients", href: "/admin/patients", icon: HeartPulse },
       { label: "Employees", href: "/admin/employees", icon: UsersRound },
-      { label: "Collab Settlement", href: "/admin/collab-settlement", icon: Building2 },
+      { label: "Collab Settlement", href: "/admin/collab-settlement", icon: Building2, ryanOnly: true },
     ],
   },
   {

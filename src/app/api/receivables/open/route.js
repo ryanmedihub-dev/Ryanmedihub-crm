@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import connectDB from "@/lib/db";
 import { fetchOpenReceivablesForPatient } from "@/lib/receivableAllocation";
 import { cacheKey, cached } from "@/lib/cache";
+import { sessionEntity } from "@/lib/entities";
 
 export async function GET(request) {
   try {
@@ -24,7 +25,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "receivables-open", patientId }, session);
     const data = await cached(key, 45, async () => {
-      const receivables = await fetchOpenReceivablesForPatient(patientId, null);
+      const receivables = await fetchOpenReceivablesForPatient(patientId, null, undefined, sessionEntity(session));
       return {
         success: true,
         receivables: receivables.map((r) => ({

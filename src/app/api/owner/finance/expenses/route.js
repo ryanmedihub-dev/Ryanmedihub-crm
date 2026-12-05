@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -41,6 +42,7 @@ export async function GET(req) {
       
       const match = expenseMatch();
       if (branch && branch !== "All") match.branch = branch;
+      Object.assign(match, mergeBranchFilter(sessionEntity(session), match));
       const dateBounds = periodBounds(dateFrom, dateTo);
       if (dateBounds) match.date = dateBounds;
 
@@ -63,6 +65,7 @@ export async function GET(req) {
 
       const adSpendMatch = { platform: { $in: ["Meta", "Google"] } };
       if (branch && branch !== "All") adSpendMatch.branch = branch;
+      Object.assign(adSpendMatch, mergeBranchFilter(sessionEntity(session), adSpendMatch));
       if (dateFrom || dateTo) {
         adSpendMatch.date = {};
         if (dateFrom) adSpendMatch.date.$gte = new Date(dateFrom);

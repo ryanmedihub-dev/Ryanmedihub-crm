@@ -1,0 +1,63 @@
+# La Dolce migration — DRY RUN (nothing is written) — 2026-12-02T16:14:58.964Z
+db: test
+
+## Users: 39 of 39 get an entity
+  ALL: 4, RYAN: 32, LADOLCE: 3
+  Users who become LADOLCE (confirm the La Dolce team; others are set later in manage-users):
+    - Anita (reception, Mumbai)
+    - La Dolce (stock, Mumbai)
+    - Shaukeen (admin, Mumbai)
+
+## Master data: 25 account / method rows get an entity
+  - ACCOUNT        Cash Book                          → RYAN
+  - ACCOUNT        HDFC Skin                          → RYAN
+  - ACCOUNT        HDFC Medihub                       → RYAN
+  - ACCOUNT        ICICI Medihub                      → RYAN
+  - ACCOUNT        Mumbai Receipts                    → LADOLCE
+  - ACCOUNT        Cash ( backend )                   → RYAN
+  - ACCOUNT        Paytm ( Delhi T44P )               → RYAN
+  - ACCOUNT        Paytm ( Noida CK5Y )               → RYAN
+  - ACCOUNT        Bajaj Loan                         → SHARED
+  - ACCOUNT        Fibe Loan                          → SHARED
+  - ACCOUNT        Pine Lab                           → RYAN
+  - PAYMENT_METHOD cash                               → SHARED
+  - PAYMENT_METHOD card                               → SHARED
+  - PAYMENT_METHOD upi                                → SHARED
+  - PAYMENT_METHOD banking                            → SHARED
+  - PAYMENT_METHOD bajaj_loan                         → SHARED
+  - PAYMENT_METHOD fibe_loan                          → SHARED
+  - PAYMENT_METHOD hdfc_skin_bank_transfer            → RYAN
+  - PAYMENT_METHOD hdfc_ryan_medihub_bank_transfer    → RYAN
+  - PAYMENT_METHOD icici_medihub_bank_transfer        → RYAN
+  - PAYMENT_METHOD offset_settlement                  → SHARED
+  - PAYMENT_METHOD including-package                  → SHARED
+  - PAYMENT_METHOD paid_to_external                   → SHARED
+  - PAYMENT_METHOD paid_by_other                      → SHARED
+  - PAYMENT_METHOD other                              → SHARED
+
+### Accounts vs the branches using them (mis-routed rows are listed, never moved)
+  ! Mumbai Receipts (LADOLCE) has 5 non-Mumbai transactions, ₹12000
+  ! Paytm ( Delhi T44P ) (RYAN) has 1 Mumbai transactions, ₹10000
+
+## AccountPeriod: 8 rows, 8 get an entity
+  - Cash Book / Delhi 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - Cash Book / Hyderabad 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - HDFC Skin / Delhi 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - HDFC Medihub / Delhi 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - ICICI Medihub / Delhi 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - Pine Lab / Hyderabad 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - Bajaj Loan / Delhi 2026-04-01–2026-04-01 (opening seed) → RYAN
+  - Paytm ( Delhi T44P ) / Delhi 2026-04-01–2026-04-01 (opening seed) → RYAN
+
+### Index swap: drop [account_1_branch_1_periodStart_1_periodEnd_1, account_1_branch_1_isClosed_1_periodEnd_-1], create [— (already present)]
+
+### Closed shared-account periods to twin into La Dolce: 0
+
+### Opening seeds on SHARED accounts (stay on Ryan; La Dolce sets its own via Close Book → Opening balances)
+  - Bajaj Loan / Delhi 2026-04-01 ₹0
+
+### Closed non-shared periods whose stored figures change when recomputed for RYAN (mis-routed Mumbai rows)
+
+## Redis: deploy with CACHE_VERSION=v2 (or unset — the code default is v2). Old ryan:v1:* keys simply stop matching; flush them optionally.
+
+Dry run only — nothing was written. Apply with --apply --backup-confirmed after a mongodump.

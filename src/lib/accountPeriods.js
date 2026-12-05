@@ -1,5 +1,5 @@
 import Transactions from "@/models/Transactions";
-import AccountPeriod, { isOpeningSeed } from "@/models/AccountPeriod";
+import AccountPeriod, { isOpeningSeed, periodEntityMatch } from "@/models/AccountPeriod";
 import {
   buildBalanceMatch,
   computeContraMovements,
@@ -8,10 +8,11 @@ import {
   round2,
 } from "@/lib/accountBalances";
 
-export async function computeMovements(account, periodStart, periodEnd, session = null) {
+// entity defaults to "ALL" only here — callers pass it explicitly (Phase 4: per-entity close book).
+export async function computeMovements(account, periodStart, periodEnd, session = null, entity = "ALL") {
   const [[agg], contra, suspense] = await Promise.all([
     Transactions.aggregate([
-      { $match: buildBalanceMatch({ account, from: periodStart, to: periodEnd }) },
+      { $match: buildBalanceMatch({ account, from: periodStart, to: periodEnd, entity }) },
       {
         $group: {
           _id: null,
@@ -21,8 +22,8 @@ export async function computeMovements(account, periodStart, periodEnd, session 
         },
       },
     ]).session(session),
-    computeContraMovements(account, periodStart, periodEnd, session),
-    computeSuspenseMovements(account, periodStart, periodEnd, session),
+    computeContraMovements(account, periodStart, periodEnd, session, null, entity),
+    computeSuspenseMovements(account, periodStart, periodEnd, session, null, entity),
   ]);
 
   return {
@@ -34,9 +35,9 @@ export async function computeMovements(account, periodStart, periodEnd, session 
   };
 }
 
-export async function computePeriodFigures(account, periodStart, periodEnd, session = null) {
-  const { openingBalance } = await getOpeningBalance(account, periodStart);
-  const movements = await computeMovements(account, periodStart, periodEnd, session);
+export async function computePeriodFigures(account, periodStart, periodEnd, session = null, entity = "ALL") {
+  const { openingBalance } = await getOpeningBalance(account, periodStart, null, entity);
+  const movements = await computeMovements(account, periodStart, periodEnd, session, entity);
   return {
     openingBalance: round2(openingBalance),
     ...movements,
@@ -44,10 +45,11 @@ export async function computePeriodFigures(account, periodStart, periodEnd, sess
   };
 }
 
-export async function recomputeChain({ account, fromDate, actor, reason, session = null }) {
+export async function recomputeChain({ account, fromDate, actor, reason, session = null, entity = "RYAN" }) {
   const periods = await AccountPeriod.find({
     account,
     branch: null,
+    ...periodEntityMatch(entity),
     periodStart: { $gte: new Date(fromDate) },
   })
     .sort({ periodStart: 1, periodEnd: 1 })
@@ -68,13 +70,14 @@ export async function recomputeChain({ account, fromDate, actor, reason, session
     const openingBalance =
       carriedClosing !== null
         ? carriedClosing
-        : (await getOpeningBalance(account, period.periodStart)).openingBalance;
+        : (await getOpeningBalance(account, period.periodStart, null, entity)).openingBalance;
 
     const movements = await computeMovements(
       account,
       period.periodStart,
       period.periodEnd,
       session,
+      entity,
     );
     const closingBalance = round2(openingBalance + movements.totalIn - movements.totalOut);
 

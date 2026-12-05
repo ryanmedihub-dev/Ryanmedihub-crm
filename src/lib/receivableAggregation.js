@@ -1,6 +1,7 @@
 import { buildAgeingStages } from "@/lib/ageing";
 import { unsettledMethodsSync } from "@/lib/masterData";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
+import { mergeBranchFilter } from "@/lib/entities";
 
 function buildReceiptLookupStages(txCollectionName, { projectDate = false, dateCeiling = null } = {}) {
   const postJoinFilter = { costType: "Revenue", approvalStatus: "APPROVED", method: { $nin: unsettledMethodsSync() } };
@@ -222,6 +223,7 @@ export function buildReceivableAggregationStages(
   ];
 }
 
+// entity defaults to "ALL" only here — routes must pass sessionEntity(session) explicitly.
 export function buildReceivableGroupedStages(
   txCollectionName,
   {
@@ -229,6 +231,7 @@ export function buildReceivableGroupedStages(
     category,
     subType,
     branch,
+    entity = "ALL",
     from,
     to,
     subTypeField = "purpose",
@@ -245,6 +248,7 @@ export function buildReceivableGroupedStages(
   const match = { isCancelled: { $ne: true } };
   if (isVendor) match["payer.kind"] = "VENDOR";
   if (branch) match.branch = branch;
+  Object.assign(match, mergeBranchFilter(entity, match));
   if (!isVendor && !isParty) {
     if (level !== 1 && category) match.revenueCategory = category;
     if (level === 2 && subType) match[subTypeField] = subType;

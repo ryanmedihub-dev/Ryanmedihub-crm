@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -29,9 +30,9 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const sumClosing = (rows) => round2((rows || []).reduce((s, r) => s + (r.closing || 0), 0));
 const sumCount = (rows) => (rows || []).reduce((s, r) => s + (r.count || 0), 0);
 
-function advanceRemainingStages({ branch }) {
+function advanceRemainingStages({ branch, entity }) {
   return [
-    { $match: { direction: "OUT", isCancelled: { $ne: true }, ...(branch ? { branch } : {}) } },
+    { $match: mergeBranchFilter(entity, { direction: "OUT", isCancelled: { $ne: true }, ...(branch ? { branch } : {}) }) },
     {
       $lookup: {
         from: Advance.collection.name,
@@ -70,17 +71,17 @@ function advanceRemainingStages({ branch }) {
   ];
 }
 
-async function assetsOverview({ branch, to }) {
+async function assetsOverview({ branch, to, entity }) {
   const txCollection = Transactions.collection.name;
-  const liveMatch = { isCancelled: false, ...(branch ? { branch } : {}) };
+  const liveMatch = mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) });
   
   
   
 
   const [cashRows, loanRows, recGrouped, recAgeing, topRec, advAgg] = await Promise.all([
-    getAccountRollup({ filter: "cash", to, branch }),
-    getAccountRollup({ filter: "loans", to, branch }),
-    Receivable.aggregate(buildReceivableGroupedStages(txCollection, { level: 1, branch, to })),
+    getAccountRollup({ filter: "cash", to, branch, entity }),
+    getAccountRollup({ filter: "loans", to, branch, entity }),
+    Receivable.aggregate(buildReceivableGroupedStages(txCollection, { level: 1, branch, entity, to })),
     Receivable.aggregate([
       { $match: liveMatch },
       ...buildReceivableAggregationStages(txCollection),
@@ -96,7 +97,7 @@ async function assetsOverview({ branch, to }) {
       { $project: { pending: 1, daysOverdue: 1, "payer.label": 1, revenueCategory: 1 } },
     ]),
     Advance.aggregate([
-      ...advanceRemainingStages({ branch }),
+      ...advanceRemainingStages({ branch, entity }),
       { $group: { _id: null, amount: { $sum: "$remaining" }, count: { $sum: 1 } } },
     ]),
   ]);
@@ -114,6 +115,7 @@ async function assetsOverview({ branch, to }) {
           from: "1970-01-01",
           to: to || new Date().toISOString(),
           branch,
+          entity,
         }),
         furtherMode: { $in: [null, ""] },
       },
@@ -142,17 +144,18 @@ async function assetsOverview({ branch, to }) {
   };
 }
 
-async function liabilitiesOverview({ branch, to }) {
+async function liabilitiesOverview({ branch, to, entity }) {
   const txCollection = Transactions.collection.name;
-  const liveMatch = { isCancelled: false, ...(branch ? { branch } : {}) };
+  const liveMatch = mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) });
   
   const groupedFor = (purpose) =>
-    Payable.aggregate(buildPayableGroupedStages(txCollection, { level: 1, branch, to, purpose }));
+    Payable.aggregate(buildPayableGroupedStages(txCollection, { level: 1, branch, entity, to, purpose }));
 
   
   
   const suspMatch = { isCancelled: { $ne: true }, isResolved: { $ne: true } };
   if (branch) suspMatch.branch = branch;
+  Object.assign(suspMatch, mergeBranchFilter(entity, suspMatch));
   if (to) suspMatch.date = { $lte: new Date(`${to}T23:59:59.999Z`) };
 
   const [rentRows, empRows, otherRows, suspGrouped, borrowRows, payAgeing, topPay] = await Promise.all([
@@ -173,7 +176,7 @@ async function liabilitiesOverview({ branch, to }) {
     ]),
     Payable.aggregate([
       { $match: { expenseCategory: "Borrowings" } },
-      ...buildPayableGroupedStages(txCollection, { level: 1, branch, to }),
+      ...buildPayableGroupedStages(txCollection, { level: 1, branch, entity, to }),
     ]),
     Payable.aggregate([
       { $match: liveMatch },
@@ -240,8 +243,8 @@ export async function GET(request) {
     const payload = await cached(key, 15, async () => {
       const data =
         side === "liabilities"
-          ? await liabilitiesOverview({ branch, to })
-          : await assetsOverview({ branch, to });
+          ? await liabilitiesOverview({ branch, to, entity: sessionEntity(session) })
+          : await assetsOverview({ branch, to, entity: sessionEntity(session) });
       return { success: true, asOf: to, ...data };
     }, meta);
 

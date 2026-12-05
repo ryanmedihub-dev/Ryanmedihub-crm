@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -39,6 +40,8 @@ export async function POST(req) {
     if (!branch || !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: "Select a valid branch" }, { status: 400 });
     }
+    const entityError = writeDenied(session, branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     const employeeDoc = await Employee.findById(employee).select("name").lean();
     if (!employeeDoc) {
@@ -51,7 +54,7 @@ export async function POST(req) {
     }
     const period = { month: when.getMonth() + 1, year: when.getFullYear() };
 
-    const lockReason = await checkPeriodLock({ furtherMode: null, date: when });
+    const lockReason = await checkPeriodLock({ furtherMode: null, date: when, branch });
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
     }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -33,7 +34,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "receivables-summary", ...Object.fromEntries(searchParams) }, session);
     const data = await cached(key, 45, () => computeReceivablesSummary({
-      purpose, payerKind, payerRefId, payerLabel, branch, ageing,
+      purpose, payerKind, payerRefId, payerLabel, branch, ageing, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -44,7 +45,7 @@ export async function GET(request) {
   }
 }
 
-async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payerLabel, branch, ageing }) {
+async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payerLabel, branch, ageing, entity }) {
     const txCollection = Transactions.collection.name;
 
     const TOTALS_GROUP = {
@@ -69,7 +70,7 @@ async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payer
     
     if (ageing) {
       const [facet] = await Receivable.aggregate([
-        { $match: { isCancelled: false, ...(branch ? { branch } : {}) } },
+        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }) },
         ...buildReceivableAggregationStages(txCollection),
         {
           $facet: {
@@ -90,7 +91,7 @@ async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payer
 
     const sumMatch = async (match) => {
       const [agg] = await Receivable.aggregate([
-        { $match: match },
+        { $match: mergeBranchFilter(entity, match) },
         ...buildReceivableAggregationStages(txCollection),
         {
           $group: {
@@ -121,13 +122,13 @@ async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payer
 
     if (purpose) {
       overall = pickTotals((await Receivable.aggregate([
-        { $match: baseMatch },
+        { $match: mergeBranchFilter(entity, baseMatch) },
         ...buildReceivableAggregationStages(txCollection),
         { $group: { _id: null, ...TOTALS_GROUP } },
       ]))[0]);
     } else {
       const [facet] = await Receivable.aggregate([
-        { $match: baseMatch },
+        { $match: mergeBranchFilter(entity, baseMatch) },
         ...buildReceivableAggregationStages(txCollection),
         {
           $facet: {

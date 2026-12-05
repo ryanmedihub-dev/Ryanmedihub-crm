@@ -1,6 +1,7 @@
 
 
 import CollabSettlement from "@/models/CollabSettlement";
+// entity: exempt — only reached through runGuards; collab.* types are Ryan-only there
 import CollabCase from "@/models/CollabCase";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";

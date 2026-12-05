@@ -9,6 +9,7 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { COLLAB_BRANCHES } from "@/lib/branches";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 
 // All recognised internal roles
 export const ALL_ROLES = [
@@ -78,9 +79,15 @@ export async function requireAuth() {
  * @param {object} session The NextAuth session object
  * @param {string|null} [requestedBranch] The branch requested in query parameters or request body
  * @param {string} [field="personal.branch"] The MongoDB field to filter on
+ * @param {{finance?: boolean}} [options] finance: true also narrows to the session's entity
  * @returns {object} MongoDB query filter object, e.g. { "personal.branch": "Delhi" }
  */
-export function resolveBranchScope(session, requestedBranch, field = "personal.branch") {
+export function resolveBranchScope(session, requestedBranch, field = "personal.branch", { finance = false } = {}) {
+  const filter = branchScopeFor(session, requestedBranch, field);
+  return finance ? mergeBranchFilter(sessionEntity(session), filter, field) : filter;
+}
+
+function branchScopeFor(session, requestedBranch, field) {
   const user = session?.user;
   const userRole = user?.role;
   const userBranch = user?.branch;

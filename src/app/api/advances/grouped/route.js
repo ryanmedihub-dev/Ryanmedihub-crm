@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -43,7 +44,7 @@ export async function GET(request) {
     let data;
     try {
       data = await cached(key, 45, () => computeGroupedAdvances({
-        level, subType, branch, from, to, party, status, documentId, page, limit,
+        level, subType, branch, from, to, party, status, documentId, page, limit, entity: sessionEntity(session),
       }), meta);
     } catch (err) {
       if (err instanceof Response) return err;
@@ -58,13 +59,14 @@ export async function GET(request) {
   }
 }
 
-async function computeGroupedAdvances({ level, subType, branch, from, to, party, status, documentId, page, limit }) {
+async function computeGroupedAdvances({ level, subType, branch, from, to, party, status, documentId, page, limit, entity }) {
     if (level === 1) {
       const rows = await Receivable.aggregate([
         { $match: { revenueCategory: CATEGORY } },
         ...buildReceivableGroupedStages(Transactions.collection.name, {
           level: 1,
           branch,
+          entity,
           from,
           to,
           subTypeField: "revenueSubType",
@@ -79,6 +81,7 @@ async function computeGroupedAdvances({ level, subType, branch, from, to, party,
           level: 2,
           category: CATEGORY,
           branch,
+          entity,
           from,
           to,
           subTypeField: "revenueSubType",
@@ -101,6 +104,7 @@ async function computeGroupedAdvances({ level, subType, branch, from, to, party,
         if (to) rowMatch.date.$lte = new Date(to);
       }
 
+      Object.assign(rowMatch, mergeBranchFilter(entity, rowMatch));
       const [rows, total] = await Promise.all([
         Advance.aggregate([
           { $match: rowMatch },
@@ -140,7 +144,7 @@ async function computeGroupedAdvances({ level, subType, branch, from, to, party,
       const closedPeriods = await loadClosedPeriodSnapshot();
       const rowsWithLock = rows.map((r) => ({
         ...r,
-        lockReason: blockReasonFromSnapshot(closedPeriods, r.account, r.date),
+        lockReason: blockReasonFromSnapshot(closedPeriods, r.account, r.date, entity),
       }));
 
       return { success: true, rows: rowsWithLock, total, page, limit };
@@ -150,6 +154,7 @@ async function computeGroupedAdvances({ level, subType, branch, from, to, party,
     if (subType) match.revenueSubType = subType;
     match.isCancelled = status === "Cancelled" ? true : { $ne: true };
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
     if (party) match["payer.label"] = { $regex: party, $options: "i" };
 
     const stages = [
@@ -173,7 +178,7 @@ async function computeGroupedAdvances({ level, subType, branch, from, to, party,
     const closedPeriods = await loadClosedPeriodSnapshot();
     const rows = pageRows.map((r) => ({
       ...r,
-      lockReason: blockReasonFromSnapshot(closedPeriods, null, r.createdAt || new Date()),
+      lockReason: blockReasonFromSnapshot(closedPeriods, null, r.createdAt || new Date(), entity),
     }));
 
     return { success: true, rows, total, page, limit };

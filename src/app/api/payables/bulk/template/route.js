@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — static Excel template download, no finance data
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";

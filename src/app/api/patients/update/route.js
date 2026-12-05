@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — populates payments.transactions on a document that is saved back — filtering the populate would drop the other books' payment refs from the shared patient
 import { withDB } from "@/lib/withDB";
 import { normalizePhone } from "@/lib/phone";
 import Patient from "@/models/Patient";

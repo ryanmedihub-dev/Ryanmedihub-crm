@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -33,6 +34,7 @@ export async function GET(request) {
       isCancelled: { $ne: true },
     };
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(sessionEntity(session), match));
     
     
     if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
@@ -94,6 +96,7 @@ export async function GET(request) {
       isCancelled: { $ne: true },
     };
     if (branch) advMatch.branch = branch;
+    Object.assign(advMatch, mergeBranchFilter(sessionEntity(session), advMatch));
     if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {
       advMatch["party.refId"] = new mongoose.Types.ObjectId(employeeId);
     }

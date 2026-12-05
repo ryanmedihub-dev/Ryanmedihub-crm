@@ -5,6 +5,7 @@ import Employee from "@/models/Employee";
 import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { checkPeriodLock } from "@/lib/periodLock";
+import { entityBranchFilter, entityOfBranch } from "@/lib/entities";
 import { INCENTIVE_PURPOSES } from "@/constants/incentivePurposes";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -35,10 +36,13 @@ export async function findOrCreateIncentivePayable({
     "period.month": period.month,
     "period.year": period.year,
     isCancelled: { $ne: true },
+    // One incentive payable per employee + month PER BOOKS: a Mumbai incentive must never
+    // fold into a Ryan payable (see docs/entity-separation/QUESTIONS.md, D4).
+    ...entityBranchFilter(entityOfBranch(branch)),
   }).session(session);
   if (existing) return existing;
 
-  const lockReason = await checkPeriodLock({ furtherMode: null, date: date || new Date() });
+  const lockReason = await checkPeriodLock({ furtherMode: null, date: date || new Date(), branch });
   if (lockReason) {
     throw new IncentiveError(423, { error: lockReason, periodLocked: true });
   }

@@ -30,7 +30,7 @@ export default function MethodField({
   const idConfig = paymentIdConfig(value.method);
 
   const options = withLegacyMethod(
-    methodOptions || getMethodOptions(category, { forEdit }),
+    methodOptions || getMethodOptions(category, { forEdit, branch }),
     value.method,
   );
 

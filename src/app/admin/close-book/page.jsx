@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { useToast } from "@/components/Toast";
-import { ACCOUNTS } from "@/constants/bankRouting";
+import { useSession } from "next-auth/react";
+import useMasterData from "@/lib/useMasterData";
+import { ENTITIES } from "@/lib/entities";
 import { METHOD_LABELS } from "@/constants/paymentMethods";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
@@ -26,9 +29,11 @@ import SmartSelect from "@/components/ui/SmartSelect";
 
 async function writeSheet({ filename, sheets }) {
   const { utils, writeFile } = await import("xlsx");
+  const books = await currentBooks();
+  filename = booksFileName(filename, books);
   const wb = utils.book_new();
   for (const { name, rows, colWidths } of sheets) {
-    const ws = utils.json_to_sheet(rows);
+    const ws = booksSheet(utils, rows, books);
     if (colWidths) ws["!cols"] = colWidths.map((w) => ({ wch: w }));
     utils.book_append_sheet(wb, ws, name);
   }
@@ -36,6 +41,16 @@ async function writeSheet({ filename, sheets }) {
 }
 
 const stamp = () => new Date().toISOString().slice(0, 10);
+
+// Which books this page closes: a fixed user's own, or the super-admin / owner switcher. The
+// Combined view is read-only for the close book (the API refuses close / reopen / openings).
+function useBooks() {
+  const { data: session } = useSession();
+  const { accountsForEntity } = useMasterData();
+  const books = session?.user?.activeEntity || session?.user?.entity || "RYAN";
+  const readOnly = books === "ALL";
+  return { books, readOnly, label: readOnly ? "Combined" : ENTITIES[books]?.label, accounts: accountsForEntity(books) };
+}
 
 function describeRow(r, account) {
   if (r.isSuspense) {
@@ -97,6 +112,7 @@ export default function CloseBookPage() {
   const toast = useToast();
   const [tab, setTab] = useState("ledger");
   const [showOpeningModal, setShowOpeningModal] = useState(false);
+  const { accounts, readOnly, label } = useBooks();
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -106,8 +122,13 @@ export default function CloseBookPage() {
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">Close Book</h1>
               <p className="text-gray-600 mt-1 text-sm">
-                Every rupee attributed to one of the {ACCOUNTS.length} accounts. Closing a period
+                Every rupee attributed to one of the {accounts.length} accounts. Closing a period
                 freezes its figures and locks edits to transactions dated inside it.
+              </p>
+              <p className="mt-1 text-sm text-gray-600">
+                {readOnly
+                  ? "Combined view — choose Ryan Medihub or La Dolce to close books."
+                  : `Closing ${label} books`}
               </p>
             </div>
             <button
@@ -155,7 +176,8 @@ export default function CloseBookPage() {
 }
 
 function AccountLedger({ toast }) {
-  const [account, setAccount] = useState(ACCOUNTS[0]);
+  const { accounts: bookAccounts } = useBooks();
+  const [account, setAccount] = useState(bookAccounts[0]);
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const [category, setCategory] = useState("");
@@ -311,7 +333,7 @@ function AccountLedger({ toast }) {
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <Field label="Account">
             <SmartSelect value={account} onChange={(e) => onFilter(setAccount)(e.target.value)} className={inputCls}>
-              {ACCOUNTS.map((a) => <option key={a} value={a}>{a}</option>)}
+              {bookAccounts.map((a) => <option key={a} value={a}>{a}</option>)}
             </SmartSelect>
           </Field>
           <Field label="From">
@@ -557,6 +579,7 @@ function BalanceSheet({ toast }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [closeTarget, setCloseTarget] = useState(null);
+  const { accounts: bookAccounts, readOnly } = useBooks();
   const [closedPeriods, setClosedPeriods] = useState([]);
   const [reopenTarget, setReopenTarget] = useState(null);
 
@@ -747,7 +770,7 @@ function BalanceSheet({ toast }) {
                           <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded bg-gray-100 text-gray-600 border border-gray-200">
                             <Lock className="w-3 h-3" /> Closed
                           </span>
-                        ) : (
+                        ) : readOnly ? null : (
                           <button
                             onClick={() => setCloseTarget(a.account)}
                             className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
@@ -767,12 +790,12 @@ function BalanceSheet({ toast }) {
                       <td className="px-4 py-3 text-right text-indigo-700">{formatCurrency(data.grandTotal.closingBalance)}</td>
                       <td className="px-4 py-3 text-right text-gray-600">{data.grandTotal.transactionCount}</td>
                       <td className="px-4 py-3 text-right">
-                        <button
+                        {!readOnly && <button
                           onClick={() => setCloseTarget("ALL")}
                           className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
                         >
                           Close All
-                        </button>
+                        </button>}
                       </td>
                     </tr>
                   )}
@@ -802,7 +825,7 @@ function BalanceSheet({ toast }) {
           toast={toast}
           from={from}
           to={to}
-          accounts={closeTarget === "ALL" ? ACCOUNTS : [closeTarget]}
+          accounts={closeTarget === "ALL" ? bookAccounts : [closeTarget]}
           onClose={() => setCloseTarget(null)}
           onDone={() => { setCloseTarget(null); load(); loadClosed(); }}
         />

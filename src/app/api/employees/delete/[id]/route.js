@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+// entity: exempt — reference guard must count finance refs in BOTH books before an employee (shared record) can be deleted
 import { getServerSession } from "next-auth/next";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";

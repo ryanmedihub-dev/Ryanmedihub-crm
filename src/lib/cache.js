@@ -1,9 +1,10 @@
 import { Redis } from "@upstash/redis";
+import { sessionEntity } from "@/lib/entities";
 
 const URL_ = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-const CACHE_VERSION = process.env.CACHE_VERSION || "v1";
+const CACHE_VERSION = process.env.CACHE_VERSION || "v2";
 const PREFIX = `ryan:${CACHE_VERSION}:`;
 
 const redis = URL_ && TOKEN ? new Redis({ url: URL_, token: TOKEN }) : null;
@@ -19,7 +20,7 @@ function markDegraded(err) {
 
 export function cacheKey(namespace, parts = {}, session = null) {
   const scope = session
-    ? `r=${session?.user?.role || "?"}|b=${session?.user?.branch || "?"}`
+    ? `r=${session?.user?.role || "?"}|b=${session?.user?.branch || "?"}|e=${sessionEntity(session)}`
     : "global";
   const flat = Object.keys(parts)
     .sort()

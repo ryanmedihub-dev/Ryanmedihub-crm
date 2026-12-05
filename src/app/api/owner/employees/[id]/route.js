@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import mongoose from "mongoose";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -35,7 +36,7 @@ export async function GET(req, { params }) {
     const meta = {};
     const key = cacheKey("owner", { route: "employees-detail", id, ...Object.fromEntries(searchParams) }, session);
     const data = await cached(key, 120, async () => {
-      const detail = await loadEmployeeDetail(employee, { from: dateFrom, to: dateTo, searchParams });
+      const detail = await loadEmployeeDetail(employee, { from: dateFrom, to: dateTo, searchParams, entity: sessionEntity(session) });
 
       return {
         success: true,

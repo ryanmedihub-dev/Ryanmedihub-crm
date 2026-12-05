@@ -1,6 +1,7 @@
 
 
 import mongoose from "mongoose";
+// entity: exempt — only reached through runGuards; receivable allocation is scoped via receivableAllocation's branch arg
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
 import Stock from "@/models/Stock";
@@ -100,7 +101,7 @@ export async function createTransplant({ payload, session: authSession }) {
     try {
       newTransaction = await withDbTransaction(async (dbSession) => {
         const [{ receivableId: resolvedReceivableId, receivableAllocations }] = await resolveReceivableAllocations({
-          patientId, method, itemAmounts: [txnData.amount], choice: receivableAllocationChoice, session: dbSession,
+          patientId, method, itemAmounts: [txnData.amount], choice: receivableAllocationChoice, session: dbSession, branch: resolvedBranch,
         });
         const [txn] = await Transactions.create(
           [{ ...txnData, receivableId: resolvedReceivableId, receivableAllocations }],
@@ -216,7 +217,7 @@ async function createLineItemRevenue({ category, payload, session: authSession }
     try {
       savedTransactions = await withDbTransaction(async (dbSession) => {
         const itemAmounts = items.map((item) => computeItemFinalAmount(item).itemFinalAmount);
-        const allocations = await resolveReceivableAllocations({ patientId, method, itemAmounts, choice: receivableAllocationChoice, session: dbSession });
+        const allocations = await resolveReceivableAllocations({ patientId, method, itemAmounts, choice: receivableAllocationChoice, session: dbSession, branch: resolvedBranch });
         return Transactions.create(buildTxnDocs(allocations), { session: dbSession, ordered: true });
       });
     } catch (allocationError) {

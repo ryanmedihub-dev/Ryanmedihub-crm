@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -36,7 +37,7 @@ export async function GET(request) {
     let data;
     try {
       data = await cached(key, 45, () => computeAccountTransfersList({
-        onlyCancelled, includeCancelled, branch, account, from, to, page, limit,
+        onlyCancelled, includeCancelled, branch, account, from, to, page, limit, entity: sessionEntity(session),
       }), meta);
     } catch (err) {
       if (err instanceof Response) return err;
@@ -51,7 +52,7 @@ export async function GET(request) {
   }
 }
 
-async function computeAccountTransfersList({ onlyCancelled, includeCancelled, branch, account, from, to, page, limit }) {
+async function computeAccountTransfersList({ onlyCancelled, includeCancelled, branch, account, from, to, page, limit, entity }) {
     const match = {};
     if (onlyCancelled) match.isCancelled = true;
     else if (!includeCancelled) match.isCancelled = { $ne: true };
@@ -78,12 +79,12 @@ async function computeAccountTransfersList({ onlyCancelled, includeCancelled, br
     }
 
     const [transfers, total] = await Promise.all([
-      AccountTransfer.find(match)
+      AccountTransfer.find(mergeBranchFilter(entity, match))
         .sort({ date: -1, createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
-      AccountTransfer.countDocuments(match),
+      AccountTransfer.countDocuments(mergeBranchFilter(entity, match)),
     ]);
 
     return { success: true, transfers, total, page, limit };

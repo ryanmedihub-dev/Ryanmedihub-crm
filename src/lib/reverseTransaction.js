@@ -1,4 +1,5 @@
 import Transactions from "@/models/Transactions";
+// entity: exempt — reversal rows copy the source branch; callers 404 sources outside the active books
 import Patient from "@/models/Patient";
 import Advance from "@/models/Advance";
 import { checkPeriodLock } from "@/lib/periodLock";
@@ -94,6 +95,7 @@ export async function reverseTransaction({
   const reversalLock = await checkPeriodLock({
     furtherMode: original.furtherMode,
     date: reversalDate,
+    branch: original.branch,
   });
   if (reversalLock) {
     throw new ReversalError(423, {

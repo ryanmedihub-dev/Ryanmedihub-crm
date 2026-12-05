@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch, scopedMerge } from "@/lib/entityContext";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -24,7 +25,7 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const userBranch = session.user.branch;
-    const query = userBranch && userBranch !== "All" ? { branch: userBranch } : {};
+    const query = scopedMerge(session, userBranch && userBranch !== "All" ? { branch: userBranch } : {});
 
     const dateRange = resolveDateRange(searchParams);
     const dateQuery = toDateQuery(dateRange);

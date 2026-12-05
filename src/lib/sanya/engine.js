@@ -157,7 +157,7 @@ export async function runSanyaTurn({ user, messages, emit, signal }) {
         const t0 = Date.now();
         let content;
         try {
-          const result = await runTool(name, args);
+          const result = await runTool(name, args, { entity: user?.entity });
           verify.push(result.verifyAt);
           content = JSON.stringify({ ...result.data, verifyAt: result.verifyAt });
           log.toolCalls.push({ name, args, ms: Date.now() - t0, ok: true, error: null });

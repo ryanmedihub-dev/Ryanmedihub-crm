@@ -1,3 +1,6 @@
+// Circular with entities.js on purpose; both only use each other inside function bodies.
+import { mergeBranchFilter, sessionEntity } from "./entities.js";
+
 export const MAIN_BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon"];
 
 export const COLLAB_BRANCHES = [
@@ -24,7 +27,14 @@ export const COLLAB_BRANCHES = [
 
 export const ALL_BRANCHES = [...MAIN_BRANCHES, ...COLLAB_BRANCHES];
 
-export function resolveBranchFilter(session, requestedBranch, field = "branch") {
+// { finance: true } additionally narrows the filter to the session's entity (Ryan / La Dolce).
+// Without it the behaviour is unchanged — patients, leads and HR are shared across entities.
+export function resolveBranchFilter(session, requestedBranch, field = "branch", { finance = false } = {}) {
+  const filter = branchFilterFor(session, requestedBranch, field);
+  return finance ? mergeBranchFilter(sessionEntity(session), filter, field) : filter;
+}
+
+function branchFilterFor(session, requestedBranch, field) {
   const userBranch = session?.user?.branch;
 
   if (userBranch === "Collab") {

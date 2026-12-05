@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch } from "@/lib/entityContext";
 import connectDB from "@/lib/db";
 import { periodLockResponse } from "@/lib/periodLock";
 import { backDateGuard } from "@/lib/backDateGuard";
@@ -34,7 +35,7 @@ export async function DELETE(req) {
 
     const transaction = await Transactions.findById(transactionId);
 
-    if (!transaction) {
+    if (!transaction || !canAccessBranch(session, transaction.branch)) {
       return NextResponse.json(
         { success: false, error: "Transaction not found" },
         { status: 404 }
@@ -51,7 +52,7 @@ export async function DELETE(req) {
       return NextResponse.json(locked.body, { status: locked.status });
     }
 
-    const cascade = await checkCascadeOnDelete(transaction);
+    const cascade = await checkCascadeOnDelete(transaction, null, session);
     if (cascade.blocked) {
       return NextResponse.json(
         { success: false, error: cascade.reasons.join(" "), cascadeBlocked: true },

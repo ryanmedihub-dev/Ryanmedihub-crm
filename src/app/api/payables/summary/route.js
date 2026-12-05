@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -34,7 +35,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "payables-summary", ...Object.fromEntries(searchParams) }, session);
     const data = await cached(key, 45, () => computePayablesSummary({
-      purpose, payeeKind, payeeRefId, payeeLabel, expenseSubType, branch, ageing,
+      purpose, payeeKind, payeeRefId, payeeLabel, expenseSubType, branch, ageing, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -45,7 +46,7 @@ export async function GET(request) {
   }
 }
 
-async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLabel, expenseSubType, branch, ageing }) {
+async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLabel, expenseSubType, branch, ageing, entity }) {
     const txCollection = Transactions.collection.name;
 
     const TOTALS_GROUP = {
@@ -65,7 +66,7 @@ async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLab
     
     if (ageing) {
       const [facet] = await Payable.aggregate([
-        { $match: { isCancelled: false, ...(branch ? { branch } : {}) } },
+        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }) },
         ...buildPayableAggregationStages(txCollection),
         {
           $facet: {
@@ -86,7 +87,7 @@ async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLab
 
     const sumMatch = async (match) => {
       const [agg] = await Payable.aggregate([
-        { $match: match },
+        { $match: mergeBranchFilter(entity, match) },
         ...buildPayableAggregationStages(txCollection),
         {
           $group: {
@@ -117,13 +118,13 @@ async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLab
 
     if (purpose) {
       overall = pickTotals((await Payable.aggregate([
-        { $match: baseMatch },
+        { $match: mergeBranchFilter(entity, baseMatch) },
         ...buildPayableAggregationStages(txCollection),
         { $group: { _id: null, ...TOTALS_GROUP } },
       ]))[0]);
     } else {
       const [facet] = await Payable.aggregate([
-        { $match: baseMatch },
+        { $match: mergeBranchFilter(entity, baseMatch) },
         ...buildPayableAggregationStages(txCollection),
         {
           $facet: {

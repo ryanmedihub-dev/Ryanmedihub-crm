@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accountChangeDenied, canAccessBranch, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../auth/[...nextauth]/route";
 import Transaction from "@/models/Transactions";
@@ -65,19 +66,23 @@ export async function PUT(req) {
     }
 
     const existingTransaction = await Transaction.findById(transactionId);
-    if (!existingTransaction) {
+    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
       return NextResponse.json(
         { error: "Transaction not found" },
         { status: 404 }
       );
     }
+    const entityError = writeDenied(session, branch || existingTransaction.branch);
+    if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
+    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch });
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const backDateError = backDateGuard(session.user.role, existingTransaction.date, date);
     if (backDateError) {
       return NextResponse.json(backDateError.body, { status: backDateError.status });
     }
 
-    const locked = await periodLockResponse(existingTransaction, { date, furtherMode });
+    const locked = await periodLockResponse(existingTransaction, { date, furtherMode, branch });
     if (locked) {
       return NextResponse.json(locked.body, { status: locked.status });
     }

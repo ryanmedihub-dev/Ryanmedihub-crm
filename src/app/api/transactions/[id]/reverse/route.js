@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessBranch } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -29,6 +30,11 @@ export async function POST(request, { params }) {
     await connectDB();
 
     const { id } = await params;
+    const target = await Transactions.findById(id).select("branch").lean();
+    if (!target || !canAccessBranch(session, target.branch)) {
+      return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
+    }
+
     const body = await request.json();
     const { reason, remarks, date, amount } = body;
 
@@ -111,7 +117,7 @@ export async function GET(request, { params }) {
     const { id } = await params;
 
     const original = await Transactions.findById(id).lean();
-    if (!original) {
+    if (!original || !canAccessBranch(session, original.branch)) {
       return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
     }
 

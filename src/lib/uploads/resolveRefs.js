@@ -1,6 +1,7 @@
 
 
 import Employee from "@/models/Employee";
+// entity: exempt — resolves shared payees / patients; per-row entity is enforced in validatePipeline
 import Vendor from "@/models/Vendor";
 import Patient from "@/models/Patient";
 import Payable, { MONTHLY_PAYABLE_PURPOSES } from "@/models/Payable";

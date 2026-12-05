@@ -17,7 +17,7 @@ const PARTY_KINDS = [
 ];
 
 export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, payable = null, toast }) {
-  const { accounts, getExpenseTypes } = useMasterData();
+  const { accountsFor, getExpenseTypes } = useMasterData();
   const SUBTYPES = getExpenseTypes("Borrowings");
   const isRepayment = mode === "OUT";
   const isTranche = mode === "IN" && !!payable;
@@ -368,7 +368,7 @@ export default function RecordBorrowingModal({ open, onClose, onSuccess, mode, p
                     className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-gray-400 hover:border-gray-300 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
                   >
                     <option value="">Select account...</option>
-                    {accounts.map((acc) => (
+                    {accountsFor(branch).map((acc) => (
                       <option key={acc} value={acc}>
                         {acc}
                       </option>

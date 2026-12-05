@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -34,7 +35,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "borrowings-list", ...Object.fromEntries(searchParams) }, session);
     const data = await cached(key, 45, () => computeBorrowingsList({
-      account, direction, payableId, branch, from, to, includeCancelled, party, page, limit,
+      account, direction, payableId, branch, from, to, includeCancelled, party, page, limit, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -45,7 +46,7 @@ export async function GET(request) {
   }
 }
 
-async function computeBorrowingsList({ account, direction, payableId, branch, from, to, includeCancelled, party, page, limit }) {
+async function computeBorrowingsList({ account, direction, payableId, branch, from, to, includeCancelled, party, page, limit, entity }) {
     const match = {};
     if (!includeCancelled) match.isCancelled = { $ne: true };
     if (party) match["party.label"] = { $regex: party, $options: "i" };
@@ -53,6 +54,7 @@ async function computeBorrowingsList({ account, direction, payableId, branch, fr
     if (direction && ["IN", "OUT"].includes(direction)) match.direction = direction;
     if (payableId) match.payableId = payableId;
     if (branch) match.branch = branch;
+    Object.assign(match, mergeBranchFilter(entity, match));
     if (from || to) {
       match.date = {};
       if (from) match.date.$gte = new Date(from);
