@@ -91,6 +91,8 @@ pm2 startup systemd -u storage --hp /home/storage   # run the command it prints
 curl -s http://127.0.0.1:4100/health                # {"ok":true,"freeBytes":...}
 ```
 
+> **Why `script: "node"` + `interpreter: "none"`:** with the usual `script: "src/server.js"`, pm2 starts it through its own wrapper, so `process.argv[1]` is pm2's file. `server.js` only calls `app.listen()` when `import.meta.url` matches `argv[1]`, so the process stays up but never listens. Launching `node` itself keeps `argv[1]` = `src/server.js`. Don't "simplify" it back.
+
 Logs: `sudo -u storage pm2 logs crm-storage`. Restart after a code update: `sudo -u storage pm2 restart crm-storage`.
 
 ## 6. Nginx site + HTTPS

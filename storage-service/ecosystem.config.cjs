@@ -1,5 +1,7 @@
 // pm2 start ecosystem.config.cjs   (run as the `storage` user, from this folder)
-// Matches the live server: pm2 runs `node --env-file=.env src/server.js` directly.
+// Runs plain `node` (interpreter: "none") instead of pm2's ProcessContainer wrapper:
+// under the wrapper process.argv[1] is pm2's file, so server.js's
+// `import.meta.url === argv[1]` main-check fails and app.listen() never runs.
 module.exports = {
   apps: [
     {
