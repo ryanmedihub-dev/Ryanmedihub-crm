@@ -5,8 +5,11 @@ import { accountEntitySync } from "@/lib/masterData";
 import {
   CROSS_ENTITY_SETTLEMENT_ERROR, ENTITIES, ENTITY, ENTITY_COOKIE, branchAllowed, defaultEntityFor,
   entityBranchFilter, entityOfBranch, isMultiEntityRole, mergeBranchFilter, parseEntity, sameEntity, sessionEntity,
-  tagUsableBy,
+  entityWriteBypassed, tagUsableBy,
 } from "@/lib/entities";
+
+// Who, for the ENTITY_WRITE_ENFORCE=false warn line.
+const who = (session) => ({ user: session?.user?.email || session?.user?.id || null, role: session?.user?.role });
 
 // Fixed-entity users: their own entity — the cookie is never trusted for them.
 // super-admin / owner: the switcher cookie, default ALL.
@@ -58,7 +61,10 @@ export function writeDenied(session, ...branches) {
     for (const b of branches) assertWritableBranch(session, b);
     return null;
   } catch (e) {
-    if (e instanceof EntityError) return e.message;
+    if (e instanceof EntityError) {
+      if (entityWriteBypassed("writeDenied", { ...who(session), branch: branches.join(",") })) return null;
+      return e.message;
+    }
     throw e;
   }
 }
@@ -68,6 +74,11 @@ export function writeDenied(session, ...branches) {
 // 404 when the user can't see the existing doc, 403 when they can't write the new entry's
 // branch, 400 when the two sit in different books (applies to super-admin too).
 export function settlementDenied(session, { docBranch, entryBranch, notFound = "Not found" }) {
+  const denied = settlementCheck(session, docBranch, entryBranch, notFound);
+  if (denied && entityWriteBypassed("settlementDenied", { ...who(session), branch: `${docBranch}->${entryBranch}` })) return null;
+  return denied;
+}
+function settlementCheck(session, docBranch, entryBranch, notFound) {
   if (!canAccessBranch(session, docBranch)) return { status: 404, error: notFound };
   const denied = writeDenied(session, entryBranch);
   if (denied) return { status: 403, error: denied };
@@ -97,10 +108,11 @@ export function accountDenied(account, branch) {
   const tag = accountEntitySync(account);
   const books = entityOfBranch(branch);
   if (tagUsableBy(tag, books)) return null;
+  if (entityWriteBypassed("accountDenied", { branch, account })) return null;
   return `${account} is a ${ENTITIES[tag]?.label || tag} account; this entry belongs to ${ENTITIES[books].label}.`;
 }
 
-// Edits: only re-check the account when the account or the branch actually changes, so editing
+// Edits (bypassed through accountDenied when ENTITY_WRITE_ENFORCE=false): only re-check the account when the account or the branch actually changes, so editing
 // e.g. the amount of an already mis-routed legacy row is not blocked (PHASE0 D2).
 export function accountChangeDenied(existing, { account, branch } = {}) {
   const nextAccount = account !== undefined ? account : existing.furtherMode ?? existing.account;

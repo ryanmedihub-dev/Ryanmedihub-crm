@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   ENTITY, entityOfBranch, branchesOfEntity, entityBranchFilter, mergeBranchFilter,
-  branchAllowed, isMultiEntityRole, defaultEntityFor, parseEntity, sessionEntity,
+  branchAllowed, isMultiEntityRole, defaultEntityFor, parseEntity, sessionEntity, entityWriteBypassed,
 } from "./entities.js";
 import { ALL_BRANCHES } from "./branches.js";
 
@@ -77,5 +77,37 @@ assert.equal(sessionEntity({ user: { role: "admin", entity: "LADOLCE" } }), "LAD
 assert.equal(sessionEntity({ user: { role: "reception", branch: "Mumbai" } }), "LADOLCE");
 assert.equal(sessionEntity(null), "RYAN");
 assert.equal(ENTITY.ALL, "ALL");
+
+// HOTFIX switch: ENTITY_WRITE_ENFORCE
+{
+  const warns = [];
+  const origWarn = console.warn;
+  console.warn = (line) => warns.push(line);
+  const info = { user: "a@b.c", role: "sales", branch: "Mumbai", account: "HDFC Skin", route: "/api/x" };
+  const readsBefore = [entityBranchFilter("LADOLCE"), entityBranchFilter("RYAN"), mergeBranchFilter("LADOLCE", { a: 1 })];
+  try {
+    for (const v of [undefined, "", "true", "TRUE", "0", "no"]) {
+      if (v === undefined) delete process.env.ENTITY_WRITE_ENFORCE; else process.env.ENTITY_WRITE_ENFORCE = v;
+      assert.equal(entityWriteBypassed("writeDenied", info), false, `enforced when ${v}`);
+    }
+    assert.equal(warns.length, 0);
+
+    process.env.ENTITY_WRITE_ENFORCE = "false";
+    assert.equal(entityWriteBypassed("accountDenied", info), true);
+    assert.equal(warns.length, 1);
+    assert.deepEqual(JSON.parse(warns[0]), { entityWriteBypass: true, rule: "accountDenied", ...info });
+    assert.deepEqual(JSON.parse((entityWriteBypassed("writeDenied"), warns[1])), {
+      entityWriteBypass: true, rule: "writeDenied", user: null, role: null, branch: null, account: null, route: null,
+    });
+
+    // reads unchanged while bypassing
+    assert.deepEqual([entityBranchFilter("LADOLCE"), entityBranchFilter("RYAN"), mergeBranchFilter("LADOLCE", { a: 1 })], readsBefore);
+    assert.equal(branchAllowed("RYAN", "Mumbai"), false);
+    assert.equal(branchAllowed("LADOLCE", "Delhi"), false);
+  } finally {
+    console.warn = origWarn;
+    delete process.env.ENTITY_WRITE_ENFORCE;
+  }
+}
 
 console.log("entities.test.mjs: all assertions passed");

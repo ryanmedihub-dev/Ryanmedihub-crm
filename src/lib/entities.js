@@ -62,6 +62,18 @@ export function tagUsableBy(tag, entity) {
   return !entity || entity === ENTITY.ALL || tag === SHARED || tag === entity;
 }
 
+// HOTFIX emergency switch: ENTITY_WRITE_ENFORCE="false" turns the entity WRITE checks
+// (entityContext writeDenied / accountDenied / settlementDenied) into a logged allow.
+// Read filters and the period lock never look at it. Returns true when the check is bypassed.
+export function entityWriteBypassed(rule, { user, role, branch, account, route } = {}) {
+  if (process.env.ENTITY_WRITE_ENFORCE !== "false") return false;
+  console.warn(JSON.stringify({
+    entityWriteBypass: true, rule, user: user ?? null, role: role ?? null,
+    branch: branch ?? null, account: account ?? null, route: route ?? null,
+  }));
+  return true;
+}
+
 export function isMultiEntityRole(role) {
   return role === "super-admin" || role === "owner";
 }
