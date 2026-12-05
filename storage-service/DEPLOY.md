@@ -85,7 +85,7 @@ The key never goes into git, Slack, or `NEXT_PUBLIC_*` variables.
 
 ```bash
 cd /opt/crm-storage
-sudo -u storage pm2 start ecosystem.config.cjs
+sudo -u storage pm2 start ecosystem.config.cjs   # runs `node --env-file=.env src/server.js` (interpreter none, fork, 1 instance, 300M cap)
 sudo -u storage pm2 save
 pm2 startup systemd -u storage --hp /home/storage   # run the command it prints
 curl -s http://127.0.0.1:4100/health                # {"ok":true,"freeBytes":...}
@@ -96,7 +96,7 @@ Logs: `sudo -u storage pm2 logs crm-storage`. Restart after a code update: `sudo
 ## 6. Nginx site + HTTPS
 
 ```bash
-# CORS origin in the file is https://www.ryanmedihub.com (the CRM) — edit it if that changes.
+# CORS: the `map $http_origin` at the top allows https://ryanmedihub.com and https://www.ryanmedihub.com — edit it if the CRM's domain changes.
 cp /opt/crm-storage/nginx/files.conf /etc/nginx/sites-available/files.ryanmedihub.com
 ln -s /etc/nginx/sites-available/files.ryanmedihub.com /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
