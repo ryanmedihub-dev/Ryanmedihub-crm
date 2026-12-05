@@ -59,15 +59,17 @@ async function revenueFacet(branch, from, to, prevFrom, prevTo, entity) {
   };
 }
 
-async function surgeriesFacet(branch, from, to, prevFrom, prevTo) {
-  const branchFilter = branch === "All" ? {} : { "personal.branch": branch };
+// Patient records stay shared; the surgery counts follow the books view (Combined → all branches).
+async function surgeriesFacet(branch, from, to, prevFrom, prevTo, entity) {
+  const branchFilter = mergeBranchFilter(entity, branch === "All" ? {} : { "personal.branch": branch }, "personal.branch");
+  const viewFilter = mergeBranchFilter(entity, {}, "personal.branch");
   const [row] = await Patient.aggregate([
     {
       $facet: {
         current: [{ $match: { ...branchFilter, "surgery.surgeryDate": { $gte: from, $lte: to } } }, { $count: "count" }],
         previous: [{ $match: { ...branchFilter, "surgery.surgeryDate": { $gte: prevFrom, $lte: prevTo } } }, { $count: "count" }],
         byBranch: [
-          { $match: { "surgery.surgeryDate": { $gte: from, $lte: to } } },
+          { $match: { ...viewFilter, "surgery.surgeryDate": { $gte: from, $lte: to } } },
           { $group: { _id: "$personal.branch", count: { $sum: 1 } } },
         ],
       },
@@ -168,7 +170,7 @@ export const GET = withCallbyRoute(async (req, session) => {
   const data = await cached(key, 60, async () => {
     const [revenue, surgeries, funnel, attention, performers] = await Promise.all([
       revenueFacet(branch, from, to, prevFrom, prevTo, sessionEntity(session)),
-      surgeriesFacet(branch, from, to, prevFrom, prevTo),
+      surgeriesFacet(branch, from, to, prevFrom, prevTo, sessionEntity(session)),
       compactFunnel(from, to),
       attentionSummary(),
       topBottomPerformers(),

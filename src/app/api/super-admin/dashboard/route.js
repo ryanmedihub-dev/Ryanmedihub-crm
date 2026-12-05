@@ -25,8 +25,12 @@ export async function POST(req) {
     const fromDate = new Date(from);
     const toDate   = new Date(to);
 
-    const patientBranchFilter = branch === "All" ? {} : { "personal.branch": branch };
-    const txBranchFilter      = mergeBranchFilter(sessionEntity(session), branch === "All" ? {} : { branch });
+    // Patient records stay shared; only these counts follow the books view (Ryan / La Dolce →
+    // that view's branches, Combined → all). Leads are NOT split: they carry no clinic (mostly
+    // location "India" / "Website Popup (…)"), so totalLeads is always the all-books count.
+    const entity = sessionEntity(session);
+    const patientBranchFilter = mergeBranchFilter(entity, branch === "All" ? {} : { "personal.branch": branch }, "personal.branch");
+    const txBranchFilter      = mergeBranchFilter(entity, branch === "All" ? {} : { branch });
 
     const patientStatsPromise = Patient.aggregate([
       { $facet: {

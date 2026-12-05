@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from "react";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
-import { ALL_BRANCHES } from "@/lib/branches";
+import { useSession } from "next-auth/react";
+import { branchesOfEntity } from "@/lib/entities";
 import {
   Download,
   Filter,
@@ -37,7 +38,6 @@ import SmartSelect from "@/components/ui/SmartSelect";
 import { Segmented, SearchField, FilterField, MoreFiltersButton, ClearButton, AdvancedFilters, selectClass } from "@/components/reports/FilterBar";
 import { buttonClass, inputClass } from "@/components/ui";
 
-const BRANCHES = ["All", ...ALL_BRANCHES];
 
 const DATE_PRESETS = [
   { label: "Today", value: "today" },
@@ -488,6 +488,9 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function SuperAdminReportsPage() {
+  // Branch chips follow the books view: Ryan / La Dolce → that view's branches, Combined → all.
+  const { data: session } = useSession();
+  const BRANCHES = ["All", ...branchesOfEntity(session?.user?.activeEntity || session?.user?.entity)];
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingId, setLoadingId] = useState(null);
   const [toast, setToast] = useState(null);

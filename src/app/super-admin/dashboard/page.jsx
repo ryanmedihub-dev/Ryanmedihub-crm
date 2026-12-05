@@ -8,6 +8,7 @@ import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import { Button, ErrorState, Skeleton, inputClass } from "@/components/ui";
 import SmartSelect from "@/components/ui/SmartSelect";
 import { ALL_BRANCHES } from "@/lib/branches";
+import { useSession } from "next-auth/react";
 
 const PERIODS = [
   { id: "today", label: "Today", prev: "yesterday" },
@@ -167,6 +168,11 @@ function DashboardSkeleton() {
 /* ── page ────────────────────────────────────────────────── */
 
 export default function SuperAdminDashboard() {
+  // Ryan / La Dolce view: patient counts follow the books, leads cannot (no clinic on a lead),
+  // so leads stay all-books and the lead-to-surgery rate is not shown.
+  const { data: session } = useSession();
+  const books = session?.user?.activeEntity || session?.user?.entity;
+  const singleBooks = books === "RYAN" || books === "LADOLCE";
   const [branch, setBranch] = useState("All");
   const [period, setPeriod] = useState("30d");
   const [custom, setCustom] = useState({ from: "", to: "" });
@@ -234,8 +240,8 @@ export default function SuperAdminDashboard() {
     : PERIODS.find((x) => x.id === period)?.label;
   const scope = `${periodText} · ${branch === "All" ? "All branches" : branch}`;
 
-  const conversion = pct(d.surgeries, d.totalLeads);
-  const prevConversion = p ? pct(p.surgeries, p.totalLeads) : undefined;
+  const conversion = singleBooks ? null : pct(d.surgeries, d.totalLeads);
+  const prevConversion = singleBooks ? undefined : p ? pct(p.surgeries, p.totalLeads) : undefined;
 
   const perDay = d.perDay || [];
   const activeDays = perDay.filter((x) => x.total > 0);
@@ -243,7 +249,7 @@ export default function SuperAdminDashboard() {
   const avgDay = perDay.length ? (d.totalAmount || 0) / perDay.length : 0;
 
   const funnel = [
-    { label: "Leads", value: d.totalLeads || 0 },
+    { label: singleBooks ? "Leads (all books)" : "Leads", value: d.totalLeads || 0, shared: singleBooks },
     { label: "Appointments", value: d.appointments || 0 },
     { label: "Visited", value: d.visited || 0 },
     { label: "Ready for surgery", value: d.converted || 0 },
@@ -320,12 +326,12 @@ export default function SuperAdminDashboard() {
                 <Kpi label="Surgeries" value={num(d.surgeries)}
                   delta={<Delta cur={d.surgeries} prev={pv("surgeries")} prevLabel={prevLabel} />}
                   sub={`${num(d.converted)} more marked ready`} />
-                <Kpi label="New leads" value={num(d.totalLeads)}
+                <Kpi label={singleBooks ? "New leads (all books)" : "New leads"} value={num(d.totalLeads)}
                   delta={<Delta cur={d.totalLeads} prev={pv("totalLeads")} prevLabel={prevLabel} />}
                   sub={`${num(d.appointments)} appointments booked`} />
-                <Kpi label="Lead to surgery" value={`${conversion}%`}
-                  delta={<Delta cur={conversion} prev={prevConversion} prevLabel={prevLabel} />}
-                  sub={`${num(d.notConverted)} marked not converted`} />
+                <Kpi label="Lead to surgery" value={singleBooks ? "—" : `${conversion}%`}
+                  delta={singleBooks ? null : <Delta cur={conversion} prev={prevConversion} prevLabel={prevLabel} />}
+                  sub={singleBooks ? "Leads aren't split by books" : `${num(d.notConverted)} marked not converted`} />
               </div>
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -402,7 +408,7 @@ export default function SuperAdminDashboard() {
                           </div>
                           <span className="text-right text-sm font-semibold tabular-nums text-gray-900">{num(f.value)}</span>
                           <span className="hidden text-right text-xs tabular-nums text-gray-500 sm:block">
-                            {before ? (before.value ? `${pct(f.value, before.value)}% of above` : "None above") : "Start"}
+                            {before ? (before.shared ? "—" : before.value ? `${pct(f.value, before.value)}% of above` : "None above") : "Start"}
                           </span>
                         </li>
                       );

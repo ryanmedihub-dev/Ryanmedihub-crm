@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
@@ -28,6 +29,11 @@ const RULE_LEVEL = { overdueFollowUps: 2, interestedNoCall: 3, bookingDoneStale:
 
 export default function OwnerDashboard() {
   const router = useRouter();
+  // Ryan / La Dolce view: surgeries follow the books; callby leads carry no clinic, so the lead
+  // tiles stay all-books and say so.
+  const { data: session } = useSession();
+  const books = session?.user?.activeEntity || session?.user?.entity;
+  const leadsNote = books === "RYAN" || books === "LADOLCE" ? " (all books)" : "";
   const [filterState, setFilterState] = useState(null);
 
   const branch = filterState?.filters.branch ?? "All";
@@ -85,7 +91,7 @@ export default function OwnerDashboard() {
       onDrill: () => router.push("/owner/finance/transactions"),
     },
     {
-      label: "Leads Created",
+      label: `Leads Created${leadsNote}`,
       value: loading ? "—" : fmt(leadsCreated?.value),
       rawValue: loading ? null : leadsCreated?.value, format: "num",
       sub: dateRange,
@@ -95,7 +101,7 @@ export default function OwnerDashboard() {
     {
       label: "Conversion Rate",
       value: loading ? "—" : conversionPct == null ? "—" : `${conversionPct}%`,
-      sub: "Leads → Converted",
+      sub: `Leads → Converted${leadsNote}`,
       kind: conversionPct >= 20 ? "good" : "warn",
       onDrill: () => router.push("/owner/statistics"),
     },
@@ -215,7 +221,7 @@ export default function OwnerDashboard() {
               )}
             </Card>
 
-            <Card title="Conversion Funnel" subtitle="Compact view — see Statistics for the full breakdown" actions={<Link href="/owner/statistics" className="btn">Open →</Link>}>
+            <Card title={`Conversion Funnel${leadsNote}`} subtitle="Compact view — see Statistics for the full breakdown" actions={<Link href="/owner/statistics" className="btn">Open →</Link>}>
               {loading ? (
                 <Skeleton variant="chart" />
               ) : funnel.error ? (
