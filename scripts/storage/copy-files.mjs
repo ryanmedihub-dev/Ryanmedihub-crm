@@ -4,20 +4,36 @@
 //   node --env-file=.env scripts/storage/copy-files.mjs --apply      # copy + verify (resumable)
 //   … --apply --limit 20      # first 20 pending assets (rehearsal)
 //   … --apply --retry-failed  # also retry assets marked failed
+//   … --orphans               # Cloudinary files NOT referenced in the DB → ryan-clinic/_orphans/…
+//                               (own state file; never writes mapping.json, so rewrite-urls ignores them)
 //
 // Reads out/inventory.json. Progress in out/copy-state.json (saved after every
 // file; re-runs skip done ones). Writes out/mapping.json for rewrite-urls.mjs.
 import { v2 as cloudinary } from "cloudinary";
 import crypto from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   flag, opt, readJson, writeJson, requireEnv, CLOUD, storage, sniffExt, targetKey, withSuffix,
 } from "./_common.mjs";
 
 const APPLY = flag("--apply");
+const ORPHANS = flag("--orphans");
+const STATE = ORPHANS ? "copy-state-orphans.json" : "copy-state.json";
 const LIMIT = Number(opt("--limit", "0")) || Infinity;
 const CONCURRENCY = 4;
 const ATTEMPTS = 3;
 const out = (s = "") => console.log(s);
+
+// nginx limits /v1/ to 10 req/s per IP (files.conf, burst 20) and answers 503 above it.
+// Space every storage request ≥ 125 ms apart (8 req/s) across all workers.
+const RATE = 8;
+let nextSlot = 0;
+async function paced() {
+  const now = Date.now();
+  const wait = nextSlot - now;
+  nextSlot = Math.max(now, nextSlot) + 1000 / RATE;
+  if (wait > 0) await sleep(wait);
+}
 
 requireEnv("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET");
 cloudinary.config({
@@ -32,11 +48,13 @@ const S = APPLY ? storage() : null;
 
 let state;
 try {
-  state = readJson("copy-state.json");
+  state = readJson(STATE);
 } catch {
   state = { assets: {}, keys: {} };
 }
-const save = () => writeJson("copy-state.json", state);
+const save = () => writeJson(STATE, state);
+const keyFor = (a, ext) =>
+  targetKey(ORPHANS ? a.publicId.replace(/^ryan-clinic\//, "ryan-clinic/_orphans/") : a.publicId, ext);
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const extOf = (s) => {
@@ -84,17 +102,19 @@ async function copyOne(id, a) {
   const { buf, method } = await download(a);
   const ext = sniffExt(buf);
   if (!ext) throw Object.assign(new Error("unsupported file type (magic bytes)"), { permanent: true });
-  const key = reserveKey(id, targetKey(a.publicId, ext));
+  const key = reserveKey(id, keyFor(a, ext));
   const hash = sha256(buf);
 
   const fd = new FormData();
   fd.append("key", key);
   fd.append("file", new Blob([buf]), key.split("/").pop());
+  await paced();
   const up = await fetch(S.upload, { method: "POST", headers: S.auth, body: fd, signal: AbortSignal.timeout(120_000) });
   const body = await up.json().catch(() => ({}));
   if (up.status === 409) throw Object.assign(new Error(`409 a different file already exists at ${key}`), { permanent: true });
   if (up.status !== 201 && up.status !== 200) throw new Error(`upload ${up.status} ${body.error || ""}`.trim());
 
+  await paced();
   const head = await fetch(`${S.upload}/${key}`, { method: "HEAD", headers: S.auth, signal: AbortSignal.timeout(60_000) });
   const size = Number(head.headers.get("content-length"));
   const remoteSha = head.headers.get("x-sha256");
@@ -105,7 +125,9 @@ async function copyOne(id, a) {
 }
 
 // ── Plan ───────────────────────────────────────────────────────────────────
-const all = Object.entries(inventory.assets);
+const all = ORPHANS
+  ? inventory.orphans.map((o) => [`${o.resourceType}:${o.publicId}`, { ...o, urls: [] }])
+  : Object.entries(inventory.assets);
 const pending = all
   .filter(([id]) => !["done", "missing"].includes(state.assets[id]?.status))
   .filter(([id]) => flag("--retry-failed") || state.assets[id]?.status !== "failed")
@@ -120,7 +142,7 @@ if (!APPLY) {
   let collisions = 0;
   for (const [id, a] of pending) {
     const guess = a.resourceType === "raw" ? "pdf" : ({ jpeg: "jpg" }[formatOf(a)] || formatOf(a) || "jpg");
-    let key = state.assets[id]?.key || targetKey(a.publicId, guess);
+    let key = state.assets[id]?.key || keyFor(a, guess);
     if (planned.has(key)) {
       collisions++;
       key = withSuffix(key, 2);
@@ -151,6 +173,7 @@ async function worker() {
       } catch (e) {
         lastErr = e;
         if (e.permanent) break;
+        if (attempt < ATTEMPTS) await sleep(3000 * attempt);
       }
     }
     if (lastErr) state.assets[id] = { ...state.assets[id], status: lastErr.missing ? "missing" : "failed", error: lastErr.message, publicId: a.publicId };
@@ -168,7 +191,7 @@ for (const [id, a] of all) {
   if (s?.status !== "done") continue;
   for (const url of a.urls) mapping[url] = { newUrl: s.url, key: s.key, bytes: s.bytes, sha256: s.sha256, method: s.method, oldPublicId: a.publicId };
 }
-writeJson("mapping.json", mapping);
+if (!ORPHANS) writeJson("mapping.json", mapping);
 
 const vals = all.map(([id]) => state.assets[id]).filter(Boolean);
 const failed = all.filter(([id]) => state.assets[id]?.status === "failed");

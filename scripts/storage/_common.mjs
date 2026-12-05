@@ -30,8 +30,17 @@ export function readJson(file) {
 export function writeJson(file, data) {
   const abs = path.isAbsolute(file) ? file : path.join(OUT, file);
   fs.writeFileSync(`${abs}.tmp`, JSON.stringify(data, null, 1));
-  fs.renameSync(`${abs}.tmp`, abs);
-  return abs;
+  // Windows: rename fails with EPERM/EBUSY while anything (antivirus, indexer, a
+  // reader) has the target open for a moment. Retry for up to ~5 s.
+  for (let i = 0; ; i++) {
+    try {
+      fs.renameSync(`${abs}.tmp`, abs);
+      return abs;
+    } catch (e) {
+      if (i >= 100 || !["EPERM", "EBUSY", "EACCES"].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
 }
 
 export function requireEnv(...names) {
