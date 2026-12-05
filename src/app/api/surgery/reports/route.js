@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Patient from "@/models/Patient";
 import { requireSession, resolveBranchScope } from "@/lib/apiGuard";
+import { todayISTKey } from "@/lib/owner/dates";
 
 const ALLOWED_ROLES = ["super-admin", "admin", "surgery", "owner"];
 
@@ -36,8 +37,8 @@ export async function GET(req) {
       firstDay.setHours(0, 0, 0, 0);
       dateFilter = { $gte: firstDay };
     } else if (dateRange === "This Month") {
-      const today = new Date();
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      // 00:00 IST on the 1st (server is UTC: local getters gave 05:30 IST).
+      const firstDay = new Date(`${todayISTKey().slice(0, 8)}01T00:00:00+05:30`);
       dateFilter = { $gte: firstDay };
     }
 

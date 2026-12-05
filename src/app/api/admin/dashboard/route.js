@@ -8,6 +8,7 @@ import { SETTLEMENT_EXCLUSION } from "@/constants/bankRouting";
 import { unsettledMethodsSync } from "@/lib/masterData";
 import { cacheKey, cached } from "@/lib/cache";
 import { requireAdmin } from "@/lib/apiGuard";
+import { todayISTKey } from "@/lib/owner/dates";
 
 const VALID_BRANCHES = ["All", ...ALL_BRANCHES];
 
@@ -70,7 +71,9 @@ const handler = async (req) => {
     last30DaysStart.setDate(actualToday.getDate() - 29);
     last30DaysStart.setHours(0, 0, 0, 0);
 
-    const thisMonthStart = new Date(actualToday.getFullYear(), actualToday.getMonth(), 1, 0, 0, 0, 0);
+    // 00:00 IST on the 1st. The server runs in UTC, so local getters gave 05:30 IST (and the
+    // previous month until 05:30 IST on the 1st).
+    const thisMonthStart = new Date(`${todayISTKey().slice(0, 8)}01T00:00:00+05:30`);
 
     const branchFilter = branch === "All" ? {} : { "personal.branch": branch };
     const branchFilterTx = mergeBranchFilter(sessionEntity(session), branch === "All" ? {} : { branch: branch });

@@ -179,11 +179,24 @@ export default function CloseBookPage() {
 }
 
 function AccountLedger({ toast }) {
-  const { accounts: bookAccounts, ready } = useBooks();
+  const { accounts: bookAccounts, ready, books } = useBooks();
+  // Other-books accounts that hold these books' rows (server-flagged `misrouted`): readable
+  // here, listed in their own group, never closable.
+  const [misrouted, setMisrouted] = useState([]);
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    fetch("/api/close-book/accounts")
+      .then((r) => r.json())
+      .then((d) => { if (!cancelled) setMisrouted((d.rows || []).filter((r) => r.misrouted).map((r) => r.key)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [ready, books]);
   // The list changes once the session / master data load (and on a books switch): a pick that
   // is not in it falls back to the first account, so the select and the fetch never disagree.
   const [picked, setAccount] = useState("");
-  const account = bookAccounts.includes(picked) ? picked : bookAccounts[0] || "";
+  const account = bookAccounts.includes(picked) || misrouted.includes(picked) ? picked : bookAccounts[0] || "";
+  const isMisrouted = misrouted.includes(account);
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const [category, setCategory] = useState("");
@@ -339,8 +352,19 @@ function AccountLedger({ toast }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <Field label="Account">
-            <SmartSelect value={account} onChange={(e) => onFilter(setAccount)(e.target.value)} className={inputCls}>
+            {/* Native while mis-routed accounts are listed: the searchable list has no group headers. */}
+            <SmartSelect
+              value={account}
+              onChange={(e) => onFilter(setAccount)(e.target.value)}
+              className={inputCls}
+              searchable={misrouted.length ? false : undefined}
+            >
               {bookAccounts.map((a) => <option key={a} value={a}>{a}</option>)}
+              {misrouted.length > 0 && (
+                <optgroup label="Other books — mis-routed">
+                  {misrouted.map((a) => <option key={a} value={a}>{a}</option>)}
+                </optgroup>
+              )}
             </SmartSelect>
           </Field>
           <Field label="From">
@@ -411,7 +435,13 @@ function AccountLedger({ toast }) {
         </Notice>
       )}
 
-      {data && !data.openingBalanceSeeded && !data.openingCarriedForward && (
+      {data && isMisrouted && (
+        <Notice>
+          <b>{account}</b> belongs to the other books. It is listed because some of these books&apos;
+          rows were posted to it; it is read-only here. Fix those rows&apos; account or branch.
+        </Notice>
+      )}
+      {data && !isMisrouted && !data.openingBalanceSeeded && !data.openingCarriedForward && (
         <Notice>
           No opening balance is set for <b>{account}</b> and nothing has moved through it before
           {" "}{formatDate(from)}. Figures below start from zero. Set an anchor via{" "}

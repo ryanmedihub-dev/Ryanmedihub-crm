@@ -40,7 +40,10 @@ export default function AccountMultiSelect({ options, selected, onChange, label 
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-80 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden right-0">
+        // Opens from the trigger's left edge: right-aligned, a wide panel ran past the content
+        // canvas's left edge, which clips (overflow-x: hidden). Grows to its content, capped;
+        // long names truncate.
+        <div className="absolute left-0 z-50 mt-1 w-max min-w-full max-w-[min(26rem,calc(100vw-2rem))] bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
           <button
             onClick={toggleAll}
             className="w-full flex items-center gap-2 px-3 py-2 text-sm font-semibold border-b border-gray-100 hover:bg-gray-50 text-left"
@@ -70,7 +73,7 @@ export default function AccountMultiSelect({ options, selected, onChange, label 
                   >
                     {checked && <Check className="w-3 h-3 text-white" />}
                   </span>
-                  <span className="truncate">{opt}</span>
+                  <span className="min-w-0 truncate" title={opt}>{opt}</span>
                   {misrouted.includes(opt) && <MisroutedTag />}
                 </button>
               );
