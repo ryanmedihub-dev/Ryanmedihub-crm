@@ -85,18 +85,22 @@ The key never goes into git, Slack, or `NEXT_PUBLIC_*` variables.
 
 ```bash
 cd /opt/crm-storage
-sudo -u storage pm2 start ecosystem.config.cjs
+sudo -u storage pm2 start ecosystem.config.cjs   # runs `node --env-file=.env src/server.js` directly
 sudo -u storage pm2 save
 pm2 startup systemd -u storage --hp /home/storage   # run the command it prints
 curl -s http://127.0.0.1:4100/health                # {"ok":true,"freeBytes":...}
 ```
+
+> **Why `script: "node"` + `interpreter: "none"`:** with the usual `script: "src/server.js"`, pm2 starts it through its own wrapper, so `process.argv[1]` is pm2's file. `server.js` only calls `app.listen()` when `import.meta.url` matches `argv[1]`, so the process stays up but never listens. Launching `node` itself keeps `argv[1]` = `src/server.js`. Don't "simplify" it back.
 
 Logs: `sudo -u storage pm2 logs crm-storage`. Restart after a code update: `sudo -u storage pm2 restart crm-storage`.
 
 ## 6. Nginx site + HTTPS
 
 ```bash
-# CORS origin in the file is https://www.ryanmedihub.com (the CRM) — edit it if that changes.
+# CORS: the conf.d map allows https://ryanmedihub.com and https://www.ryanmedihub.com (the CRM);
+# files.conf sends Access-Control-Allow-Origin $cors_origin. Edit the map if the CRM origin changes.
+cp /opt/crm-storage/nginx/cors-origin.conf /etc/nginx/conf.d/crm-storage-cors.conf
 cp /opt/crm-storage/nginx/files.conf /etc/nginx/sites-available/files.ryanmedihub.com
 ln -s /etc/nginx/sites-available/files.ryanmedihub.com /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
