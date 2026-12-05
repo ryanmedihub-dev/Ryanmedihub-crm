@@ -101,6 +101,9 @@ export default function FilterBar({
   // Owner finance pages list only the active books' branches; every other owner page keeps all.
   const booksBranches = useBooksBranches();
   const branchOptions = usePathname()?.startsWith("/owner/finance") ? ["All", ...booksBranches] : OWNER_BRANCHES;
+  // Switching books reloads with the same URL: a branch the new view doesn't list falls back to All.
+  const staleBranch = showBranch && !branchOptions.includes(filters.branch);
+  useEffect(() => { if (staleBranch) setFilter("branch", "All"); }, [staleBranch]); // eslint-disable-line react-hooks/exhaustive-deps
   const allExtras = useMemo(() => [...extras, ...advancedExtras], [extras, advancedExtras]);
 
   
