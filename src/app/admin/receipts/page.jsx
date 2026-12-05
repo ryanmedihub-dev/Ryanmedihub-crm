@@ -10,12 +10,11 @@ import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { receiptPaymentHeadSheets } from "@/lib/finance/headedExport";
 import FinancingTransactions from "@/components/finance/FinancingTransactions";
 import SmartSelect from "@/components/ui/SmartSelect";
+import { todayISTKey } from "@/lib/owner/dates";
 
-function monthStart() {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
-}
-const todayStr = () => new Date().toISOString().slice(0, 10);
+// IST calendar days (toISOString() gave the UTC day: the month start came out as the 30th/31st).
+const todayStr = () => todayISTKey();
+const monthStart = () => `${todayStr().slice(0, 8)}01`;
 
 export default function ReceiptsPage() {
   return (

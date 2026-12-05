@@ -21,6 +21,7 @@ import {
   TRANSACTION_TO_MOVEMENT,
 } from "@/lib/accountBalances";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
+import { visibleToEntity } from "@/lib/accountRollup";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
@@ -262,7 +263,7 @@ export async function GET(request) {
       ]);
 
       const byAccount = new Map(movementRows.map((r) => [r._id, r]));
-      const rows = accounts
+      const rows = visibleToEntity(accounts
         .map((account) => {
           const m = byAccount.get(account);
           const opening = round2(openings[account].openingBalance);
@@ -278,7 +279,7 @@ export async function GET(request) {
             amount: round2(opening + totalIn - totalOut),
             count: m?.count || 0,
           };
-        })
+        }), entity, { key: "account", active: (r) => r.count || r.opening || r.amount })
         .sort((a, b) => b.amount - a.amount);
 
       return {

@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import SmartSelect from "@/components/ui/SmartSelect";
+import { MisroutedTag } from "@/components/finance/StatusBadges";
 
 
 async function writeSheet({ filename, sheets }) {
@@ -45,11 +46,13 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 // Which books this page closes: a fixed user's own, or the super-admin / owner switcher. The
 // Combined view is read-only for the close book (the API refuses close / reopen / openings).
 function useBooks() {
-  const { data: session } = useSession();
-  const { accountsForEntity } = useMasterData();
+  const { data: session, status } = useSession();
+  const { accountsForEntity, ready: mdReady } = useMasterData();
   const books = session?.user?.activeEntity || session?.user?.entity || "RYAN";
   const readOnly = books === "ALL";
-  return { books, readOnly, label: readOnly ? "Combined" : ENTITIES[books]?.label, accounts: accountsForEntity(books) };
+  // ready: session + master data loaded, so `accounts` is the real list for these books.
+  const ready = status !== "loading" && mdReady;
+  return { books, readOnly, ready, label: readOnly ? "Combined" : ENTITIES[books]?.label, accounts: accountsForEntity(books) };
 }
 
 function describeRow(r, account) {
@@ -176,8 +179,11 @@ export default function CloseBookPage() {
 }
 
 function AccountLedger({ toast }) {
-  const { accounts: bookAccounts } = useBooks();
-  const [account, setAccount] = useState(bookAccounts[0]);
+  const { accounts: bookAccounts, ready } = useBooks();
+  // The list changes once the session / master data load (and on a books switch): a pick that
+  // is not in it falls back to the first account, so the select and the fetch never disagree.
+  const [picked, setAccount] = useState("");
+  const account = bookAccounts.includes(picked) ? picked : bookAccounts[0] || "";
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const [category, setCategory] = useState("");
@@ -188,6 +194,7 @@ function AccountLedger({ toast }) {
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
+    if (!ready || !account) return;
     setLoading(true);
     try {
       const params = new URLSearchParams({ account, from, to, page: String(page), limit: "50" });
@@ -203,7 +210,7 @@ function AccountLedger({ toast }) {
     } finally {
       setLoading(false);
     }
-  }, [account, from, to, category, method, branch, page, toast]);
+  }, [ready, account, from, to, category, method, branch, page, toast]);
 
   useEffect(() => {
     load();
@@ -754,7 +761,8 @@ function BalanceSheet({ toast }) {
                     <tr key={a.account} className="hover:bg-gray-50/60">
                       <td className="px-4 py-3 font-medium text-gray-900">
                         {a.account}
-                        {!a.openingBalanceSeeded && (
+                        {a.misrouted && <MisroutedTag />}
+                        {!a.misrouted && !a.openingBalanceSeeded && (
                           <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-200">
                             no opening set
                           </span>
@@ -770,7 +778,7 @@ function BalanceSheet({ toast }) {
                           <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded bg-gray-100 text-gray-600 border border-gray-200">
                             <Lock className="w-3 h-3" /> Closed
                           </span>
-                        ) : readOnly ? null : (
+                        ) : readOnly || a.misrouted ? null : (
                           <button
                             onClick={() => setCloseTarget(a.account)}
                             className="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"

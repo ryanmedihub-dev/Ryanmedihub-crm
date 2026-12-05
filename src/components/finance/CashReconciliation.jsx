@@ -54,20 +54,26 @@ export default function CashReconciliation({ from, to, branch }) {
       .finally(() => setLoading(false));
   }, [from, to, branch]);
 
+  // Receipts / payments include Bajaj / Fibe; opening / closing are cash accounts only.
+  const loanNet = recon ? round2((recon.loanReceipts || 0) - (recon.loanPayments || 0)) : 0;
   const expected =
     recon && receiptsTotal !== null && paymentsTotal !== null
-      ? round2(
+      ? (
           recon.opening +
             receiptsTotal -
             paymentsTotal +
             recon.contraNet +
             recon.suspenseNet +
             (recon.borrowingNet || 0) +
-            (recon.advanceNet || 0),
+            (recon.advanceNet || 0) -
+            loanNet,
         )
       : null;
-  const delta = recon && expected !== null ? round2(expected - recon.closing) : 0;
-  const matches = recon && Math.abs(delta) < 0.01;
+  // Compare before rounding: a few stored amounts carry sub-paisa fractions, and rounding
+  // `expected` first turned a 0.005 difference into "Off by ₹0.01".
+  const rawDelta = recon && expected !== null ? expected - recon.closing : 0;
+  const delta = round2(rawDelta);
+  const matches = recon && Math.abs(rawDelta) < 0.01;
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
@@ -102,6 +108,7 @@ export default function CashReconciliation({ from, to, branch }) {
             {recon.suspenseNet !== 0 && <Tile label="± Suspense" value={recon.suspenseNet} tone="amber" />}
             {recon.borrowingNet !== 0 && <Tile label="± Borrowing" value={recon.borrowingNet} tone="violet" />}
             {recon.advanceNet !== 0 && <Tile label="± Advance" value={recon.advanceNet} tone="teal" />}
+            {loanNet !== 0 && <Tile label="± Loan a/c (Bajaj / Fibe)" value={-loanNet} tone="violet" />}
             <Tile label="= Closing" value={recon.closing} />
           </div>
           {!matches && (

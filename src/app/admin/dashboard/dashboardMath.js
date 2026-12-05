@@ -1,3 +1,5 @@
+import { toISTDateKey } from "@/lib/owner/dates";
+
 export const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
 
 export const CASH_TONES = {
@@ -35,7 +37,8 @@ export function periodRange(preset, custom) {
   return { from, to, priorFrom, priorTo };
 }
 
-export const iso = (d) => d.toISOString().slice(0, 10);
+// IST calendar day. toISOString() gave the UTC day, so IST midnight 1 Dec became "…-11-30".
+export const iso = (d) => toISTDateKey(d);
 
 export const bucketMap = (rows) => {
   const map = {};

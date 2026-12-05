@@ -1,5 +1,6 @@
 import Transactions from "@/models/Transactions";
-import { accountsSync } from "@/lib/masterData";
+import { accountsSync, accountEntitySync } from "@/lib/masterData";
+import { ENTITY, tagUsableBy } from "@/lib/entities";
 import {
   buildBalanceMatch,
   buildContraUnionStage,
@@ -54,7 +55,7 @@ export async function getAccountRollup({ filter = "", from = "", to = "", branch
   ]);
 
   const byAccount = new Map(movementRows.map((r) => [r._id, r]));
-  return accounts.map((account) => {
+  const rows = accounts.map((account) => {
     const m = byAccount.get(account);
     const opening = round2(openings[account]?.openingBalance || 0);
     const movement = round2(m?.totalIn || 0);
@@ -69,4 +70,25 @@ export async function getAccountRollup({ filter = "", from = "", to = "", branch
       count: m?.count || 0,
     };
   });
+  return entity === ENTITY.ALL ? rows : visibleToEntity(rows, entity);
+}
+
+// The books see their own + SHARED accounts. An other-books account stays only while it holds
+// rows for these books (mis-routed), flagged so the UI can tag it; with no rows it is hidden.
+export function visibleToEntity(rows, entity, {
+  key = "key",
+  active = (r) => r.count || r.opening || r.movement || r.settled || r.closing,
+} = {}) {
+  return rows.flatMap((r) => {
+    if (tagUsableBy(accountEntitySync(r[key]), entity)) return [r];
+    return active(r) ? [{ ...r, misrouted: true }] : [];
+  });
+}
+
+// Can the books read this account? Own / SHARED → yes; other-books → only while it holds their rows.
+export async function accountReadableBy(account, entity) {
+  if (!accountsSync().includes(account)) return false;
+  if (!entity || entity === ENTITY.ALL || tagUsableBy(accountEntitySync(account), entity)) return true;
+  const [row] = await getAccountRollup({ accountsParam: account, entity });
+  return !!row?.misrouted;
 }

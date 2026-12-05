@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   RefreshCw, X,
@@ -8,7 +8,6 @@ import {
 import AccountMultiSelect from "@/components/finance/AccountMultiSelect";
 import MetricDrillPanel from "@/components/finance/MetricDrillPanel";
 import { formatCurrency } from "@/lib/financeUI";
-import { ACCOUNTS } from "@/constants/bankRouting";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { AGEING_BUCKET_ORDER, iso, periodRange } from "./dashboardMath";
 import { AttentionRow, BasisTag, SplitBar, StatementPanel, StatementRow } from "./DashboardCards";
@@ -31,22 +30,39 @@ const DashboardCharts = dynamic(() => import("@/components/finance/DashboardChar
 });
 
 export default function AdminDashboard() {
+  // Accounts of the active books (own + shared, plus other-books accounts holding mis-routed
+  // rows, flagged `misrouted`) — the server filters them; see accountRollup.visibleToEntity.
+  const [accountRows, setAccountRows] = useState([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/close-book/accounts")
+      .then((r) => r.json())
+      .then((d) => { if (!cancelled) setAccountRows(d.rows || []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  const accountOptions = accountRows.map((r) => r.key);
+  const misroutedAccounts = accountRows.filter((r) => r.misrouted).map((r) => r.key);
+
+  // Account selection: null = every account (no filter).
   const [draftPreset, setDraftPreset] = useState("month");
   const [draftCustomRange, setDraftCustomRange] = useState({ from: "", to: "" });
-  const [draftAccounts, setDraftAccounts] = useState(ACCOUNTS);
+  const [draftAccounts, setDraftAccounts] = useState(null);
   const [draftBranch, setDraftBranch] = useState("");
 
   const [appliedPreset, setAppliedPreset] = useState("month");
   const [appliedCustomRange, setAppliedCustomRange] = useState({ from: "", to: "" });
-  const [appliedAccounts, setAppliedAccounts] = useState(ACCOUNTS);
+  const [appliedAccounts, setAppliedAccounts] = useState(null);
   const [appliedBranch, setAppliedBranch] = useState("");
+
+  const pickAccounts = (sel) =>
+    setDraftAccounts(accountOptions.every((a) => sel.includes(a)) ? null : sel);
 
   const isDirty =
     draftPreset !== appliedPreset ||
     draftCustomRange.from !== appliedCustomRange.from ||
     draftCustomRange.to !== appliedCustomRange.to ||
-    draftAccounts.length !== appliedAccounts.length ||
-    draftAccounts.some((a) => !appliedAccounts.includes(a)) ||
+    String(draftAccounts) !== String(appliedAccounts) ||
     draftBranch !== appliedBranch;
 
   const applyFilters = () => {
@@ -59,11 +75,11 @@ export default function AdminDashboard() {
   const resetFilters = () => {
     setDraftPreset("month");
     setDraftCustomRange({ from: "", to: "" });
-    setDraftAccounts(ACCOUNTS);
+    setDraftAccounts(null);
     setDraftBranch("");
     setAppliedPreset("month");
     setAppliedCustomRange({ from: "", to: "" });
-    setAppliedAccounts(ACCOUNTS);
+    setAppliedAccounts(null);
     setAppliedBranch("");
   };
 
@@ -79,10 +95,10 @@ export default function AdminDashboard() {
     batchStatus, lastRefreshed, refresh,
   } = useDashboardData({ from, to, priorFrom, priorTo, customReady, appliedAccounts, appliedBranch });
 
-  
+
   const [drill, setDrill] = useState(null);
 
-  const accountFilterActive = appliedAccounts.length < ACCOUNTS.length;
+  const accountFilterActive = appliedAccounts !== null;
 
   const drillFilters = useMemo(
     () => ({
@@ -128,7 +144,7 @@ export default function AdminDashboard() {
     accountFilterActive && {
       key: "accounts",
       label: `${appliedAccounts.length} accounts`,
-      clear: () => { setDraftAccounts(ACCOUNTS); setAppliedAccounts(ACCOUNTS); },
+      clear: () => { setDraftAccounts(null); setAppliedAccounts(null); },
     },
   ].filter(Boolean);
 
@@ -168,7 +184,12 @@ export default function AdminDashboard() {
                   <option key={b} value={b}>{b}</option>
                 ))}
               </SmartSelect>
-              <AccountMultiSelect options={ACCOUNTS} selected={draftAccounts} onChange={setDraftAccounts} />
+              <AccountMultiSelect
+                options={accountOptions}
+                selected={draftAccounts ?? accountOptions}
+                onChange={pickAccounts}
+                misrouted={misroutedAccounts}
+              />
               <SmartSelect aria-label="Period" value={draftPreset} onChange={(e) => setDraftPreset(e.target.value)} className={selectCls}>
                 <option value="month">This month</option>
                 <option value="30">Last 30 days</option>

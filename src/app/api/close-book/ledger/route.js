@@ -16,6 +16,7 @@ import {
   round2,
 } from "@/lib/accountBalances";
 import { checkPeriodLock } from "@/lib/periodLock";
+import { accountReadableBy } from "@/lib/accountRollup";
 import { cacheKey, cached } from "@/lib/cache";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
@@ -50,6 +51,10 @@ export async function GET(request) {
     }
     if (!from || !to) {
       return NextResponse.json({ error: "from and to dates are required" }, { status: 400 });
+    }
+    // Another books' account: 404 unless it holds mis-routed rows for these books (read-only).
+    if (!(await accountReadableBy(account, sessionEntity(session)))) {
+      return NextResponse.json({ error: "Account not found in these books" }, { status: 404 });
     }
 
     const meta = {};

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ACCOUNTS } from "@/constants/bankRouting";
 import { bucketMap, iso, overdueAmount, overdueCount } from "./dashboardMath";
 
 export function useDashboardData({ from, to, priorFrom, priorTo, customReady, appliedAccounts, appliedBranch }) {
@@ -27,7 +26,7 @@ export function useDashboardData({ from, to, priorFrom, priorTo, customReady, ap
       setBatchStatus("loading");
       try {
         const accountsQS =
-          appliedAccounts.length < ACCOUNTS.length ? `&accounts=${appliedAccounts.join(",")}` : "";
+          appliedAccounts?.length ? `&accounts=${appliedAccounts.join(",")}` : "";
         const branchQS = appliedBranch ? `&branch=${appliedBranch}` : "";
 
         const [
@@ -119,7 +118,7 @@ export function useDashboardData({ from, to, priorFrom, priorTo, customReady, ap
         months.push({ label: d.toLocaleDateString("en-IN", { month: "short" }), start, end });
       }
       const accountsQS =
-        appliedAccounts.length < ACCOUNTS.length ? `&accounts=${appliedAccounts.join(",")}` : "";
+        appliedAccounts?.length ? `&accounts=${appliedAccounts.join(",")}` : "";
       const branchQS = appliedBranch ? `&branch=${appliedBranch}` : "";
       const results = await Promise.all(
         months.map((m) =>

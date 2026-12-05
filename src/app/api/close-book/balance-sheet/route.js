@@ -14,6 +14,7 @@ import {
   TRANSACTION_TO_MOVEMENT,
 } from "@/lib/accountBalances";
 import { cacheKey, cached } from "@/lib/cache";
+import { visibleToEntity } from "@/lib/accountRollup";
 
 const ALLOWED_ROLES = ["admin", "super-admin", "owner"];
 
@@ -77,7 +78,7 @@ async function computeBalanceSheet({ from, to, branch, entity }) {
     const elapsedMs = Date.now() - started;
     const byAccount = new Map(movementRows.map((r) => [r._id, r]));
 
-    const accounts = accountsSync().map((account) => {
+    const accounts = visibleToEntity(accountsSync().map((account) => {
       const m = byAccount.get(account);
       const openingBalance = round2(openings[account].openingBalance);
       const totalIn = round2(m?.totalIn || 0);
@@ -93,6 +94,9 @@ async function computeBalanceSheet({ from, to, branch, entity }) {
         contraCount: m?.contraCount || 0,
         suspenseCount: m?.suspenseCount || 0,
       };
+    }), entity, {
+      key: "account",
+      active: (a) => a.transactionCount || a.contraCount || a.suspenseCount || a.openingBalance || a.totalIn || a.totalOut,
     });
 
     const grandTotal = accounts.reduce(

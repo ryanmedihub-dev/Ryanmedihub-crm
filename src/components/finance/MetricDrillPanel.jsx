@@ -6,6 +6,7 @@ import { X, AlertTriangle, Check, Download, Search, Loader2 } from "lucide-react
 import AccountingTable from "./AccountingTable";
 import TransactionDetailModal from "./TransactionDetailModal";
 import DocumentDetailModal from "./DocumentDetailModal";
+import { MisroutedTag } from "./StatusBadges";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 
 const PAGE_SIZE = 50;
@@ -48,7 +49,7 @@ const COLUMNS = {
     { key: "amount", label: "Amount", numeric: true },
   ],
   accounts: [
-    { key: "account", label: "Account" },
+    { key: "account", label: "Account", render: (r) => <>{r.account}{r.misrouted && <MisroutedTag />}</> },
     { key: "opening", label: "Opening", numeric: true },
     { key: "totalIn", label: "In", numeric: true },
     { key: "totalOut", label: "Out", numeric: true },
@@ -89,7 +90,7 @@ const EXPORT_FIELDS = {
     ["Amount", (r) => r.amount],
   ],
   accounts: [
-    ["Account", (r) => r.account],
+    ["Account", (r) => (r.misrouted ? `${r.account} (other books — mis-routed)` : r.account)],
     ["Opening", (r) => r.opening],
     ["In", (r) => r.totalIn],
     ["Out", (r) => r.totalOut],

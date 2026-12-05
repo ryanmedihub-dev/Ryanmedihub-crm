@@ -64,6 +64,17 @@ export const UnattributedBadge = () => (
   </Badge>
 );
 
+// An account of the other books that holds rows for these books. Shown so the rows can be fixed.
+export const MisroutedTag = () => (
+  <Badge
+    tone="ml-2 bg-amber-100 text-amber-700 border-amber-200"
+    icon={HelpCircle}
+    title="This account belongs to the other books, but some of these books' rows were posted to it. Fix their account or branch."
+  >
+    Other books — mis-routed
+  </Badge>
+);
+
 export const ReversedBadge = ({ onClick }) => (
   <Badge
     tone="bg-purple-100 text-purple-700 border-purple-200 cursor-pointer hover:bg-purple-200"
