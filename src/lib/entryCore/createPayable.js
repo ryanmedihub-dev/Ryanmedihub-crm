@@ -20,7 +20,7 @@ export async function createPayable({ payload, session: authSession }) {
   if (!payee?.kind || !payee?.label || !purpose || !totalAmount || totalAmount <= 0) {
     return { error: "Missing required fields", status: 400 };
   }
-  const entityError = writeDenied(authSession, branch || authSession.user.branch);
+  const entityError = writeDenied(authSession, { branch: branch || authSession.user.branch, date: new Date() }); // createdAt = now
   if (entityError) return { error: entityError, status: 403 };
   if (!PAYABLE_KIND_VALUES.includes(payee.kind)) return { error: "Invalid payee.kind", status: 400 };
   if (!PAYABLE_PURPOSE_VALUES.includes(purpose)) return { error: "Invalid purpose", status: 400 };

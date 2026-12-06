@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { masterDataEnum } from "@/lib/masterData/validator";
 import { ALL_BRANCHES } from "@/lib/branches";
+import { CUTOVER_DATE } from "@/lib/entities";
 
 const accountPeriodSchema = new mongoose.Schema(
   {
@@ -66,8 +67,9 @@ accountPeriodSchema.index({ account: 1, entity: 1, branch: 1, periodStart: 1, pe
 accountPeriodSchema.index({ account: 1, entity: 1, branch: 1, isClosed: 1, periodEnd: -1 });
 
 // Mongo match for one entity's periods; RYAN also matches rows with no entity yet (pre-migration).
+// La Dolce's books start at the cutover (lib/entities.js): an earlier La Dolce period is ignored.
 export function periodEntityMatch(entity) {
-  if (entity === "LADOLCE") return { entity: "LADOLCE" };
+  if (entity === "LADOLCE") return { entity: "LADOLCE", $and: [{ periodStart: { $gte: CUTOVER_DATE } }] }; // $and: callers spread their own periodStart
   if (entity === "RYAN") return { entity: { $in: ["RYAN", null] } };
   return {};
 }

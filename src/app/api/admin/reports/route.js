@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { branchAllowed as entityAllows, mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { ENTITY_DATE_FIELD, branchAllowed as entityAllows, mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -1279,7 +1279,7 @@ async function generateProcedureRevenueReport(filters) {
 async function generatePayablesAllReport(filters) {
   const match = { isCancelled: { $ne: true }, ...filters.dateFilter };
   if (filters.branch) match.branch = filters.branch;
-  Object.assign(match, mergeBranchFilter(filters.entity, match));
+  Object.assign(match, mergeBranchFilter(filters.entity, match, "branch", ENTITY_DATE_FIELD.Payable));
   if (filters.payableTypeFilter) match.purpose = filters.payableTypeFilter;
 
   const txCollection = Transactions.collection.name;
@@ -1460,7 +1460,7 @@ async function generatePayablesAllReport(filters) {
 async function generateReceivablesAllReport(filters) {
   const match = { isCancelled: { $ne: true }, ...filters.dateFilter };
   if (filters.branch) match.branch = filters.branch;
-  Object.assign(match, mergeBranchFilter(filters.entity, match));
+  Object.assign(match, mergeBranchFilter(filters.entity, match, "branch", ENTITY_DATE_FIELD.Receivable));
   if (filters.revenueCategoryFilter) match.revenueCategory = filters.revenueCategoryFilter;
 
   const txCollection = Transactions.collection.name;
@@ -1709,8 +1709,8 @@ async function generatePartyNetBalanceReport({ dateFilter, branch, entity }) {
     payableMatch.branch = branch;
     receivableMatch.branch = branch;
   }
-  Object.assign(payableMatch, mergeBranchFilter(entity, payableMatch));
-  Object.assign(receivableMatch, mergeBranchFilter(entity, receivableMatch));
+  Object.assign(payableMatch, mergeBranchFilter(entity, payableMatch, "branch", ENTITY_DATE_FIELD.Payable));
+  Object.assign(receivableMatch, mergeBranchFilter(entity, receivableMatch, "branch", ENTITY_DATE_FIELD.Receivable));
 
   const [payables, receivables] = await Promise.all([
     Payable.aggregate([
@@ -1990,15 +1990,15 @@ async function generateFinanceDaybookReport({ from, to, branch, entity }) {
   const hasRange = from || to;
 
   const base = hasRange ? { createdAt: createdRange } : {};
-  const withBranch = (extra = {}) => {
-    const q = { ...base, ...extra };
+  const withBranch = (dateField = "date") => {
+    const q = { ...base };
     if (branch) q.branch = branch;
-    return mergeBranchFilter(entity, q);
+    return mergeBranchFilter(entity, q, "branch", dateField);
   };
   const [payables, receivables, advances, borrowings, txns, transfers, suspense] =
     await Promise.all([
-      Payable.find(withBranch()).sort({ createdAt: 1 }).lean(),
-      Receivable.find(withBranch()).sort({ createdAt: 1 }).lean(),
+      Payable.find(withBranch(ENTITY_DATE_FIELD.Payable)).sort({ createdAt: 1 }).lean(),
+      Receivable.find(withBranch(ENTITY_DATE_FIELD.Receivable)).sort({ createdAt: 1 }).lean(),
       Advance.find(withBranch()).sort({ createdAt: 1 }).lean(),
       Borrowing.find(withBranch()).sort({ createdAt: 1 }).lean(),
       Transactions.find(withBranch()).sort({ createdAt: 1 }).lean(),
@@ -2147,7 +2147,7 @@ async function generateFinanceDaybookReport({ from, to, branch, entity }) {
 async function generateIncentivesReport({ from, to, branch, entity }) {
   const rowMatch = { "incentives.isCancelled": { $ne: true } };
   if (branch) rowMatch["incentives.branch"] = branch;
-  Object.assign(rowMatch, mergeBranchFilter(entity, rowMatch, "incentives.branch"));
+  Object.assign(rowMatch, mergeBranchFilter(entity, rowMatch, "incentives.branch", ENTITY_DATE_FIELD.PatientIncentive));
   if (from || to) {
     rowMatch["incentives.date"] = {};
     if (from) rowMatch["incentives.date"].$gte = from;
@@ -2239,7 +2239,7 @@ async function generateBranchComparisonReport(filters) {
 
   const branchData = await Promise.all(
     targetBranches.map(async (branch) => {
-      const branchQuery = { ...patientQuery, "personal.branch": branch };
+      const branchQuery = mergeBranchFilter(filters.entity, { ...patientQuery, "personal.branch": branch }, "personal.branch", ENTITY_DATE_FIELD.Patient);
 
       const [patientFacet, txFacet] = await Promise.all([
         Patient.aggregate([
@@ -2253,12 +2253,12 @@ async function generateBranchComparisonReport(filters) {
         ]),
         Transactions.aggregate([
           {
-            $match: {
+            $match: mergeBranchFilter(filters.entity, {
               ...txQuery,
               branch,
               method: { $nin: unsettledMethodsSync() },
               ...SETTLEMENT_EXCLUSION,
-            },
+            }),
           },
           {
             $group: { _id: "$costType", total: { $sum: "$amount" } },

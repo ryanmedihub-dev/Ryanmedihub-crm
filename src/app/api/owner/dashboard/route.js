@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import dbConnect from "@/lib/db";
 import Patient from "@/models/Patient";
 import Transactions from "@/models/Transactions";
@@ -61,8 +61,8 @@ async function revenueFacet(branch, from, to, prevFrom, prevTo, entity) {
 
 // Patient records stay shared; the surgery counts follow the books view (Combined → all branches).
 async function surgeriesFacet(branch, from, to, prevFrom, prevTo, entity) {
-  const branchFilter = mergeBranchFilter(entity, branch === "All" ? {} : { "personal.branch": branch }, "personal.branch");
-  const viewFilter = mergeBranchFilter(entity, {}, "personal.branch");
+  const branchFilter = mergeBranchFilter(entity, branch === "All" ? {} : { "personal.branch": branch }, "personal.branch", ENTITY_DATE_FIELD.PatientSurgery);
+  const viewFilter = mergeBranchFilter(entity, {}, "personal.branch", ENTITY_DATE_FIELD.PatientSurgery);
   const [row] = await Patient.aggregate([
     {
       $facet: {

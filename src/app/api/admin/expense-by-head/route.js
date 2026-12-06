@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -58,7 +58,7 @@ async function computeExpenseByHead({ from, to, branch, selectedAccounts, limit,
     const obligationBase = { isCancelled: { $ne: true }, excludeFromPnl: { $ne: true } };
     if (Object.keys(dateRange).length) obligationBase.createdAt = dateRange;
     if (branch) obligationBase.branch = branch;
-    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase));
+    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase, "branch", ENTITY_DATE_FIELD.Payable));
 
     const [directRows, payableRows] = await Promise.all([
       Transactions.aggregate([

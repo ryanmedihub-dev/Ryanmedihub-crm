@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+// entity: date-field — the entity filter is on Advance (date); Receivable is only $lookup'd
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";

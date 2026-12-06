@@ -2,20 +2,23 @@ import mongoose from "mongoose";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
-import { entityBranchFilter, entityOfBranch } from "@/lib/entities";
+import { ENTITY_DATE_FIELD, entityBranchFilter, entityOfRow } from "@/lib/entities";
 
-// branch (optional): only receivables in the same books (entity) as that branch.
-// entity (optional): only receivables of those books (RYAN | LADOLCE; ALL = no filter).
+// branch (optional): only receivables in the same books as that sale — { branch, date } (a bare
+// branch = a sale dated now). entity (optional): only receivables of those books (ALL = no filter).
 export async function fetchOpenReceivablesForPatient(patientId, session, branch = undefined, entity = undefined) {
   if (!patientId) return [];
+  const books = [
+    ...(branch !== undefined ? [entityBranchFilter(entityOfRow(branch), "branch", ENTITY_DATE_FIELD.Receivable)] : []),
+    ...(entity ? [entityBranchFilter(entity, "branch", ENTITY_DATE_FIELD.Receivable)] : []),
+  ].filter((c) => Object.keys(c).length);
   const pipeline = [
     {
       $match: {
         "payer.kind": "PATIENT",
         "payer.refId": new mongoose.Types.ObjectId(patientId),
         isCancelled: false,
-        ...(branch !== undefined ? entityBranchFilter(entityOfBranch(branch)) : {}),
-        ...(entity ? entityBranchFilter(entity) : {}),
+        ...(books.length ? { $and: books } : {}),
       },
     },
     ...buildReceivableAggregationStages(Transactions.collection.name),

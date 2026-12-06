@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { accountDenied, canAccessBranch, settlementDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessRow, settlementDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -70,7 +70,7 @@ export async function POST(req, { params }) {
     }
 
     const receivable = await Receivable.findById(id);
-    if (!receivable || !canAccessBranch(session, receivable.branch)) {
+    if (!receivable || !canAccessRow(session, receivable)) {
       return NextResponse.json({ error: "Receivable not found" }, { status: 404 });
     }
     if (receivable.isCancelled) {
@@ -101,7 +101,8 @@ export async function POST(req, { params }) {
     }
 
     const branch = branchInput || receivable.branch || session.user.branch;
-    const entityBlock = settlementDenied(session, { docBranch: receivable.branch, entryBranch: branch, notFound: "Receivable not found" });
+    const entryRow = { branch, date: date ? new Date(date) : new Date(), settles: receivable };
+    const entityBlock = settlementDenied(session, { doc: receivable, entry: entryRow, notFound: "Receivable not found" });
     if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
     const transactionCategory =
       CATEGORY_BY_REVENUE_CATEGORY[String(receivable.revenueCategory || "").toLowerCase()] ||
@@ -110,7 +111,7 @@ export async function POST(req, { params }) {
     const routing = transactionCategory
       ? await getBankRoutingDefaults(branch, transactionCategory, method)
       : { receiptMode: "", furtherMode: "" };
-    const accountError = accountDenied(furtherModeInput ?? routing.furtherMode, branch);
+    const accountError = accountDenied(furtherModeInput ?? routing.furtherMode, entryRow);
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const patient =

@@ -44,10 +44,19 @@ export async function runGuards({ typeKey, draft, idempotencyKey }) {
   
   // Entity (books) check. Collab entries always land on a collab city → Ryan.
   const entityBranch = typeKey.startsWith("collab.") ? COLLAB_BRANCHES[0] : draft?.branch || session.user.branch;
-  const entityError = writeDenied(session, entityBranch);
+  // The entry's date and settlement links decide its books too (entities.js entityOfRow).
+  const entityRow = {
+    branch: entityBranch,
+    date: draft?.date ? new Date(draft.date) : new Date(),
+    payableId: draft?.payableId,
+    receivableId: draft?.receivableId,
+  };
+  const entityError = writeDenied(session, entityRow);
   if (entityError) throw new GuardError(403, { error: entityError });
-  const accountError = [draft?.routing?.furtherMode, draft?.furtherMode, draft?.account, draft?.fromAccount, draft?.toAccount]
-    .map((a) => accountDenied(a, entityBranch))
+  // A loan-settlement contra's books follow its source transaction: createContra checks its accounts.
+  const deferAccounts = !!draft?.sourceTransactionId;
+  const accountError = (deferAccounts ? [] : [draft?.routing?.furtherMode, draft?.furtherMode, draft?.account, draft?.fromAccount, draft?.toAccount])
+    .map((a) => accountDenied(a, entityRow))
     .find(Boolean);
   if (accountError) throw new GuardError(400, { error: accountError });
 

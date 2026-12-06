@@ -15,7 +15,7 @@ import {
   TRANSACTION_TO_MOVEMENT,
 } from "@/lib/accountBalances";
 import { cacheKey, cached } from "@/lib/cache";
-import { visibleToEntity } from "@/lib/accountRollup";
+import { lateRowAccounts, visibleToEntity } from "@/lib/accountRollup";
 import { getInterCompanyDue, interCompanyLine } from "@/lib/interCompany";
 
 const ALLOWED_ROLES = ["admin", "super-admin", "owner"];
@@ -83,6 +83,7 @@ async function computeBalanceSheet({ from, to, branch, entity }) {
     const elapsedMs = Date.now() - started;
     const byAccount = new Map(movementRows.map((r) => [r._id, r]));
 
+    const late = await lateRowAccounts({ accounts: scopes.flatMap((s) => s.accounts), entity, to, branch });
     const accounts = visibleToEntity(scopes.flatMap((s) => s.accounts).map((account) => {
       const m = byAccount.get(account);
       const openingBalance = round2(openings[account].openingBalance);
@@ -101,6 +102,8 @@ async function computeBalanceSheet({ from, to, branch, entity }) {
       };
     }), entity, {
       key: "account",
+      late,
+      to,
       active: (a) => a.transactionCount || a.contraCount || a.suspenseCount || a.openingBalance || a.totalIn || a.totalOut,
     });
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, scopedMerge } from "@/lib/entityContext";
+import { canAccessRow, scopedMerge } from "@/lib/entityContext";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";

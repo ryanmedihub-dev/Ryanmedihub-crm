@@ -24,6 +24,19 @@ const flagged = files
   .filter((f) => { const s = fs.readFileSync(f, "utf8"); return FINANCE.test(s) && !COVERED.test(s); })
   .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"));
 
+// La Dolce cutover: a file that queries Payable / Receivable (dated by createdAt, not date) through
+// an entity filter must pass ENTITY_DATE_FIELD, or say why not ("// entity: date-field —").
+const OBLIGATION = /\b(?:Payable|Receivable)\.(?:aggregate|find|findOne|countDocuments|distinct)\(/;
+const ENTITY_CALL = /\b(?:mergeBranchFilter|entityBranchFilter|scopedMerge|scopedFilter)\(/;
+const dateFlagged = files
+  .filter((f) => !/\.test\.mjs$/.test(f) && !/lib[\\/](?:entities|entityContext)\.js$/.test(f))
+  .filter((f) => { const s = fs.readFileSync(f, "utf8"); return OBLIGATION.test(s) && ENTITY_CALL.test(s) && !/ENTITY_DATE_FIELD|\/\/ entity: date-field —/.test(s); })
+  .map((f) => path.relative(ROOT, f).replace(/\\/g, "/"));
+if (dateFlagged.length) {
+  console.error(`check:entity — ${dateFlagged.length} file(s) filter Payable / Receivable without ENTITY_DATE_FIELD:\n  ${dateFlagged.join("\n  ")}`);
+  process.exit(1);
+}
+
 if (flagged.length) {
   console.error(`check:entity — ${flagged.length} finance file(s) without an entity filter or exemption:\n  ${flagged.join("\n  ")}`);
   console.error('\nFix: filter through lib/entities / lib/entityContext, or add "// entity: exempt — <reason>".');

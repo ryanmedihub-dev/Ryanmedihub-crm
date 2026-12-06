@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -41,7 +41,7 @@ export async function GET(req, { params }) {
     const rowMatch = { "incentives.employee": employeeId };
     if (purpose) rowMatch["incentives.purpose"] = purpose;
     // Incentive payouts are books data: only rows / payables of the active books.
-    Object.assign(rowMatch, mergeBranchFilter(sessionEntity(session), rowMatch, "incentives.branch"));
+    Object.assign(rowMatch, mergeBranchFilter(sessionEntity(session), rowMatch, "incentives.branch", ENTITY_DATE_FIELD.PatientIncentive));
     if (month && year) {
       rowMatch["incentives.date"] = {
         $gte: new Date(year, month - 1, 1),
@@ -107,7 +107,7 @@ export async function GET(req, { params }) {
             "payee.refId": employeeId,
             purpose: "INCENTIVE",
             expenseSubType: "Incentive",
-            ...mergeBranchFilter(sessionEntity(session), {}),
+            ...mergeBranchFilter(sessionEntity(session), {}, "branch", ENTITY_DATE_FIELD.Payable),
           },
         },
         ...buildPayableAggregationStages(Transactions.collection.name),

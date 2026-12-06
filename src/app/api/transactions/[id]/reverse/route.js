@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch } from "@/lib/entityContext";
+import { ENTITY_ROW_FIELDS } from "@/lib/entities";
+import { canAccessRow } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -30,8 +31,8 @@ export async function POST(request, { params }) {
     await connectDB();
 
     const { id } = await params;
-    const target = await Transactions.findById(id).select("branch").lean();
-    if (!target || !canAccessBranch(session, target.branch)) {
+    const target = await Transactions.findById(id).select(ENTITY_ROW_FIELDS).lean();
+    if (!target || !canAccessRow(session, target)) {
       return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
     }
 
@@ -117,7 +118,7 @@ export async function GET(request, { params }) {
     const { id } = await params;
 
     const original = await Transactions.findById(id).lean();
-    if (!original || !canAccessBranch(session, original.branch)) {
+    if (!original || !canAccessRow(session, original)) {
       return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
     }
 

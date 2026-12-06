@@ -1,12 +1,13 @@
 import AccountPeriod, { isOpeningSeed, periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
 import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
-import { ENTITY, entityOfBranch, periodBooksOf } from "@/lib/entities";
+import { ENTITY, entityOfRow, nextRow, periodBooksOf } from "@/lib/entities";
 
 // Period lock per books (entity). A close covers one account of one entity's books
 // (AccountPeriod.entity; rows from before the field existed count as RYAN).
 //
 // Which books a lock check is for:
-//   • transaction / object with a `branch` (null = company-level → RYAN) → entityOfBranch(branch)
+//   • transaction / object with a `branch` (null = company-level → RYAN) → entityOfRow(obj): dated
+//     before the cutover → RYAN, else the branch's books (settlements follow their document)
 //   • no `branch` at all (unknown)                                         → ALL: a close of either
 //     books blocks (conservative — callers should pass the branch)
 //   • Bajaj / Fibe rows, any branch → RYAN (entities.js periodBooksOf: they're Ryan's accounts)
@@ -14,7 +15,7 @@ import { ENTITY, entityOfBranch, periodBooksOf } from "@/lib/entities";
 const fmt = (d) =>
   new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
-const lockEntityOf = (obj) => (obj && obj.branch !== undefined ? entityOfBranch(obj.branch) : ENTITY.ALL);
+const lockEntityOf = (obj) => (obj && obj.branch !== undefined ? entityOfRow(obj) : ENTITY.ALL);
 const accountsOf = (entity) => (entity === ENTITY.ALL ? accountsSync() : accountsForEntitySync(entity));
 
 async function closedPeriodsCovering(account, date, entity) {
@@ -98,7 +99,10 @@ export async function checkPeriodLock(transaction, next = null) {
     const nextDate = next.date !== undefined && next.date !== null ? next.date : transaction.date;
     const nextAccount =
       next.furtherMode !== undefined && next.furtherMode !== null ? next.furtherMode : transaction.furtherMode;
-    const nextEntity = next.branch !== undefined && next.branch !== null ? entityOfBranch(next.branch) : currentEntity;
+    const nextEntity =
+      transaction.branch === undefined && (next.branch === undefined || next.branch === null)
+        ? currentEntity
+        : entityOfRow(nextRow(transaction, { branch: next.branch ?? undefined, date: nextDate }));
     const movedDate = new Date(nextDate).getTime() !== new Date(transaction.date).getTime();
     const movedAccount = nextAccount !== transaction.furtherMode;
     if (movedDate || movedAccount || nextEntity !== currentEntity) {

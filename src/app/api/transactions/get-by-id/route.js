@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, scopedMerge } from "@/lib/entityContext";
+import { canAccessRow, scopedMerge } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -45,7 +45,7 @@ export async function GET(req) {
       })
       .lean();
 
-    if (!transaction || !canAccessBranch(session, transaction.branch)) {
+    if (!transaction || !canAccessRow(session, transaction)) {
       return NextResponse.json(
         { error: "Transaction not found" },
         { status: 404 }

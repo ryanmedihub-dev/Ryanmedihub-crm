@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { accountDenied, scopedMerge } from "@/lib/entityContext";
-import { canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -154,9 +154,10 @@ export async function POST(req) {
         { status: 400 },
       );
     }
-    const entityError = writeDenied(session, branch || null);
+    const entryRow = { branch: branch || null, date: date ? new Date(date) : new Date() };
+    const entityError = writeDenied(session, entryRow);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountDenied(account, branch || null);
+    const accountError = accountDenied(account, entryRow);
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const entry = new SuspenseEntry({

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -66,10 +66,9 @@ export async function POST(req) {
       );
     }
     // Both sides of a contra must be accounts of the transfer's books (or SHARED).
-    const entityError = writeDenied(session, branch || null);
+    const entryRow = { branch: branch || null, date: date ? new Date(date) : new Date() };
+    const entityError = writeDenied(session, entryRow);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountDenied(fromAccount, branch || null) || accountDenied(toAccount, branch || null);
-    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     if (sourceTransactionId && !mongoose.Types.ObjectId.isValid(sourceTransactionId)) {
       return NextResponse.json({ error: "Invalid sourceTransactionId" }, { status: 400 });
@@ -88,11 +87,12 @@ export async function POST(req) {
 
     if (kind === "LOAN_SETTLEMENT" && sourceTransactionId) {
       const sourceTx = await Transactions.findById(sourceTransactionId).lean();
-      if (!sourceTx || !canAccessBranch(session, sourceTx.branch)) {
+      if (!sourceTx || !canAccessRow(session, sourceTx)) {
         return NextResponse.json({ error: "Source transaction not found" }, { status: 404 });
       }
-      const entityBlock = settlementDenied(session, { docBranch: sourceTx.branch, entryBranch: branch || null, notFound: "Source transaction not found" });
+      const entityBlock = settlementDenied(session, { doc: sourceTx, entry: entryRow, notFound: "Source transaction not found" });
       if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
+      entryRow.settles = sourceTx;
       const [alreadyAgg] = await AccountTransfer.aggregate([
         {
           $match: {
@@ -116,6 +116,9 @@ export async function POST(req) {
         );
       }
     }
+    // A contra settling a legacy Mumbai loan sale is Ryan's (entities.js): check after `settles` is known.
+    const accountError = accountDenied(fromAccount, entryRow) || accountDenied(toAccount, entryRow);
+    if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const transfer = new AccountTransfer({
       fromAccount,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { nextRow } from "@/lib/entities";
+import { accountDenied, canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -34,7 +35,7 @@ function validate({ fromAccount, toAccount, amount, branch }) {
 async function loadOr404(id, session) {
   if (!mongoose.Types.ObjectId.isValid(id)) return { error: "Invalid contra entry id", status: 400 };
   const transfer = await AccountTransfer.findById(id);
-  if (!transfer || !canAccessBranch(session, transfer.branch)) return { error: "Contra entry not found", status: 404 };
+  if (!transfer || !canAccessRow(session, transfer)) return { error: "Contra entry not found", status: 404 };
   return { transfer };
 }
 
@@ -63,13 +64,13 @@ export async function PUT(req, { params }) {
       branch,
     });
     if (err) return NextResponse.json({ error: err }, { status: 400 });
-    if (branch !== undefined) {
-      const entityError = writeDenied(session, branch || null);
+    const next = nextRow(transfer, { branch: branch !== undefined ? branch || null : undefined, date: date ? new Date(date) : undefined });
+    if (branch !== undefined || date) {
+      const entityError = writeDenied(session, next);
       if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
     }
-    if (fromAccount !== undefined || toAccount !== undefined || branch !== undefined) {
-      const nextBranch = branch !== undefined ? branch || null : transfer.branch;
-      const accountError = accountDenied(fromAccount ?? transfer.fromAccount, nextBranch) || accountDenied(toAccount ?? transfer.toAccount, nextBranch);
+    if (fromAccount !== undefined || toAccount !== undefined || branch !== undefined || date) {
+      const accountError = accountDenied(fromAccount ?? transfer.fromAccount, next) || accountDenied(toAccount ?? transfer.toAccount, next);
       if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     }
 

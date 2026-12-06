@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { branchAllowed, sessionEntity } from "@/lib/entities";
+import { CUTOVER_DATE, ENTITY, ENTITY_CUTOVER, rowAllowed, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -45,7 +45,7 @@ export async function GET(request) {
       .then((rows) => {
         const entity = sessionEntity(session);
         const companyBooks = entity === "ALL" ? "RYAN" : entity;
-        return rows.filter((s) => (s.branch ? branchAllowed(entity, s.branch) : periodEntityOf(s) === companyBooks));
+        return rows.filter((s) => (s.branch ? rowAllowed(entity, { branch: s.branch, date: s.periodStart }) : periodEntityOf(s) === companyBooks));
       });
 
     const pick = new Map();
@@ -124,9 +124,11 @@ export async function POST(req) {
 
     const { account, openingBalance, asOf, notes, branch: branchInput } = await req.json();
 
-    if (!accountsForEntitySync(entity).includes(account)) {
+    // Before the cutover every account was Ryan's: a Ryan seed dated earlier may use any account.
+    const usable = entity === ENTITY.RYAN && asOf && new Date(asOf) < CUTOVER_DATE ? accountsSync() : accountsForEntitySync(entity);
+    if (!usable.includes(account)) {
       return NextResponse.json(
-        { error: `account must be one of: ${accountsForEntitySync(entity).join(", ")}` },
+        { error: `account must be one of: ${usable.join(", ")}` },
         { status: 400 },
       );
     }
@@ -137,8 +139,11 @@ export async function POST(req) {
       );
     }
     const branch = branchInput || null;
-    if (branch && !branchAllowed(entity, branch)) {
+    if (branch && !rowAllowed(entity, { branch, date: asOf ? new Date(asOf) : new Date() })) {
       return NextResponse.json({ error: `${branch} is not part of the books you are setting opening balances for.` }, { status: 400 });
+    }
+    if (entity === ENTITY.LADOLCE && asOf && new Date(asOf) < CUTOVER_DATE) {
+      return NextResponse.json({ error: `La Dolce's books start on ${ENTITY_CUTOVER} — its opening balances can't be dated earlier.` }, { status: 400 });
     }
     const amount = Number(openingBalance);
     if (!Number.isFinite(amount)) {

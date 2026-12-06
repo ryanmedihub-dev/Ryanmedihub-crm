@@ -1,6 +1,6 @@
 import { buildAgeingStages } from "@/lib/ageing";
 import { settledAgainstPayableExpr } from "@/lib/advanceSettlements";
-import { mergeBranchFilter } from "@/lib/entities";
+import { mergeBranchFilter, ENTITY_DATE_FIELD } from "@/lib/entities";
 
 /*
  * Advance money settled against each payable, as one-element "advanceSettlementAgg" ([{ paid, paymentCount }]).
@@ -171,7 +171,7 @@ export function buildPayableGroupedStages(txCollectionName, { level, category, s
   else if (payeeKind) match["payee.kind"] = payeeKind;
   if (purpose) match.purpose = Array.isArray(purpose) ? { $in: purpose } : purpose;
   if (branch) match.branch = branch;
-  Object.assign(match, mergeBranchFilter(entity, match));
+  Object.assign(match, mergeBranchFilter(entity, match, "branch", ENTITY_DATE_FIELD.Payable));
   
   
   

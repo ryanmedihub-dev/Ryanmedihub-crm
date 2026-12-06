@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -22,7 +22,7 @@ import {
   TRANSACTION_TO_MOVEMENT,
 } from "@/lib/accountBalances";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
-import { visibleToEntity } from "@/lib/accountRollup";
+import { lateRowAccounts, visibleToEntity } from "@/lib/accountRollup";
 import { INTER_COMPANY, listInterCompanyRows } from "@/lib/interCompany";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 
@@ -128,7 +128,7 @@ export async function GET(request) {
     const obligationBase = { isCancelled: { $ne: true }, excludeFromPnl: { $ne: true } };
     if (Object.keys(dateRange).length) obligationBase.createdAt = dateRange;
     if (branch) obligationBase.branch = branch;
-    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase));
+    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase, "branch", ENTITY_DATE_FIELD.Payable));
 
     
     async function txSection({ key, label, match, sort = { date: -1, _id: -1 } }) {
@@ -264,6 +264,7 @@ export async function GET(request) {
       ]);
 
       const byAccount = new Map(movementRows.map((r) => [r._id, r]));
+      const late = await lateRowAccounts({ accounts, entity, to, branch });
       const rows = visibleToEntity(accounts
         .map((account) => {
           const m = byAccount.get(account);
@@ -280,7 +281,7 @@ export async function GET(request) {
             amount: round2(opening + totalIn - totalOut),
             count: m?.count || 0,
           };
-        }), entity, { key: "account", active: (r) => r.count || r.opening || r.amount })
+        }), entity, { key: "account", active: (r) => r.count || r.opening || r.amount, late, to })
         .sort((a, b) => b.amount - a.amount);
 
       return {

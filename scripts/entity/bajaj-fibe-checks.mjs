@@ -19,7 +19,7 @@ await warmup();
 const { accountDenied } = await import("@/lib/entityContext");
 const { getAccountRollup } = await import("@/lib/accountRollup");
 const { getInterCompanyDue } = await import("@/lib/interCompany");
-const { LADOLCE_USABLE_RYAN_ACCOUNTS: LOANS } = await import("@/lib/entities");
+const { LADOLCE_USABLE_RYAN_ACCOUNTS: LOANS, CUTOVER_DATE } = await import("@/lib/entities");
 
 // in-memory closed periods for the period-lock path only (balances read the real, unclosed DB)
 let CLOSED = [];
@@ -27,7 +27,8 @@ const realFind = AccountPeriod.find.bind(AccountPeriod);
 AccountPeriod.find = (q, ...rest) => (q && q.isClosed === true && q.branch === null && q.periodStart?.$lte
   ? { lean: async () => CLOSED.filter((p) => p.account === q.account && (!q.entity || [].concat(q.entity.$in || q.entity).includes(p.entity))), sort() { return this; } }
   : realFind(q, ...rest));
-const NOV = { periodStart: new Date("2026-11-01T00:00:00Z"), periodEnd: new Date("2026-11-30T23:59:59Z") };
+// a period after the La Dolce cutover (1 Dec 2026): both books exist there
+const NOV = { periodStart: new Date("2026-12-01T00:00:00+05:30"), periodEnd: new Date("2026-12-05T23:59:59+05:30") };
 
 let n = 0;
 const ok = (label) => console.log(`  ✓ ${label}`, ++n);
@@ -56,15 +57,15 @@ globalThis.__session = { user: { ...ALL.user, activeEntity: "LADOLCE" } };
 const { POST: expensePOST } = await import("@/app/api/transactions/expense/create/route.js");
 const expense = (extra) => new Request("http://x/api/transactions/expense/create", {
   method: "POST",
-  body: JSON.stringify({ expenseCategory: "Rent", expenseType: expenseTypesSync("Rent")[0], amount: 100, method: "cash", branch: "Mumbai", date: "2026-11-15", remarks: "bajaj-fibe check", ...extra }),
+  body: JSON.stringify({ expenseCategory: "Rent", expenseType: expenseTypesSync("Rent")[0], amount: 100, method: "cash", branch: "Mumbai", date: "2026-12-03", remarks: "bajaj-fibe check", ...extra }),
 });
 CLOSED = [{ account: "Bajaj Loan", entity: "RYAN", branch: null, isClosed: true, ...NOV }];
 let r = await json(await expensePOST(expense({ furtherMode: "Bajaj Loan" })));
 assert.equal(r.status, 423, JSON.stringify(r.body));
-ok("route: Mumbai expense on Bajaj passes the account check, then Ryan's closed Nov locks it (423)");
+ok("route: Mumbai expense on Bajaj passes the account check, then Ryan's closed 1–5 Dec locks it (423)");
 CLOSED = [{ account: "Bajaj Loan", entity: "LADOLCE", branch: null, isClosed: true, ...NOV }];
 const { checkPeriodLock } = await import("@/lib/periodLock");
-assert.equal(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: new Date("2026-11-15"), branch: "Mumbai" }), null);
+assert.equal(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: new Date("2026-12-03"), branch: "Mumbai" }), null);
 ok("a stray La Dolce close of Bajaj locks nothing — only Ryan's closes count");
 CLOSED = [];
 r = await json(await expensePOST(expense({ furtherMode: "HDFC Skin" })));
@@ -107,9 +108,12 @@ console.log("Ryan balances include Mumbai rows; inter-company lines equal and op
 const to = new Date().toISOString();
 const due = await getInterCompanyDue({ to });
 assert.ok(due.count > 0 && due.amount !== 0, "expected Mumbai rows on Bajaj / Fibe");
-const mumbaiPart = await getAccountRollup({ entity: "RYAN", branch: "Mumbai", accountsParam: LOANS.join(","), to });
-assert.equal(r2(mumbaiPart.reduce((s, x) => s + x.closing, 0)), due.amount);
-ok(`Ryan's Bajaj + Fibe hold the Mumbai rows: Mumbai part ₹${due.amount} = inter-company due (${due.count} rows)`);
+// the due counts only Mumbai rows dated on/after the cutover (earlier Mumbai rows are Ryan's own)
+const mumbaiPart = await getAccountRollup({ entity: "RYAN", branch: "Mumbai", accountsParam: LOANS.join(","), from: CUTOVER_DATE.toISOString(), to });
+assert.equal(r2(mumbaiPart.reduce((s, x) => s + x.movement - x.settled, 0)), due.amount);
+const preDue = await getInterCompanyDue({ to: new Date(CUTOVER_DATE.getTime() - 1).toISOString() });
+assert.equal(preDue.amount, 0, "no inter-company due before the cutover");
+ok(`Ryan's Bajaj + Fibe hold the Mumbai rows: Mumbai movement from 1 Dec ₹${due.amount} = inter-company due (${due.count} rows); 0 as of 30 Nov`);
 const ryan = await getAccountRollup({ entity: "RYAN", filter: "loans", to });
 const all = await getAccountRollup({ entity: "ALL", filter: "loans", to });
 for (const a of LOANS) assert.equal(ryan.find((x) => x.key === a)?.closing, all.find((x) => x.key === a)?.closing, a);

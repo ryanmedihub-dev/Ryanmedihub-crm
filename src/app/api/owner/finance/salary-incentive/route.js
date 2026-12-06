@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import dbConnect from "@/lib/db";
@@ -82,7 +82,7 @@ export async function GET(req) {
       buildCompensationMetrics(cohort, { ...period, entity: sessionEntity(session) }),
       
       
-      Payable.find(mergeBranchFilter(sessionEntity(session), payableMatch)).select("payee.refId remarks period").lean(),
+      Payable.find(mergeBranchFilter(sessionEntity(session), payableMatch, "branch", ENTITY_DATE_FIELD.Payable)).select("payee.refId remarks period").lean(),
     ]);
 
     const unitByEmployee = new Map();

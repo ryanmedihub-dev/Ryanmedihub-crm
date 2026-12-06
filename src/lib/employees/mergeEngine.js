@@ -14,7 +14,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { EMPLOYEE_REFERENCES } from "@/constants/employeeReferences";
-import { ENTITY, ENTITIES, entityBranchFilter, isMultiEntityRole, sessionEntity } from "@/lib/entities";
+import { ENTITY, ENTITIES, entityBranchFilter, isMultiEntityRole, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 
 const MODELS = { Employee, Patient, Interviewer, Payable, Advance, Borrowing, Receivable, Transactions };
 const getModel = (name) => {
@@ -37,16 +37,16 @@ const FINANCE_MODELS = new Set(["Payable", "Advance", "Borrowing", "Receivable",
 export async function otherEntityFinanceRefs({ authSession, empId = null, docIdsByModel = null }) {
   if (!authSession || isMultiEntityRole(authSession.user?.role)) return { count: 0 };
   const other = sessionEntity(authSession) === ENTITY.LADOLCE ? ENTITY.RYAN : ENTITY.LADOLCE;
-  const otherFilter = entityBranchFilter(other);
+  const otherFilter = (model) => entityBranchFilter(other, "branch", ENTITY_DATE_FIELD[model] || "date");
   let count = 0;
   if (empId) {
     for (const ref of EMPLOYEE_REFERENCES.filter((r) => FINANCE_MODELS.has(r.model))) {
-      count += await getModel(ref.model).countDocuments({ ...pathCond(ref, oid(empId)), ...otherFilter });
+      count += await getModel(ref.model).countDocuments({ $and: [pathCond(ref, oid(empId)), otherFilter(ref.model)] });
     }
   }
   for (const [model, ids] of Object.entries(docIdsByModel || {})) {
     if (!FINANCE_MODELS.has(model) || !ids.size) continue;
-    count += await getModel(model).countDocuments({ _id: { $in: [...ids].map(oid) }, ...otherFilter });
+    count += await getModel(model).countDocuments({ $and: [{ _id: { $in: [...ids].map(oid) } }, otherFilter(model)] });
   }
   return {
     count,

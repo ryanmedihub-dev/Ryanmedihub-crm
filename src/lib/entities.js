@@ -25,15 +25,17 @@ export function entityOfBranch(branch) {
   return LADOLCE_BRANCHES.includes(branch) ? ENTITY.LADOLCE : ENTITY.RYAN;
 }
 
+// Branches whose rows can belong to these books. Ryan: every branch — La Dolce's branches hold
+// Ryan's rows dated before the cutover (ENTITY_CUTOVER). Queries per branch must still apply
+// mergeBranchFilter for the date split.
 export function branchesOfEntity(entity) {
   if (entity === ENTITY.LADOLCE) return [...LADOLCE_BRANCHES];
-  if (entity === ENTITY.RYAN) return ALL_BRANCHES.filter((b) => !LADOLCE_BRANCHES.includes(b));
   return [...ALL_BRANCHES];
 }
 
 export function branchAllowed(entity, branch) {
-  if (entity === ENTITY.ALL) return true;
-  return entityOfBranch(branch) === entity;
+  if (entity === ENTITY.LADOLCE) return LADOLCE_BRANCHES.includes(branch);
+  return true;
 }
 
 // True when both branches belong to the same books. Used for settlements: a Mumbai receipt
@@ -115,31 +117,134 @@ export function sessionEntity(session) {
   return parseEntity(u.activeEntity) || parseEntity(u.entity) || defaultEntityFor(u);
 }
 
-// RYAN uses $nin so docs with a null / missing branch stay on the Ryan side.
-export function entityBranchFilter(entity, field = "branch") {
+// ── Cutover ─────────────────────────────────────────────────────────────────
+// The split applies only to rows dated on/after 1 Dec 2026 (start of day IST). Everything dated
+// before is Ryan's, exactly as before the split — whatever its branch or account.
+export const ENTITY_CUTOVER = "2026-12-01";
+export const CUTOVER_DATE = new Date(`${ENTITY_CUTOVER}T00:00:00.000+05:30`);
+
+// The field that dates each collection's documents — the cutover is read off it. Pass it as
+// `dateField` to entityBranchFilter / mergeBranchFilter (default "date").
+export const ENTITY_DATE_FIELD = {
+  Transactions: "date",
+  AccountTransfer: "date",
+  Advance: "date",
+  Borrowing: "date",
+  SuspenseEntry: "date",
+  // No date of their own: raised when created (timestamps). dueDate / period describe the
+  // obligation, not when it entered the books.
+  Payable: "createdAt",
+  Receivable: "createdAt",
+  // A close belongs to the books of the day it starts; La Dolce's periods start at the cutover.
+  AccountPeriod: "periodStart",
+  // Patient counts (dashboard tiles) follow the books by the date the tile counts on: the visit
+  // (appointments / visited / converted) or the surgery (surgeries). Payout rows: their own date.
+  Patient: "personal.visitDate",
+  PatientSurgery: "surgery.surgeryDate",
+  PatientIncentive: "incentives.date",
+};
+
+// Settlements follow the document they settle. A La Dolce-branch row dated on/after the cutover
+// that settles a LEGACY La Dolce-branch document (dated before the cutover — so a Ryan document)
+// is Ryan's: e.g. a December Mumbai payment against a November Mumbai payable. The link fields,
+// across collections, that point at a settled payable / receivable / advance (advanceSettlementIds
+// holds ids of advance.settlements entries).
+export const SETTLEMENT_LINK_FIELDS = [
+  "payableId", "receivableId", "settlement.linkedPayableId", "settlement.linkedReceivableId",
+  "receivableAllocations.receivableId", "settlesPayableId", "settlements.payableId", "settlesReceivableId",
+  "advanceSettlementIds",
+];
+// Loaded on the server by lib/legacySettlements.js (dbConnect); empty on the client. On globalThis
+// so every bundled copy of this module sees the same sets.
+//   docIds — legacy payables / receivables / advances (+ legacy advances' settlement entries)
+//   rowIds — the rows dated on/after the cutover, on a La Dolce branch, that settle a legacy
+//            document (any collection, incl. contras whose source transaction is legacy).
+//            Filters key off these _ids.
+const legacy = (globalThis.__ladolceLegacy ||= { docIds: new Set(), rowIds: [], rowIdSet: new Set() });
+export function setLegacySettlements({ docIds = [], rowIds = [] } = {}) {
+  legacy.docIds = new Set(docIds.map(String));
+  legacy.rowIds = [...rowIds];
+  legacy.rowIdSet = new Set(legacy.rowIds.map(String));
+}
+export const legacySettlementCounts = () => ({ docs: legacy.docIds.size, rows: legacy.rowIds.length });
+const idsOf = (v) => (v == null ? [] : Array.isArray(v) ? v.flatMap(idsOf) : [String(v)]);
+const getPath = (obj, path) =>
+  path.split(".").reduce((o, k) => (o == null ? o : Array.isArray(o) ? o.map((x) => x?.[k]) : o[k]), obj);
+const isBefore = (d) => d != null && new Date(d).getTime() < CUTOVER_DATE.getTime();
+export const rowDate = (row) => row?.date ?? row?.createdAt ?? null;
+
+// A La Dolce-branch document dated before the cutover (so Ryan's).
+export function isLegacyDocument(doc) {
+  return !!doc && LADOLCE_BRANCHES.includes(doc.branch) && isBefore(rowDate(doc));
+}
+function settlesLegacy(row) {
+  if (row._id != null && legacy.rowIdSet.has(String(row._id))) return true;
+  if ([].concat(row.settles || []).some(isLegacyDocument)) return true;
+  return legacy.docIds.size > 0 && SETTLEMENT_LINK_FIELDS.some((f) => idsOf(getPath(row, f)).some((id) => legacy.docIds.has(id)));
+}
+
+// THE entity of a finance row { branch, date | createdAt, …link fields, settles? }: dated before
+// the cutover → Ryan; on a La Dolce branch and settling a legacy document → Ryan; otherwise its
+// branch's books. A row with no date is a new entry dated now; a bare branch string too.
+// `settles`: the document(s) a new entry settles.
+export function entityOfRow(row) {
+  if (row == null || typeof row !== "object") return entityOfBranch(row ?? null);
+  if (isBefore(rowDate(row))) return ENTITY.RYAN;
+  if (LADOLCE_BRANCHES.includes(row.branch) && settlesLegacy(row)) return ENTITY.RYAN;
+  return entityOfBranch(row.branch);
+}
+// Projection (mongoose .select) carrying every field entityOfRow reads.
+export const ENTITY_ROW_FIELDS = ["branch", "date", "createdAt", ...SETTLEMENT_LINK_FIELDS].join(" ");
+export const rowAllowed = (entity, row) => entity === ENTITY.ALL || entityOfRow(row) === entity;
+// An existing document with edits applied (mongoose doc or plain object); undefined edits keep the value.
+export function nextRow(doc, changes = {}) {
+  const plain = typeof doc?.toObject === "function" ? doc.toObject() : { ...(doc || {}) };
+  for (const [k, v] of Object.entries(changes)) if (v !== undefined) plain[k] = v;
+  return plain;
+}
+
+// La Dolce = its branches, dated on/after the cutover, minus the legacy settlement rows.
+function ladolceClause(field, dateField) {
+  const c = { [field]: { $in: [...LADOLCE_BRANCHES] }, [dateField]: { $gte: CUTOVER_DATE } };
+  return legacy.rowIds.length ? { ...c, _id: { $nin: legacy.rowIds } } : c;
+}
+// Ryan = exactly the complement (a null / missing branch or date counts as Ryan's).
+function ryanClause(field, dateField) {
+  return {
+    $or: [
+      { [field]: { $nin: [...LADOLCE_BRANCHES] } },
+      { [dateField]: { $not: { $gte: CUTOVER_DATE } } },
+      ...(legacy.rowIds.length ? [{ _id: { $in: legacy.rowIds } }] : []),
+    ],
+  };
+}
+
+export function entityBranchFilter(entity, field = "branch", dateField = "date") {
   if (entity === NO_ROWS) return { [field]: { $in: [] } };
-  if (entity === ENTITY.LADOLCE) return { [field]: { $in: [...LADOLCE_BRANCHES] } };
-  if (entity === ENTITY.RYAN) return { [field]: { $nin: [...LADOLCE_BRANCHES] } };
+  if (entity === ENTITY.LADOLCE) return ladolceClause(field, dateField);
+  if (entity === ENTITY.RYAN) return ryanClause(field, dateField);
   return {};
 }
 
 // Narrows a filter a route already built (resolveBranchFilter, ?branch= …) to an entity.
-// Other keys of the existing filter are kept. `field` is a flat (possibly dotted) key.
-export function mergeBranchFilter(entity, existingFilter = {}, field = "branch") {
+// Other keys are kept; the entity clause is ANDed in ($and), so a date range or $or already in
+// the filter is untouched. `field`: flat (possibly dotted) branch key; `dateField`: the
+// collection's ENTITY_DATE_FIELD. A requested branch set with no La Dolce branch needs no date
+// clause (all Ryan); La Dolce asked for Ryan-only branches → matches nothing.
+export function mergeBranchFilter(entity, existingFilter = {}, field = "branch", dateField = "date") {
   const base = { ...(existingFilter || {}) };
   if (entity !== ENTITY.LADOLCE && entity !== ENTITY.RYAN && entity !== NO_ROWS) return base;
-  if (!(field in base)) return { ...base, ...entityBranchFilter(entity, field) };
+  if (entity === NO_ROWS) return { ...base, [field]: { $in: [] } };
+  const and = () => ({ ...base, $and: [...(base.$and || []), entityBranchFilter(entity, field, dateField)] });
+  if (!(field in base)) return and();
 
   const cur = base[field];
-  if (cur === null || typeof cur === "string") {
-    base[field] = branchAllowed(entity, cur) ? cur : { $in: [] };
-    return base;
-  }
-  if (cur && typeof cur === "object" && Object.keys(cur).length === 1 && Array.isArray(cur.$in)) {
-    base[field] = { $in: cur.$in.filter((b) => branchAllowed(entity, b)) };
-    return base;
-  }
-  // Any other operator shape: AND it with the entity filter rather than rewriting it.
-  const { [field]: _drop, ...rest } = base;
-  return { ...rest, $and: [...(rest.$and || []), { [field]: cur }, entityBranchFilter(entity, field)] };
+  const list = cur === null || typeof cur === "string" ? [cur]
+    : cur && typeof cur === "object" && Object.keys(cur).length === 1 && Array.isArray(cur.$in) ? cur.$in : null;
+  if (!list) return and(); // any other operator shape
+  const ld = list.filter((b) => LADOLCE_BRANCHES.includes(b));
+  if (entity === ENTITY.RYAN) return ld.length ? and() : base;
+  if (!ld.length) return { ...base, [field]: { $in: [] } };
+  if (typeof cur !== "string") base[field] = { $in: ld };
+  return and();
 }

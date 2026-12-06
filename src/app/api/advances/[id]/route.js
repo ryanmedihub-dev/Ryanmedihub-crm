@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { nextRow } from "@/lib/entities";
+import { accountChangeDenied, canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -21,7 +22,7 @@ const ALLOWED_ROLES = ["admin", "super-admin"];
 async function loadOr404(id, session) {
   if (!mongoose.Types.ObjectId.isValid(id)) return { error: "Invalid advance id", status: 400 };
   const advance = await Advance.findById(id);
-  if (!advance || !canAccessBranch(session, advance.branch)) return { error: "Advance not found", status: 404 };
+  if (!advance || !canAccessRow(session, advance)) return { error: "Advance not found", status: 404 };
   return { advance };
 }
 
@@ -233,11 +234,11 @@ export async function PUT(req, { params }) {
     if (branch && !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: `branch must be one of: ${ALL_BRANCHES.join(", ")}` }, { status: 400 });
     }
-    if (branch !== undefined) {
-      const entityError = writeDenied(session, branch || null);
+    if (branch !== undefined || date) {
+      const entityError = writeDenied(session, nextRow(advance, { branch: branch === undefined ? undefined : branch || null, date: date ? new Date(date) : undefined }));
       if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
     }
-    const accountError = accountChangeDenied(advance, { account, branch: branch === undefined ? undefined : branch || null });
+    const accountError = accountChangeDenied(advance, { account, branch: branch === undefined ? undefined : branch || null, date: date ? new Date(date) : undefined });
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     const parsedAmount = amount !== undefined ? parseFloat(amount) : advance.amount;
     if (!(parsedAmount > 0)) {

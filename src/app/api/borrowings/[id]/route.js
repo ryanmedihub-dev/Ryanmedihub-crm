@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { nextRow } from "@/lib/entities";
+import { accountChangeDenied, canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -17,7 +18,7 @@ const ALLOWED_ROLES = ["admin", "super-admin"];
 async function loadOr404(id, session) {
   if (!mongoose.Types.ObjectId.isValid(id)) return { error: "Invalid borrowing id", status: 400 };
   const borrowing = await Borrowing.findById(id);
-  if (!borrowing || !canAccessBranch(session, borrowing.branch)) return { error: "Borrowing not found", status: 404 };
+  if (!borrowing || !canAccessRow(session, borrowing)) return { error: "Borrowing not found", status: 404 };
   return { borrowing };
 }
 
@@ -166,7 +167,7 @@ export async function PATCH(req, { params }) {
       if (!target) {
         return NextResponse.json({ error: "Receivable not found" }, { status: 404 });
       }
-      const entityBlock = settlementDenied(session, { docBranch: target.branch, entryBranch: borrowing.branch, notFound: "Receivable not found" });
+      const entityBlock = settlementDenied(session, { doc: target, entry: nextRow(borrowing), notFound: "Receivable not found" });
       if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
       if (target.isCancelled) {
         return NextResponse.json({ error: "This receivable has been cancelled" }, { status: 400 });
@@ -291,11 +292,11 @@ export async function PUT(req, { params }) {
     if (branch && !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: `branch must be one of: ${ALL_BRANCHES.join(", ")}` }, { status: 400 });
     }
-    if (branch !== undefined) {
-      const entityError = writeDenied(session, branch || null);
+    if (branch !== undefined || date) {
+      const entityError = writeDenied(session, nextRow(borrowing, { branch: branch === undefined ? undefined : branch || null, date: date ? new Date(date) : undefined }));
       if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
     }
-    const accountError = accountChangeDenied(borrowing, { account, branch: branch === undefined ? undefined : branch || null });
+    const accountError = accountChangeDenied(borrowing, { account, branch: branch === undefined ? undefined : branch || null, date: date ? new Date(date) : undefined });
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     const parsedAmount = amount !== undefined ? parseFloat(amount) : borrowing.amount;
     if (!(parsedAmount > 0)) {

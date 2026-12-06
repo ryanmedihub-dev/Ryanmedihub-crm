@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountChangeDenied, canAccessBranch, writeDenied } from "@/lib/entityContext";
+import { nextRow } from "@/lib/entities";
+import { accountChangeDenied, canAccessRow, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import Transactions from "@/models/Transactions";
@@ -34,15 +35,15 @@ export async function PUT(req) {
     }
 
     const existingTransaction = await Transactions.findById(data.transactionId);
-    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
+    if (!existingTransaction || !canAccessRow(session, existingTransaction)) {
       return NextResponse.json(
         { success: false, message: "Transaction not found" },
         { status: 404 }
       );
     }
-    const entityError = writeDenied(session, data.branch || existingTransaction.branch);
+    const entityError = writeDenied(session, nextRow(existingTransaction, { branch: data.branch || undefined, date: data.date ? new Date(data.date) : undefined }));
     if (entityError) return NextResponse.json({ success: false, message: entityError }, { status: 403 });
-    const accountError = accountChangeDenied(existingTransaction, { account: data.furtherMode, branch: data.branch });
+    const accountError = accountChangeDenied(existingTransaction, { account: data.furtherMode, branch: data.branch, date: data.date ? new Date(data.date) : undefined });
     if (accountError) return NextResponse.json({ success: false, message: accountError }, { status: 400 });
 
     if (existingTransaction.transactionCategory !== "TRANSPLANT") {

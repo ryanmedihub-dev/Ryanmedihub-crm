@@ -22,10 +22,12 @@ const { accountsForEntitySync, expenseTypesSync } = await import("@/lib/masterDa
 
 // ── in-memory closed periods ──────────────────────────────────────────────
 let CLOSED = [];
-const NOV = { periodStart: new Date("2026-11-01T00:00:00Z"), periodEnd: new Date("2026-11-30T23:59:59Z") };
+// a period after the La Dolce cutover (1 Dec 2026): both books exist there
+const NOV = { periodStart: new Date("2026-12-01T00:00:00+05:30"), periodEnd: new Date("2026-12-05T23:59:59+05:30") };
 const matches = (row, q) => Object.entries(q).every(([k, v]) => {
   const val = row[k] ?? null;
   if (k === "$expr") return true;
+  if (k === "$and") return v.every((c) => matches(row, c));
   if (v && typeof v === "object" && !(v instanceof Date)) {
     if ("$in" in v) return v.$in.includes(val);
     if ("$lte" in v) return new Date(val) <= new Date(v.$lte);
@@ -35,7 +37,7 @@ const matches = (row, q) => Object.entries(q).every(([k, v]) => {
 });
 AccountPeriod.find = (q) => ({ lean: async () => CLOSED.filter((r) => matches(r, q)), sort() { return this; } });
 const close = (account, entity) => ({ account, entity, branch: null, isClosed: true, ...NOV });
-const novDate = new Date("2026-11-15T10:00:00Z");
+const novDate = new Date("2026-12-03T10:00:00Z");
 let n = 0;
 const ok = (label) => console.log(`  ✓ ${label}`, ++n);
 
@@ -43,11 +45,11 @@ console.log("Period lock per entity");
 CLOSED = [close("Mumbai Receipts", "LADOLCE")];
 assert.match(await checkPeriodLock({ furtherMode: "Mumbai Receipts", date: novDate, branch: "Mumbai" }), /Mumbai Receipts is closed/);
 assert.equal(await checkPeriodLock({ furtherMode: "Mumbai Receipts", date: novDate, branch: "Delhi" }), null);
-ok("Mumbai Receipts closed for Nov as LADOLCE → Mumbai entry locked, a (mis-routed) Delhi one isn't");
+ok("Mumbai Receipts closed for 1–5 Dec as LADOLCE → Mumbai entry locked, a (mis-routed) Delhi one isn't");
 CLOSED = [close("Bajaj Loan", "RYAN")];
 assert.match(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Mumbai" }), /Bajaj Loan is closed/);
 assert.match(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Delhi" }), /Bajaj Loan is closed/);
-ok("Bajaj Loan (Ryan's) closed for Nov as RYAN → Mumbai and Delhi Bajaj entries in Nov both locked");
+ok("Bajaj Loan (Ryan's) closed for 1–5 Dec as RYAN → Mumbai and Delhi Bajaj entries in Dec both locked");
 CLOSED = [close("Bajaj Loan", "LADOLCE")];
 assert.equal(await checkPeriodLock({ furtherMode: "Bajaj Loan", date: novDate, branch: "Mumbai" }), null);
 ok("a La Dolce close of Bajaj locks nothing — Bajaj follows Ryan's closes");
@@ -56,16 +58,29 @@ assert.match(await checkPeriodLock({ furtherMode: "Cash Book", date: novDate, br
 ok("pre-migration period (no entity) counts as RYAN");
 CLOSED = [close("Bajaj Loan", "RYAN")];
 assert.match(
-  await checkPeriodLock({ furtherMode: "Bajaj Loan", date: new Date("2026-12-02"), branch: "Mumbai" }, { branch: "Delhi", date: novDate }),
+  await checkPeriodLock({ furtherMode: "Bajaj Loan", date: new Date("2026-12-06T10:00:00Z"), branch: "Mumbai" }, { branch: "Delhi", date: novDate }),
   /move this transaction into a closed period/,
 );
-ok("edit moving a Mumbai entry to Delhi inside Ryan's closed Nov → locked (target books checked)");
+ok("edit moving a Mumbai entry to Delhi inside Ryan's closed 1–5 Dec → locked (target books checked)");
 assert.match(blockReasonFromSnapshot(CLOSED, "Bajaj Loan", novDate, "LADOLCE"), /closed/);
 assert.match(blockReasonFromSnapshot(CLOSED, "Bajaj Loan", novDate, "ALL"), /closed/);
 CLOSED = [close("Mumbai Receipts", "LADOLCE")];
 assert.equal(blockReasonFromSnapshot(CLOSED, "Mumbai Receipts", novDate, "RYAN"), null);
 assert.match(blockReasonFromSnapshot(CLOSED, "Mumbai Receipts", novDate, "ALL"), /closed/);
 ok("snapshot badges: per entity (Bajaj → Ryan's), ALL = either books");
+{
+  // Before the cutover (1 Dec 2026) every Mumbai row is Ryan's: Ryan's closes lock it, La Dolce's don't.
+  const pre = new Date("2026-11-15T10:00:00Z");
+  const novClose = (account, entity) => ({ account, entity, branch: null, isClosed: true, periodStart: new Date("2026-11-01T00:00:00+05:30"), periodEnd: new Date("2026-11-30T23:59:59.999+05:30") });
+  CLOSED = [novClose("Mumbai Receipts", "RYAN")];
+  assert.match(await checkPeriodLock({ furtherMode: "Mumbai Receipts", date: pre, branch: "Mumbai" }), /Mumbai Receipts is closed/);
+  CLOSED = [novClose("Mumbai Receipts", "LADOLCE")];
+  assert.equal(await checkPeriodLock({ furtherMode: "Mumbai Receipts", date: pre, branch: "Mumbai" }), null);
+  ok("November Mumbai entry: locked by Ryan's November close, not by a La Dolce one (it is Ryan's)");
+  assert.equal(accountDenied("HDFC Skin", { branch: "Mumbai", date: pre }), null);
+  assert.equal(accountDenied("Mumbai Receipts", { branch: "Delhi", date: pre }), null);
+  ok("November entries may use any account (every account was Ryan's before the cutover)");
+}
 
 console.log("Accounts per books");
 assert.equal(accountDenied("HDFC Skin", "Mumbai"), "HDFC Skin is a Ryan Medihub account; this entry belongs to La Dolce.");
@@ -107,7 +122,7 @@ CLOSED = [close("Cash Book", "RYAN")];
 const { POST: expensePOST } = await import("@/app/api/transactions/expense/create/route.js");
 const expense = (extra) => new Request("http://x/api/transactions/expense/create", {
   method: "POST",
-  body: JSON.stringify({ expenseCategory: "Rent", expenseType: expenseTypesSync("Rent")[0], amount: 100, method: "cash", furtherMode: "Cash Book", branch: "Delhi", date: "2026-11-15", remarks: "phase4 check", ...extra }),
+  body: JSON.stringify({ expenseCategory: "Rent", expenseType: expenseTypesSync("Rent")[0], amount: 100, method: "cash", furtherMode: "Cash Book", branch: "Delhi", date: "2026-12-03", remarks: "phase4 check", ...extra }),
 });
 r = await json(await expensePOST(expense({})));
 assert.equal(r.status, 423, JSON.stringify(r.body)); assert.equal(r.body.periodLocked, true);

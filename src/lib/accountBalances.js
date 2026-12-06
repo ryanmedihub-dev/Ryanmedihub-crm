@@ -1,6 +1,6 @@
 import AccountPeriod, { periodEntityMatch } from "@/models/AccountPeriod";
 import { accountsSync, nonCashMethodsSync } from "@/lib/masterData";
-import { NO_ROWS, accountRowsEntity, mergeBranchFilter } from "@/lib/entities";
+import { ENTITY_DATE_FIELD, NO_ROWS, accountRowsEntity, mergeBranchFilter } from "@/lib/entities";
 
 // Every builder / movement / balance function takes `entity` (RYAN | LADOLCE | ALL). It
 // defaults to "ALL" only here — routes must always pass sessionEntity(session) explicitly.
@@ -478,7 +478,7 @@ async function resolveAnchor(account, asOf, branch, entity = "ALL") {
   }
 
   const perBranch = await AccountPeriod.aggregate([
-    { $match: mergeBranchFilter(accountRowsEntity(account, entity), { account, branch: { $ne: null }, isClosed: true, periodEnd: { $lte: asOf } }) },
+    { $match: mergeBranchFilter(accountRowsEntity(account, entity), { account, branch: { $ne: null }, isClosed: true, periodEnd: { $lte: asOf } }, "branch", ENTITY_DATE_FIELD.AccountPeriod) },
     { $sort: { periodEnd: -1 } },
     {
       $group: {

@@ -105,9 +105,10 @@ export async function POST(req) {
         { status: 400 }
       );
     }
-    const entityError = writeDenied(session, resolvedBranch);
+    const entryRow = { branch: resolvedBranch, date: date ? new Date(date) : new Date() };
+    const entityError = writeDenied(session, entryRow);
     if (entityError) return NextResponse.json({ success: false, message: entityError }, { status: 403 });
-    const accountError = accountDenied(furtherMode, resolvedBranch);
+    const accountError = accountDenied(furtherMode, entryRow);
     if (accountError) return NextResponse.json({ success: false, message: accountError }, { status: 400 });
     // Audit F2: creation honours the period lock like every other write (423, runGuards' shape).
     const lockReason = await checkPeriodLock({ furtherMode, date: date || new Date(), branch: resolvedBranch });
@@ -191,7 +192,7 @@ export async function POST(req) {
               itemAmounts: [txnData.amount],
               choice: receivableAllocationChoice,
               session: dbSession,
-              branch: resolvedBranch,
+              branch: { branch: resolvedBranch, date: date ? new Date(date) : new Date() },
             });
           const [txn] = await Transactions.create(
             [{ ...txnData, receivableId: resolvedReceivableId, receivableAllocations }],

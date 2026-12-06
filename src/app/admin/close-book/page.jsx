@@ -183,15 +183,20 @@ export default function CloseBookPage() {
 function AccountLedger({ toast }) {
   const booksBranches = useBooksBranches(); // finance filter: active books' branches only
   const { accounts: bookAccounts, ready, books } = useBooks();
-  // Other-books accounts that hold these books' rows (server-flagged `misrouted`): readable
-  // here, listed in their own group, never closable.
+  // Other-books accounts that hold these books' rows (server-flagged `otherBooks`; `misrouted`
+  // when some are dated on/after the La Dolce cutover): readable here, listed in their own group.
   const [misrouted, setMisrouted] = useState([]);
+  const [lateMisrouted, setLateMisrouted] = useState([]);
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
     fetch("/api/close-book/accounts")
       .then((r) => r.json())
-      .then((d) => { if (!cancelled) setMisrouted((d.rows || []).filter((r) => r.misrouted).map((r) => r.key)); })
+      .then((d) => {
+        if (cancelled) return;
+        setMisrouted((d.rows || []).filter((r) => r.otherBooks).map((r) => r.key));
+        setLateMisrouted((d.rows || []).filter((r) => r.misrouted).map((r) => r.key));
+      })
       .catch(() => {});
     return () => { cancelled = true; };
   }, [ready, books]);
@@ -199,7 +204,8 @@ function AccountLedger({ toast }) {
   // is not in it falls back to the first account, so the select and the fetch never disagree.
   const [picked, setAccount] = useState("");
   const account = bookAccounts.includes(picked) || misrouted.includes(picked) ? picked : bookAccounts[0] || "";
-  const isMisrouted = misrouted.includes(account);
+  const isMisrouted = lateMisrouted.includes(account);
+  const isOtherBooks = misrouted.includes(account);
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const [category, setCategory] = useState("");
@@ -364,7 +370,7 @@ function AccountLedger({ toast }) {
             >
               {bookAccounts.map((a) => <option key={a} value={a}>{a}</option>)}
               {misrouted.length > 0 && (
-                <optgroup label="Other books — mis-routed">
+                <optgroup label="Other books">
                   {misrouted.map((a) => <option key={a} value={a}>{a}</option>)}
                 </optgroup>
               )}
@@ -438,13 +444,19 @@ function AccountLedger({ toast }) {
         </Notice>
       )}
 
+      {data && isOtherBooks && !isMisrouted && (
+        <Notice>
+          <b>{account}</b> belongs to the other books from 1 Dec 2026. Before that every account
+          was Ryan&apos;s, so it is listed with its earlier rows.
+        </Notice>
+      )}
       {data && isMisrouted && (
         <Notice>
           <b>{account}</b> belongs to the other books. It is listed because some of these books&apos;
           rows were posted to it; it is read-only here. Fix those rows&apos; account or branch.
         </Notice>
       )}
-      {data && !isMisrouted && !data.openingBalanceSeeded && !data.openingCarriedForward && (
+      {data && !isOtherBooks && !data.openingBalanceSeeded && !data.openingCarriedForward && (
         <Notice>
           No opening balance is set for <b>{account}</b> and nothing has moved through it before
           {" "}{formatDate(from)}. Figures below start from zero. Set an anchor via{" "}

@@ -1,7 +1,7 @@
 import { buildAgeingStages } from "@/lib/ageing";
 import { unsettledMethodsSync } from "@/lib/masterData";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
-import { mergeBranchFilter } from "@/lib/entities";
+import { mergeBranchFilter, ENTITY_DATE_FIELD } from "@/lib/entities";
 
 function buildReceiptLookupStages(txCollectionName, { projectDate = false, dateCeiling = null } = {}) {
   const postJoinFilter = { costType: "Revenue", approvalStatus: "APPROVED", method: { $nin: unsettledMethodsSync() } };
@@ -248,7 +248,7 @@ export function buildReceivableGroupedStages(
   const match = { isCancelled: { $ne: true } };
   if (isVendor) match["payer.kind"] = "VENDOR";
   if (branch) match.branch = branch;
-  Object.assign(match, mergeBranchFilter(entity, match));
+  Object.assign(match, mergeBranchFilter(entity, match, "branch", ENTITY_DATE_FIELD.Receivable));
   if (!isVendor && !isParty) {
     if (level !== 1 && category) match.revenueCategory = category;
     if (level === 2 && subType) match[subTypeField] = subType;

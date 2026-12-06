@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -148,7 +148,7 @@ async function computeGroupedBorrowings({ level, subType, branch, from, to, part
     if (subType) match.expenseSubType = subType;
     match.isCancelled = status === "Cancelled" ? true : { $ne: true };
     if (branch) match.branch = branch;
-    Object.assign(match, mergeBranchFilter(entity, match));
+    Object.assign(match, mergeBranchFilter(entity, match, "branch", ENTITY_DATE_FIELD.Payable));
     if (party) match["payee.label"] = { $regex: party, $options: "i" };
 
     const stages = [

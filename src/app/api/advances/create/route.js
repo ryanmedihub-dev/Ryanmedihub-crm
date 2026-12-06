@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { accountDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { accountDenied, canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -72,12 +72,14 @@ export async function POST(req) {
     if (branch && !ALL_BRANCHES.includes(branch)) {
       return NextResponse.json({ error: `branch must be one of: ${ALL_BRANCHES.join(", ")}` }, { status: 400 });
     }
-    const entityError = writeDenied(session, branch || null);
+    const advanceDate = date ? new Date(date) : new Date();
+    const entryRow = { branch: branch || null, date: advanceDate };
+    const entityError = writeDenied(session, entryRow);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountDenied(account, branch || null);
+    // A recovery (IN) takes its receivable's books: its account is checked once that is loaded.
+    const accountError = direction === "IN" ? null : accountDenied(account, entryRow);
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
-    const advanceDate = date ? new Date(date) : new Date();
     const lockReason = await checkPeriodLock({ furtherMode: account, date: advanceDate, branch: branch || null });
     if (lockReason) {
       return NextResponse.json({ error: lockReason, periodLocked: true }, { status: 423 });
@@ -109,11 +111,13 @@ export async function POST(req) {
         return NextResponse.json({ error: "A valid receivableId is required for a recovery" }, { status: 400 });
       }
       const receivable = await Receivable.findById(receivableId);
-      if (!receivable || !canAccessBranch(session, receivable.branch)) {
+      if (!receivable || !canAccessRow(session, receivable)) {
         return NextResponse.json({ error: "Advance (receivable) not found" }, { status: 404 });
       }
-      const entityBlock = settlementDenied(session, { docBranch: receivable.branch, entryBranch: branch || null, notFound: "Advance (receivable) not found" });
+      const entityBlock = settlementDenied(session, { doc: receivable, entry: entryRow, notFound: "Advance (receivable) not found" });
       if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
+      const inAccountError = accountDenied(account, { ...entryRow, settles: receivable });
+      if (inAccountError) return NextResponse.json({ error: inAccountError }, { status: 400 });
       if (receivable.isCancelled) {
         return NextResponse.json({ error: "This advance has been cancelled" }, { status: 400 });
       }

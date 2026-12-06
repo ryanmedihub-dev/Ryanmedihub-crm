@@ -18,9 +18,11 @@ export async function createExpense({ payload, session: authSession, dbSession =
 
   if (!expenseCategory || !amount) return { error: "Missing required fields", status: 400 };
 
-  const entityError = writeDenied(authSession, branch || authSession.user.branch);
+  // payableId: a payment against a legacy (pre-cutover) Mumbai payable is Ryan's (entities.js).
+  const entryRow = { branch: branch || authSession.user.branch, date: date ? new Date(date) : new Date(), payableId };
+  const entityError = writeDenied(authSession, entryRow);
   if (entityError) return { error: entityError, status: 403 };
-  const accountError = accountDenied(furtherMode, branch || authSession.user.branch);
+  const accountError = accountDenied(furtherMode, entryRow);
   if (accountError) return { error: accountError, status: 400 };
 
   
@@ -60,9 +62,7 @@ export async function createExpense({ payload, session: authSession, dbSession =
   if (payableId) {
     payableDoc = await Payable.findById(payableId).session(dbSession);
     if (!payableDoc) return { error: "Payable not found", status: 404 };
-    const entityBlock = settlementDenied(authSession, {
-      docBranch: payableDoc.branch, entryBranch: branch || authSession.user.branch, notFound: "Payable not found",
-    });
+    const entityBlock = settlementDenied(authSession, { doc: payableDoc, entry: entryRow, notFound: "Payable not found" });
     if (entityBlock) return entityBlock;
     if (payableDoc.isCancelled) return { error: "This payable has been cancelled", status: 400 };
 

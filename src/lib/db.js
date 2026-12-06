@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { loadLegacySettlements } from "./legacySettlements.js";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
@@ -12,9 +13,19 @@ if (!cached) {
   cached = global.mongoose = { conn: null, promise: null };
 }
 
+// La Dolce cutover: legacy settlement ids must be loaded before any entity filter is built.
+async function withLegacyIds(conn) {
+  try {
+    await loadLegacySettlements(conn.connection.db);
+  } catch (e) {
+    console.error("legacy settlement ids:", e);
+  }
+  return conn;
+}
+
 async function dbConnect() {
   if (cached.conn) {
-    return cached.conn;
+    return withLegacyIds(cached.conn);
   }
 
   if (!cached.promise) {
@@ -30,7 +41,7 @@ async function dbConnect() {
   }
 
   cached.conn = await cached.promise;
-  return cached.conn;
+  return withLegacyIds(cached.conn);
 }
 
 export default dbConnect;

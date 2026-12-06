@@ -8,7 +8,7 @@ import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { foldLegacyIntoArray, totalSettledAmount } from "@/lib/advanceSettlements";
-import { canAccessBranch, settlementDenied } from "@/lib/entityContext";
+import { canAccessRow, settlementDenied } from "@/lib/entityContext";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -44,7 +44,7 @@ export async function settleAdvanceAgainstPayable({
 
   const run = async () => {
     const advance = await Advance.findById(advanceId).session(s);
-    if (!advance || !canAccessBranch(authSession, advance.branch)) return void (result = { error: "Advance not found", status: 404 });
+    if (!advance || !canAccessRow(authSession, advance)) return void (result = { error: "Advance not found", status: 404 });
     if (advance.isCancelled) return void (result = { error: "Reinstate this advance before settling it", status: 400 });
     if (advance.direction !== "OUT") {
       return void (result = { error: "Only the advance's own paid-out (OUT) row can settle a payable", status: 400 });
@@ -52,8 +52,12 @@ export async function settleAdvanceAgainstPayable({
 
     const target = await Payable.findById(payableId).session(s);
     if (!target) return void (result = { error: "Payable not found", status: 404 });
-    const entityBlock = settlementDenied(authSession, { docBranch: target.branch, entryBranch: advance.branch, notFound: "Payable not found" });
+    const entityBlock = settlementDenied(authSession, { doc: target, entry: nextRow(advance), notFound: "Payable not found" });
     if (entityBlock) return void (result = entityBlock);
+    // Settling moves the advance into the payable's books — not once it already settles the other books' payables.
+    if ((advance.settlements || []).length && entityOfRow(nextRow(advance)) !== entityOfRow(target)) {
+      return void (result = { error: CROSS_ENTITY_SETTLEMENT_ERROR, status: 400 });
+    }
     if (target.isCancelled) return void (result = { error: "This payable has been cancelled", status: 400 });
 
     

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { branchAllowed, mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { ENTITY_DATE_FIELD, branchAllowed, mergeBranchFilter, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -1083,33 +1083,33 @@ async function generateBranchComparisonReport({ visitDateFilter, txDateFilter, e
   for (const b of branches) {
     const [totalPatients, surgeries, revenueAgg, expensesAgg] =
       await Promise.all([
-        Patient.countDocuments({
+        Patient.countDocuments(mergeBranchFilter(entity, {
           ...visitDateFilter,
           "personal.branch": b,
-        }),
-        Patient.countDocuments({
+        }, "personal.branch", ENTITY_DATE_FIELD.Patient)),
+        Patient.countDocuments(mergeBranchFilter(entity, {
           "surgery.surgeryDate": { $exists: true, $ne: null },
           "personal.branch": b,
-        }),
+        }, "personal.branch", ENTITY_DATE_FIELD.PatientSurgery)),
         Transactions.aggregate([
           {
-            $match: {
+            $match: mergeBranchFilter(entity, {
               ...txDateFilter,
               branch: b,
               costType: "Revenue",
               method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
-            },
+            }),
           },
           { $group: { _id: null, total: { $sum: "$amount" } } },
         ]),
         Transactions.aggregate([
           {
-            $match: {
+            $match: mergeBranchFilter(entity, {
               ...txDateFilter,
               branch: b,
               costType: "Expenses",
               method: { $nin: unsettledMethodsSync() }, ...SETTLEMENT_EXCLUSION,
-            },
+            }),
           },
           { $group: { _id: null, total: { $sum: "$amount" } } },
         ]),

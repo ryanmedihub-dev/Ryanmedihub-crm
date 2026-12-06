@@ -4,16 +4,19 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
 import connectDB from "@/lib/db";
 import AccountPeriod, { periodEntityMatch } from "@/models/AccountPeriod";
-import { accountsForEntitySync } from "@/lib/masterData";
+import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
+import { CUTOVER_DATE, ENTITY, ENTITY_CUTOVER } from "@/lib/entities";
 import { closeBookEntity } from "@/lib/entityContext";
 import { computePeriodFigures } from "@/lib/accountPeriods";
 import { cacheInvalidate } from "@/lib/cache";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
+const LADOLCE_STARTS = `La Dolce's books start on ${ENTITY_CUTOVER} — a La Dolce period can't begin before that.`;
 
-// Accounts of the books being closed (own + SHARED).
-function parseAccounts(param, entity) {
-  const usable = accountsForEntitySync(entity);
+// Accounts of the books being closed (own + SHARED). Before the cutover every account was Ryan's,
+// so a Ryan period starting before it may close any account.
+function parseAccounts(param, entity, from) {
+  const usable = entity === ENTITY.RYAN && from && new Date(from) < CUTOVER_DATE ? accountsSync() : accountsForEntitySync(entity);
   if (!param) return usable;
   const wanted = param.split(",").map((a) => a.trim()).filter(Boolean);
   return wanted.filter((a) => usable.includes(a));
@@ -34,9 +37,12 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const from = searchParams.get("from");
     const to = searchParams.get("to");
-    const accounts = parseAccounts(searchParams.get("accounts"), entity);
+    const accounts = parseAccounts(searchParams.get("accounts"), entity, from);
     if (!from || !to) {
       return NextResponse.json({ error: "from and to dates are required" }, { status: 400 });
+    }
+    if (entity === ENTITY.LADOLCE && new Date(from) < CUTOVER_DATE) {
+      return NextResponse.json({ error: LADOLCE_STARTS }, { status: 400 });
     }
     if (new Date(from).getTime() >= new Date(to).getTime()) {
       return NextResponse.json(
@@ -99,10 +105,13 @@ export async function POST(req) {
     const entity = books.entity;
 
     const { from, to, accounts: requested, notes } = await req.json();
-    const accounts = parseAccounts(Array.isArray(requested) ? requested.join(",") : requested, entity);
+    const accounts = parseAccounts(Array.isArray(requested) ? requested.join(",") : requested, entity, from);
 
     if (!from || !to) {
       return NextResponse.json({ error: "from and to dates are required" }, { status: 400 });
+    }
+    if (entity === ENTITY.LADOLCE && new Date(from) < CUTOVER_DATE) {
+      return NextResponse.json({ error: LADOLCE_STARTS }, { status: 400 });
     }
     if (!accounts.length) {
       return NextResponse.json({ error: "Select at least one valid account" }, { status: 400 });

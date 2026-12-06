@@ -81,7 +81,7 @@ export async function POST(req) {
 
     const sessionDate = date ? new Date(date) : new Date();
     const branch = body.branch || (session.user.branch !== "Collab" ? session.user.branch : "");
-    const entityError = writeDenied(session, branch);
+    const entityError = writeDenied(session, { branch, date: sessionDate });
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
 
     let sessionNumber = null;
@@ -246,7 +246,7 @@ export async function PATCH(req) {
 
     const txDate = sessionDate ? new Date(sessionDate) : new Date();
 
-    const prpEntityError = writeDenied(session, patient.personal?.branch || (session.user.branch !== "Collab" ? session.user.branch : "") || "");
+    const prpEntityError = writeDenied(session, { date: txDate, branch: patient.personal?.branch || (session.user.branch !== "Collab" ? session.user.branch : "") || "" });
     if (prpEntityError) return NextResponse.json({ error: prpEntityError }, { status: 403 });
     const transaction = await Transactions.create({
       transactionCategory: "SERVICE",

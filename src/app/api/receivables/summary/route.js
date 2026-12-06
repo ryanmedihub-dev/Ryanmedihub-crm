@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -70,7 +70,7 @@ async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payer
     
     if (ageing) {
       const [facet] = await Receivable.aggregate([
-        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }) },
+        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }, "branch", ENTITY_DATE_FIELD.Receivable) },
         ...buildReceivableAggregationStages(txCollection),
         {
           $facet: {
@@ -91,7 +91,7 @@ async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payer
 
     const sumMatch = async (match) => {
       const [agg] = await Receivable.aggregate([
-        { $match: mergeBranchFilter(entity, match) },
+        { $match: mergeBranchFilter(entity, match, "branch", ENTITY_DATE_FIELD.Receivable) },
         ...buildReceivableAggregationStages(txCollection),
         {
           $group: {
@@ -122,13 +122,13 @@ async function computeReceivablesSummary({ purpose, payerKind, payerRefId, payer
 
     if (purpose) {
       overall = pickTotals((await Receivable.aggregate([
-        { $match: mergeBranchFilter(entity, baseMatch) },
+        { $match: mergeBranchFilter(entity, baseMatch, "branch", ENTITY_DATE_FIELD.Receivable) },
         ...buildReceivableAggregationStages(txCollection),
         { $group: { _id: null, ...TOTALS_GROUP } },
       ]))[0]);
     } else {
       const [facet] = await Receivable.aggregate([
-        { $match: mergeBranchFilter(entity, baseMatch) },
+        { $match: mergeBranchFilter(entity, baseMatch, "branch", ENTITY_DATE_FIELD.Receivable) },
         ...buildReceivableAggregationStages(txCollection),
         {
           $facet: {

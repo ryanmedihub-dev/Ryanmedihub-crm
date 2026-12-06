@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, scopedMerge } from "@/lib/entityContext";
+import { canAccessRow, scopedMerge } from "@/lib/entityContext";
 import { withDB } from "@/lib/withDB";
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
@@ -46,7 +46,7 @@ const handler = async (req) => {
 
       // Patients are shared; only the payments of the active books go on the bill.
       const transplantPayments = patient.payments?.transactions?.filter(
-        (t) => t && canAccessBranch(session, t.branch) && (t.transactionCategory === "TRANSPLANT" || !t.transactionCategory)
+        (t) => t && canAccessRow(session, t) && (t.transactionCategory === "TRANSPLANT" || !t.transactionCategory)
       ) || [];
 
       const branch = transplantPayments[0]?.branch || patient.personal?.branch || "Delhi";
@@ -96,7 +96,7 @@ const handler = async (req) => {
         select: "name category",
       });
 
-    if (!transaction || !canAccessBranch(session, transaction.branch)) {
+    if (!transaction || !canAccessRow(session, transaction)) {
       return NextResponse.json(
         { error: "Record not found" },
         { status: 404 },

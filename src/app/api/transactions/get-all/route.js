@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch, scopedMerge } from "@/lib/entityContext";
+import { canAccessRow, scopedMerge } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -253,6 +253,7 @@ async function computeTransactionsGetAll({
       { method: { $nin: unsettledMethodsSync() } },
       ...(query.method ? [{ method: query.method }] : []),
     ];
+    Object.assign(statsQuery, scopedMerge(session, statsQuery)); // entity clause (query's lives in its $and)
 
     const allowedSortKeys = new Set(["date", "amount", "method", "branch", "procedure", "patientName"]);
     const safeSortKey = allowedSortKeys.has(sortKey) ? sortKey : "date";

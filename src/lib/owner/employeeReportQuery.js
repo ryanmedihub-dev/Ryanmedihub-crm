@@ -16,7 +16,7 @@ import { getISTStartOfDay, getISTEndOfDay } from "@/lib/dateHelpers";
 import { CONVERTED_STATUSES, VISITED_EXCLUDED_STATUSES } from "@/lib/owner/patientStatus";
 import { sumInterestedBands } from "@/lib/owner/engagementBands";
 import { cacheKey, cached } from "@/lib/cache";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 
 export const UNASSIGNED_TEAM = "(unassigned)";
 
@@ -289,7 +289,7 @@ export async function buildCompensationMetrics(employees, { from, to, entity = "
   }
 
   const ids = employees.map((e) => e._id);
-  const match = mergeBranchFilter(entity, { "payee.kind": "EMPLOYEE", "payee.refId": { $in: ids }, isCancelled: { $ne: true }, ...payablePeriodMatch(from, to) });
+  const match = mergeBranchFilter(entity, { "payee.kind": "EMPLOYEE", "payee.refId": { $in: ids }, isCancelled: { $ne: true }, ...payablePeriodMatch(from, to) }, "branch", ENTITY_DATE_FIELD.Payable);
 
   const forPurpose = (purpose, field) => ({ $sum: { $cond: [{ $eq: ["$purpose", purpose] }, `$${field}`, 0] } });
 

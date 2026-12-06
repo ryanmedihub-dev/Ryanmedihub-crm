@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { canAccessBranch } from "@/lib/entityContext";
+import { canAccessRow } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -34,7 +34,7 @@ export async function GET(req, { params }) {
       { $match: { _id: new mongoose.Types.ObjectId(id) } },
       ...buildReceivableAggregationStages(Transactions.collection.name),
     ]);
-    if (!receivable || !canAccessBranch(session, receivable.branch)) {
+    if (!receivable || !canAccessRow(session, receivable)) {
       return NextResponse.json({ error: "Receivable not found" }, { status: 404 });
     }
 
@@ -61,7 +61,7 @@ export async function PATCH(req, { params }) {
     const { totalAmount, dueDate, isCancelled, note } = await req.json();
 
     const receivable = await Receivable.findById(id);
-    if (!receivable || !canAccessBranch(session, receivable.branch)) {
+    if (!receivable || !canAccessRow(session, receivable)) {
       return NextResponse.json({ error: "Receivable not found" }, { status: 404 });
     }
 
@@ -170,7 +170,7 @@ export async function DELETE(req, { params }) {
     }
 
     const receivable = await Receivable.findById(id);
-    if (!receivable || !canAccessBranch(session, receivable.branch)) {
+    if (!receivable || !canAccessRow(session, receivable)) {
       return NextResponse.json({ error: "Receivable not found" }, { status: 404 });
     }
 

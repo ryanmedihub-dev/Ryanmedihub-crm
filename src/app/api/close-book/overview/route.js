@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ENTITY, mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { ENTITY, mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -73,7 +73,7 @@ function advanceRemainingStages({ branch, entity }) {
 
 async function assetsOverview({ branch, to, entity }) {
   const txCollection = Transactions.collection.name;
-  const liveMatch = mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) });
+  const liveMatch = mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }, "branch", ENTITY_DATE_FIELD.Payable); // Payable + Receivable: createdAt
   
   
   
@@ -146,7 +146,7 @@ async function assetsOverview({ branch, to, entity }) {
 
 async function liabilitiesOverview({ branch, to, entity }) {
   const txCollection = Transactions.collection.name;
-  const liveMatch = mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) });
+  const liveMatch = mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }, "branch", ENTITY_DATE_FIELD.Payable); // Payable + Receivable: createdAt
   
   const groupedFor = (purpose) =>
     Payable.aggregate(buildPayableGroupedStages(txCollection, { level: 1, branch, entity, to, purpose }));

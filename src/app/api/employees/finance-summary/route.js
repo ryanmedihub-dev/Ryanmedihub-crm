@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -34,7 +34,7 @@ export async function GET(request) {
       isCancelled: { $ne: true },
     };
     if (branch) match.branch = branch;
-    Object.assign(match, mergeBranchFilter(sessionEntity(session), match));
+    Object.assign(match, mergeBranchFilter(sessionEntity(session), match, "branch", ENTITY_DATE_FIELD.Payable));
     
     
     if (employeeId && mongoose.Types.ObjectId.isValid(employeeId)) {

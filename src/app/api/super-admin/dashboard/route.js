@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -29,7 +29,10 @@ export async function POST(req) {
     // that view's branches, Combined → all). Leads are NOT split: they carry no clinic (mostly
     // location "India" / "Website Popup (…)"), so totalLeads is always the all-books count.
     const entity = sessionEntity(session);
-    const patientBranchFilter = mergeBranchFilter(entity, branch === "All" ? {} : { "personal.branch": branch }, "personal.branch");
+    // Before the cutover every patient is Ryan's: the tile's own date decides (visit / surgery).
+    const patientBase = branch === "All" ? {} : { "personal.branch": branch };
+    const patientBranchFilter = mergeBranchFilter(entity, patientBase, "personal.branch", ENTITY_DATE_FIELD.Patient);
+    const surgeryBranchFilter = mergeBranchFilter(entity, patientBase, "personal.branch", ENTITY_DATE_FIELD.PatientSurgery);
     const txBranchFilter      = mergeBranchFilter(entity, branch === "All" ? {} : { branch });
 
     const patientStatsPromise = Patient.aggregate([
@@ -71,7 +74,7 @@ export async function POST(req) {
         surgeries: [
           {
             $match: {
-              ...patientBranchFilter,
+              ...surgeryBranchFilter,
               "surgery.surgeryDate": { $gte: fromDate, $lte: toDate },
             },
           },

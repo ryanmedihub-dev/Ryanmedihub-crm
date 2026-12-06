@@ -99,7 +99,7 @@ export async function GET(request) {
         .lean(),
       targetBranches.length
         ? Transactions.aggregate([
-            { $match: { ...branchFilter, branch: { $in: targetBranches } } },
+            { $match: mergeBranchFilter(entity, { ...branchFilter, branch: { $in: targetBranches } }) },
             { $group: { _id: "$branch", total: { $sum: "$amount" } } },
           ])
         : Promise.resolve([]),

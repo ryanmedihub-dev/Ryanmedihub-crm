@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
@@ -66,7 +66,7 @@ async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLab
     
     if (ageing) {
       const [facet] = await Payable.aggregate([
-        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }) },
+        { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch ? { branch } : {}) }, "branch", ENTITY_DATE_FIELD.Payable) },
         ...buildPayableAggregationStages(txCollection),
         {
           $facet: {
@@ -87,7 +87,7 @@ async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLab
 
     const sumMatch = async (match) => {
       const [agg] = await Payable.aggregate([
-        { $match: mergeBranchFilter(entity, match) },
+        { $match: mergeBranchFilter(entity, match, "branch", ENTITY_DATE_FIELD.Payable) },
         ...buildPayableAggregationStages(txCollection),
         {
           $group: {
@@ -118,13 +118,13 @@ async function computePayablesSummary({ purpose, payeeKind, payeeRefId, payeeLab
 
     if (purpose) {
       overall = pickTotals((await Payable.aggregate([
-        { $match: mergeBranchFilter(entity, baseMatch) },
+        { $match: mergeBranchFilter(entity, baseMatch, "branch", ENTITY_DATE_FIELD.Payable) },
         ...buildPayableAggregationStages(txCollection),
         { $group: { _id: null, ...TOTALS_GROUP } },
       ]))[0]);
     } else {
       const [facet] = await Payable.aggregate([
-        { $match: mergeBranchFilter(entity, baseMatch) },
+        { $match: mergeBranchFilter(entity, baseMatch, "branch", ENTITY_DATE_FIELD.Payable) },
         ...buildPayableAggregationStages(txCollection),
         {
           $facet: {

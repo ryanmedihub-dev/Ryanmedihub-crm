@@ -3,7 +3,7 @@ import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";
 import { commissionPayablesFilter } from "@/lib/muskanCommission";
-import { canAccessBranch } from "@/lib/entityContext";
+import { canAccessRow } from "@/lib/entityContext";
 
 function creatorLinks(transaction) {
   const links = [];
@@ -31,7 +31,7 @@ export async function checkCascadeOnDelete(transaction, session = null, authSess
     const Model = modelFor(link.kind);
     const doc = await Model.findById(link.id).session(session || null);
     if (!doc) continue;
-    if (authSession && !canAccessBranch(authSession, doc.branch)) crossEntity++;
+    if (authSession && !canAccessRow(authSession, doc)) crossEntity++;
 
     const others = await Transactions.countDocuments({
       [linkFieldFor(link.kind)]: link.id,

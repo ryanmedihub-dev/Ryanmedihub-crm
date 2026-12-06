@@ -3,6 +3,7 @@ import {
   ENTITY, entityOfBranch, branchesOfEntity, entityBranchFilter, mergeBranchFilter,
   branchAllowed, isMultiEntityRole, defaultEntityFor, parseEntity, sessionEntity, entityWriteBypassed,
   NO_ROWS, accountRowsEntity, entryAccountUsable, periodBooksOf, LADOLCE_USABLE_RYAN_ACCOUNTS,
+  ENTITY_CUTOVER, CUTOVER_DATE, entityOfRow, isLegacyDocument, rowAllowed, setLegacySettlements,
 } from "./entities.js";
 import { ALL_BRANCHES } from "./branches.js";
 
@@ -10,54 +11,93 @@ import { ALL_BRANCHES } from "./branches.js";
 assert.equal(entityOfBranch("Mumbai"), "LADOLCE");
 for (const b of [null, undefined, "", "Delhi", "Patna", "All", "Collab", "Nowhere"]) assert.equal(entityOfBranch(b), "RYAN");
 
-// branchesOfEntity
+// branchesOfEntity: Ryan's books hold every branch (La Dolce's branches before the cutover)
 assert.deepEqual(branchesOfEntity("LADOLCE"), ["Mumbai"]);
-assert.equal(branchesOfEntity("RYAN").length, ALL_BRANCHES.length - 1);
-assert.ok(!branchesOfEntity("RYAN").includes("Mumbai") && branchesOfEntity("RYAN").includes("Patna"));
+assert.deepEqual(branchesOfEntity("RYAN"), ALL_BRANCHES);
 assert.deepEqual(branchesOfEntity("ALL"), ALL_BRANCHES);
 
-// entityBranchFilter
+// ── Cutover (1 Dec 2026 00:00 IST) ──
+assert.equal(ENTITY_CUTOVER, "2026-12-01");
+assert.equal(CUTOVER_DATE.toISOString(), "2026-11-30T18:30:00.000Z");
+const NOV = new Date("2026-11-30T18:29:59.999Z"); // 30 Nov 23:59:59.999 IST
+const DEC = new Date("2026-11-30T18:30:00.000Z"); // 1 Dec 00:00 IST
+assert.equal(entityOfRow({ branch: "Mumbai", date: NOV }), "RYAN");
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC }), "LADOLCE");
+assert.equal(entityOfRow({ branch: "Delhi", date: DEC }), "RYAN");
+assert.equal(entityOfRow({ branch: "Mumbai", createdAt: NOV }), "RYAN"); // payables: createdAt
+assert.equal(entityOfRow({ branch: "Mumbai" }), "LADOLCE"); // no date = a new entry dated now
+assert.equal(entityOfRow("Mumbai"), "LADOLCE");
+assert.equal(entityOfRow({ branch: null, date: DEC }), "RYAN");
+// settlements follow the document: December Mumbai payment against a November Mumbai payable → Ryan
+const novPayable = { _id: "p1", branch: "Mumbai", createdAt: NOV };
+const decPayable = { _id: "p2", branch: "Mumbai", createdAt: DEC };
+assert.equal(isLegacyDocument(novPayable), true);
+assert.equal(isLegacyDocument(decPayable), false);
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC, settles: novPayable }), "RYAN");
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC, settles: decPayable }), "LADOLCE");
+setLegacySettlements({ docIds: ["p1"], rowIds: ["t9"] });
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC, payableId: "p1" }), "RYAN");
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC, settlement: { linkedPayableId: "p1" } }), "RYAN");
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC, receivableAllocations: [{ receivableId: "x" }, { receivableId: "p1" }] }), "RYAN");
+assert.equal(entityOfRow({ _id: "t9", branch: "Mumbai", date: DEC }), "RYAN");
+assert.equal(entityOfRow({ branch: "Mumbai", date: DEC, payableId: "p2" }), "LADOLCE");
+assert.equal(rowAllowed("LADOLCE", { branch: "Mumbai", date: NOV }), false);
+assert.equal(rowAllowed("RYAN", { branch: "Mumbai", date: NOV }), true);
+assert.equal(rowAllowed("ALL", { branch: "Mumbai", date: DEC }), true);
+
+// entityBranchFilter: La Dolce = its branches from the cutover minus legacy settlement rows; Ryan = the complement
 assert.deepEqual(entityBranchFilter("ALL"), {});
-assert.deepEqual(entityBranchFilter("LADOLCE"), { branch: { $in: ["Mumbai"] } });
-assert.deepEqual(entityBranchFilter("RYAN", "personal.branch"), { "personal.branch": { $nin: ["Mumbai"] } });
+assert.deepEqual(entityBranchFilter("LADOLCE"), { branch: { $in: ["Mumbai"] }, date: { $gte: CUTOVER_DATE }, _id: { $nin: ["t9"] } });
+assert.deepEqual(entityBranchFilter("RYAN", "personal.branch", "surgery.surgeryDate"), {
+  $or: [{ "personal.branch": { $nin: ["Mumbai"] } }, { "surgery.surgeryDate": { $not: { $gte: CUTOVER_DATE } } }, { _id: { $in: ["t9"] } }],
+});
+setLegacySettlements({});
+assert.deepEqual(entityBranchFilter("LADOLCE", "branch", "createdAt"), { branch: { $in: ["Mumbai"] }, createdAt: { $gte: CUTOVER_DATE } });
+const RY = { $or: [{ branch: { $nin: ["Mumbai"] } }, { date: { $not: { $gte: CUTOVER_DATE } } }] };
+const LD = { branch: { $in: ["Mumbai"] }, date: { $gte: CUTOVER_DATE } };
+assert.deepEqual(entityBranchFilter("RYAN"), RY);
 
 // mergeBranchFilter
 const NONE = { $in: [] };
 assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: "Delhi" }), { branch: NONE }); // impossible
-assert.deepEqual(mergeBranchFilter("RYAN", { branch: "Mumbai" }), { branch: NONE }); // impossible
-assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: "Mumbai" }), { branch: "Mumbai" });
-assert.deepEqual(mergeBranchFilter("RYAN", { branch: "Delhi", isCancelled: false }), { branch: "Delhi", isCancelled: false });
-assert.deepEqual(mergeBranchFilter("RYAN", { branch: { $in: ["Delhi", "Mumbai", "Patna"] } }), { branch: { $in: ["Delhi", "Patna"] } });
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: "Mumbai" }), { branch: "Mumbai", $and: [RY] }); // Mumbai before the cutover
+assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: "Mumbai" }), { branch: "Mumbai", $and: [LD] });
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: "Delhi", isCancelled: false }), { branch: "Delhi", isCancelled: false }); // no date clause needed
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: { $in: ["Delhi", "Patna"] } }), { branch: { $in: ["Delhi", "Patna"] } });
+assert.deepEqual(mergeBranchFilter("RYAN", { branch: { $in: ["Delhi", "Mumbai"] } }), { branch: { $in: ["Delhi", "Mumbai"] }, $and: [RY] });
+assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: { $in: ["Delhi", "Mumbai"] } }), { branch: { $in: ["Mumbai"] }, $and: [LD] });
 assert.deepEqual(mergeBranchFilter("LADOLCE", { branch: { $in: ["Patna", "Pune"] } }), { branch: NONE }); // collab-only ∩ La Dolce
-assert.deepEqual(mergeBranchFilter("LADOLCE", {}), { branch: { $in: ["Mumbai"] } });
-assert.deepEqual(mergeBranchFilter("RYAN", undefined), { branch: { $nin: ["Mumbai"] } });
+assert.deepEqual(mergeBranchFilter("LADOLCE", {}), { $and: [LD] });
+assert.deepEqual(mergeBranchFilter("RYAN", undefined), { $and: [RY] });
 assert.deepEqual(mergeBranchFilter("ALL", { branch: "Delhi" }), { branch: "Delhi" });
 assert.deepEqual(mergeBranchFilter("ALL", {}), {});
-// nested (dotted) field, other keys kept
+// a date range and an $or already in the filter are kept
+assert.deepEqual(
+  mergeBranchFilter("LADOLCE", { date: { $lte: NOV }, $or: [{ a: 1 }] }),
+  { date: { $lte: NOV }, $or: [{ a: 1 }], $and: [LD] },
+);
+// nested (dotted) field + its date field, other keys kept
 assert.deepEqual(
   mergeBranchFilter("LADOLCE", { "personal.branch": "Delhi", status: "x" }, "personal.branch"),
   { "personal.branch": NONE, status: "x" },
 );
-assert.deepEqual(
-  mergeBranchFilter("RYAN", { status: "x" }, "personal.branch"),
-  { status: "x", "personal.branch": { $nin: ["Mumbai"] } },
-);
-// unknown operator shape → $and, existing $and preserved
+// unknown operator shape → ANDed, existing $and preserved
 assert.deepEqual(
   mergeBranchFilter("LADOLCE", { branch: { $ne: "Delhi" }, $and: [{ a: 1 }] }),
-  { $and: [{ a: 1 }, { branch: { $ne: "Delhi" } }, { branch: { $in: ["Mumbai"] } }] },
+  { branch: { $ne: "Delhi" }, $and: [{ a: 1 }, LD] },
 );
 // input not mutated
 const input = { branch: "Delhi" };
 mergeBranchFilter("LADOLCE", input);
 assert.deepEqual(input, { branch: "Delhi" });
 
-// branchAllowed — null branch counts as Ryan
+// branchAllowed: could the branch hold rows of these books — Ryan every branch, La Dolce its own
 assert.equal(branchAllowed("RYAN", null), true);
 assert.equal(branchAllowed("LADOLCE", null), false);
 assert.equal(branchAllowed("LADOLCE", "Mumbai"), true);
-assert.equal(branchAllowed("RYAN", "Mumbai"), false);
+assert.equal(branchAllowed("RYAN", "Mumbai"), true);
 assert.equal(branchAllowed("ALL", "Mumbai"), true);
+
 
 // roles / defaults / parsing
 assert.equal(isMultiEntityRole("owner"), true);
@@ -103,7 +143,7 @@ assert.equal(ENTITY.ALL, "ALL");
 
     // reads unchanged while bypassing
     assert.deepEqual([entityBranchFilter("LADOLCE"), entityBranchFilter("RYAN"), mergeBranchFilter("LADOLCE", { a: 1 })], readsBefore);
-    assert.equal(branchAllowed("RYAN", "Mumbai"), false);
+    assert.equal(rowAllowed("RYAN", { branch: "Mumbai", date: DEC }), false);
     assert.equal(branchAllowed("LADOLCE", "Delhi"), false);
   } finally {
     console.warn = origWarn;

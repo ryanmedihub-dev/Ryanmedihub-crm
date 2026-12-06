@@ -1,6 +1,6 @@
 
 import { NextResponse } from "next/server";
-import { canAccessBranch } from "@/lib/entityContext";
+import { canAccessRow } from "@/lib/entityContext";
 import connectDB from "@/lib/db";
 import { periodLockResponse } from "@/lib/periodLock";
 import { backDateGuard } from "@/lib/backDateGuard";
@@ -44,7 +44,7 @@ export async function DELETE(req) {
 
     const transactionToDelete = await Transactions.findById(transactionId);
 
-    if (!transactionToDelete || !canAccessBranch(session, transactionToDelete.branch)) {
+    if (!transactionToDelete || !canAccessRow(session, transactionToDelete)) {
       return NextResponse.json(
         { success: false, message: "Transaction not found" },
         { status: 404 }

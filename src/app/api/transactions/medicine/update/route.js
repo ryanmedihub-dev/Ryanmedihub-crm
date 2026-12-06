@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountChangeDenied, canAccessBranch, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { nextRow, ENTITY_ROW_FIELDS } from "@/lib/entities";
+import { accountChangeDenied, canAccessRow, settlementDenied, writeDenied } from "@/lib/entityContext";
 import Receivable from "@/models/Receivable";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
@@ -46,19 +47,20 @@ export async function PUT(req) {
     } = await req.json();
 
     const existingTransaction = await Transactions.findById(transactionId);
-    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
+    if (!existingTransaction || !canAccessRow(session, existingTransaction)) {
       return NextResponse.json(
         { error: "Transaction not found" },
         { status: 404 }
       );
     }
-    const entityError = writeDenied(session, branch || existingTransaction.branch);
+    const nextTx = nextRow(existingTransaction, { branch: branch || undefined, date: date ? new Date(date) : undefined });
+    const entityError = writeDenied(session, nextTx);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch });
+    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch, date: date ? new Date(date) : undefined });
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     if (receivableId) {
-      const linked = await Receivable.findById(receivableId).select("branch").lean();
-      const block = linked && settlementDenied(session, { docBranch: linked.branch, entryBranch: branch || existingTransaction.branch, notFound: "Receivable not found" });
+      const linked = await Receivable.findById(receivableId).select(ENTITY_ROW_FIELDS).lean();
+      const block = linked && settlementDenied(session, { doc: linked, entry: nextTx, notFound: "Receivable not found" });
       if (block) return NextResponse.json({ error: block.error }, { status: block.status });
     }
 

@@ -1,11 +1,13 @@
 import { Redis } from "@upstash/redis";
 import { sessionEntity } from "@/lib/entities";
+import { markLegacySettlementsStale } from "@/lib/legacySettlements";
 
 const URL_ = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 
 const CACHE_VERSION = process.env.CACHE_VERSION || "v2";
-const PREFIX = `ryan:${CACHE_VERSION}:`;
+// "-c1": La Dolce cutover (1 Dec 2026) — entries cached under the pre-cutover entity filters are never read.
+const PREFIX = `ryan:${CACHE_VERSION}-c1:`;
 
 const redis = URL_ && TOKEN ? new Redis({ url: URL_, token: TOKEN }) : null;
 
@@ -71,6 +73,8 @@ export async function cached(key, ttlSeconds, producer, meta) {
 }
 
 export async function cacheInvalidate(...namespaces) {
+  // A finance write may have added a legacy settlement row (entities.js): reload the set.
+  if (namespaces.includes("finance")) markLegacySettlementsStale();
   if (!cacheEnabled() || !namespaces.length) return;
   try {
     for (const ns of namespaces) {

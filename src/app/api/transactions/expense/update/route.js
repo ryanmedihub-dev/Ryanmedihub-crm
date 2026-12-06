@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountChangeDenied, canAccessBranch, writeDenied } from "@/lib/entityContext";
+import { nextRow } from "@/lib/entities";
+import { accountChangeDenied, canAccessRow, writeDenied } from "@/lib/entityContext";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../auth/[...nextauth]/route";
 import Transaction from "@/models/Transactions";
@@ -66,15 +67,16 @@ export async function PUT(req) {
     }
 
     const existingTransaction = await Transaction.findById(transactionId);
-    if (!existingTransaction || !canAccessBranch(session, existingTransaction.branch)) {
+    if (!existingTransaction || !canAccessRow(session, existingTransaction)) {
       return NextResponse.json(
         { error: "Transaction not found" },
         { status: 404 }
       );
     }
-    const entityError = writeDenied(session, branch || existingTransaction.branch);
+    const nextTx = nextRow(existingTransaction, { branch: branch || undefined, date: date ? new Date(date) : undefined });
+    const entityError = writeDenied(session, nextTx);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch });
+    const accountError = accountChangeDenied(existingTransaction, { account: furtherMode, branch: branch, date: date ? new Date(date) : undefined });
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
 
     const backDateError = backDateGuard(session.user.role, existingTransaction.date, date);

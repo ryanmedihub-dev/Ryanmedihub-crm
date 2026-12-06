@@ -127,9 +127,11 @@ export async function POST(req) {
       }
     }
 
-    const entityError = writeDenied(session, branch || session.user.branch);
+    // payableId: a payment against a legacy (pre-cutover) Mumbai payable is Ryan's (entities.js).
+    const entryRow = { branch: branch || session.user.branch, date: date ? new Date(date) : new Date(), payableId };
+    const entityError = writeDenied(session, entryRow);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountDenied(furtherMode, branch || session.user.branch);
+    const accountError = accountDenied(furtherMode, entryRow);
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     // Audit F2: creation honours the period lock like every other write (423, runGuards' shape).
     const lockReason = await checkPeriodLock({ furtherMode, date: date || new Date(), branch: branch || session.user.branch });
@@ -141,9 +143,7 @@ export async function POST(req) {
       if (!payableDoc) {
         return NextResponse.json({ error: "Payable not found" }, { status: 404 });
       }
-      const entityBlock = settlementDenied(session, {
-        docBranch: payableDoc.branch, entryBranch: branch || session.user.branch, notFound: "Payable not found",
-      });
+      const entityBlock = settlementDenied(session, { doc: payableDoc, entry: entryRow, notFound: "Payable not found" });
       if (entityBlock) return NextResponse.json({ error: entityBlock.error }, { status: entityBlock.status });
       if (payableDoc.isCancelled) {
         return NextResponse.json(

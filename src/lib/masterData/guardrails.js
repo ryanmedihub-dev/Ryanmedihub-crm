@@ -157,6 +157,7 @@ export async function computeMethodFlagImpact(value, current, next) {
 
 // Entries that would end up in the wrong books if an ACCOUNT / PAYMENT_METHOD row were retagged
 // to `nextTag` (RYAN | LADOLCE | SHARED): rows on the OTHER books' branches that use the value.
+// entity: date-field — computeEntityConflict counts only BRANCHED models, all dated by `date`.
 const BRANCHED = new Set(["Transactions", "AccountTransfer", "Advance", "Borrowing", "SuspenseEntry"]);
 export async function computeEntityConflict(kind, value, nextTag) {
   if (nextTag === SHARED || !["ACCOUNT", "PAYMENT_METHOD"].includes(kind)) return { total: 0, byPath: [] };

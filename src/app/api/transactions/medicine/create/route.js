@@ -130,9 +130,10 @@ export async function POST(req) {
     if (!resolvedBranch || !ALL_BRANCHES.includes(resolvedBranch)) {
       return NextResponse.json({ error: "Branch is required" }, { status: 400 });
     }
-    const entityError = writeDenied(session, resolvedBranch);
+    const entryRow = { branch: resolvedBranch, date: date ? new Date(date) : new Date() };
+    const entityError = writeDenied(session, entryRow);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });
-    const accountError = accountDenied(furtherMode, resolvedBranch);
+    const accountError = accountDenied(furtherMode, entryRow);
     if (accountError) return NextResponse.json({ error: accountError }, { status: 400 });
     // Audit F2: creation honours the period lock like every other write (423, runGuards' shape).
     const lockReason = await checkPeriodLock({ furtherMode, date: date || new Date(), branch: resolvedBranch });
@@ -236,7 +237,7 @@ export async function POST(req) {
             itemAmounts,
             choice: receivableAllocationChoice,
             session: dbSession,
-            branch: resolvedBranch,
+            branch: { branch: resolvedBranch, date: date ? new Date(date) : new Date() },
           });
           return Transactions.create(buildTxnDocs(allocations), { session: dbSession, ordered: true });
         });
