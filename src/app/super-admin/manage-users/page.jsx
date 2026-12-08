@@ -5,10 +5,10 @@ import { Crown, Plus, Search, Shield, Trash2, Edit3, X, Eye, EyeOff } from "luci
 import { confirmAction } from "@/components/ui/confirm";
 import SuperAdminSidebar from "@/components/Sidebars/SuperAdminSidebar";
 import SmartSelect from "@/components/ui/SmartSelect";
-import { ENTITIES, defaultEntityFor, isMultiEntityRole } from "@/lib/entities";
+import { ENTITIES, defaultEntityFor, isMultiEntityRole, isMultiEntityUser } from "@/lib/entities";
 
 // Books shown for a user (rows saved before User.entity existed fall back to the derived value).
-const booksLabel = (u) => (isMultiEntityRole(u.role) ? "All books" : ENTITIES[u.entity || defaultEntityFor(u)]?.label || "—");
+const booksLabel = (u) => (isMultiEntityUser(u) ? "All books" : ENTITIES[u.entity || defaultEntityFor(u)]?.label || "—");
 
 const ALL_ROLES = ["super-admin", "admin", "sales", "reception", "collab", "surgery", "counsellor", "stock", "hr"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon", "Collab", "All"];

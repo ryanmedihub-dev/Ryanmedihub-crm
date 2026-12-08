@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Segmented } from "@/components/reports/FilterBar";
 import { Badge } from "@/components/ui";
-import { ENTITIES, ENTITY_COOKIE, isMultiEntityRole, parseEntity } from "@/lib/entities";
+import { ENTITIES, ENTITY_COOKIE, isMultiEntityUser, parseEntity } from "@/lib/entities";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -31,7 +31,7 @@ const OPTIONS = [
 ];
 
 /**
- * Books switcher for super-admin / owner: Ryan Medihub | La Dolce | Combined.
+ * Books switcher for super-admin / owner / Ryan admins: Ryan Medihub | La Dolce | Combined.
  * Writes the crm_entity cookie the server reads on every request, then reloads so every SWR
  * cache, page state and Redis-scoped response is fresh (correctness over smoothness).
  */
@@ -40,7 +40,7 @@ export default function EntitySwitcher() {
   const [value, setValue] = useState("ALL");
   useEffect(() => setValue(readEntityCookie() || "ALL"), []);
 
-  if (!isMultiEntityRole(session?.user?.role)) return null;
+  if (!isMultiEntityUser(session?.user)) return null;
 
   const choose = (next) => {
     if (next === value) return;
@@ -56,7 +56,7 @@ export default function EntitySwitcher() {
 export function EntityBadge({ className }) {
   const { data: session } = useSession();
   const user = session?.user;
-  if (!user || isMultiEntityRole(user.role)) return null;
+  if (!user || isMultiEntityUser(user)) return null;
   const label = ENTITIES[parseEntity(user.entity)]?.label;
   if (!label) return null;
   return (

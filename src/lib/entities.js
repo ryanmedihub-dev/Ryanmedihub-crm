@@ -105,6 +105,14 @@ export function isMultiEntityRole(role) {
   return role === "super-admin" || role === "owner";
 }
 
+// Users who get the books switcher and may write both books: super-admin / owner, plus any
+// admin not tied to La Dolce (the Ryan admins). A La Dolce admin keeps La Dolce only.
+export function isMultiEntityUser(user = {}) {
+  if (isMultiEntityRole(user.role)) return true;
+  if (user.role !== "admin") return false;
+  return (parseEntity(user.entity) || entityOfBranch(user.branch)) !== ENTITY.LADOLCE;
+}
+
 export function defaultEntityFor({ role, branch } = {}) {
   return isMultiEntityRole(role) ? ENTITY.ALL : entityOfBranch(branch);
 }

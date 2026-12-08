@@ -4,7 +4,7 @@ import { requireSession } from "@/lib/apiGuard";
 import { accountEntitySync } from "@/lib/masterData";
 import {
   CROSS_ENTITY_SETTLEMENT_ERROR, CUTOVER_DATE, ENTITIES, ENTITY, ENTITY_COOKIE, defaultEntityFor,
-  entityBranchFilter, entityOfRow, isMultiEntityRole, mergeBranchFilter, nextRow, parseEntity, rowAllowed, rowDate,
+  entityBranchFilter, entityOfRow, isMultiEntityUser, mergeBranchFilter, nextRow, parseEntity, rowAllowed, rowDate,
   sessionEntity, entityWriteBypassed, entryAccountUsable,
 } from "@/lib/entities";
 
@@ -13,12 +13,12 @@ const who = (session) => ({ user: session?.user?.email || session?.user?.id || n
 const branchOf = (row) => (row && typeof row === "object" ? row.branch : row);
 
 // Fixed-entity users: their own entity — the cookie is never trusted for them.
-// super-admin / owner: the switcher cookie, default ALL.
+// super-admin / owner / Ryan admins (isMultiEntityUser): the switcher cookie, default ALL.
 // NOTE: the NextAuth session callback already sets session.user.activeEntity with this same
 // rule on every getServerSession(), so routes can just use sessionEntity(session).
 export async function resolveActiveEntity(session) {
   const user = session?.user || {};
-  if (!isMultiEntityRole(user.role)) return parseEntity(user.entity) || defaultEntityFor(user);
+  if (!isMultiEntityUser(user)) return parseEntity(user.entity) || defaultEntityFor(user);
   const jar = await cookies();
   const chosen = parseEntity(jar.get(ENTITY_COOKIE)?.value);
   return chosen || ENTITY.ALL;
@@ -98,7 +98,7 @@ function settlementCheck(session, doc, entry, notFound) {
 // Fixed users may only write rows of their own entity.
 export function assertWritableBranch(session, row) {
   const user = session?.user || {};
-  if (isMultiEntityRole(user.role)) return;
+  if (isMultiEntityUser(user)) return;
   const own = parseEntity(user.entity) || defaultEntityFor(user);
   if (rowAllowed(own, row)) return;
   const other = own === ENTITY.LADOLCE ? ENTITY.RYAN : ENTITY.LADOLCE;

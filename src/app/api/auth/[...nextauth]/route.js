@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-import { ENTITY, ENTITY_COOKIE, defaultEntityFor, isMultiEntityRole, parseEntity } from "@/lib/entities";
+import { ENTITY, ENTITY_COOKIE, defaultEntityFor, isMultiEntityUser, parseEntity } from "@/lib/entities";
 
 
 
@@ -13,7 +13,7 @@ const SESSION_REVALIDATE_MS = 5 * 60 * 1000;
 // reads the session. Fixed-entity users: their entity, the cookie is ignored. super-admin /
 // owner: the crm_entity switcher cookie, default ALL. Same rule as lib/entityContext.js.
 async function activeEntityFor(user) {
-  if (!isMultiEntityRole(user.role)) return parseEntity(user.entity) || defaultEntityFor(user);
+  if (!isMultiEntityUser(user)) return parseEntity(user.entity) || defaultEntityFor(user);
   try {
     const { cookies } = await import("next/headers");
     return parseEntity((await cookies()).get(ENTITY_COOKIE)?.value) || ENTITY.ALL;

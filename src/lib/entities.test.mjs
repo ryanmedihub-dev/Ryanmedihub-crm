@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   ENTITY, entityOfBranch, branchesOfEntity, entityBranchFilter, mergeBranchFilter,
-  branchAllowed, isMultiEntityRole, defaultEntityFor, parseEntity, sessionEntity, entityWriteBypassed,
+  branchAllowed, isMultiEntityRole, isMultiEntityUser, defaultEntityFor, parseEntity, sessionEntity, entityWriteBypassed,
   NO_ROWS, accountRowsEntity, entryAccountUsable, periodBooksOf, LADOLCE_USABLE_RYAN_ACCOUNTS,
   ENTITY_CUTOVER, CUTOVER_DATE, entityOfRow, isLegacyDocument, rowAllowed, setLegacySettlements,
 } from "./entities.js";
@@ -103,6 +103,11 @@ assert.equal(branchAllowed("ALL", "Mumbai"), true);
 assert.equal(isMultiEntityRole("owner"), true);
 assert.equal(isMultiEntityRole("super-admin"), true);
 assert.equal(isMultiEntityRole("admin"), false);
+assert.equal(isMultiEntityUser({ role: "admin", entity: "RYAN" }), true);
+assert.equal(isMultiEntityUser({ role: "admin", branch: "All" }), true);
+assert.equal(isMultiEntityUser({ role: "admin", entity: "LADOLCE" }), false);
+assert.equal(isMultiEntityUser({ role: "admin", branch: "Mumbai" }), false);
+assert.equal(isMultiEntityUser({ role: "reception", entity: "RYAN" }), false);
 assert.equal(defaultEntityFor({ role: "super-admin", branch: "Mumbai" }), "ALL");
 assert.equal(defaultEntityFor({ role: "reception", branch: "Mumbai" }), "LADOLCE");
 assert.equal(defaultEntityFor({ role: "admin", branch: "All" }), "RYAN");

@@ -14,7 +14,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { EMPLOYEE_REFERENCES } from "@/constants/employeeReferences";
-import { ENTITY, ENTITIES, entityBranchFilter, isMultiEntityRole, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
+import { ENTITY, ENTITIES, entityBranchFilter, isMultiEntityUser, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
 
 const MODELS = { Employee, Patient, Interviewer, Payable, Advance, Borrowing, Receivable, Transactions };
 const getModel = (name) => {
@@ -35,7 +35,7 @@ const FINANCE_MODELS = new Set(["Payable", "Advance", "Borrowing", "Receivable",
 // Finance docs a merge / revert would re-point that sit in the OTHER books than a
 // fixed-entity user's. super-admin / owner → always 0. Returns { count, message }.
 export async function otherEntityFinanceRefs({ authSession, empId = null, docIdsByModel = null }) {
-  if (!authSession || isMultiEntityRole(authSession.user?.role)) return { count: 0 };
+  if (!authSession || isMultiEntityUser(authSession.user)) return { count: 0 };
   const other = sessionEntity(authSession) === ENTITY.LADOLCE ? ENTITY.RYAN : ENTITY.LADOLCE;
   const otherFilter = (model) => entityBranchFilter(other, "branch", ENTITY_DATE_FIELD[model] || "date");
   let count = 0;
