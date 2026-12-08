@@ -14,8 +14,14 @@ function indexByName(rows) {
   const byPhone = new Map();
   const byEmail = new Map();
   const byId = new Map();
+  const byEmpId = new Map();
   for (const r of rows) {
     byId.set(String(r._id), r);
+    const empKey = norm(r.employeeId);
+    if (empKey) {
+      if (!byEmpId.has(empKey)) byEmpId.set(empKey, []);
+      byEmpId.get(empKey).push(r);
+    }
     const nameKey = norm(r.name);
     if (nameKey) {
       if (!byName.has(nameKey)) byName.set(nameKey, []);
@@ -32,7 +38,7 @@ function indexByName(rows) {
       byEmail.get(emailKey).push(r);
     }
   }
-  return { byName, byPhone, byEmail, byId };
+  return { byName, byPhone, byEmail, byId, byEmpId };
 }
 
 export async function resolveRefs(parsedRows) {
@@ -53,7 +59,7 @@ export async function resolveRefs(parsedRows) {
   }
 
   const [employees, vendors, patients, existingPayables] = await Promise.all([
-    Employee.find({ isactive: true }).select("name phone email branch role").lean(),
+    Employee.find({ isactive: true, mergedInto: null }).select("name phone email branch role employeeId").lean(),
     Vendor.find({}).select("name contact email gstNumber DealsIn").lean(),
     normalizedPhones.size
       ? Patient.find({ "personal.phoneNormalized": { $in: [...normalizedPhones] } })
@@ -187,7 +193,11 @@ function resolveAgainst(kind, noun, index, parsed, errors, warnings) {
   }
   const hit = lookupInIndex(index, parsed);
   if (hit.matches.length === 1) {
-    return { kind, refId: String(hit.matches[0]._id), label: hit.matches[0].name, errors, warnings };
+    const doc = hit.matches[0];
+    if (hit.via === "employeeId" && norm(doc.name) !== norm(parsed.payeeLabel)) {
+      warnings.push(`Employee ID ${parsed.payeeLookup} belongs to "${doc.name}" — payeeLabel "${parsed.payeeLabel}" replaced. Check this is the right person.`);
+    }
+    return { kind, refId: String(doc._id), label: doc.name, errors, warnings };
   }
   if (hit.matches.length === 0) {
     errors.push(
@@ -202,6 +212,8 @@ function resolveAgainst(kind, noun, index, parsed, errors, warnings) {
 function lookupInIndex(index, parsed) {
   const lookup = parsed.payeeLookup;
   if (lookup) {
+    const empKey = norm(lookup);
+    if (index.byEmpId?.has(empKey)) return { matches: index.byEmpId.get(empKey), via: "employeeId" };
     const asPhone = normalizePhone(lookup);
     if (asPhone && index.byPhone.has(asPhone)) return { matches: index.byPhone.get(asPhone) };
     const emailKey = norm(lookup);
@@ -224,7 +236,7 @@ function ambiguityMessage(noun, label, matches) {
   const list = matches
     .map((m) => `${m._id} (${m.branch || m.DealsIn || "—"}${m.phone || m.contact ? `, ${m.phone || m.contact}` : ""})`)
     .join("; ");
-  return `${matches.length} ${noun.toLowerCase()}s match "${label}": ${list}. Put the right one's id in payeeRefId.`;
+  return `${matches.length} ${noun.toLowerCase()}s match "${label}": ${list}. Put the right one's id in payeeRefId (duplicate records — consider merging them).`;
 }
 
 export function resolveRelatedPatient(parsed, refs) {

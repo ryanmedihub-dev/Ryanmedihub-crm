@@ -61,7 +61,7 @@ const FIELD_GUIDE = [
   ["payeeKind", "Optional. Leave blank — derived from purpose. If set it must agree with the derived kind."],
   ["payeeLabel", "REQUIRED. Payee's display name. Also the lookup key for EMPLOYEE / VENDOR / PATIENT when payeeRefId is blank."],
   ["payeeRefId", "24-char id. Required (after lookup) for EMPLOYEE / PATIENT / VENDOR. Fill it when a name is ambiguous."],
-  ["payeeLookup", "Optional. Phone or email to disambiguate the lookup (for a patient, prefer phone)."],
+  ["payeeLookup", "Optional. For an EMPLOYEE: their Employee ID (e.g. 1070, RM-0194) — the easiest way for SALARY / INCENTIVE rows. Otherwise a phone or email to disambiguate the lookup (for a patient, prefer phone)."],
   ["expenseCategory", "Optional. Auto-filled from purpose. If typed, must equal the purpose's category (Lists→Category→SubType)."],
   ["expenseSubType", `REQUIRED for ${GENERIC_SUBTYPE_PURPOSES.join(", ")}. Must be a sub-type from Lists→Category→SubType.`],
   ["periodMonth", `REQUIRED for ${MONTHLY_PAYABLE_PURPOSES.join(", ")}. 1-12 or 'Jan'/'January'.`],

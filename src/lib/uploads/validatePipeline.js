@@ -238,10 +238,8 @@ export async function runValidatePipeline(rows, { session = null } = {}) {
           ? new Date(existing.createdAt).toLocaleDateString("en-GB")
           : "earlier";
         const head = row.expenseSubType ? ` — ${row.expenseSubType}` : "";
-        result.warnings.push(
-          `A matching ${row.purpose}${head} payable for ${payee.label} (${row.period.month}/${row.period.year}) already exists (₹${(
-            existing.totalAmount || 0
-          ).toLocaleString("en-IN")}, created ${when}). Importing anyway.`,
+        result.errors.push(
+          `A ${row.purpose}${head} payable for ${payee.label} (${row.period.month}/${row.period.year}) already exists (₹${(existing.totalAmount || 0).toLocaleString("en-IN")}, created ${when}). Cancel or revise that payable first, or remove this row.`,
         );
       }
     }
