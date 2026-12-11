@@ -92,8 +92,10 @@ export function buildContraUnionStage({ from, to, branch, entity = "ALL", collec
   };
 }
 
+// The *LedgerUnionStage builders take one balanceScopes() group: `accounts` plus the group's entity.
+// Each row carries its `account`; a contra between two of the accounts gives one row per side.
 export function buildContraLedgerUnionStage({
-  account,
+  accounts,
   from,
   to,
   branch,
@@ -103,7 +105,6 @@ export function buildContraLedgerUnionStage({
   collectionName = "accounttransfers",
 } = {}) {
   if (transactionCategory || method) return null;
-  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
@@ -112,11 +113,15 @@ export function buildContraLedgerUnionStage({
         {
           $match: {
             ...buildContraMatch({ from, to, branch, entity }),
-            $or: [{ fromAccount: account }, { toAccount: account }],
+            $or: [{ fromAccount: { $in: accounts } }, { toAccount: { $in: accounts } }],
           },
         },
+        { $addFields: { account: ["$fromAccount", "$toAccount"] } },
+        { $unwind: "$account" },
+        { $match: { account: { $in: accounts } } },
         {
           $project: {
+            account: 1,
             date: 1,
             amount: 1,
             reference: 1,
@@ -127,7 +132,7 @@ export function buildContraLedgerUnionStage({
             sourceKind: { $literal: "CONTRA" },
             signedAmount: {
               $cond: [
-                { $eq: ["$toAccount", account] },
+                { $eq: ["$toAccount", "$account"] },
                 "$amount",
                 { $multiply: ["$amount", -1] },
               ],
@@ -171,7 +176,7 @@ export function buildSuspenseUnionStage({ from, to, branch, entity = "ALL", coll
 }
 
 export function buildSuspenseLedgerUnionStage({
-  account,
+  accounts,
   from,
   to,
   branch,
@@ -181,15 +186,15 @@ export function buildSuspenseLedgerUnionStage({
   collectionName = "suspenseentries",
 } = {}) {
   if (transactionCategory || method) return null;
-  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
       coll: collectionName,
       pipeline: [
-        { $match: { ...buildSuspenseMatch({ from, to, branch, entity }), account } },
+        { $match: { ...buildSuspenseMatch({ from, to, branch, entity }), account: { $in: accounts } } },
         {
           $project: {
+            account: 1,
             date: 1,
             amount: 1,
             reference: 1,
@@ -241,7 +246,7 @@ export function buildBorrowingUnionStage({ from, to, branch, entity = "ALL", col
 }
 
 export function buildBorrowingLedgerUnionStage({
-  account,
+  accounts,
   from,
   to,
   branch,
@@ -251,15 +256,15 @@ export function buildBorrowingLedgerUnionStage({
   collectionName = "borrowings",
 } = {}) {
   if (transactionCategory || method) return null;
-  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
       coll: collectionName,
       pipeline: [
-        { $match: { ...buildBorrowingMatch({ from, to, branch, entity }), account } },
+        { $match: { ...buildBorrowingMatch({ from, to, branch, entity }), account: { $in: accounts } } },
         {
           $project: {
+            account: 1,
             date: 1,
             amount: 1,
             reference: 1,
@@ -336,7 +341,7 @@ export function buildAdvanceUnionStage({ from, to, branch, entity = "ALL", colle
 }
 
 export function buildAdvanceLedgerUnionStage({
-  account,
+  accounts,
   from,
   to,
   branch,
@@ -346,15 +351,15 @@ export function buildAdvanceLedgerUnionStage({
   collectionName = "advances",
 } = {}) {
   if (transactionCategory || method) return null;
-  entity = accountRowsEntity(account, entity);
 
   return {
     $unionWith: {
       coll: collectionName,
       pipeline: [
-        { $match: { ...buildAdvanceMatch({ from, to, branch, entity }), account } },
+        { $match: { ...buildAdvanceMatch({ from, to, branch, entity }), account: { $in: accounts } } },
         {
           $project: {
+            account: 1,
             date: 1,
             amount: 1,
             reference: 1,

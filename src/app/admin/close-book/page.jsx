@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { booksFileName, booksSheet, currentBooks } from "@/lib/exportToExcel";
 import { useToast } from "@/components/Toast";
 import { useSession } from "next-auth/react";
@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import SmartSelect from "@/components/ui/SmartSelect";
+import MultiCombobox from "@/components/ui/MultiCombobox";
 import { MisroutedTag } from "@/components/finance/StatusBadges";
 import MetricDrillPanel from "@/components/finance/MetricDrillPanel";
 
@@ -57,13 +58,13 @@ function useBooks() {
   return { books, readOnly, ready, label: readOnly ? "Combined" : ENTITIES[books]?.label, accounts: accountsForEntity(books) };
 }
 
-function describeRow(r, account) {
+function describeRow(r) {
   if (r.isSuspense) {
     const dir = r.direction === "OUT" ? "Unexplained debit" : "Unexplained credit";
     return [dir, r.reference, r.remarks].filter(Boolean).join(" · ");
   }
   if (r.isContra) {
-    const dir = r.toAccount === account ? `Transfer in from ${r.fromAccount}` : `Transfer out to ${r.toAccount}`;
+    const dir = r.toAccount === r.account ? `Transfer in from ${r.fromAccount}` : `Transfer out to ${r.toAccount}`;
     return [dir, r.reference, r.remarks].filter(Boolean).join(" · ");
   }
   const head =
@@ -75,6 +76,7 @@ function describeRow(r, account) {
 
 const LEDGER_COLUMNS = {
   Date: "",
+  Account: "",
   "Transaction ID": "",
   Type: "",
   Category: "",
@@ -95,7 +97,7 @@ const LEDGER_COLUMNS = {
   "Record ID": "",
 };
 const ledgerRow = (values) => ({ ...LEDGER_COLUMNS, ...values });
-const LEDGER_COL_WIDTHS = [13, 18, 10, 14, 22, 15, 26, 18, 18, 18, 46, 16, 12, 20, 30, 14, 14, 15, 26];
+const LEDGER_COL_WIDTHS = [13, 24, 18, 10, 14, 22, 15, 26, 18, 18, 18, 46, 16, 12, 20, 30, 14, 14, 15, 26];
 
 const CATEGORIES = ["TRANSPLANT", "SERVICE", "MEDICINE", "EXPENSE"];
 const METHODS = Object.keys(METHOD_LABELS);
@@ -201,11 +203,18 @@ function AccountLedger({ toast }) {
     return () => { cancelled = true; };
   }, [ready, books]);
   // The list changes once the session / master data load (and on a books switch): a pick that
-  // is not in it falls back to the first account, so the select and the fetch never disagree.
-  const [picked, setAccount] = useState("");
-  const account = bookAccounts.includes(picked) || misrouted.includes(picked) ? picked : bookAccounts[0] || "";
-  const isMisrouted = lateMisrouted.includes(account);
-  const isOtherBooks = misrouted.includes(account);
+  // is not in it is dropped, and with none left falls back to the first account, so the select
+  // and the fetch never disagree. null = nothing picked yet; [] = cleared = all of these books.
+  const [picked, setPicked] = useState(null);
+  const cleared = picked?.length === 0;
+  const valid = (picked || []).filter((a) => bookAccounts.includes(a) || misrouted.includes(a));
+  const accounts = cleared ? bookAccounts : valid.length ? valid : bookAccounts.slice(0, 1);
+  const multi = accounts.length > 1;
+  const accountQuery = accounts.map((a) => `account=${encodeURIComponent(a)}`).join("&");
+  const accountLabel = multi ? `${accounts.length} accounts` : accounts[0] || "";
+  const misroutedPicked = accounts.filter((a) => lateMisrouted.includes(a));
+  const otherBooksPicked = accounts.filter((a) => misrouted.includes(a) && !lateMisrouted.includes(a));
+  const withoutOpening = (data) => (data?.accountsWithoutOpening || []).filter((a) => !misrouted.includes(a));
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const [category, setCategory] = useState("");
@@ -215,24 +224,27 @@ function AccountLedger({ toast }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const latest = useRef(0); // ticking accounts fires a load each: only the last one may land
   const load = useCallback(async () => {
-    if (!ready || !account) return;
+    if (!ready || !accountQuery) return;
+    const id = ++latest.current;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ account, from, to, page: String(page), limit: "50" });
+      const params = new URLSearchParams({ from, to, page: String(page), limit: "50" });
       if (category) params.set("transactionCategory", category);
       if (method) params.set("method", method);
       if (branch) params.set("branch", branch);
-      const res = await fetch(`/api/close-book/ledger?${params}`);
+      const res = await fetch(`/api/close-book/ledger?${accountQuery}&${params}`);
       const d = await res.json();
+      if (id !== latest.current) return;
       if (res.ok) setData(d);
       else toast.error(d.error || "Failed to load ledger");
     } catch {
-      toast.error("Failed to load ledger");
+      if (id === latest.current) toast.error("Failed to load ledger");
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
-  }, [ready, account, from, to, category, method, branch, page, toast]);
+  }, [ready, accountQuery, from, to, category, method, branch, page, toast]);
 
   useEffect(() => {
     load();
@@ -248,7 +260,7 @@ function AccountLedger({ toast }) {
   const exportLedger = async () => {
     setExporting(true);
     try {
-      const base = { account, from, to, limit: "200" };
+      const base = { from, to, limit: "200" };
       if (category) base.transactionCategory = category;
       if (method) base.method = method;
       if (branch) base.branch = branch;
@@ -258,7 +270,7 @@ function AccountLedger({ toast }) {
       let pages = 1;
       let head = null;
       do {
-        const res = await fetch(`/api/close-book/ledger?${new URLSearchParams({ ...base, page: String(p) })}`);
+        const res = await fetch(`/api/close-book/ledger?${accountQuery}&${new URLSearchParams({ ...base, page: String(p) })}`);
         const d = await res.json();
         if (!res.ok) throw new Error(d.error || "Failed to load ledger for export");
         head = head || d;
@@ -280,6 +292,7 @@ function AccountLedger({ toast }) {
           const isSpecial = r.isContra || r.isSuspense;
           return ledgerRow({
             Date: formatDate(r.date),
+            Account: r.account,
             "Transaction ID": isSpecial ? "" : r.paymentId || "",
             Type: r.isSuspense
               ? "Suspense"
@@ -295,7 +308,7 @@ function AccountLedger({ toast }) {
             Procedure: r.procedure || "",
             "Expense Head": r.expense || "",
             "Expense Type": r.expenseType || "",
-            Description: describeRow(r, account),
+            Description: describeRow(r),
             Method: isSpecial ? "" : (r.method || "").replace(/_/g, " "),
             Branch: r.isContra ? "" : r.branch || "",
             Reference: r.reference || "",
@@ -316,7 +329,7 @@ function AccountLedger({ toast }) {
       ];
 
       const scope = [
-        `Account: ${account}`,
+        `Account${multi ? "s" : ""}: ${accounts.join(", ")}`,
         `Period: ${formatDate(from)} to ${formatDate(to)}`,
         branch ? `Branch: ${branch}` : "Branch: All",
         category ? `Category: ${category}` : null,
@@ -324,7 +337,7 @@ function AccountLedger({ toast }) {
       ].filter(Boolean);
 
       await writeSheet({
-        filename: `close-book-ledger_${account.replace(/[^a-z0-9]+/gi, "-")}_${from}_to_${to}.xlsx`,
+        filename: `close-book-ledger_${accountLabel.replace(/[^a-z0-9]+/gi, "-")}_${from}_to_${to}.xlsx`,
         sheets: [
           {
             name: "Ledger",
@@ -361,20 +374,17 @@ function AccountLedger({ toast }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <Field label="Account">
-            {/* Native while mis-routed accounts are listed: the searchable list has no group headers. */}
-            <SmartSelect
-              value={account}
-              onChange={(e) => onFilter(setAccount)(e.target.value)}
-              className={inputCls}
-              searchable={misrouted.length ? false : undefined}
-            >
-              {bookAccounts.map((a) => <option key={a} value={a}>{a}</option>)}
-              {misrouted.length > 0 && (
-                <optgroup label="Other books">
-                  {misrouted.map((a) => <option key={a} value={a}>{a}</option>)}
-                </optgroup>
-              )}
-            </SmartSelect>
+            <MultiCombobox
+              aria-label="Accounts"
+              allLabel="All accounts"
+              searchPlaceholder="Search accounts…"
+              value={cleared ? [] : accounts}
+              onChange={onFilter(setPicked)}
+              options={[
+                ...bookAccounts.map((a) => ({ value: a, label: a })),
+                ...misrouted.map((a) => ({ value: a, label: `${a} (Other books)` })),
+              ]}
+            />
           </Field>
           <Field label="From">
             <input type="date" value={from} onChange={(e) => onFilter(setFrom)(e.target.value)} className={inputCls} />
@@ -444,23 +454,23 @@ function AccountLedger({ toast }) {
         </Notice>
       )}
 
-      {data && isOtherBooks && !isMisrouted && (
+      {data && otherBooksPicked.length > 0 && (
         <Notice>
-          <b>{account}</b> belongs to the other books from 1 Dec 2026. Before that every account
+          <b>{otherBooksPicked.join(", ")}</b> belongs to the other books from 1 Dec 2026. Before that every account
           was Ryan&apos;s, so it is listed with its earlier rows.
         </Notice>
       )}
-      {data && isMisrouted && (
+      {data && misroutedPicked.length > 0 && (
         <Notice>
-          <b>{account}</b> belongs to the other books. It is listed because some of these books&apos;
+          <b>{misroutedPicked.join(", ")}</b> belongs to the other books. It is listed because some of these books&apos;
           rows were posted to it; it is read-only here. Fix those rows&apos; account or branch.
         </Notice>
       )}
-      {data && !isOtherBooks && !data.openingBalanceSeeded && !data.openingCarriedForward && (
+      {withoutOpening(data).length > 0 && (
         <Notice>
-          No opening balance is set for <b>{account}</b> and nothing has moved through it before
-          {" "}{formatDate(from)}. Figures below start from zero. Set an anchor via{" "}
-          <b>Opening Balances</b> if this account held money the CRM never saw.
+          No opening balance is set for <b>{withoutOpening(data).join(", ")}</b> and nothing has moved through it before
+          {" "}{formatDate(from)}. {multi ? "Their" : "Its"} figures start from zero. Set an anchor via{" "}
+          <b>Opening Balances</b> if {multi ? "such an" : "this"} account held money the CRM never saw.
         </Notice>
       )}
 
@@ -470,6 +480,7 @@ function AccountLedger({ toast }) {
             <thead className="bg-gray-50 text-left text-xs text-gray-500">
               <tr>
                 <th className="px-4 py-3">Date</th>
+                {multi && <th className="px-4 py-3">Account</th>}
                 <th className="px-4 py-3">Description</th>
                 <th className="px-4 py-3">Patient</th>
                 <th className="px-4 py-3">Trans ID</th>
@@ -481,26 +492,27 @@ function AccountLedger({ toast }) {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {loading ? (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-400">
+                <tr><td colSpan={multi ? 9 : 8} className="px-4 py-10 text-center text-gray-400">
                   <Loader2 className="w-5 h-5 animate-spin inline" />
                 </td></tr>
               ) : !data?.rows?.length ? (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-500">
-                  No movements for {account} in this period
+                <tr><td colSpan={multi ? 9 : 8} className="px-4 py-10 text-center text-gray-500">
+                  No movements for {accountLabel} in this period
                   {data?.contraExcludedByFilter ? " under these filters" : ""}.
                 </td></tr>
               ) : (
                 <>
                   <tr className="bg-gray-50/60">
                     <td className="px-4 py-2 text-gray-500">{formatDate(from)}</td>
-                    <td className="px-4 py-2 font-medium text-gray-700" colSpan={6}>Opening balance</td>
+                    <td className="px-4 py-2 font-medium text-gray-700" colSpan={multi ? 7 : 6}>Opening balance</td>
                     <td className="px-4 py-2 text-right font-semibold text-gray-900">
                       {formatCurrency(data.openingBalance)}
                     </td>
                   </tr>
                   {data.rows.map((r) => (
-                    <tr key={r._id} className={`hover:bg-gray-50/60 ${r.isContra ? "bg-violet-50/40" : r.isSuspense ? "bg-amber-50/50" : ""}`}>
+                    <tr key={`${r._id}-${r.account}`} className={`hover:bg-gray-50/60 ${r.isContra ? "bg-violet-50/40" : r.isSuspense ? "bg-amber-50/50" : ""}`}>
                       <td className="px-4 py-2 whitespace-nowrap text-gray-600">{formatDate(r.date)}</td>
+                      {multi && <td className="px-4 py-2 whitespace-nowrap text-gray-600">{r.account}</td>}
                       <td className="px-4 py-2 text-gray-800">
                         {r.isSuspense ? (
                           <span className="inline-flex items-center gap-1.5 flex-wrap">
@@ -519,7 +531,7 @@ function AccountLedger({ toast }) {
                               Contra
                             </span>
                             <span>
-                              {r.toAccount === account
+                              {r.toAccount === r.account
                                 ? `Transfer in from ${r.fromAccount}`
                                 : `Transfer out to ${r.toAccount}`}
                             </span>
@@ -568,7 +580,7 @@ function AccountLedger({ toast }) {
                   ))}
                   <tr className="bg-gray-50 border-t-2 border-gray-200">
                     <td className="px-4 py-2.5 text-gray-500">{formatDate(to)}</td>
-                    <td className="px-4 py-2.5 font-semibold text-gray-900" colSpan={6}>Closing balance</td>
+                    <td className="px-4 py-2.5 font-semibold text-gray-900" colSpan={multi ? 7 : 6}>Closing balance</td>
                     <td className="px-4 py-2.5 text-right font-semibold text-indigo-700">
                       {formatCurrency(data.closingBalance)}
                     </td>
@@ -613,8 +625,9 @@ function AccountLedger({ toast }) {
             <>
               {" "}
               Includes {data.contraCount} internal transfer
-              {data.contraCount === 1 ? "" : "s"}, shown from this account&apos;s side — the
-              matching entry appears in the other account&apos;s ledger.
+              {data.contraCount === 1 ? "" : "s"}, shown {multi
+                ? "once per selected account — a transfer between two of them appears as both an in and an out."
+                : "from this account's side — the matching entry appears in the other account's ledger."}
             </>
           )}{" "}
           Query took {data.elapsedMs}ms.

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
+import { NO_ROWS, sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
@@ -12,7 +12,8 @@ import {
   buildBorrowingLedgerUnionStage,
   buildAdvanceLedgerUnionStage,
   SIGNED_AMOUNT,
-  getOpeningBalance,
+  balanceScopes,
+  getOpeningBalances,
   round2,
 } from "@/lib/accountBalances";
 import { checkPeriodLock } from "@/lib/periodLock";
@@ -34,7 +35,8 @@ export async function GET(request) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
-    const account = searchParams.get("account") || "";
+    // ?account= may repeat: the ledger then merges those accounts into one running balance.
+    const accounts = [...new Set(searchParams.getAll("account"))].sort();
     const from = searchParams.get("from") || "";
     const to = searchParams.get("to") || "";
     const transactionCategory = searchParams.get("transactionCategory") || "";
@@ -43,7 +45,7 @@ export async function GET(request) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
     const limit = Math.min(200, Math.max(1, parseInt(searchParams.get("limit") || "50")));
 
-    if (!accountsSync().includes(account)) {
+    if (!accounts.length || !accounts.every((a) => accountsSync().includes(a))) {
       return NextResponse.json(
         { error: `account is required and must be one of: ${accountsSync().join(", ")}` },
         { status: 400 },
@@ -53,14 +55,15 @@ export async function GET(request) {
       return NextResponse.json({ error: "from and to dates are required" }, { status: 400 });
     }
     // Another books' account: 404 unless it holds mis-routed rows for these books (read-only).
-    if (!(await accountReadableBy(account, sessionEntity(session)))) {
+    const readable = await Promise.all(accounts.map((a) => accountReadableBy(a, sessionEntity(session))));
+    if (!readable.every(Boolean)) {
       return NextResponse.json({ error: "Account not found in these books" }, { status: 404 });
     }
 
     const meta = {};
-    const key = cacheKey("finance", { route: "close-book-ledger", account, from, to, transactionCategory, method, branch, page, limit }, session);
+    const key = cacheKey("finance", { route: "close-book-ledger", accounts, from, to, transactionCategory, method, branch, page, limit }, session);
     const data = await cached(key, 120, () => computeLedger({
-      account, from, to, transactionCategory, method, branch, page, limit, entity: sessionEntity(session),
+      accounts, from, to, transactionCategory, method, branch, page, limit, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
@@ -71,78 +74,41 @@ export async function GET(request) {
   }
 }
 
-async function computeLedger({ account, from, to, transactionCategory, method, branch, page, limit, entity }) {
-    const match = buildBalanceMatch({
-      account,
-      from,
-      to,
-      transactionCategory,
-      method,
-      branch,
-      entity,
-    });
-
+async function computeLedger({ accounts, from, to, transactionCategory, method, branch, page, limit, entity }) {
     const started = Date.now();
 
-    const contraStage = buildContraLedgerUnionStage({
-      account,
-      from,
-      to,
-      branch,
-      entity,
-      transactionCategory,
-      method,
-    });
-
-    const suspenseStage = buildSuspenseLedgerUnionStage({
-      account,
-      from,
-      to,
-      branch,
-      entity,
-      transactionCategory,
-      method,
-    });
-
-    const borrowingStage = buildBorrowingLedgerUnionStage({
-      account,
-      from,
-      to,
-      branch,
-      entity,
-      transactionCategory,
-      method,
-    });
-
-    const advanceStage = buildAdvanceLedgerUnionStage({
-      account,
-      from,
-      to,
-      branch,
-      entity,
-      transactionCategory,
-      method,
-    });
-
-    const [opening, [result]] = await Promise.all([
-      getOpeningBalance(account, from, branch || null, entity),
-      Transactions.aggregate([
-        { $match: match },
+    const scopes = balanceScopes(accounts, entity);
+    if (!scopes.length) scopes.push({ entity: NO_ROWS, accounts });
+    const movementStages = scopes.flatMap((scope, i) => {
+      const args = { accounts: scope.accounts, from, to, branch, entity: scope.entity, transactionCategory, method };
+      const transactions = [
+        { $match: buildBalanceMatch(args) },
         {
           $addFields: {
+            account: "$furtherMode",
             signedAmount: SIGNED_AMOUNT,
             isContra: { $literal: false },
             isSuspense: { $literal: false },
             sourceKind: { $literal: "TRANSACTION" },
           },
         },
-        ...(contraStage ? [contraStage] : []),
-        ...(suspenseStage ? [suspenseStage] : []),
-        ...(borrowingStage ? [borrowingStage] : []),
-        ...(advanceStage ? [advanceStage] : []),
+      ];
+      return [
+        ...(i ? [{ $unionWith: { coll: Transactions.collection.name, pipeline: transactions } }] : transactions),
+        buildContraLedgerUnionStage(args),
+        buildSuspenseLedgerUnionStage(args),
+        buildBorrowingLedgerUnionStage(args),
+        buildAdvanceLedgerUnionStage(args),
+      ].filter(Boolean);
+    });
+
+    const [openings, [result]] = await Promise.all([
+      getOpeningBalances(accounts, from, branch || null, entity),
+      Transactions.aggregate([
+        ...movementStages,
         {
           $setWindowFields: {
-            sortBy: { date: 1, _id: 1 },
+            sortBy: { date: 1, _id: 1, account: 1 },
             output: {
               runningDelta: {
                 $sum: "$signedAmount",
@@ -205,6 +171,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
               },
               {
                 $project: {
+                  account: 1,
                   date: 1,
                   transactionCategory: 1,
                   costType: 1,
@@ -284,7 +251,9 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       borrowingCount: 0,
       advanceCount: 0,
     };
-    const openingBalance = round2(opening.openingBalance);
+    const opened = accounts.map((a) => openings[a]);
+    const sumOf = (field) => round2(opened.reduce((t, o) => t + o[field], 0));
+    const openingBalance = sumOf("openingBalance");
     const totalIn = round2(summary.totalIn);
     const totalOut = round2(summary.totalOut);
     const closingBalance = round2(openingBalance + totalIn - totalOut);
@@ -301,19 +270,20 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
         runningBalance: round2(openingBalance + r.runningDelta),
         lockReason:
           r.sourceKind === "TRANSACTION"
-            ? await checkPeriodLock({ furtherMode: account, date: r.date, branch: r.branch })
+            ? await checkPeriodLock({ furtherMode: r.account, date: r.date, branch: r.branch })
             : null,
       })),
     );
 
     return {
       success: true,
-      account,
+      accounts,
       period: { from, to },
       openingBalance,
-      openingBalanceSeeded: opening.seeded,
-      openingAnchorBalance: opening.anchorBalance ?? openingBalance,
-      openingCarriedForward: opening.carriedForward ?? 0,
+      openingBalanceSeeded: opened.every((o) => o.seeded),
+      accountsWithoutOpening: accounts.filter((a) => !openings[a].seeded && !openings[a].carriedForward),
+      openingAnchorBalance: sumOf("anchorBalance"),
+      openingCarriedForward: sumOf("carriedForward"),
       totalIn,
       totalOut,
       closingBalance,
@@ -323,7 +293,7 @@ async function computeLedger({ account, from, to, transactionCategory, method, b
       borrowingCount: summary.borrowingCount || 0,
       advanceCount: summary.advanceCount || 0,
       movementCount,
-      contraExcludedByFilter: !contraStage,
+      contraExcludedByFilter: !!(transactionCategory || method),
       rows,
       pagination: {
         page,
