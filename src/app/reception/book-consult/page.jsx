@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebars/ReceptionSidebar";
 import { useToast } from "@/components/Toast";
 import InputField from "@/components/InputField";
+import ReceiptUpload from "@/components/ReceiptUpload";
+import { findMissingDetails } from "@/lib/patientRequiredFields";
 import { X } from "lucide-react";
 import {
   User,
@@ -45,7 +47,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
   return (
     <div className="md:col-span-2">
       <label className="block text-md mb-3 font-semibold text-gray-700">
-        Additional Benefits
+        Additional Benefits *
       </label>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
@@ -130,6 +132,9 @@ export default function BookAppointment() {
     Agent: [],
     Counsellor: [],
   });
+
+  // Uploaded consultation forms ({ url, publicId, … }); only their urls are saved on the patient.
+  const [consultForm, setConsultForm] = useState([]);
 
   const toast = useToast();
   const router = useRouter();
@@ -248,6 +253,15 @@ export default function BookAppointment() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const missing = findMissingDetails(formData, ["counselling"]);
+    if (missing) {
+      toast.error(missing.message);
+      return;
+    }
+    if (!consultForm.length) {
+      toast.error("Please upload the consultation form");
+      return;
+    }
     setIsSubmitting(true);
 
     if (!formData.personal.name || !formData.personal.phone) {
@@ -264,7 +278,10 @@ export default function BookAppointment() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(cleanedData),
+        body: JSON.stringify({
+          ...cleanedData,
+          documents: { consultForm: consultForm.map((f) => f.url) },
+        }),
       });
 
       if (!response.ok) {
@@ -276,6 +293,7 @@ export default function BookAppointment() {
       toast.success("Appointment booked successfully! Our team will contact you soon.");
 
       setTimeout(() => {
+        setConsultForm([]);
         setFormData({
           personal: {
             name: "",
@@ -449,7 +467,7 @@ export default function BookAppointment() {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <InputField
-                      label="Counsellor"
+                      label="Counsellor" required
                       type="select"
                       value={formData.counselling.counsellor}
                       onChange={createChangeHandler("counselling", "counsellor")}
@@ -463,7 +481,7 @@ export default function BookAppointment() {
                     />
 
                     <InputField
-                      label="Technique Suggested"
+                      label="Technique Suggested" required
                       type="select"
                       value={formData.counselling.techniqueSuggested}
                       onChange={createChangeHandler("counselling", "techniqueSuggested")}
@@ -480,7 +498,7 @@ export default function BookAppointment() {
                     />
 
                     <InputField
-                      label="Final Package Amount (₹)"
+                      label="Final Package Amount (₹)" required
                       type="number"
                       value={formData.counselling.finlpackage}
                       onChange={createChangeHandler("counselling", "finlpackage")}
@@ -488,7 +506,7 @@ export default function BookAppointment() {
                     />
 
                     <InputField
-                      label="Grafts Suggested"
+                      label="Grafts Suggested" required
                       type="number"
                       value={formData.counselling.graftsSuggested}
                       onChange={createChangeHandler("counselling", "graftsSuggested")}
@@ -497,7 +515,7 @@ export default function BookAppointment() {
 
                     <div className="space-y-2">
                       <label className="block text-md mb-3 font-semibold text-gray-700">
-                        Hair Loss Type
+                        Hair Loss Type *
                       </label>
                       <div className="grid grid-cols-3 gap-2">
                         {[
@@ -527,7 +545,7 @@ export default function BookAppointment() {
 
                     <div className="space-y-2">
                       <label className="block text-md mb-3 font-semibold text-gray-700">
-                        Area of Concern
+                        Area of Concern *
                       </label>
                       <div className="grid grid-cols-3 gap-2">
                         {[
@@ -556,7 +574,7 @@ export default function BookAppointment() {
 
                     <div className="space-y-2">
                       <label className="block text-md mb-3 font-semibold text-gray-700">
-                        Hair Loss Reason
+                        Hair Loss Reason *
                       </label>
                       <div className="grid grid-cols-3 gap-2">
                         {[
@@ -587,7 +605,7 @@ export default function BookAppointment() {
 
                     <div className="space-y-2">
                       <label className="block text-md mb-3 font-semibold text-gray-700">
-                        Hair Loss Duration
+                        Hair Loss Duration *
                       </label>
                       <div className="grid grid-cols-3 gap-2">
                         {[
@@ -631,7 +649,7 @@ export default function BookAppointment() {
 
 
                     <InputField
-                      label="Additional Notes"
+                      label="Additional Notes" required
                       type="textarea"
                       value={formData.counselling.notes}
                       onChange={createChangeHandler("counselling", "notes")}
@@ -643,13 +661,28 @@ export default function BookAppointment() {
                     <InputField
                       label="Ready for Surgery"
                       type="checkbox"
-                      checked={formData.counselling.readyForSurgery}
+                      value={formData.counselling.readyForSurgery}
                       onChange={createChangeHandler("counselling", "readyForSurgery")}
                       className="md:col-span-2"
                     />
 
                   </div>
                 </div>
+              </div>
+
+              <div className="mt-8">
+                <h3 className="text-xl font-semibold text-gray-900 mb-6 pb-2 border-b border-gray-200">
+                  Documents
+                </h3>
+                <ReceiptUpload
+                  receipts={consultForm}
+                  onChange={setConsultForm}
+                  section="consultForm"
+                  patientId="temp"
+                  noun="consultation form"
+                  label="Consultation Form"
+                  required
+                />
               </div>
 
               <div className="mt-8 pt-6 border-t border-gray-200">

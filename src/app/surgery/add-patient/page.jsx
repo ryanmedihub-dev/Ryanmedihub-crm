@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/Toast";
 import InputField from "@/components/InputField";
+import { findMissingDetails, surgeryRequired } from "@/lib/patientRequiredFields";
 import SurgerySidebar from "@/components/Sidebars/SurgerySidebar";
 import { prepareFileForUpload, formatBytes } from "@/utils/compressImage";
 import { isPdfUrl as isPDF, fileNameFromUrl as getFileName, normalizeFileUrl } from "@/utils/fileUrl";
@@ -84,7 +85,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
   );
 };
 
-const MultiSelectEmployee = ({ label, options, selectedIds, onChange }) => {
+const MultiSelectEmployee = ({ label, required, options, selectedIds, onChange }) => {
   const handleToggle = (employeeId) => {
     const newSelection = selectedIds.includes(employeeId)
       ? selectedIds.filter((id) => id !== employeeId)
@@ -93,7 +94,7 @@ const MultiSelectEmployee = ({ label, options, selectedIds, onChange }) => {
   };
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700">{label}</label>
+      <label className="block text-sm font-medium text-gray-700">{label}{required && <span className="text-rose-500 ml-0.5">*</span>}</label>
       <div className="border border-gray-300 rounded-md p-4 bg-white max-h-48 overflow-y-auto">
         {options.length === 0 ? (
           <p className="text-sm text-gray-500">No employees available</p>
@@ -263,7 +264,15 @@ export default function SurgeryAddPatient() {
     return d;
   };
 
+  const needsSurgery = surgeryRequired(formData);
+
   const handleSubmit = async () => {
+    const missing = findMissingDetails(formData);
+    if (missing) {
+      setStep(missing.section === "surgery" ? 4 : 2);
+      toast.error(missing.message);
+      return;
+    }
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/patients/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cleanObjectIdFields(formData)) });
@@ -340,10 +349,10 @@ export default function SurgeryAddPatient() {
               <div className="space-y-8">
                 <StepHeader icon={FileText} title="Counselling Details" description="Professional consultation information" color="green" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 gap-x-12">
-                  <InputField label="Counsellor" type="select" value={formData.counselling.counsellor} onChange={createChangeHandler("counselling","counsellor")} options={employees.Counsellor.map((e) => ({value:e._id,label:e.name}))} />
-                  <InputField label="Technique Suggested" type="select" value={formData.counselling.techniqueSuggested} onChange={createChangeHandler("counselling","techniqueSuggested")} options={[{value:"FUE",label:"FUE"},{value:"INDIAN DHI",label:"INDIAN DHI"},{value:"TURKISH DHI",label:"Turkish DHI"},{value:"HYBRID",label:"HYBRID"},{value:"PRP",label:"PRP"},{value:"GFC",label:"GFC"},{value:"Mesotherapy",label:"Mesotherapy"},{value:"Other",label:"Other"}]} />
-                  <InputField label="Final Package Amount (₹)" type="number" value={formData.counselling.finlpackage} onChange={createChangeHandler("counselling","finlpackage")} placeholder="Final package amount" />
-                  <InputField label="Grafts Suggested" type="number" value={formData.counselling.graftsSuggested} onChange={createChangeHandler("counselling","graftsSuggested")} placeholder="Number of grafts" />
+                  <InputField label="Counsellor" required type="select" value={formData.counselling.counsellor} onChange={createChangeHandler("counselling","counsellor")} options={employees.Counsellor.map((e) => ({value:e._id,label:e.name}))} />
+                  <InputField label="Technique Suggested" required type="select" value={formData.counselling.techniqueSuggested} onChange={createChangeHandler("counselling","techniqueSuggested")} options={[{value:"FUE",label:"FUE"},{value:"INDIAN DHI",label:"INDIAN DHI"},{value:"TURKISH DHI",label:"Turkish DHI"},{value:"HYBRID",label:"HYBRID"},{value:"PRP",label:"PRP"},{value:"GFC",label:"GFC"},{value:"Mesotherapy",label:"Mesotherapy"},{value:"Other",label:"Other"}]} />
+                  <InputField label="Final Package Amount (₹)" required type="number" value={formData.counselling.finlpackage} onChange={createChangeHandler("counselling","finlpackage")} placeholder="Final package amount" />
+                  <InputField label="Grafts Suggested" required type="number" value={formData.counselling.graftsSuggested} onChange={createChangeHandler("counselling","graftsSuggested")} placeholder="Number of grafts" />
                   <div className="space-y-3 my-3">
                     <label className="block mb-4 text-md underline font-semibold text-gray-700">Hair Loss Type *</label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
@@ -389,7 +398,7 @@ export default function SurgeryAddPatient() {
                     </div>
                   </div>
                   <BenefitsManager benefits={formData.counselling.additionalbenefits} onChange={(v,i) => handleArrayChange("counselling","additionalbenefits",v,i)} onAdd={(v) => addArrayItem("counselling","additionalbenefits",v)} onRemove={(i) => removeArrayItem("counselling","additionalbenefits",i)} />
-                  <InputField label="Notes" type="textarea" value={formData.counselling.notes} onChange={createChangeHandler("counselling","notes")} placeholder="Additional counselling notes" className="md:col-span-2 mt-3" />
+                  <InputField label="Notes" required type="textarea" value={formData.counselling.notes} onChange={createChangeHandler("counselling","notes")} placeholder="Additional counselling notes" className="md:col-span-2 mt-3" />
                   <div className="md:col-span-2">
                     <InputField label="Ready for Surgery" type="checkbox" value={formData.counselling.readyForSurgery} onChange={createChangeHandler("counselling","readyForSurgery")} className="mt-4" placeholder="Patient is ready for surgery" />
                   </div>
@@ -418,19 +427,19 @@ export default function SurgeryAddPatient() {
               <div className="space-y-8">
                 <StepHeader icon={Scissors} title="Surgery Details" description="Surgical procedure information" color="orange" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 gap-x-12">
-                  <InputField label="Surgery Date" type="date" value={formData.surgery.surgeryDate} onChange={createChangeHandler("surgery","surgeryDate")} />
-                  <InputField label="Surgery Location" value={formData.surgery.location} onChange={createChangeHandler("surgery","location")} placeholder="Surgery location" />
-                  <InputField label="Operation Theatre (OT) Number" type="number" value={formData.surgery.OT} onChange={createChangeHandler("surgery","OT")} placeholder="OT number" />
-                  <InputField label="Technique Used" value={formData.surgery.technique} onChange={createChangeHandler("surgery","technique")} placeholder="Surgical technique" />
-                  <InputField label="Grafts Needed" type="number" value={formData.surgery.graftsneed} onChange={createChangeHandler("surgery","graftsneed")} placeholder="Number of grafts needed" />
-                  <InputField label="Grafts Implanted" type="number" value={formData.surgery.graftsImplanted} onChange={createChangeHandler("surgery","graftsImplanted")} placeholder="Number of grafts implanted" />
-                  <InputField label="Donor Area Condition" value={formData.surgery.donorCondition} onChange={createChangeHandler("surgery","donorCondition")} placeholder="Donor area condition" className="md:col-span-2" />
-                  <div className="md:col-span-2"><MultiSelectEmployee label="Operating Doctors (Select Multiple)" options={employees.Doctor} selectedIds={formData.surgery.doctor} onChange={(v) => handleChange("surgery","doctor",v)} /></div>
-                  <div className="md:col-span-2"><MultiSelectEmployee label="Senior Technicians (Select Multiple)" options={employees.Technician} selectedIds={formData.surgery.seniorTech} onChange={(v) => handleChange("surgery","seniorTech",v)} /></div>
-                  <div className="md:col-span-2"><MultiSelectEmployee label="Right Side Implanters (Select Multiple)" options={employees.Implanter} selectedIds={formData.surgery.implanterRight} onChange={(v) => handleChange("surgery","implanterRight",v)} /></div>
-                  <div className="md:col-span-2"><MultiSelectEmployee label="Left Side Implanters (Select Multiple)" options={employees.Implanter} selectedIds={formData.surgery.implanterLeft} onChange={(v) => handleChange("surgery","implanterLeft",v)} /></div>
-                  <div className="md:col-span-2"><MultiSelectEmployee label="Grafting Specialists (Select Multiple)" options={employees.Others} selectedIds={formData.surgery.graftingPerson} onChange={(v) => handleChange("surgery","graftingPerson",v)} /></div>
-                  <div className="md:col-span-2"><MultiSelectEmployee label="Surgery Helpers (Select Multiple)" options={employees.Others} selectedIds={formData.surgery.helper} onChange={(v) => handleChange("surgery","helper",v)} /></div>
+                  <InputField label="Surgery Date" required={needsSurgery} type="date" value={formData.surgery.surgeryDate} onChange={createChangeHandler("surgery","surgeryDate")} />
+                  <InputField label="Surgery Location" required={needsSurgery} value={formData.surgery.location} onChange={createChangeHandler("surgery","location")} placeholder="Surgery location" />
+                  <InputField label="Operation Theatre (OT) Number" required={needsSurgery} type="number" value={formData.surgery.OT} onChange={createChangeHandler("surgery","OT")} placeholder="OT number" />
+                  <InputField label="Technique Used" required={needsSurgery} value={formData.surgery.technique} onChange={createChangeHandler("surgery","technique")} placeholder="Surgical technique" />
+                  <InputField label="Grafts Needed" required={needsSurgery} type="number" value={formData.surgery.graftsneed} onChange={createChangeHandler("surgery","graftsneed")} placeholder="Number of grafts needed" />
+                  <InputField label="Grafts Implanted" required={needsSurgery} type="number" value={formData.surgery.graftsImplanted} onChange={createChangeHandler("surgery","graftsImplanted")} placeholder="Number of grafts implanted" />
+                  <InputField label="Donor Area Condition" required={needsSurgery} value={formData.surgery.donorCondition} onChange={createChangeHandler("surgery","donorCondition")} placeholder="Donor area condition" className="md:col-span-2" />
+                  <div className="md:col-span-2"><MultiSelectEmployee label="Operating Doctors (Select Multiple)" required={needsSurgery} options={employees.Doctor} selectedIds={formData.surgery.doctor} onChange={(v) => handleChange("surgery","doctor",v)} /></div>
+                  <div className="md:col-span-2"><MultiSelectEmployee label="Senior Technicians (Select Multiple)" required={needsSurgery} options={employees.Technician} selectedIds={formData.surgery.seniorTech} onChange={(v) => handleChange("surgery","seniorTech",v)} /></div>
+                  <div className="md:col-span-2"><MultiSelectEmployee label="Right Side Implanters (Select Multiple)" required={needsSurgery} options={employees.Implanter} selectedIds={formData.surgery.implanterRight} onChange={(v) => handleChange("surgery","implanterRight",v)} /></div>
+                  <div className="md:col-span-2"><MultiSelectEmployee label="Left Side Implanters (Select Multiple)" required={needsSurgery} options={employees.Implanter} selectedIds={formData.surgery.implanterLeft} onChange={(v) => handleChange("surgery","implanterLeft",v)} /></div>
+                  <div className="md:col-span-2"><MultiSelectEmployee label="Grafting Specialists (Select Multiple)" required={needsSurgery} options={employees.Others} selectedIds={formData.surgery.graftingPerson} onChange={(v) => handleChange("surgery","graftingPerson",v)} /></div>
+                  <div className="md:col-span-2"><MultiSelectEmployee label="Surgery Helpers (Select Multiple)" required={needsSurgery} options={employees.Others} selectedIds={formData.surgery.helper} onChange={(v) => handleChange("surgery","helper",v)} /></div>
                 </div>
               </div>
             )}

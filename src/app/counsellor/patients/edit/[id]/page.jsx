@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 
 import { X, FileText, User, Save, ArrowLeft, Edit3 } from "lucide-react";
 import InputField from "@/components/InputField";
+import { findMissingDetails } from "@/lib/patientRequiredFields";
 
 const StepHeader = ({ title, description }) => (
   <div className="pb-4 border-b border-gray-100">
@@ -235,8 +236,8 @@ export default function PatientEditDetails() {
               counsellor: patientData.counselling?.counsellor?._id || "",
               techniqueSuggested:
                 patientData.counselling?.techniqueSuggested || "",
-              finlpackage: patientData.counselling?.finlpackage || "",
-              graftsSuggested: patientData.counselling?.graftsSuggested || "",
+              finlpackage: patientData.counselling?.finlpackage ?? "",
+              graftsSuggested: patientData.counselling?.graftsSuggested ?? "",
               readyForSurgery:
                 patientData.counselling?.readyForSurgery || false,
               notes: patientData.counselling?.notes || "",
@@ -363,6 +364,12 @@ export default function PatientEditDetails() {
   };
 
   const handleUpdate = async () => {
+    const missing = findMissingDetails(formData, ["counselling"]);
+    if (missing) {
+      setStep(2);
+      toast.error(missing.message);
+      return;
+    }
     setIsUpdating(true);
     setUpdateStatus(null);
 
@@ -642,7 +649,7 @@ export default function PatientEditDetails() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 gap-x-12">
                   <InputField
-                    label="Counsellor"
+                    label="Counsellor" required
                     type="select"
                     value={formData.counselling.counsellor}
                     onChange={createChangeHandler("counselling", "counsellor")}
@@ -653,7 +660,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Technique Suggested"
+                    label="Technique Suggested" required
                     type="select"
                     value={formData.counselling.techniqueSuggested}
                     onChange={createChangeHandler(
@@ -673,7 +680,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Final Package Amount (₹)"
+                    label="Final Package Amount (₹)" required
                     type="number"
                     value={formData.counselling.finlpackage}
                     onChange={createChangeHandler("counselling", "finlpackage")}
@@ -681,7 +688,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Grafts Suggested"
+                    label="Grafts Suggested" required
                     type="number"
                     value={formData.counselling.graftsSuggested}
                     onChange={createChangeHandler(
@@ -909,7 +916,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Notes"
+                    label="Notes" required
                     type="textarea"
                     value={formData.counselling.notes}
                     onChange={createChangeHandler("counselling", "notes")}

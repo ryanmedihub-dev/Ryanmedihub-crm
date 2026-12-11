@@ -7,9 +7,11 @@ import { useToast } from "@/components/Toast";
 import { prepareFileForUpload, formatBytes } from "@/utils/compressImage";
 import { normalizeFileUrl } from "@/utils/fileUrl";
 
-export default function ReceiptUpload({ receipts = [], onChange, section, patientId }) {
+// Also used for other documents: pass `noun` / `label` for the wording.
+export default function ReceiptUpload({ receipts = [], onChange, section, patientId, noun = "receipt", label = "Receipts (optional)", required = false }) {
   const { data: authSession } = useSession();
   const toast = useToast();
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -51,9 +53,9 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
         });
       }
       onChange([...receipts, ...uploaded]);
-      toast.success("Receipt uploaded");
+      toast.success(`${Noun} uploaded`);
     } catch (error) {
-      toast.error(error.message || "Failed to upload receipt");
+      toast.error(error.message || `Failed to upload ${noun}`);
     } finally {
       setUploading(false);
     }
@@ -72,12 +74,12 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || "Failed to delete receipt");
+        throw new Error(data.message || `Failed to delete ${noun}`);
       }
       onChange(receipts.filter((r) => r.publicId !== receipt.publicId));
-      toast.success("Receipt removed");
+      toast.success(`${Noun} removed`);
     } catch (error) {
-      toast.error(error.message || "Failed to delete receipt");
+      toast.error(error.message || `Failed to delete ${noun}`);
     } finally {
       setDeletingId(null);
     }
@@ -85,7 +87,7 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
 
   return (
     <div>
-      <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Receipts (optional)</label>
+      <label className="block text-[13px] font-medium text-gray-700 mb-1.5">{label}{required && <span className="text-rose-500 ml-0.5">*</span>}</label>
 
       <div className="flex flex-wrap gap-3 mb-3">
         {receipts.map((receipt) => (
@@ -105,10 +107,11 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
               className="text-sm text-indigo-600 hover:underline max-w-[160px] truncate"
               title={receipt.fileName}
             >
-              {receipt.fileName || "Receipt"}
+              {receipt.fileName || Noun}
             </a>
             <button
               type="button"
+              aria-label={`Remove ${receipt.fileName || noun}`}
               onClick={() => handleDelete(receipt)}
               disabled={deletingId === receipt.publicId}
               className="text-gray-400 hover:text-red-500 disabled:opacity-50"
@@ -125,12 +128,12 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
 
       <label className="inline-flex items-center gap-2 px-3 py-2 border border-dashed border-gray-300 rounded-lg text-sm text-gray-600 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer w-fit">
         {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-        {uploading ? "Uploading..." : "Upload receipt (image or PDF)"}
+        {uploading ? "Uploading..." : `Upload ${noun} (image or PDF)`}
         <input
           type="file"
           accept="image/*,application/pdf"
           multiple
-          className="hidden"
+          className="sr-only"
           disabled={uploading}
           onChange={(e) => {
             handleFiles(e.target.files);

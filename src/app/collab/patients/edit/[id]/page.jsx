@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/Toast";
 import { useParams } from "next/navigation";
 import InputField from "@/components/InputField";
+import { findMissingDetails, surgeryRequired } from "@/lib/patientRequiredFields";
 import { prepareFileForUpload, formatBytes } from "@/utils/compressImage";
 import {
   isPdfUrl as isPDF,
@@ -292,7 +293,7 @@ const TransactionManager = ({ transactions, onChange, onAdd, onRemove }) => (
   </div>
 );
 
-const MultiSelectEmployee = ({ label, options, selectedIds, onChange }) => {
+const MultiSelectEmployee = ({ label, required, options, selectedIds, onChange }) => {
   const handleToggle = (employeeId) => {
     const newSelection = selectedIds.includes(employeeId)
       ? selectedIds.filter((id) => id !== employeeId)
@@ -302,7 +303,7 @@ const MultiSelectEmployee = ({ label, options, selectedIds, onChange }) => {
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700">{label}</label>
+      <label className="block text-sm font-medium text-gray-700">{label}{required && <span className="text-rose-500 ml-0.5">*</span>}</label>
       <div className="border border-gray-300 rounded-md p-4 bg-white max-h-48 overflow-y-auto">
         {options.length === 0 ? (
           <p className="text-sm text-gray-500">No employees available</p>
@@ -684,8 +685,8 @@ export default function PatientEditDetails() {
               counsellor: patientData.counselling?.counsellor?._id || "",
               techniqueSuggested:
                 patientData.counselling?.techniqueSuggested || "",
-              finlpackage: patientData.counselling?.finlpackage || "",
-              graftsSuggested: patientData.counselling?.graftsSuggested || "",
+              finlpackage: patientData.counselling?.finlpackage ?? "",
+              graftsSuggested: patientData.counselling?.graftsSuggested ?? "",
               readyForSurgery:
                 patientData.counselling?.readyForSurgery || false,
               notes: patientData.counselling?.notes || "",
@@ -702,10 +703,10 @@ export default function PatientEditDetails() {
                 ? patientData.surgery.surgeryDate.split("T")[0]
                 : "",
               location: patientData.surgery?.location || "",
-              OT: patientData.surgery?.OT || "",
+              OT: patientData.surgery?.OT ?? "",
               technique: patientData.surgery?.technique || "",
-              graftsneed: patientData.surgery?.graftsneed || "",
-              graftsImplanted: patientData.surgery?.graftsImplanted || "",
+              graftsneed: patientData.surgery?.graftsneed ?? "",
+              graftsImplanted: patientData.surgery?.graftsImplanted ?? "",
               donorCondition: patientData.surgery?.donorCondition || "",
               doctor: extractIds(patientData.surgery?.doctor),
               seniorTech: extractIds(patientData.surgery?.seniorTech),
@@ -1076,7 +1077,15 @@ export default function PatientEditDetails() {
     return cleaned;
   };
 
+  const needsSurgery = surgeryRequired(formData);
+
   const handleUpdate = async () => {
+    const missing = findMissingDetails(formData);
+    if (missing) {
+      setStep(missing.section === "surgery" ? 4 : 2);
+      toast.error(missing.message);
+      return;
+    }
     setIsUpdating(true);
     setUpdateStatus(null);
 
@@ -1369,7 +1378,7 @@ export default function PatientEditDetails() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 gap-x-12">
                   <InputField
-                    label="Counsellor"
+                    label="Counsellor" required
                     type="select"
                     value={formData.counselling.counsellor}
                     onChange={createChangeHandler("counselling", "counsellor")}
@@ -1380,7 +1389,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Technique Suggested"
+                    label="Technique Suggested" required
                     type="select"
                     value={formData.counselling.techniqueSuggested}
                     onChange={createChangeHandler(
@@ -1400,7 +1409,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Final Package Amount (₹)"
+                    label="Final Package Amount (₹)" required
                     type="number"
                     value={formData.counselling.finlpackage}
                     onChange={createChangeHandler("counselling", "finlpackage")}
@@ -1408,7 +1417,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Grafts Suggested"
+                    label="Grafts Suggested" required
                     type="number"
                     value={formData.counselling.graftsSuggested}
                     onChange={createChangeHandler(
@@ -1636,7 +1645,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Notes"
+                    label="Notes" required
                     type="textarea"
                     value={formData.counselling.notes}
                     onChange={createChangeHandler("counselling", "notes")}
@@ -1770,14 +1779,14 @@ export default function PatientEditDetails() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 gap-x-12">
                   <InputField
-                    label="Surgery Date"
+                    label="Surgery Date" required={needsSurgery}
                     type="date"
                     value={formData.surgery.surgeryDate}
                     onChange={createChangeHandler("surgery", "surgeryDate")}
                   />
 
                   <InputField
-                    label="Surgery Location"
+                    label="Surgery Location" required={needsSurgery}
                     type="text"
                     value={formData.surgery.location}
                     onChange={createChangeHandler("surgery", "location")}
@@ -1785,7 +1794,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Operation Theatre (OT) Number"
+                    label="Operation Theatre (OT) Number" required={needsSurgery}
                     type="number"
                     value={formData.surgery.OT}
                     onChange={createChangeHandler("surgery", "OT")}
@@ -1793,7 +1802,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Technique Used"
+                    label="Technique Used" required={needsSurgery}
                     type="text"
                     value={formData.surgery.technique}
                     onChange={createChangeHandler("surgery", "technique")}
@@ -1801,7 +1810,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Grafts Needed"
+                    label="Grafts Needed" required={needsSurgery}
                     type="number"
                     value={formData.surgery.graftsneed}
                     onChange={createChangeHandler("surgery", "graftsneed")}
@@ -1809,7 +1818,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Grafts Implanted"
+                    label="Grafts Implanted" required={needsSurgery}
                     type="number"
                     value={formData.surgery.graftsImplanted}
                     onChange={createChangeHandler("surgery", "graftsImplanted")}
@@ -1817,7 +1826,7 @@ export default function PatientEditDetails() {
                   />
 
                   <InputField
-                    label="Donor Area Condition"
+                    label="Donor Area Condition" required={needsSurgery}
                     type="text"
                     value={formData.surgery.donorCondition}
                     onChange={createChangeHandler("surgery", "donorCondition")}
@@ -1827,7 +1836,7 @@ export default function PatientEditDetails() {
 
                   <div className="md:col-span-2">
                     <MultiSelectEmployee
-                      label="Operating Doctors (Select Multiple)"
+                      label="Operating Doctors (Select Multiple)" required={needsSurgery}
                       options={employees.Doctor}
                       selectedIds={formData.surgery.doctor}
                       onChange={(newSelection) =>
@@ -1838,7 +1847,7 @@ export default function PatientEditDetails() {
 
                   <div className="md:col-span-2">
                     <MultiSelectEmployee
-                      label="Senior Technicians (Select Multiple)"
+                      label="Senior Technicians (Select Multiple)" required={needsSurgery}
                       options={employees.Technician}
                       selectedIds={formData.surgery.seniorTech}
                       onChange={(newSelection) =>
@@ -1849,7 +1858,7 @@ export default function PatientEditDetails() {
 
                   <div className="md:col-span-2">
                     <MultiSelectEmployee
-                      label="Right Side Implanters (Select Multiple)"
+                      label="Right Side Implanters (Select Multiple)" required={needsSurgery}
                       options={employees.Implanter}
                       selectedIds={formData.surgery.implanterRight}
                       onChange={(newSelection) =>
@@ -1860,7 +1869,7 @@ export default function PatientEditDetails() {
 
                   <div className="md:col-span-2">
                     <MultiSelectEmployee
-                      label="Left Side Implanters (Select Multiple)"
+                      label="Left Side Implanters (Select Multiple)" required={needsSurgery}
                       options={employees.Implanter}
                       selectedIds={formData.surgery.implanterLeft}
                       onChange={(newSelection) =>
@@ -1871,7 +1880,7 @@ export default function PatientEditDetails() {
 
                   <div className="md:col-span-2">
                     <MultiSelectEmployee
-                      label="Grafting Specialists (Select Multiple)"
+                      label="Grafting Specialists (Select Multiple)" required={needsSurgery}
                       options={employees.Others}
                       selectedIds={formData.surgery.graftingPerson}
                       onChange={(newSelection) =>
@@ -1882,7 +1891,7 @@ export default function PatientEditDetails() {
 
                   <div className="md:col-span-2">
                     <MultiSelectEmployee
-                      label="Surgery Helpers (Select Multiple)"
+                      label="Surgery Helpers (Select Multiple)" required={needsSurgery}
                       options={employees.Others}
                       selectedIds={formData.surgery.helper}
                       onChange={(newSelection) =>
