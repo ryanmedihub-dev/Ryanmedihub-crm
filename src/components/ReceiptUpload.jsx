@@ -126,7 +126,7 @@ export default function ReceiptUpload({ receipts = [], onChange, section, patien
         ))}
       </div>
 
-      <label className="inline-flex items-center gap-2 px-3 py-2 border border-dashed border-gray-300 rounded-lg text-sm text-gray-600 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer w-fit">
+      <label className="relative inline-flex items-center gap-2 px-3 py-2 border border-dashed border-gray-300 rounded-lg text-sm text-gray-600 hover:border-indigo-400 hover:text-indigo-600 cursor-pointer w-fit">
         {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
         {uploading ? "Uploading..." : `Upload ${noun} (image or PDF)`}
         <input
