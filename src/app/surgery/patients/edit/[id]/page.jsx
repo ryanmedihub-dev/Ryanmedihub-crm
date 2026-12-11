@@ -267,8 +267,6 @@ export default function PatientEditDetails() {
     Others: [],
   });
 
-  // Not edited here (the form has no counselling section): only decides if surgery details are mandatory.
-  const [readyForSurgery, setReadyForSurgery] = useState(false);
   const [formData, setFormData] = useState({
     personal: {
       name: "",
@@ -372,7 +370,6 @@ export default function PatientEditDetails() {
             return [];
           };
 
-          setReadyForSurgery(!!patientData.counselling?.readyForSurgery);
           setFormData({
             personal: {
               name: patientData.personal?.name || "",
@@ -647,10 +644,10 @@ export default function PatientEditDetails() {
     return cleaned;
   };
 
-  const needsSurgery = surgeryRequired({ ...formData, counselling: { readyForSurgery } });
+  const needsSurgery = surgeryRequired(formData);
 
   const handleUpdate = async () => {
-    const missing = findMissingDetails({ ...formData, counselling: { readyForSurgery } }, ["surgery"]);
+    const missing = findMissingDetails(formData, ["surgery"]);
     if (missing) {
       setStep(3);
       toast.error(missing.message);

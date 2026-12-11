@@ -32,9 +32,10 @@ const SURGERY = {
 const filled = (v) => (Array.isArray(v) ? v.some(Boolean) : v === 0 || !!String(v ?? "").trim());
 const missing = (fields, values = {}) => Object.keys(fields).filter((k) => !filled(values[k])).map((k) => fields[k]);
 
-// Surgery details apply once the patient is ready for surgery or any of them has been entered.
-export function surgeryRequired({ surgery = {}, counselling } = {}) {
-  return !!counselling?.readyForSurgery || Object.keys(SURGERY).some((k) => filled(surgery[k]) && Number(surgery[k]) !== 0);
+// Surgery details are all-or-nothing: entering any one makes the rest mandatory. "Ready for Surgery"
+// alone does not, since the date, team and grafts implanted are not known yet.
+export function surgeryRequired({ surgery = {} } = {}) {
+  return Object.keys(SURGERY).some((k) => filled(surgery[k]) && Number(surgery[k]) !== 0);
 }
 
 // First incomplete section as { section, message }, or null. Pass only the sections the form shows.
