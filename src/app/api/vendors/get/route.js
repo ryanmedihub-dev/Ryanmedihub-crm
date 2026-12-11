@@ -10,7 +10,8 @@ import { escapeRegex } from "@/lib/escapeRegex";
 const SAFETY_LIMIT = 2000;
 
 async function findVendors(query) {
-  return vendor.find(query).sort({ createdAt: -1 }).limit(SAFETY_LIMIT).lean();
+  // Lists never show the edit history or the linked transaction ids; they were most of the payload.
+  return vendor.find(query).select("-editors -Transactions").sort({ createdAt: -1 }).limit(SAFETY_LIMIT).lean();
 }
 
 export async function GET(req) {
@@ -88,7 +89,7 @@ export async function GET(req) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "vendors-get", search, dealsIn, active }, session);
-    const vendors = await cached(key, 30, () => findVendors(query), meta);
+    const vendors = await cached(key, 120, () => findVendors(query), meta);
 
     const res = NextResponse.json(
       {
@@ -186,7 +187,7 @@ export async function POST(req) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "vendors-get", search, dealsIn, active }, session);
-    const vendors = await cached(key, 30, () => findVendors(query), meta);
+    const vendors = await cached(key, 120, () => findVendors(query), meta);
 
     const res = NextResponse.json(
       {

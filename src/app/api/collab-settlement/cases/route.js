@@ -139,7 +139,7 @@ export async function GET(request) {
     const meta = {};
     const key = cacheKey("finance", { route: "collab-cases", ...Object.fromEntries(searchParams) }, session);
     const { rows, total } = await cached(
-      key, 30,
+      key, 120,
       () => computeCases({ match, search, page, limit, txCollection, patientCollection }),
       meta,
     );

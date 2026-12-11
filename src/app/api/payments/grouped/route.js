@@ -37,7 +37,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "payments-grouped", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeGroupedPayments({
+      data = await cached(key, 120, () => computeGroupedPayments({
         level, head, sub, allHeads, branchFilter, from, to, page, limit,
       }), meta);
     } catch (err) {

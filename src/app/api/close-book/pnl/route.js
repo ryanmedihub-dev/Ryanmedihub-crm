@@ -31,7 +31,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-pnl", from, to, branch, accounts: selectedAccounts.join(",") }, session);
-    const data = await cached(key, 15, () => computePnl({ from, to, branch, selectedAccounts, entity: sessionEntity(session) }), meta);
+    const data = await cached(key, 120, () => computePnl({ from, to, branch, selectedAccounts, entity: sessionEntity(session) }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
     return res;

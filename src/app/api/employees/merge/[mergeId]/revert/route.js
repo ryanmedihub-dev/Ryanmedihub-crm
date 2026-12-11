@@ -23,7 +23,7 @@ export async function POST(request, { params }) {
       actor: { name: session.user.name, email: session.user.email },
       authSession: session,
     });
-    if (status < 400) await cacheInvalidate("employees", "owner");
+    if (status < 400) await cacheInvalidate("employees", "owner", "patients", "finance");
     return NextResponse.json(body, { status });
   } catch (error) {
     console.error("Employee merge revert error:", error);

@@ -34,7 +34,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "borrowings-list", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 45, () => computeBorrowingsList({
+    const data = await cached(key, 120, () => computeBorrowingsList({
       account, direction, payableId, branch, from, to, includeCancelled, party, page, limit, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);

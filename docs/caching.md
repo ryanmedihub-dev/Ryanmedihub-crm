@@ -47,11 +47,23 @@ Fixed list — add a new one here before using it in code.
 | `owner/marketing/campaign-performance` (and its `[campaignId]/leads` drill-through) | 300s — explicit exception to the blanket `owner/marketing/*` row above; a full campaign-performance computation is several callby round trips plus a patient scan, so it's deliberately cached longer |
 | `owner/patients/*`, `owner/leads/*` (report views) | 60s |
 | `owner/calls/live`, `owner/leads/retry`, `owner/live-workforce`, `owner/ai/*` | not cached |
-| `payables/grouped\|list\|summary`, `receivables/grouped\|list\|summary\|open`, `advances/grouped\|list\|open-for-party`, `borrowings/grouped\|list`, `account-transfers/list\|balances`, `payments/grouped`, `receipts/grouped` | 45s |
-| `close-book/overview\|balance-sheet\|pnl\|cash-flow\|ledger\|accounts` | 15s |
-| `transactions/get-all\|get-data` | 30s |
+| `payables/grouped\|list\|summary`, `receivables/grouped\|list\|summary\|open`, `advances/grouped\|list\|open-for-party`, `borrowings/grouped\|list`, `account-transfers/list\|balances`, `payments/grouped`, `receipts/grouped` | 120s |
+| `close-book/overview\|balance-sheet\|pnl\|cash-flow\|ledger\|accounts` | 120s |
+| `transactions/get-all\|get-data` | 120s |
+| `employees/finance-summary`, `employees/get-patients`, `receipts-payments/reconciliation`, `vendors/get`, `stocks/get`, `patients/get-patient` | 120s |
 | `admin/dashboard\|expense-by-head\|sales-summary` | 60s |
 | `master-data/lists` (global, not session-scoped — same for every role) | 60s |
+
+## How invalidation works
+
+Each namespace has a version key. `cached()` fetches the version and the entry in one `MGET` and
+uses the entry only if it was stored under the current version; `cacheInvalidate()` replaces the
+versions in one `MSET`. A value computed from data read before a write is stored under the old
+version, so it is never served after it. That is what makes the 120s TTLs safe: they bound only
+changes made outside the app (scripts, direct DB edits) and writes whose invalidation failed.
+
+Never put the current instant in a key (`to: new Date().toISOString()`) — it can never hit. Key on
+the raw query param and default it inside the producer.
 
 ## `CACHE_VERSION`
 

@@ -39,7 +39,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "collab-balances", clinic: clinicParam }, session);
-    const { balances, totals } = await cached(key, 30, () => computeBalances(clinicMatch, txCollection), meta);
+    const { balances, totals } = await cached(key, 120, () => computeBalances(clinicMatch, txCollection), meta);
 
     const res = NextResponse.json({ success: true, balances, ...totals });
     res.headers.set("X-Cache", meta.status);

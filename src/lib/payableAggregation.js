@@ -1,45 +1,26 @@
 import { buildAgeingStages } from "@/lib/ageing";
 import { settledAgainstPayableExpr } from "@/lib/advanceSettlements";
+import { joinRows, liveRows } from "@/lib/joinRows";
 import { mergeBranchFilter, ENTITY_DATE_FIELD } from "@/lib/entities";
 
 /*
- * Advance money settled against each payable, as one-element "advanceSettlementAgg" ([{ paid, paymentCount }]).
- * Two indexed equality lookups (settlements.payableId, legacy settlesPayableId) instead of one $expr
- * lookup that mapped every advance's settlements for every payable (about 5s on 2.3k payables).
- * An advance matched by both keeps only its settlements match, so nothing is counted twice.
- * Equivalence with the old stage was checked payable by payable (2026-11-29: 2,307 payables, 0 differences).
+ * Every live row that pays a payable: _tx (approved transactions), _bor (loan repayments) and
+ * _adv (advances settled against it, matched by settlements.payableId or the legacy
+ * settlesPayableId; an advance matched by both keeps only its settlements match, so nothing is
+ * counted twice).
  */
-function advanceSettlementLookups(advancesCollectionName) {
-  const live = [{ $eq: ["$direction", "OUT"] }, { $ne: ["$isCancelled", true] }];
-  const inSettlements = { $in: ["$$payableId", { $map: { input: { $ifNull: ["$settlements", []] }, as: "s", in: "$$s.payableId" } }] };
-  const sum = { $group: { _id: null, paid: { $sum: settledAgainstPayableExpr("$$payableId") }, paymentCount: { $sum: 1 } } };
-  const first = (arr, k) => ({ $ifNull: [{ $arrayElemAt: ["$" + arr + "." + k, 0] }, 0] });
+function paymentJoins(tx, borrowings, advances, toDate = null) {
   return [
-    { $lookup: { from: advancesCollectionName, localField: "_id", foreignField: "settlements.payableId", let: { payableId: "$_id" },
-      pipeline: [{ $match: { $expr: { $and: live } } }, sum], as: "_advBySettlement" } },
-    { $lookup: { from: advancesCollectionName, localField: "_id", foreignField: "settlesPayableId", let: { payableId: "$_id" },
-      pipeline: [{ $match: { $expr: { $and: [...live, { $not: [inSettlements] }] } } }, sum], as: "_advLegacy" } },
-    { $addFields: { advanceSettlementAgg: [{
-      paid: { $add: [first("_advBySettlement", "paid"), first("_advLegacy", "paid")] },
-      paymentCount: { $add: [first("_advBySettlement", "paymentCount"), first("_advLegacy", "paymentCount")] },
-    }] } },
-    { $project: { _advBySettlement: 0, _advLegacy: 0 } },
-  ];
-}
-
-// Same two indexed lookups, but returning one { amount, date } row per advance (grouped reports).
-function advancePaymentRowLookups(advancesCollectionName, toDate) {
-  const live = [{ $eq: ["$direction", "OUT"] }, { $ne: ["$isCancelled", true] }];
-  const inSettlements = { $in: ["$$payableId", { $map: { input: { $ifNull: ["$settlements", []] }, as: "s", in: "$$s.payableId" } }] };
-  const head = toDate ? [{ $match: { date: { $lte: toDate } } }] : [];
-  const row = { $project: { amount: settledAgainstPayableExpr("$$payableId"), date: 1 } };
-  return [
-    { $lookup: { from: advancesCollectionName, localField: "_id", foreignField: "settlements.payableId", let: { payableId: "$_id" },
-      pipeline: [...head, { $match: { $expr: { $and: live } } }, row], as: "_advRowsA" } },
-    { $lookup: { from: advancesCollectionName, localField: "_id", foreignField: "settlesPayableId", let: { payableId: "$_id" },
-      pipeline: [...head, { $match: { $expr: { $and: [...live, { $not: [inSettlements] }] } } }, row], as: "_advRowsB" } },
-    { $addFields: { advancePayments: { $concatArrays: ["$_advRowsA", "$_advRowsB"] } } },
-    { $project: { _advRowsA: 0, _advRowsB: 0 } },
+    ...joinRows([
+      { from: tx, foreignField: "payableId", as: "_tx", conds: [{ $eq: ["$$this.approvalStatus", "APPROVED"] }] },
+      { from: borrowings, foreignField: "payableId", as: "_bor", conds: liveRows("OUT") },
+      { from: advances, foreignField: "settlements.payableId", as: "_adv", conds: liveRows("OUT") },
+      {
+        from: advances, foreignField: "settlesPayableId", as: "_advLegacy",
+        conds: [...liveRows("OUT"), { $not: [{ $in: ["$_id", { $ifNull: ["$$this.settlements.payableId", []] }] }] }],
+      },
+    ], { toDate }),
+    { $addFields: { _adv: { $concatArrays: ["$_adv", "$_advLegacy"] } } },
   ];
 }
 
@@ -49,79 +30,20 @@ export function buildPayableAggregationStages(
   advancesCollectionName = "advances",
 ) {
   return [
-    {
-      $lookup: {
-        from: txCollectionName,
-        let: { payableId: "$_id" },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$payableId", "$$payableId"] },
-                  { $eq: ["$approvalStatus", "APPROVED"] },
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                  
-                ],
-              },
-            },
-          },
-          { $group: { _id: null, paid: { $sum: "$amount" }, paymentCount: { $sum: 1 } } },
-        ],
-        as: "paymentAgg",
-      },
-    },
-    {
-      $lookup: {
-        from: borrowingsCollectionName,
-        let: { payableId: "$_id" },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$payableId", "$$payableId"] },
-                  { $eq: ["$direction", "OUT"] },
-                  { $ne: ["$isCancelled", true] },
-                ],
-              },
-            },
-          },
-          { $group: { _id: null, paid: { $sum: "$amount" }, paymentCount: { $sum: 1 } } },
-        ],
-        as: "borrowingAgg",
-      },
-    },
-    ...advanceSettlementLookups(advancesCollectionName),
+    ...paymentJoins(txCollectionName, borrowingsCollectionName, advancesCollectionName),
     {
       $addFields: {
         paid: {
           $add: [
-            { $ifNull: [{ $arrayElemAt: ["$paymentAgg.paid", 0] }, 0] },
-            { $ifNull: [{ $arrayElemAt: ["$borrowingAgg.paid", 0] }, 0] },
-            { $ifNull: [{ $arrayElemAt: ["$advanceSettlementAgg.paid", 0] }, 0] },
+            { $sum: "$_tx.amount" },
+            { $sum: "$_bor.amount" },
+            { $sum: { $map: { input: "$_adv", as: "a", in: settledAgainstPayableExpr("$_id", "$$a.") } } },
           ],
         },
-        paymentCount: {
-          $add: [
-            { $ifNull: [{ $arrayElemAt: ["$paymentAgg.paymentCount", 0] }, 0] },
-            { $ifNull: [{ $arrayElemAt: ["$borrowingAgg.paymentCount", 0] }, 0] },
-            { $ifNull: [{ $arrayElemAt: ["$advanceSettlementAgg.paymentCount", 0] }, 0] },
-          ],
-        },
+        paymentCount: { $add: [{ $size: "$_tx" }, { $size: "$_bor" }, { $size: "$_adv" }] },
       },
     },
+    { $project: { _tx: 0, _bor: 0, _adv: 0, _advLegacy: 0 } },
     {
       $addFields: {
         pending: { $max: [{ $subtract: ["$totalAmount", "$paid"] }, 0] },
@@ -149,7 +71,6 @@ export function buildPayableAggregationStages(
       },
     },
     ...buildAgeingStages(),
-    { $project: { paymentAgg: 0, borrowingAgg: 0, advanceSettlementAgg: 0 } },
   ];
 }
 
@@ -201,56 +122,17 @@ export function buildPayableGroupedStages(txCollectionName, { level, category, s
 
   return [
     { $match: match },
+    ...paymentJoins(txCollectionName, borrowingsCollectionName, advancesCollectionName, toDate),
     {
-      $lookup: {
-        from: txCollectionName,
-        let: { payableId: "$_id" },
-        pipeline: [
-          ...(toDate ? [{ $match: { date: { $lte: toDate } } }] : []),
-          {
-            
-            
-            
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$payableId", "$$payableId"] },
-                  { $eq: ["$approvalStatus", "APPROVED"] },
-                ],
-              },
-            },
-          },
-          { $project: { amount: 1, date: 1 } },
-        ],
-        as: "payments",
-      },
-    },
-    {
-      $lookup: {
-        from: borrowingsCollectionName,
-        let: { payableId: "$_id" },
-        pipeline: [
-          ...(toDate ? [{ $match: { date: { $lte: toDate } } }] : []),
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$payableId", "$$payableId"] },
-                  { $eq: ["$direction", "OUT"] },
-                  { $ne: ["$isCancelled", true] },
-                ],
-              },
-            },
-          },
-          { $project: { amount: 1, date: 1 } },
-        ],
-        as: "borrowingPayments",
-      },
-    },
-    ...advancePaymentRowLookups(advancesCollectionName, toDate),
-    {
-      $addFields: {
-        payments: { $concatArrays: ["$payments", "$borrowingPayments", "$advancePayments"] },
+      $project: {
+        payee: 1, expenseCategory: 1, expenseSubType: 1, totalAmount: 1, createdAt: 1,
+        payments: {
+          $concatArrays: [
+            "$_tx",
+            "$_bor",
+            { $map: { input: "$_adv", as: "a", in: { date: "$$a.date", amount: settledAgainstPayableExpr("$_id", "$$a.") } } },
+          ],
+        },
       },
     },
     {
@@ -285,7 +167,7 @@ export function buildPayableGroupedStages(txCollectionName, { level, category, s
     {
       $group: {
         _id: groupId,
-        ...(isVendor ? { label: { $first: "$payee.label" } } : {}),
+        ...(isVendor ? { label: { $min: "$payee.label" } } : {}),
         opening: { $sum: "$openingRow" },
         movement: { $sum: "$raisedInRange" },
         settled: { $sum: "$paidInRange" },

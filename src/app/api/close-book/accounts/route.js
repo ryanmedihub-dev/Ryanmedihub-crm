@@ -30,7 +30,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const filter = searchParams.get("filter") || "";
     const from = searchParams.get("from") || "";
-    const to = searchParams.get("to") || new Date().toISOString();
+    const toParam = searchParams.get("to") || ""; // the key must not carry the current instant
+    const to = toParam || new Date().toISOString();
     const branchParam = searchParams.get("branch") || "";
     const seriesDays = searchParams.get("series") || "";
     const accountsParam = searchParams.get("accounts") || "";
@@ -39,8 +40,8 @@ export async function GET(request) {
     const branch = typeof branchFilterObj.branch === "string" ? branchFilterObj.branch : "";
 
     const meta = {};
-    const key = cacheKey("finance", { route: "close-book-accounts", filter, from, to, branch, seriesDays, accountsParam }, session);
-    const data = await cached(key, 15, () => computeAccountsRollup({
+    const key = cacheKey("finance", { route: "close-book-accounts", filter, from, to: toParam, branch, seriesDays, accountsParam }, session);
+    const data = await cached(key, 120, () => computeAccountsRollup({
       filter, from, to, branch, seriesDays, accountsParam, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);

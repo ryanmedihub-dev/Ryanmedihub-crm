@@ -109,7 +109,7 @@ export async function PUT(request, { params }) {
       );
     }
 
-    await cacheInvalidate("employees", "owner");
+    await cacheInvalidate("employees", "owner", "patients");
     return NextResponse.json(
       {
         success: true,

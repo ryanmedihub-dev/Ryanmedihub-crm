@@ -59,7 +59,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-ledger", account, from, to, transactionCategory, method, branch, page, limit }, session);
-    const data = await cached(key, 15, () => computeLedger({
+    const data = await cached(key, 120, () => computeLedger({
       account, from, to, transactionCategory, method, branch, page, limit, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);

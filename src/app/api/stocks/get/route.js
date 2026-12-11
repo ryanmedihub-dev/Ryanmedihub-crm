@@ -126,7 +126,7 @@ export async function GET(req) {
     const meta = {};
     const key = cacheKey("finance", { route: "stocks-get", location, search, lowStock, expired, threshold }, session);
     const { stocks, statistics, locationStats } = await cached(
-      key, 30,
+      key, 120,
       () => buildResponse(query, threshold, branchRestricted ? userBranch : null),
       meta,
     );
@@ -200,7 +200,7 @@ export async function POST(req) {
     const meta = {};
     const key = cacheKey("finance", { route: "stocks-get", location, search, lowStock, expired, threshold }, session);
     const { stocks, statistics, locationStats } = await cached(
-      key, 30,
+      key, 120,
       () => buildResponse(query, threshold, branchRestricted ? userBranch : null),
       meta,
     );

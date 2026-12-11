@@ -33,7 +33,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "transactions-get-data", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 30, () => computeTransactionsGetData(query), meta);
+    const data = await cached(key, 120, () => computeTransactionsGetData(query), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
     return res;

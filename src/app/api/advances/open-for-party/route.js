@@ -33,7 +33,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "advances-open-for-party", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, branch, entity: sessionEntity(session) }), meta);
+      data = await cached(key, 120, () => computeOpenAdvancesForParty({ partyKind, partyRefId, partyLabel, branch, entity: sessionEntity(session) }), meta);
     } catch (err) {
       if (err instanceof Response) return err;
       throw err;

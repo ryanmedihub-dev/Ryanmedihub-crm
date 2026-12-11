@@ -338,7 +338,7 @@ export async function POST(req) {
 
     if (isLastBatch && mode === "commit") {
       try {
-        await cacheInvalidate("patients:*");
+        await cacheInvalidate("patients", "finance", "owner");
       } catch (cErr) {
         console.error("Cache invalidation error:", cErr);
       }

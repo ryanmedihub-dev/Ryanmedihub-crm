@@ -31,7 +31,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-cash-flow", from, to, branch, accounts: selectedAccounts.join(",") }, session);
-    const data = await cached(key, 15, async () => {
+    const data = await cached(key, 120, async () => {
       const match = buildBalanceMatch({ accounts: selectedAccounts, from, to, branch, entity: sessionEntity(session) });
 
       const [receiptsAgg, paymentsAgg] = await Promise.all([

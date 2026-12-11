@@ -33,7 +33,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "receivables-summary", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 45, () => computeReceivablesSummary({
+    const data = await cached(key, 120, () => computeReceivablesSummary({
       purpose, payerKind, payerRefId, payerLabel, branch, ageing, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);

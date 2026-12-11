@@ -52,7 +52,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "collab-settlements", clinic, dateFrom, dateTo, page, limit }, session);
-    const { settlements, total } = await cached(key, 30, async () => {
+    const { settlements, total } = await cached(key, 120, async () => {
       const [settlements, total] = await Promise.all([
         CollabSettlement.find(query)
           .sort({ date: -1 })

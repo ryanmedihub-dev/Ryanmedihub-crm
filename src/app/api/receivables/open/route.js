@@ -24,7 +24,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "receivables-open", patientId }, session);
-    const data = await cached(key, 45, async () => {
+    const data = await cached(key, 120, async () => {
       const receivables = await fetchOpenReceivablesForPatient(patientId, null, undefined, sessionEntity(session));
       return {
         success: true,

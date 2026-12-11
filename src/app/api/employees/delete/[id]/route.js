@@ -86,7 +86,7 @@ export async function DELETE(req, { params }) {
       branch: employee.branch,
     });
 
-    await cacheInvalidate("employees", "owner");
+    await cacheInvalidate("employees", "owner", "patients");
     return NextResponse.json({ success: true, message: `"${employee.name}" deleted` });
   } catch (error) {
     if (error.name === "CastError") {

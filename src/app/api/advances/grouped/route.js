@@ -43,7 +43,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "advances-grouped", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeGroupedAdvances({
+      data = await cached(key, 120, () => computeGroupedAdvances({
         level, subType, branch, from, to, party, status, documentId, page, limit, entity: sessionEntity(session),
       }), meta);
     } catch (err) {

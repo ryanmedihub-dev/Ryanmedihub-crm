@@ -9,7 +9,7 @@ import Payable, { PAYABLE_PURPOSE_VALUES } from "@/models/Payable";
 import Employee from "@/models/Employee";
 import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
-import { AGEING_SORT } from "@/lib/ageing";
+import { AGEING_SORT, buildAgeingStages } from "@/lib/ageing";
 import { resolveBranchFilter } from "@/lib/branches";
 import { cacheKey, cached } from "@/lib/cache";
 import { escapeRegex } from "@/lib/escapeRegex";
@@ -56,7 +56,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "payables-list", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 45, () => computePayablesList({
+    const data = await cached(key, 120, () => computePayablesList({
       purposeList, payeeKind, payeeRefId, payeeLabel, expenseCategory, expenseSubType, status,
       dateFrom, dateTo, search, includeCancelled, ageingBucket, outstandingOnly, sort,
       session, branch: searchParams.get("branch") || "", page, limit,
@@ -112,20 +112,29 @@ async function computePayablesList({
     }
 
     const txCollection = Transactions.collection.name;
-    const basePipeline = [{ $match: scopedMerge(session, match, "branch", ENTITY_DATE_FIELD.Payable) }, ...buildPayableAggregationStages(txCollection)];
-    if (status) basePipeline.push({ $match: { status } });
-    if (outstandingOnly) basePipeline.push({ $match: { pending: { $gt: 0 } } });
-    if (ageingBucket) basePipeline.push({ $match: { ageingBucket, pending: { $gt: 0 } } });
-    basePipeline.push({ $sort: sort === "createdAt" ? { createdAt: -1 } : AGEING_SORT });
+    const scoped = scopedMerge(session, match, "branch", ENTITY_DATE_FIELD.Payable);
+    const joins = buildPayableAggregationStages(txCollection);
+    const sortStage = { $sort: sort === "createdAt" ? { createdAt: -1 } : AGEING_SORT };
+    const pageStages = [{ $skip: (page - 1) * limit }, { $limit: limit }];
+    const computed = [
+      ...(status ? [{ $match: { status } }] : []),
+      ...(outstandingOnly ? [{ $match: { pending: { $gt: 0 } } }] : []),
+      ...(ageingBucket ? [{ $match: { ageingBucket, pending: { $gt: 0 } } }] : []),
+    ];
 
-    const [rows, totalAgg] = await Promise.all([
-      Payable.aggregate([
-        ...basePipeline,
-        { $skip: (page - 1) * limit },
-        { $limit: limit },
-      ]),
-      Payable.aggregate([...basePipeline, { $count: "total" }]),
-    ]);
+    // Status / pending / ageing filters need the settlements of every row. Without one, sort and
+    // cut the page first and join only its rows (the sort needs just the ageing fields).
+    const [rows, total] = await Promise.all(
+      computed.length
+        ? [
+            Payable.aggregate([{ $match: scoped }, ...joins, ...computed, sortStage, ...pageStages]),
+            Payable.aggregate([{ $match: scoped }, ...joins, ...computed, { $count: "total" }]).then((r) => r[0]?.total || 0),
+          ]
+        : [
+            Payable.aggregate([{ $match: scoped }, ...buildAgeingStages(), sortStage, ...pageStages, ...joins]),
+            Payable.countDocuments(scoped),
+          ],
+    );
 
     
     const empIds = [
@@ -153,7 +162,7 @@ async function computePayablesList({
     return {
       success: true,
       payables: rows,
-      total: totalAgg[0]?.total || 0,
+      total,
       page,
       limit,
     };

@@ -1,16 +1,10 @@
-import Transactions from "@/models/Transactions";
 import { accountsSync, accountEntitySync } from "@/lib/masterData";
 import { CUTOVER_DATE, ENTITY, tagUsableBy } from "@/lib/entities";
 import {
   balanceScopes,
-  buildBalanceMatch,
-  buildContraUnionStage,
-  buildSuspenseUnionStage,
-  buildBorrowingUnionStage,
-  buildAdvanceUnionStage,
   getOpeningBalances,
+  movementRowsFor,
   round2,
-  TRANSACTION_TO_MOVEMENT,
 } from "@/lib/accountBalances";
 
 export const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
@@ -56,20 +50,6 @@ export async function getAccountRollup({ filter = "", from = "", to = "", branch
     };
   });
   return entity === ENTITY.ALL ? rows : visibleToEntity(rows, entity, { late, to });
-}
-
-// Per-account movement totals ({ _id: account, totalIn, totalOut, count }) of one balanceScopes() group.
-function movementRowsFor({ entity, accounts, from, to, branch }) {
-  const stages = [buildContraUnionStage, buildSuspenseUnionStage, buildBorrowingUnionStage, buildAdvanceUnionStage]
-    .map((build) => build({ from, to, branch, entity }))
-    .filter(Boolean);
-  return Transactions.aggregate([
-    { $match: buildBalanceMatch({ accounts, from, to, branch, entity }) },
-    TRANSACTION_TO_MOVEMENT,
-    ...stages,
-    { $match: { account: { $in: accounts } } },
-    { $group: { _id: "$account", totalIn: { $sum: "$in" }, totalOut: { $sum: "$out" }, count: { $sum: 1 } } },
-  ]);
 }
 
 // Other-books accounts holding rows of `entity` dated on/after the cutover (up to `to`) — the

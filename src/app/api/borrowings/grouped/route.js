@@ -42,7 +42,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "borrowings-grouped", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeGroupedBorrowings({
+      data = await cached(key, 120, () => computeGroupedBorrowings({
         level, subType, branch, from, to, party, status, documentId, page, limit, entity: sessionEntity(session),
       }), meta);
     } catch (err) {

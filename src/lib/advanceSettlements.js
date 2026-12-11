@@ -1,12 +1,13 @@
 
 
-export function settledAgainstPayableExpr(payableIdExpr) {
+// `doc`: field prefix of the advance — "$" (the document itself) or "$a." (a joined row).
+export function settledAgainstPayableExpr(payableIdExpr, doc = "$") {
   return {
     $add: [
       {
         $cond: [
-          { $eq: [{ $ifNull: ["$settlesPayableId", null] }, payableIdExpr] },
-          { $ifNull: ["$settlesPayableAmount", "$amount"] },
+          { $eq: [{ $ifNull: [`${doc}settlesPayableId`, null] }, payableIdExpr] },
+          { $ifNull: [`${doc}settlesPayableAmount`, `${doc}amount`] },
           0,
         ],
       },
@@ -15,7 +16,7 @@ export function settledAgainstPayableExpr(payableIdExpr) {
           $map: {
             input: {
               $filter: {
-                input: { $ifNull: ["$settlements", []] },
+                input: { $ifNull: [`${doc}settlements`, []] },
                 cond: { $eq: ["$$this.payableId", payableIdExpr] },
               },
             },
@@ -42,18 +43,19 @@ export function settlesPayableExprMatch(payableIdExpr) {
   };
 }
 
-export const settledTotalExpr = {
+export const settledTotalExprOf = (doc) => ({
   $add: [
     {
       $cond: [
-        { $ne: [{ $ifNull: ["$settlesPayableId", null] }, null] },
-        { $ifNull: ["$settlesPayableAmount", "$amount"] },
+        { $ne: [{ $ifNull: [`${doc}settlesPayableId`, null] }, null] },
+        { $ifNull: [`${doc}settlesPayableAmount`, `${doc}amount`] },
         0,
       ],
     },
-    { $sum: { $map: { input: { $ifNull: ["$settlements", []] }, as: "s", in: "$$s.amount" } } },
+    { $sum: { $map: { input: { $ifNull: [`${doc}settlements`, []] }, as: "s", in: "$$s.amount" } } },
   ],
-};
+});
+export const settledTotalExpr = settledTotalExprOf("$");
 
 export function totalSettledAmount(advance) {
   const legacy = advance.settlesPayableId != null ? Number(advance.settlesPayableAmount ?? advance.amount ?? 0) : 0;

@@ -10,6 +10,7 @@ import Employee from "@/models/Employee";
 import Receivable from "@/models/Receivable";
 import { resolveBranchFilter } from "@/lib/branches";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
+import { joinRows, liveRows } from "@/lib/joinRows";
 import { cacheKey, cached } from "@/lib/cache";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
@@ -41,7 +42,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "advances-list", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 45, () => computeAdvancesList({
+    const data = await cached(key, 120, () => computeAdvancesList({
       account, direction, receivableId, partyRefId, status, branch, from, to, includeCancelled,
       party, page, limit, entity: sessionEntity(session),
     }), meta);
@@ -85,6 +86,7 @@ async function computeAdvancesList({
     
     
     
+    const recoveredConds = [...liveRows("IN"), { $ne: [{ $ifNull: ["$$this.receivableId", null] }, null] }];
     const computeStages = [
       {
         
@@ -98,31 +100,11 @@ async function computeAdvancesList({
       },
       { $addFields: { advanceType: { $arrayElemAt: ["$_receivable.revenueSubType", 0] } } },
       { $project: { _receivable: 0 } },
-      {
-        $lookup: {
-          from: Advance.collection.name,
-          let: { rid: "$receivableId" },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$receivableId", "$$rid"] },
-                    { $eq: ["$direction", "IN"] },
-                    { $ne: ["$isCancelled", true] },
-                  ],
-                },
-              },
-            },
-            { $group: { _id: null, cash: { $sum: "$amount" } } },
-          ],
-          as: "_recovered",
-        },
-      },
+      ...joinRows([{ from: Advance.collection.name, localField: "receivableId", foreignField: "receivableId", as: "_recovered", conds: recoveredConds }]),
       {
         $addFields: {
           settledTotal: { $round: [settledTotalExpr, 2] },
-          cashRecovered: { $round: [{ $ifNull: [{ $arrayElemAt: ["$_recovered.cash", 0] }, 0] }, 2] },
+          cashRecovered: { $round: [{ $sum: "$_recovered.amount" }, 2] },
         },
       },
       {

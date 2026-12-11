@@ -5,6 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
 import AccountPeriod, { periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
 import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
+import { cacheInvalidate } from "@/lib/cache";
 import { closeBookEntity } from "@/lib/entityContext";
 import { ALL_BRANCHES } from "@/lib/branches";
 
@@ -184,6 +185,7 @@ export async function POST(req) {
       { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
     );
 
+    await cacheInvalidate("finance", "owner", "reports");
     return NextResponse.json({ success: true, openingBalance: seed }, { status: 201 });
   } catch (error) {
     if (error?.code === 11000) {

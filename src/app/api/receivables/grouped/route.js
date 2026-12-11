@@ -48,7 +48,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "receivables-grouped", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeGroupedReceivables({
+      data = await cached(key, 120, () => computeGroupedReceivables({
         level, category, subType, groupBy, isParty, branch, from, to, party, status, ageing,
         documentId, page, limit, entity: sessionEntity(session),
       }), meta);

@@ -146,7 +146,7 @@ const handler = async (req) => {
 
     const meta = {};
     const key = cacheKey("patients", Object.fromEntries(searchParams), session);
-    const { patients, total } = await cached(key, 30, async () => {
+    const { patients, total } = await cached(key, 120, async () => {
       const [patients, total] = await Promise.all([
         Patient.find(query)
           .select(LIST_PROJECTION)

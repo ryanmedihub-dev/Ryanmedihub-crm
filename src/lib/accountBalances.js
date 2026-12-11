@@ -431,6 +431,21 @@ export const TRANSACTION_TO_MOVEMENT = {
   },
 };
 
+// Transactions summed per account before any $unionWith (each row carries its count): $match +
+// $group runs on MongoDB's fast engine, a per-row $project in front of the unions does not.
+export const TRANSACTION_MOVEMENTS_BY_ACCOUNT = [
+  { $group: { _id: { account: "$furtherMode", revenue: { $eq: ["$costType", "Revenue"] } }, amount: { $sum: "$amount" }, count: { $sum: 1 } } },
+  {
+    $project: {
+      _id: 0,
+      account: "$_id.account",
+      count: 1,
+      in: { $cond: ["$_id.revenue", "$amount", 0] },
+      out: { $cond: ["$_id.revenue", 0, "$amount"] },
+    },
+  },
+];
+
 const isSeedRow = (p) =>
   !!p && new Date(p.periodStart).getTime() === new Date(p.periodEnd).getTime();
 
@@ -572,7 +587,7 @@ export async function computeNetMovement(account, from, to, branch = null, sessi
 export async function getOpeningBalance(account, periodStart, branch = null, entity = "ALL") {
   // La Dolce's books hold none of Bajaj / Fibe (entities.js accountRowsEntity).
   if (accountRowsEntity(account, entity) === NO_ROWS) {
-    return { openingBalance: 0, source: null, seeded: false, derivedFromBranches: false, anchorBalance: 0, carriedForward: 0 };
+    return { ...EMPTY_OPENING };
   }
   // Combined books = Ryan + La Dolce, each anchored on its own closes / seeds.
   if (!branch && entity === "ALL") {
@@ -580,30 +595,24 @@ export async function getOpeningBalance(account, periodStart, branch = null, ent
       getOpeningBalance(account, periodStart, null, "RYAN"),
       getOpeningBalance(account, periodStart, null, "LADOLCE"),
     ]);
-    return {
-      openingBalance: round2(r.openingBalance + l.openingBalance),
-      source: r.source || l.source,
-      seeded: r.seeded || l.seeded,
-      derivedFromBranches: r.derivedFromBranches || l.derivedFromBranches,
-      anchorBalance: round2(r.anchorBalance + l.anchorBalance),
-      carriedForward: round2(r.carriedForward + l.carriedForward),
-    };
+    return combineOpenings(r, l);
   }
   const asOf = new Date(periodStart);
   const anchor = await resolveAnchor(account, asOf, branch, entity);
+  const { from, to, empty } = carryRange(anchor, asOf);
+  return openingFrom(anchor, empty ? 0 : await computeNetMovement(account, from, to, branch, null, entity));
+}
 
-  const carryFrom = anchor
-    ? anchor.isSeed
-      ? new Date(anchor.anchorDate)
-      : new Date(new Date(anchor.anchorDate).getTime() + 1)
-    : null;
-  const carryTo = new Date(asOf.getTime() - 1);
+const EMPTY_OPENING = { openingBalance: 0, source: null, seeded: false, derivedFromBranches: false, anchorBalance: 0, carriedForward: 0 };
 
-  let carried = 0;
-  if (!carryFrom || carryFrom.getTime() <= carryTo.getTime()) {
-    carried = await computeNetMovement(account, carryFrom, carryTo, branch, null, entity);
-  }
+// Movements still to add to the anchor: from just after it (a seed includes its own instant) up to asOf.
+function carryRange(anchor, asOf) {
+  const from = anchor ? new Date(new Date(anchor.anchorDate).getTime() + (anchor.isSeed ? 0 : 1)) : null;
+  const to = new Date(asOf.getTime() - 1);
+  return { from, to, empty: !!from && from.getTime() > to.getTime() };
+}
 
+function openingFrom(anchor, carried) {
   const base = anchor?.value ?? 0;
   return {
     openingBalance: round2(base + carried),
@@ -615,12 +624,96 @@ export async function getOpeningBalance(account, periodStart, branch = null, ent
   };
 }
 
+const combineOpenings = (r, l) => ({
+  openingBalance: round2(r.openingBalance + l.openingBalance),
+  source: r.source || l.source,
+  seeded: r.seeded || l.seeded,
+  derivedFromBranches: r.derivedFromBranches || l.derivedFromBranches,
+  anchorBalance: round2(r.anchorBalance + l.anchorBalance),
+  carriedForward: round2(r.carriedForward + l.carriedForward),
+});
+
+// { account: getOpeningBalance(account) } in a handful of queries instead of ~5 per account: only
+// accounts with a closed period resolve an anchor, and accounts carried over the same range share
+// one movement query.
 export async function getOpeningBalances(accounts, periodStart, branch = null, entity = "ALL") {
-  const entries = await Promise.all(
-    accounts.map(async (a) => [a, await getOpeningBalance(a, periodStart, branch, entity)]),
-  );
-  return Object.fromEntries(entries);
+  if (!branch && entity === "ALL") {
+    const [r, l] = await Promise.all([
+      getOpeningBalances(accounts, periodStart, null, "RYAN"),
+      getOpeningBalances(accounts, periodStart, null, "LADOLCE"),
+    ]);
+    return Object.fromEntries(accounts.map((a) => [a, combineOpenings(r[a], l[a])]));
+  }
+  const asOf = new Date(periodStart);
+  const out = Object.fromEntries(accounts.map((a) => [a, { ...EMPTY_OPENING }]));
+  const withPeriods = new Set(await AccountPeriod.distinct("account", { account: { $in: accounts }, isClosed: true, periodEnd: { $lte: asOf } }));
+
+  await Promise.all(balanceScopes(accounts, entity).map(async (scope) => {
+    const groups = new Map();
+    await Promise.all(scope.accounts.map(async (account) => {
+      const anchor = withPeriods.has(account) ? await resolveAnchor(account, asOf, branch, entity) : null;
+      const { from, to, empty } = carryRange(anchor, asOf);
+      if (empty) return void (out[account] = openingFrom(anchor, 0));
+      const key = String(from?.getTime() ?? "");
+      if (!groups.has(key)) groups.set(key, { from, to, items: [] });
+      groups.get(key).items.push({ account, anchor });
+    }));
+    await Promise.all([...groups.values()].map(async ({ from, to, items }) => {
+      const rows = await movementRowsFor({ entity: scope.entity, accounts: items.map((i) => i.account), from, to, branch, byKind: true });
+      // Rounded like computeNetMovement (every kind but transactions before summing), so a batched
+      // opening equals the single-account one to the paisa.
+      const net = new Map();
+      for (const { _id: { account, kind }, totalIn, totalOut } of rows) {
+        net.set(account, (net.get(account) || 0) + (kind === "TX" ? totalIn - totalOut : round2(totalIn) - round2(totalOut)));
+      }
+      for (const { account, anchor } of items) out[account] = openingFrom(anchor, round2(net.get(account)));
+    }));
+  }));
+  return out;
 }
+
+// Net (in − out) of each non-transaction movement kind over a set of accounts. A contra between
+// two of the accounts nets to 0.
+export async function movementNetsByKind({ accounts, from, to, branch, entity }) {
+  const { default: Transactions } = await import("@/models/Transactions");
+  const net = async (build) => {
+    const totals = await Promise.all(balanceScopes(accounts, entity).map(async (scope) => {
+      const { coll, pipeline } = build({ from, to, branch, entity: scope.entity }).$unionWith;
+      const rows = await Transactions.db.collection(coll).aggregate([
+        ...pipeline,
+        { $match: { account: { $in: scope.accounts } } },
+        { $group: { _id: "$account", totalIn: { $sum: "$in" }, totalOut: { $sum: "$out" } } },
+      ]).toArray();
+      return rows.reduce((s, r) => s + round2(r.totalIn) - round2(r.totalOut), 0);
+    }));
+    return round2(totals.reduce((s, n) => s + n, 0));
+  };
+  const [contraNet, suspenseNet, borrowingNet, advanceNet] = await Promise.all(
+    [buildContraUnionStage, buildSuspenseUnionStage, buildBorrowingUnionStage, buildAdvanceUnionStage].map(net),
+  );
+  return { contraNet, suspenseNet, borrowingNet, advanceNet };
+}
+
+// Per-account movement totals ({ _id: account, totalIn, totalOut, count }) of one balanceScopes()
+// group: transactions, contras, suspense, borrowings and advances. byKind: _id = { account, kind }.
+export async function movementRowsFor({ entity, accounts, from, to, branch, byKind = false }) {
+  const { default: Transactions } = await import("@/models/Transactions");
+  const stages = [buildContraUnionStage, buildSuspenseUnionStage, buildBorrowingUnionStage, buildAdvanceUnionStage]
+    .map((build) => build({ from, to, branch, entity }));
+  return Transactions.aggregate([
+    { $match: buildBalanceMatch({ accounts, from, to, branch, entity }) },
+    ...TRANSACTION_MOVEMENTS_BY_ACCOUNT,
+    ...stages,
+    { $match: { account: { $in: accounts } } },
+    { $group: { _id: byKind ? { account: "$account", kind: KIND_OF_MOVEMENT } : "$account", totalIn: { $sum: "$in" }, totalOut: { $sum: "$out" }, count: { $sum: { $ifNull: ["$count", 1] } } } },
+  ]);
+}
+const KIND_OF_MOVEMENT = {
+  $switch: {
+    branches: ["isContra", "isSuspense", "isBorrowing", "isAdvance"].map((f) => ({ case: { $eq: [`$${f}`, true] }, then: f })),
+    default: "TX",
+  },
+};
 
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 

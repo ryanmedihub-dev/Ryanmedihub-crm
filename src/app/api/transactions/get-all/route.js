@@ -90,7 +90,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "transactions-get-all", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 30, () => computeTransactionsGetAll({
+    const data = await cached(key, 120, () => computeTransactionsGetAll({
       session, page, limit, category, dateFrom, dateTo, search, approvalStatus, payableId,
       receivableId, patientId, sortKey, sortDir, branches, paymentMethods, procedures,
       furtherModes, expenseCategories, expenseTypes, entryTypes,
@@ -280,7 +280,7 @@ async function computeTransactionsGetAll({
           $group: {
             _id: { $ifNull: ["$transactionCategory", "TRANSPLANT"] },
             count: { $sum: 1 },
-            total: { $sum: { $toDouble: "$amount" } },
+            total: { $sum: "$amount" },
           },
         },
       ]),

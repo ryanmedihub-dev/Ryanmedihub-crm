@@ -36,7 +36,7 @@ export async function GET(request) {
     const key = cacheKey("finance", { route: "account-transfers-list", ...Object.fromEntries(searchParams) }, session);
     let data;
     try {
-      data = await cached(key, 45, () => computeAccountTransfersList({
+      data = await cached(key, 120, () => computeAccountTransfersList({
         onlyCancelled, includeCancelled, branch, account, from, to, page, limit, entity: sessionEntity(session),
       }), meta);
     } catch (err) {

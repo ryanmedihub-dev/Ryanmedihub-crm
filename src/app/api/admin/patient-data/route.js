@@ -55,7 +55,7 @@ const handler = async (req) => {
     const branchScope = hasBranchRestriction ? session.user.branch : "all";
     const meta = {};
     const key = cacheKey("patients", { route: "admin-patient-data", id, branch: branchScope, entity: sessionEntity(session) });
-    const patient = await cached(key, 30, () => Patient.findOne(query)
+    const patient = await cached(key, 120, () => Patient.findOne(query)
       .populate({
         path: 'personal.reference',
         select: 'name',

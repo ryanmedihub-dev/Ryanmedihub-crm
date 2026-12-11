@@ -9,6 +9,7 @@ import Advance from "@/models/Advance";
 import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
+import { cacheKey, cached } from "@/lib/cache";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 
@@ -28,6 +29,19 @@ export async function GET(request) {
     const branch = searchParams.get("branch") || "";
     const employeeId = searchParams.get("employeeId") || "";
 
+    const meta = {};
+    const key = cacheKey("finance", { route: "employees-finance-summary", dateFrom, dateTo, branch, employeeId }, session);
+    const data = await cached(key, 120, () => computeFinanceSummary({ session, dateFrom, dateTo, branch, employeeId }), meta);
+    const res = NextResponse.json(data);
+    res.headers.set("X-Cache", meta.status);
+    return res;
+  } catch (error) {
+    console.error("Error building employee finance summary:", error);
+    return NextResponse.json({ error: "Failed to build employee finance summary" }, { status: 500 });
+  }
+}
+
+async function computeFinanceSummary({ session, dateFrom, dateTo, branch, employeeId }) {
     const match = {
       "payee.kind": "EMPLOYEE",
       "payee.refId": { $ne: null },
@@ -58,7 +72,7 @@ export async function GET(request) {
       $sum: { $cond: [{ $eq: ["$purpose", purpose] }, `$${field}`, 0] },
     });
 
-    const rows = await Payable.aggregate([
+    const rowsQuery = Payable.aggregate([
       { $match: match },
       ...buildPayableAggregationStages(Transactions.collection.name),
       {
@@ -101,7 +115,7 @@ export async function GET(request) {
       advMatch["party.refId"] = new mongoose.Types.ObjectId(employeeId);
     }
 
-    const advRows = await Advance.aggregate([
+    const advQuery = Advance.aggregate([
       { $match: advMatch },
       {
         $group: {
@@ -115,6 +129,8 @@ export async function GET(request) {
         },
       },
     ]);
+
+    const [rows, advRows] = await Promise.all([rowsQuery, advQuery]);
 
     const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
     const blank = () => ({
@@ -152,13 +168,9 @@ export async function GET(request) {
       row.advanceCount = a.advanceCount || 0;
     }
 
-    return NextResponse.json({
+    return {
       success: true,
       byEmployee,
       employeeCount: Object.keys(byEmployee).length,
-    });
-  } catch (error) {
-    console.error("Error building employee finance summary:", error);
-    return NextResponse.json({ error: "Failed to build employee finance summary" }, { status: 500 });
-  }
+    };
 }

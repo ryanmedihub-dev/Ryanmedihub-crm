@@ -34,7 +34,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "payables-summary", ...Object.fromEntries(searchParams) }, session);
-    const data = await cached(key, 45, () => computePayablesSummary({
+    const data = await cached(key, 120, () => computePayablesSummary({
       purpose, payeeKind, payeeRefId, payeeLabel, expenseSubType, branch, ageing, entity: sessionEntity(session),
     }), meta);
     const res = NextResponse.json(data);

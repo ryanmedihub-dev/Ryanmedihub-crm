@@ -56,7 +56,7 @@ const handler = async (req) => {
 
   await newEmployee.save();
 
-  await cacheInvalidate("employees", "owner");
+  await cacheInvalidate("employees", "owner", "patients");
   return NextResponse.json(
     { message: "Employee created successfully", employee: newEmployee },
     { status: 201 }

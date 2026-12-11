@@ -15,6 +15,7 @@ import { buildReceivableGroupedStages, buildReceivableAggregationStages } from "
 import { buildBalanceMatch } from "@/lib/accountBalances";
 import { accountsSync } from "@/lib/masterData";
 import { settledTotalExpr } from "@/lib/advanceSettlements";
+import { joinRows, liveRows } from "@/lib/joinRows";
 import {
   RENT_PURPOSES,
   EMPLOYEE_PURPOSES,
@@ -33,31 +34,14 @@ const sumCount = (rows) => (rows || []).reduce((s, r) => s + (r.count || 0), 0);
 function advanceRemainingStages({ branch, entity }) {
   return [
     { $match: mergeBranchFilter(entity, { direction: "OUT", isCancelled: { $ne: true }, ...(branch ? { branch } : {}) }) },
-    {
-      $lookup: {
-        from: Advance.collection.name,
-        let: { rid: "$receivableId" },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ["$receivableId", "$$rid"] },
-                  { $eq: ["$direction", "IN"] },
-                  { $ne: ["$isCancelled", true] },
-                ],
-              },
-            },
-          },
-          { $group: { _id: null, cash: { $sum: "$amount" } } },
-        ],
-        as: "recovered",
-      },
-    },
+    ...joinRows([{
+      from: Advance.collection.name, localField: "receivableId", foreignField: "receivableId", as: "recovered",
+      conds: [...liveRows("IN"), { $ne: [{ $ifNull: ["$$this.receivableId", null] }, null] }],
+    }]),
     {
       $addFields: {
         settledTotal: settledTotalExpr,
-        cashRecovered: { $ifNull: [{ $arrayElemAt: ["$recovered.cash", 0] }, 0] },
+        cashRecovered: { $sum: "$recovered.amount" },
       },
     },
     {
@@ -240,7 +224,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "close-book-overview", side, branch, to }, session);
-    const payload = await cached(key, 15, async () => {
+    const payload = await cached(key, 120, async () => {
       const data =
         side === "liabilities"
           ? await liabilitiesOverview({ branch, to, entity: sessionEntity(session) })
