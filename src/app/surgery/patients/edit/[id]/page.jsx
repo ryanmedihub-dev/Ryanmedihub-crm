@@ -82,7 +82,6 @@ const MultiSelectEmployee = ({ label, required, options, selectedIds, onChange }
 
 const DocumentUpload = ({
   title,
-  required,
   icon: Icon,
   color,
   files,
@@ -116,7 +115,7 @@ const DocumentUpload = ({
           <div className="mx-auto h-12 w-12 text-gray-400 mb-4 flex items-center justify-center">
             <Icon size={48} />
           </div>
-          <h4 className="text-lg font-semibold text-gray-900 mb-2">{title}{required && <span className="text-rose-500 ml-0.5">*</span>}</h4>
+          <h4 className="text-lg font-semibold text-gray-900 mb-2">{title}</h4>
           <input
             type="file"
             multiple
@@ -648,9 +647,9 @@ export default function PatientEditDetails() {
   const needsSurgery = surgeryRequired(formData);
 
   const handleUpdate = async () => {
-    const missing = findMissingDetails(formData, ["surgery", "documents"]);
+    const missing = findMissingDetails(formData, ["surgery"]);
     if (missing) {
-      setStep({ surgery: 3, documents: 4 }[missing.section]);
+      setStep(3);
       toast.error(missing.message);
       return;
     }
@@ -1186,7 +1185,7 @@ export default function PatientEditDetails() {
 
                 <div className="space-y-8">
                   <DocumentUpload
-                    title="Patient Images" required
+                    title="Patient Images"
                     icon={Image}
                     color="indigo"
                     files={formData.documents.images}
@@ -1198,7 +1197,7 @@ export default function PatientEditDetails() {
                   />
 
                   <DocumentUpload
-                    title="Consent Forms" required={needsSurgery}
+                    title="Consent Forms"
                     icon={FileText}
                     color="blue"
                     files={formData.documents.consentForm}
@@ -1210,7 +1209,7 @@ export default function PatientEditDetails() {
                   />
 
                   <DocumentUpload
-                    title="Surgery Forms" required={needsSurgery}
+                    title="Surgery Forms"
                     icon={FileText}
                     color="green"
                     files={formData.documents.suregeryForm}
@@ -1224,7 +1223,7 @@ export default function PatientEditDetails() {
                   />
 
                   <DocumentUpload
-                    title="Consultation Forms" required
+                    title="Consultation Forms"
                     icon={Calendar}
                     color="purple"
                     files={formData.documents.consultForm}

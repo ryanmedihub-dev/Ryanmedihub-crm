@@ -39,7 +39,8 @@ export function surgeryRequired({ surgery = {} } = {}) {
   return Object.keys(SURGERY).some((k) => filled(surgery[k]) && Number(surgery[k]) !== 0);
 }
 
-// First incomplete section as { section, message }, or null. Pass only the sections the form shows.
+// First incomplete section as { section, message }, or null. Pass only the sections the form must enforce
+// (edit forms leave out "documents": mandatory for new patients only).
 export function findMissingDetails(form, sections = ["counselling", "surgery", "documents"]) {
   const hasSurgery = surgeryRequired(form);
   const rules = {
