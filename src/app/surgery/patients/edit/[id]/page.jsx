@@ -82,6 +82,7 @@ const MultiSelectEmployee = ({ label, required, options, selectedIds, onChange }
 
 const DocumentUpload = ({
   title,
+  required,
   icon: Icon,
   color,
   files,
@@ -115,7 +116,7 @@ const DocumentUpload = ({
           <div className="mx-auto h-12 w-12 text-gray-400 mb-4 flex items-center justify-center">
             <Icon size={48} />
           </div>
-          <h4 className="text-lg font-semibold text-gray-900 mb-2">{title}</h4>
+          <h4 className="text-lg font-semibold text-gray-900 mb-2">{title}{required && <span className="text-rose-500 ml-0.5">*</span>}</h4>
           <input
             type="file"
             multiple
@@ -647,9 +648,9 @@ export default function PatientEditDetails() {
   const needsSurgery = surgeryRequired(formData);
 
   const handleUpdate = async () => {
-    const missing = findMissingDetails(formData, ["surgery"]);
+    const missing = findMissingDetails(formData, ["surgery", "documents"]);
     if (missing) {
-      setStep(3);
+      setStep({ surgery: 3, documents: 4 }[missing.section]);
       toast.error(missing.message);
       return;
     }
@@ -1185,7 +1186,7 @@ export default function PatientEditDetails() {
 
                 <div className="space-y-8">
                   <DocumentUpload
-                    title="Patient Images"
+                    title="Patient Images" required
                     icon={Image}
                     color="indigo"
                     files={formData.documents.images}
@@ -1197,19 +1198,19 @@ export default function PatientEditDetails() {
                   />
 
                   <DocumentUpload
-                    title="Consent Forms"
+                    title="Consent Forms" required={needsSurgery}
                     icon={FileText}
                     color="blue"
                     files={formData.documents.consentForm}
                     onUpload={(files) => handleFileUpload("consentForm", files)}
                     onRemove={(index) => removeFile("consentForm", index)}
-                    accept=".pdf,.doc,.docx"
+                    accept="image/*,.pdf"
                     uploadId="consent-upload"
                     isUploading={uploadingFiles.consentForm}
                   />
 
                   <DocumentUpload
-                    title="Surgery Forms"
+                    title="Surgery Forms" required={needsSurgery}
                     icon={FileText}
                     color="green"
                     files={formData.documents.suregeryForm}
@@ -1217,19 +1218,19 @@ export default function PatientEditDetails() {
                       handleFileUpload("suregeryForm", files)
                     }
                     onRemove={(index) => removeFile("suregeryForm", index)}
-                    accept=".pdf,.doc,.docx"
+                    accept="image/*,.pdf"
                     uploadId="surgery-upload"
                     isUploading={uploadingFiles.suregeryForm}
                   />
 
                   <DocumentUpload
-                    title="Consultation Forms"
+                    title="Consultation Forms" required
                     icon={Calendar}
                     color="purple"
                     files={formData.documents.consultForm}
                     onUpload={(files) => handleFileUpload("consultForm", files)}
                     onRemove={(index) => removeFile("consultForm", index)}
-                    accept=".pdf,.doc,.docx"
+                    accept="image/*,.pdf"
                     uploadId="consult-upload"
                     isUploading={uploadingFiles.consultForm}
                   />
