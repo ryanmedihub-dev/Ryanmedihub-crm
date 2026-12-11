@@ -46,7 +46,7 @@ const STRATEGIES = {
     };
   },
 
-  "expense.agent"(draft, def) {
+  "expense.agent"(draft, def, ctx) {
     const isSalary = def === ENTRY_TYPES["expense.agent.salary"];
     return {
       expenseCategory: def.payable.expenseCategory,
@@ -66,7 +66,7 @@ const STRATEGIES = {
     };
   },
 
-  "expense.patient"(draft) {
+  "expense.patient"(draft, def, ctx) {
     const isCommission = !!draft.commissionReceiver;
     return {
       expenseCategory: isCommission ? "Commision" : "Patient Related Expenses",

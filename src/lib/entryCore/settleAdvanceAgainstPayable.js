@@ -8,6 +8,7 @@ import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { foldLegacyIntoArray, totalSettledAmount } from "@/lib/advanceSettlements";
+import { CROSS_ENTITY_SETTLEMENT_ERROR, entityOfRow, nextRow } from "@/lib/entities";
 import { canAccessRow, settlementDenied } from "@/lib/entityContext";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
