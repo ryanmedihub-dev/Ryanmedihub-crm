@@ -1377,7 +1377,7 @@ export default function PatientRegistration() {
                   />
 
                   <InputField
-                    label="Notes" required
+                    label="Notes"
                     type="textarea"
                     value={formData.counselling.notes}
                     onChange={createChangeHandler("counselling", "notes")}

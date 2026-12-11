@@ -649,7 +649,7 @@ export default function BookAppointment() {
 
 
                     <InputField
-                      label="Additional Notes" required
+                      label="Additional Notes"
                       type="textarea"
                       value={formData.counselling.notes}
                       onChange={createChangeHandler("counselling", "notes")}

@@ -10,7 +10,6 @@ const COUNSELLING = {
   hairlossreason: "Hair Loss Reason",
   hairlossduration: "Hair Loss Duration",
   additionalbenefits: "Additional Benefits",
-  notes: "Notes",
 };
 const SURGERY = {
   surgeryDate: "Surgery Date",

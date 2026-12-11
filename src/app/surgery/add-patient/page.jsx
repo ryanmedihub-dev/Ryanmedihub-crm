@@ -398,7 +398,7 @@ export default function SurgeryAddPatient() {
                     </div>
                   </div>
                   <BenefitsManager benefits={formData.counselling.additionalbenefits} onChange={(v,i) => handleArrayChange("counselling","additionalbenefits",v,i)} onAdd={(v) => addArrayItem("counselling","additionalbenefits",v)} onRemove={(i) => removeArrayItem("counselling","additionalbenefits",i)} />
-                  <InputField label="Notes" required type="textarea" value={formData.counselling.notes} onChange={createChangeHandler("counselling","notes")} placeholder="Additional counselling notes" className="md:col-span-2 mt-3" />
+                  <InputField label="Notes" type="textarea" value={formData.counselling.notes} onChange={createChangeHandler("counselling","notes")} placeholder="Additional counselling notes" className="md:col-span-2 mt-3" />
                   <div className="md:col-span-2">
                     <InputField label="Ready for Surgery" type="checkbox" value={formData.counselling.readyForSurgery} onChange={createChangeHandler("counselling","readyForSurgery")} className="mt-4" placeholder="Patient is ready for surgery" />
                   </div>
