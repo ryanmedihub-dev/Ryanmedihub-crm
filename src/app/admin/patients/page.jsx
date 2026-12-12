@@ -14,6 +14,7 @@ const CONFIG = {
   pageSizeOptions: [10, 25, 50, 100],
   enableSorting:   true,
   formatCurrency:  false,
+  flagMissingConsultForm: true,
   locationOptions: ALL_BRANCHES,
   filters: {
     showSurgeryDate:     true,

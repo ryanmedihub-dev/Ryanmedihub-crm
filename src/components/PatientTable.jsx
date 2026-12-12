@@ -107,6 +107,7 @@ export default function PatientTable({ config = {} }) {
     formatCurrency: useCurrency = false,
     filters: filterCfg = {},
     locationOptions = LOCATION_OPTIONS,
+    flagMissingConsultForm = false, // red row when no consultation form is uploaded
   } = config;
 
   const searchParams = useSearchParams();
@@ -527,11 +528,18 @@ useEffect(() => {
                         />
                       </td>
                     </tr>
-                  ) : patients.map((pt) => (
-                    <tr key={pt._id} className="hover:bg-gray-50/70 transition-colors">
-                      {columns.map((col) => (
-                        <td key={col} className="px-4 py-2">
+                  ) : patients.map((pt) => {
+                    const noConsultForm = flagMissingConsultForm && !pt.documents?.consultForm?.some(Boolean);
+                    return (
+                    <tr
+                      key={pt._id}
+                      title={noConsultForm ? "Consultation form missing" : undefined}
+                      className={noConsultForm ? "bg-rose-50 hover:bg-rose-100/70 transition-colors" : "hover:bg-gray-50/70 transition-colors"}
+                    >
+                      {columns.map((col, i) => (
+                        <td key={col} className={`px-4 py-2${noConsultForm && i === 0 ? " border-l-4 border-rose-500" : ""}`}>
                           {cellContent(col, pt)}
+                          {noConsultForm && i === 0 && <span className="sr-only"> (consultation form missing)</span>}
                         </td>
                       ))}
                       <td className="px-4 py-2">
@@ -558,7 +566,8 @@ useEffect(() => {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

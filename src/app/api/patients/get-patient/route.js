@@ -32,6 +32,7 @@ const LIST_PROJECTION = [
   "surgery.technique",
   "surgery.location",
   "ops.status",
+  "documents.consultForm", // PatientTable flagMissingConsultForm
 ].join(" ");
 
 const handler = async (req) => {
