@@ -43,7 +43,7 @@ const infoSheet = (label, scope, headline, truncated) => ({
   colWidths: [22, 26],
 });
 
-export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast }) {
+export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast, asBase64 = false }) {
   const meta = PAGE_META[pageKey];
   if (!meta) throw new Error(`Unknown export page "${pageKey}"`);
   const qs = scopeQS(scope);
@@ -59,7 +59,8 @@ export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast
     const rows = grp.rows || [];
     const total = rows.reduce((s, r) => s + (r.closing || 0), 0);
     const ledgers = await ledgerHeadSheets({ accounts: rows.map((r) => r.label), scope });
-    await exportWorkbook({
+    const file = await exportWorkbook({
+      asBase64,
       filename: fname(meta.label.replace(/\s+/g, "_")),
       sheets: [
         infoSheet(meta.label, scope, { "Closing balance": total }, truncated),
@@ -79,6 +80,7 @@ export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast
         ...ledgers,
       ],
     });
+    if (asBase64) return file;
     toast?.success(`${meta.label} exported`);
     return;
   }

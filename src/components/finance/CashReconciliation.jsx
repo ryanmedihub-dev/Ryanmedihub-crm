@@ -26,7 +26,7 @@ function Tile({ label, value, tone = "gray" }) {
   );
 }
 
-export default function CashReconciliation({ from, to, branch }) {
+export default function CashReconciliation({ from, to, branch, onResult }) {
   const [recon, setRecon] = useState(null);
   const [receiptsTotal, setReceiptsTotal] = useState(null);
   const [paymentsTotal, setPaymentsTotal] = useState(null);
@@ -74,6 +74,9 @@ export default function CashReconciliation({ from, to, branch }) {
   const rawDelta = recon && expected !== null ? expected - recon.closing : 0;
   const delta = round2(rawDelta);
   const matches = recon && Math.abs(rawDelta) < 0.01;
+  useEffect(() => {
+    if (!loading) onResult?.(Boolean(matches));
+  }, [loading, matches, onResult]);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">

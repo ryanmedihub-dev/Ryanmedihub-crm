@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CalendarCheck, Mail, Loader2 } from "lucide-react";
+import CashReconciliation from "@/components/finance/CashReconciliation";
+import { useToast } from "@/components/Toast";
+import { exportLedgerPage } from "@/lib/finance/ledgerExport";
+import { toISTDateKey } from "@/lib/owner/dates";
 import DrillDownTable from "@/components/finance/DrillDownTable";
 import AccountMultiSelect from "@/components/finance/AccountMultiSelect";
 import LedgerScopeBar from "@/components/finance/LedgerScopeBar";
@@ -14,6 +19,35 @@ export default function CashBookPage() {
   const [picked, setPicked] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const toast = useToast();
+  const [checkDay, setCheckDay] = useState(""); // IST day being checked; "" = check not run
+  const [matched, setMatched] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  const checkYesterday = () => {
+    setMatched(false);
+    setCheckDay(toISTDateKey(Date.now() - 24 * 60 * 60 * 1000));
+  };
+
+  const sendReport = async () => {
+    setSending(true);
+    try {
+      const daily = { branch: scope.branch, dateFrom: checkDay, dateTo: checkDay };
+      const file = await exportLedgerPage({ pageKey: "cash-book", scope: daily, asBase64: true });
+      const res = await fetch("/api/cash-book/email-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...file, date: checkDay }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to send email");
+      toast.success(`Report sent to ${json.to}`);
+    } catch (err) {
+      toast.error(err.message || "Failed to send email");
+    } finally {
+      setSending(false);
+    }
+  };
 
   const accountsParam = picked.length && picked.length !== accounts.length ? picked.join(",") : "";
   const extraParams = accountsParam ? { accounts: accountsParam } : undefined;
@@ -40,7 +74,35 @@ export default function CashBookPage() {
 
   return (
     <div className="space-y-4">
-      <LedgerScopeBar actions={<LedgerExportButton pageKey="cash-book" extraParams={extraParams} />} />
+      <LedgerScopeBar
+        actions={
+          <>
+            <button
+              onClick={checkYesterday}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+            >
+              <CalendarCheck className="w-3.5 h-3.5" /> Check Yesterday
+            </button>
+            {checkDay && matched && (
+              <button
+                onClick={sendReport}
+                disabled={sending}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 rounded-xl text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                Send Report
+              </button>
+            )}
+            <LedgerExportButton pageKey="cash-book" extraParams={extraParams} />
+          </>
+        }
+      />
+      {checkDay && (
+        <div className="space-y-1">
+          <p className="text-xs text-gray-500">Yesterday ({checkDay}){scope.branch ? ` · ${scope.branch}` : ""}</p>
+          <CashReconciliation from={checkDay} to={checkDay} branch={scope.branch} onResult={setMatched} />
+        </div>
+      )}
       <LedgerMetrics
         loading={loading}
         items={[

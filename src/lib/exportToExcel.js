@@ -60,8 +60,8 @@ export function booksSheet(utils, rows, books, opts = {}) {
 }
 
 // books: false for exports that are not books data (e.g. stock).
-export async function exportWorkbook({ filename, sheets, books: withBooks = true }) {
-  const { utils, writeFile } = await import("xlsx");
+export async function exportWorkbook({ filename, sheets, books: withBooks = true, asBase64 = false }) {
+  const { utils, writeFile, write } = await import("xlsx");
   const books = withBooks ? await currentBooks() : null;
   filename = booksFileName(filename, books);
   const wb = utils.book_new();
@@ -71,6 +71,7 @@ export async function exportWorkbook({ filename, sheets, books: withBooks = true
     if (colWidths) ws["!cols"] = colWidths.map((w) => ({ wch: w }));
     utils.book_append_sheet(wb, ws, String(name).slice(0, 31).replace(/[[\]:*?/\\]/g, " "));
   }
+  if (asBase64) return { filename, base64: write(wb, { type: "base64", bookType: "xlsx" }) };
   writeFile(wb, filename);
 }
 
