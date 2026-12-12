@@ -143,6 +143,7 @@ useEffect(() => {
     dateTo:           searchParams.get("dateTo")      || "",
     visited:          searchParams.get("visited")     === "true",
     readyForSurgery:  searchParams.get("readyForSurgery") === "true",
+    noConsultForm:    searchParams.get("noConsultForm") === "true",
     doctor:           [],
     seniorTech:       [],
     implanter:        [],
@@ -198,6 +199,7 @@ useEffect(() => {
     if (filters.dateTo)                  p.set("dateTo",          filters.dateTo);
     if (filters.visited)                 p.set("visited",         "true");
     if (filters.readyForSurgery)         p.set("readyForSurgery", "true");
+    if (filters.noConsultForm)           p.set("noConsultForm",   "true");
     if (filters.doctor.length)           p.set("doctor",          filters.doctor.join(","));
     if (filters.seniorTech.length)       p.set("seniorTech",      filters.seniorTech.join(","));
     if (filters.implanter.length)        p.set("implanter",       filters.implanter.join(","));
@@ -223,7 +225,7 @@ useEffect(() => {
     setFilters({
       status: [], branch: [], counsellor: [], agent: [], technique: [],
       surgeryDate: "", surgeryLocations: [], dateFrom: "", dateTo: "",
-      visited: false, readyForSurgery: false,
+      visited: false, readyForSurgery: false, noConsultForm: false,
       doctor: [], seniorTech: [], implanter: [],
       allTime: false,
     });
@@ -287,6 +289,7 @@ useEffect(() => {
     filters.dateTo                 && { k: "dateTo",          label: `To: ${fmtDate(filters.dateTo)}` },
     filters.visited                && { k: "visited",         label: "Visited Only" },
     filters.readyForSurgery        && { k: "readyForSurgery", label: "Ready for Surgery" },
+    filters.noConsultForm          && { k: "noConsultForm",   label: "Consult Form Missing" },
     filters.doctor.length     > 0 && { k: "doctor",          label: `Doctor: ${filters.doctor.join(", ")}` },
     filters.seniorTech.length > 0 && { k: "seniorTech",      label: `Sr Tech: ${filters.seniorTech.join(", ")}` },
     filters.implanter.length  > 0 && { k: "implanter",       label: `Implanter: ${filters.implanter.join(", ")}` },
@@ -294,7 +297,7 @@ useEffect(() => {
   ].filter(Boolean);
 
   const removeChip = (k) => {
-    if (k === "visited" || k === "readyForSurgery" || k === "allTime") applyFilter(k, false);
+    if (k === "visited" || k === "readyForSurgery" || k === "noConsultForm" || k === "allTime") applyFilter(k, false);
     else if (k === "surgeryDate" || k === "dateFrom" || k === "dateTo") applyFilter(k, "");
     else applyFilter(k, []);
   };
@@ -755,7 +758,7 @@ useEffect(() => {
                     )}
                   </DrawerField>
                 )}
-                {(filterCfg.showVisited || filterCfg.showReadyForSurgery) && (
+                {(filterCfg.showVisited || filterCfg.showReadyForSurgery || flagMissingConsultForm) && (
                   <div className="space-y-2 pt-1">
                     {filterCfg.showVisited && (
                       <label className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors">
@@ -777,6 +780,17 @@ useEffect(() => {
                           className="rounded border-gray-200 text-indigo-600 focus:ring-indigo-500/15"
                         />
                         <span className="text-sm font-medium text-gray-700">Ready for Surgery Only</span>
+                      </label>
+                    )}
+                    {flagMissingConsultForm && (
+                      <label className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={filters.noConsultForm}
+                          onChange={(e) => applyFilter("noConsultForm", e.target.checked)}
+                          className="rounded border-gray-200 text-indigo-600 focus:ring-indigo-500/15"
+                        />
+                        <span className="text-sm font-medium text-gray-700">Consult Form Missing Only</span>
                       </label>
                     )}
                   </div>

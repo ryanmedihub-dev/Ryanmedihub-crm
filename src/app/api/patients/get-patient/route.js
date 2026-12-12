@@ -63,6 +63,7 @@ const handler = async (req) => {
     const surgeryDate      = searchParams.get("surgeryDate")      || "";
     const visited          = searchParams.get("visited")          === "true";
     const readyForSurgery  = searchParams.get("readyForSurgery")  === "true";
+    const noConsultForm    = searchParams.get("noConsultForm")    === "true";
 
     const query = {};
     const andClauses = [];
@@ -79,6 +80,8 @@ const handler = async (req) => {
 
     if (statuses.length)   query["ops.status"] = statuses.length === 1 ? statuses[0] : { $in: statuses };
     if (readyForSurgery)   query["counselling.readyForSurgery"] = true;
+    // No non-empty link: field missing, [] or only blanks (same test as PatientTable's red rows).
+    if (noConsultForm)     query["documents.consultForm"] = { $not: { $elemMatch: { $nin: ["", null] } } };
 
     const dateRange = resolveDateRange(searchParams);
     
