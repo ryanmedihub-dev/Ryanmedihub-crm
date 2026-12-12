@@ -12,6 +12,7 @@ import useBooksBranches from "@/lib/useBooksBranches";
 import { formatCurrency, formatDate } from "@/lib/financeUI";
 import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { ledgerHeadSheets } from "@/lib/finance/headedExport";
+import CashBookEmailReport from "@/components/finance/CashBookEmailReport";
 import {
   BookOpen,
   Loader2,
@@ -145,6 +146,10 @@ export default function CloseBookPage() {
               <Settings2 className="w-4 h-4" />
               Opening Balances
             </button>
+          </div>
+
+          <div className="mb-6">
+            <CashBookEmailReport />
           </div>
 
           <div className="mb-6 border-b border-gray-200">

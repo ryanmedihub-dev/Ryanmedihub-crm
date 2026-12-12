@@ -5,16 +5,16 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 const MAX_BYTES = 15 * 1024 * 1024;
+const REPORT_TO = "ryanmedihub@gmail.com";
 
-// Mails the matched cash book Excel (built in the browser) to the signed-in user's own address.
+// Mails the matched cash book Excel (built in the browser) to the company inbox.
 export async function POST(request) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!ALLOWED_ROLES.includes(session.user.role)) {
     return NextResponse.json({ error: "Forbidden — admin access required" }, { status: 403 });
   }
-  const to = session.user.email;
-  if (!to) return NextResponse.json({ error: "Your account has no email address" }, { status: 400 });
+  const to = REPORT_TO;
 
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
