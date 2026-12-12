@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { PAYABLE_PURPOSES, payablePurposeLabel } from "@/constants/payablePurposes";
 import {
   Filter,
@@ -34,6 +34,11 @@ export default function AdminReportsPage() {
   const [toast, setToast] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
+  // ?category=Financial Reports opens that column (linked from Close Book).
+  useEffect(() => {
+    const cat = new URLSearchParams(window.location.search).get("category");
+    if (cat) setActiveCategory(cat);
+  }, []);
   const [showFilters, setShowFilters] = useState(false);
   const [favorites, setFavorites] = useState(() => {
     try { return JSON.parse(localStorage.getItem("admin_favoriteReports") || "[]"); }

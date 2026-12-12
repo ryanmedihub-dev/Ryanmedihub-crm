@@ -24,8 +24,10 @@ import {
   Lock,
   Unlock,
   FileDown,
+  FileBarChart,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import SmartSelect from "@/components/ui/SmartSelect";
 import MultiCombobox from "@/components/ui/MultiCombobox";
 import { MisroutedTag } from "@/components/finance/StatusBadges";
@@ -139,13 +141,22 @@ export default function CloseBookPage() {
                   : `Closing ${label} books`}
               </p>
             </div>
-            <button
-              onClick={() => setShowOpeningModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg font-medium text-sm text-gray-700 hover:bg-gray-50"
-            >
-              <Settings2 className="w-4 h-4" />
-              Opening Balances
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setShowOpeningModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg font-medium text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Settings2 className="w-4 h-4" />
+                Opening Balances
+              </button>
+              <Link
+                href={`/admin/reports?category=${encodeURIComponent("Financial Reports")}`}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg font-medium text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <FileBarChart className="w-4 h-4" />
+                Financial Reports
+              </Link>
+            </div>
           </div>
 
           <div className="mb-6">
