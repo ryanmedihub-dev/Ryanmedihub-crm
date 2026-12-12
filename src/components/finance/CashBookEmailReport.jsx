@@ -1,19 +1,40 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { Segmented } from "@/components/reports/FilterBar";
+import { ENTITIES, entityOfBranch, isMultiEntityUser, parseEntity } from "@/lib/entities";
 import { CalendarCheck, Mail, Loader2 } from "lucide-react";
 import CashReconciliation from "@/components/finance/CashReconciliation";
 import { useToast } from "@/components/Toast";
 import { exportLedgerPage } from "@/lib/finance/ledgerExport";
 import { toISTDateKey } from "@/lib/owner/dates";
 
-// "Check Yesterday" runs the cash reconciliation for the previous IST day; once it matches,
-// "Send Report" mails that day's Cash Book Excel (see /api/cash-book/email-report).
-export default function CashBookEmailReport({ branch = "" }) {
+const COMPANIES = [
+  { value: "RYAN", label: ENTITIES.RYAN.label },
+  { value: "LADOLCE", label: ENTITIES.LADOLCE.label },
+];
+
+// "Check Yesterday" runs the cash reconciliation for the previous IST day on the chosen company's
+// books; once it matches, "Send Report" mails that day's Cash Book Excel (/api/cash-book/email-report).
+export default function CashBookEmailReport({ branch: pageBranch = "" }) {
   const toast = useToast();
+  const { data: session } = useSession();
+  const canPick = isMultiEntityUser(session?.user);
+  const [picked, setPicked] = useState("RYAN");
+  // Fixed-entity users only ever get their own books (the server ignores the header for them).
+  const company = canPick ? picked : parseEntity(session?.user?.entity) || "RYAN";
+  // A branch filter from the other company would leave the report empty: drop it.
+  const branch = pageBranch && entityOfBranch(pageBranch) === company ? pageBranch : "";
   const [checkDay, setCheckDay] = useState(""); // "" = check not run
   const [matched, setMatched] = useState(false);
   const [sending, setSending] = useState(false);
+
+  const pickCompany = (next) => {
+    setPicked(next);
+    setCheckDay("");
+    setMatched(false);
+  };
 
   const checkYesterday = () => {
     setMatched(false);
@@ -24,11 +45,11 @@ export default function CashBookEmailReport({ branch = "" }) {
     setSending(true);
     try {
       const scope = { branch, dateFrom: checkDay, dateTo: checkDay };
-      const file = await exportLedgerPage({ pageKey: "cash-book", scope, asBase64: true });
+      const file = await exportLedgerPage({ pageKey: "cash-book", scope, asBase64: true, entity: company });
       const res = await fetch("/api/cash-book/email-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...file, date: checkDay }),
+        body: JSON.stringify({ ...file, date: checkDay, company: ENTITIES[company].label }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Failed to send email");
@@ -43,6 +64,7 @@ export default function CashBookEmailReport({ branch = "" }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
+        {canPick && <Segmented label="Company" options={COMPANIES} value={picked} onChange={pickCompany} />}
         <button
           onClick={checkYesterday}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
@@ -61,11 +83,11 @@ export default function CashBookEmailReport({ branch = "" }) {
         )}
         {checkDay && (
           <span className="text-xs text-gray-500">
-            Yesterday ({checkDay}){branch ? ` · ${branch}` : " · All branches"}
+            {ENTITIES[company].label} · Yesterday ({checkDay}){branch ? ` · ${branch}` : " · All branches"}
           </span>
         )}
       </div>
-      {checkDay && <CashReconciliation from={checkDay} to={checkDay} branch={branch} onResult={setMatched} />}
+      {checkDay && <CashReconciliation from={checkDay} to={checkDay} branch={branch} entity={company} onResult={setMatched} />}
     </div>
   );
 }

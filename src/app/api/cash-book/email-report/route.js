@@ -5,7 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 const ALLOWED_ROLES = ["admin", "super-admin"];
 const MAX_BYTES = 15 * 1024 * 1024;
-const REPORT_TO = "ryanmedihub@gmail.com";
+const REPORT_TO = "caankit@phmgindia.com";
 
 // Mails the matched cash book Excel (built in the browser) to the company inbox.
 export async function POST(request) {
@@ -21,7 +21,8 @@ export async function POST(request) {
     return NextResponse.json({ error: "Email is not set up on the server (SMTP settings missing)" }, { status: 500 });
   }
 
-  const { filename, base64, date } = await request.json().catch(() => ({}));
+  const { filename, base64, date, company } = await request.json().catch(() => ({}));
+  const who = String(company || "").replace(/[^\w .-]/g, "").slice(0, 40) || "Company";
   if (typeof base64 !== "string" || !base64 || base64.length > MAX_BYTES) {
     return NextResponse.json({ error: "Invalid report file" }, { status: 400 });
   }
@@ -34,8 +35,8 @@ export async function POST(request) {
       .sendMail({
         from: SMTP_FROM || SMTP_USER,
         to,
-        subject: `Cash Book report — ${date || "previous day"} (matched)`,
-        text: `The cash book for ${date || "the previous day"} matched the close book. The Excel report is attached.`,
+        subject: `${who} Cash Book report — ${date || "previous day"} (matched)`,
+        text: `The ${who} cash book for ${date || "the previous day"} matched the close book. The Excel report is attached.`,
         attachments: [{ filename: safeName.endsWith(".xlsx") ? safeName : `${safeName}.xlsx`, content: base64, encoding: "base64" }],
       });
     return NextResponse.json({ success: true, to });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/financeUI";
+import { ENTITY_HEADER } from "@/lib/entities";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -26,7 +27,8 @@ function Tile({ label, value, tone = "gray" }) {
   );
 }
 
-export default function CashReconciliation({ from, to, branch, onResult }) {
+// entity: read that company's books (ENTITY_HEADER) instead of the books switcher's.
+export default function CashReconciliation({ from, to, branch, entity, onResult }) {
   const [recon, setRecon] = useState(null);
   const [receiptsTotal, setReceiptsTotal] = useState(null);
   const [paymentsTotal, setPaymentsTotal] = useState(null);
@@ -40,10 +42,11 @@ export default function CashReconciliation({ from, to, branch, onResult }) {
       reconP.set("branch", branch);
       groupedP.set("branch", branch);
     }
+    const init = entity ? { headers: { [ENTITY_HEADER]: entity } } : undefined;
     Promise.all([
-      fetch(`/api/receipts-payments/reconciliation?${reconP}`).then((r) => r.json()),
-      fetch(`/api/receipts/grouped?${groupedP}`).then((r) => r.json()),
-      fetch(`/api/payments/grouped?${groupedP}`).then((r) => r.json()),
+      fetch(`/api/receipts-payments/reconciliation?${reconP}`, init).then((r) => r.json()),
+      fetch(`/api/receipts/grouped?${groupedP}`, init).then((r) => r.json()),
+      fetch(`/api/payments/grouped?${groupedP}`, init).then((r) => r.json()),
     ])
       .then(([r, receipts, payments]) => {
         setRecon(r.success ? r : null);
@@ -52,7 +55,7 @@ export default function CashReconciliation({ from, to, branch, onResult }) {
       })
       .catch(() => setRecon(null))
       .finally(() => setLoading(false));
-  }, [from, to, branch]);
+  }, [from, to, branch, entity]);
 
   // Receipts / payments include Bajaj / Fibe; opening / closing are cash accounts only.
   const loanNet = recon ? round2((recon.loanReceipts || 0) - (recon.loanPayments || 0)) : 0;

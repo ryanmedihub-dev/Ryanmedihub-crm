@@ -1,9 +1,9 @@
 // Server-only entity context: which books (Ryan / La Dolce / combined) a request is scoped to.
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { requireSession } from "@/lib/apiGuard";
 import { accountEntitySync } from "@/lib/masterData";
 import {
-  CROSS_ENTITY_SETTLEMENT_ERROR, CUTOVER_DATE, ENTITIES, ENTITY, ENTITY_COOKIE, defaultEntityFor,
+  CROSS_ENTITY_SETTLEMENT_ERROR, CUTOVER_DATE, ENTITIES, ENTITY, ENTITY_COOKIE, ENTITY_HEADER, defaultEntityFor,
   entityBranchFilter, entityOfRow, isMultiEntityUser, mergeBranchFilter, nextRow, parseEntity, rowAllowed, rowDate,
   sessionEntity, entityWriteBypassed, entryAccountUsable,
 } from "@/lib/entities";
@@ -20,7 +20,7 @@ export async function resolveActiveEntity(session) {
   const user = session?.user || {};
   if (!isMultiEntityUser(user)) return parseEntity(user.entity) || defaultEntityFor(user);
   const jar = await cookies();
-  const chosen = parseEntity(jar.get(ENTITY_COOKIE)?.value);
+  const chosen = parseEntity((await headers()).get(ENTITY_HEADER)) || parseEntity(jar.get(ENTITY_COOKIE)?.value);
   return chosen || ENTITY.ALL;
 }
 

@@ -15,6 +15,9 @@ export const ENTITIES = {
 
 export const LADOLCE_BRANCHES = ENTITIES.LADOLCE.branches;
 export const ENTITY_COOKIE = "crm_entity";
+// Per-request override of the cookie (same trust: honoured only for multi-entity users), so one
+// action can read the other books without switching the whole app — e.g. the cash book email.
+export const ENTITY_HEADER = "x-crm-books";
 
 export function parseEntity(value) {
   const v = typeof value === "string" ? value.trim().toUpperCase() : "";

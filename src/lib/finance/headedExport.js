@@ -43,7 +43,7 @@ export function summariseInterleaved(rows, { obligationRow, amountKey = "Total A
     );
 }
 
-export async function ledgerHeadSheets({ accounts, scope }) {
+export async function ledgerHeadSheets({ accounts, scope, init }) {
   const from = scope.dateFrom || "1970-01-01";
   const to = scope.dateTo || new Date().toISOString().slice(0, 10);
   const branchQS = scope.branch ? `&branch=${encodeURIComponent(scope.branch)}` : "";
@@ -54,7 +54,7 @@ export async function ledgerHeadSheets({ accounts, scope }) {
       (page, limit) =>
         `/api/close-book/ledger?account=${encodeURIComponent(account)}&from=${from}&to=${to}&page=${page}&limit=${limit}${branchQS}`,
       "rows",
-      { limit: 200, maxPages: 60 },
+      { limit: 200, maxPages: 60, init },
     );
     sheets.push({
       name: account,

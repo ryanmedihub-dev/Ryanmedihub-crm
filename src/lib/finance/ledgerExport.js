@@ -2,6 +2,7 @@
 
 import { exportWorkbook, fetchAllPages, filterProvenanceRows } from "@/lib/exportToExcel";
 import { ledgerHeadSheets } from "@/lib/finance/headedExport";
+import { ENTITY_HEADER } from "@/lib/entities";
 import { RENT_PURPOSES, EMPLOYEE_PURPOSES, OTHER_PURPOSES } from "@/constants/payableGroups";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -43,7 +44,9 @@ const infoSheet = (label, scope, headline, truncated) => ({
   colWidths: [22, 26],
 });
 
-export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast, asBase64 = false }) {
+// entity: read that company's books for this export only (ENTITY_HEADER), instead of the switcher's.
+export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast, asBase64 = false, entity }) {
+  const init = entity ? { headers: { [ENTITY_HEADER]: entity } } : undefined;
   const meta = PAGE_META[pageKey];
   if (!meta) throw new Error(`Unknown export page "${pageKey}"`);
   const qs = scopeQS(scope);
@@ -55,12 +58,13 @@ export async function exportLedgerPage({ pageKey, scope, extraParams = {}, toast
   if (pageKey === "cash-book" || pageKey === "loan-accounts") {
     const filter = pageKey === "cash-book" ? "cash" : "loans";
     const extraQS = extraParams.accounts ? `&accounts=${encodeURIComponent(extraParams.accounts)}` : "";
-    const grp = await fetch(`/api/close-book/accounts?filter=${filter}&${qs}${extraQS}`).then((r) => r.json());
+    const grp = await fetch(`/api/close-book/accounts?filter=${filter}&${qs}${extraQS}`, init).then((r) => r.json());
     const rows = grp.rows || [];
     const total = rows.reduce((s, r) => s + (r.closing || 0), 0);
-    const ledgers = await ledgerHeadSheets({ accounts: rows.map((r) => r.label), scope });
+    const ledgers = await ledgerHeadSheets({ accounts: rows.map((r) => r.label), scope, init });
     const file = await exportWorkbook({
       asBase64,
+      entity,
       filename: fname(meta.label.replace(/\s+/g, "_")),
       sheets: [
         infoSheet(meta.label, scope, { "Closing balance": total }, truncated),

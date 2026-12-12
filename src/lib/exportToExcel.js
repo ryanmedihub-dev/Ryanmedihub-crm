@@ -14,13 +14,13 @@ function applyCurrencyFormat(ws, rows, currencyCols, firstDataRow = 2) {
   });
 }
 
-export async function fetchAllPages(buildUrl, rowsKey, { limit = 200, maxPages = 50 } = {}) {
+export async function fetchAllPages(buildUrl, rowsKey, { limit = 200, maxPages = 50, init } = {}) {
   const rows = [];
   let page = 1;
   let total = Infinity;
 
   while (page <= maxPages && rows.length < total) {
-    const json = await fetch(buildUrl(page, limit)).then((r) => r.json());
+    const json = await fetch(buildUrl(page, limit), init).then((r) => r.json());
     const batch = json?.[rowsKey] || [];
     total = Number.isFinite(json?.total) ? json.total : rows.length + batch.length;
     rows.push(...batch);
@@ -60,9 +60,9 @@ export function booksSheet(utils, rows, books, opts = {}) {
 }
 
 // books: false for exports that are not books data (e.g. stock).
-export async function exportWorkbook({ filename, sheets, books: withBooks = true, asBase64 = false }) {
+export async function exportWorkbook({ filename, sheets, books: withBooks = true, entity, asBase64 = false }) {
   const { utils, writeFile, write } = await import("xlsx");
-  const books = withBooks ? await currentBooks() : null;
+  const books = entity ? BOOKS[entity] : withBooks ? await currentBooks() : null;
   filename = booksFileName(filename, books);
   const wb = utils.book_new();
   for (const { name, rows, colWidths, currencyCols } of sheets) {
