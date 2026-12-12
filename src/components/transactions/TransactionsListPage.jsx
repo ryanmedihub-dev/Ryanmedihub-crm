@@ -10,6 +10,7 @@ import { useToast } from "@/components/Toast";
 import BillGenerator from "@/components/BillGenerator";
 import { formatCurrency } from "@/lib/financeUI";
 import { METHOD_LABELS } from "@/constants/paymentMethods";
+import { exportWorkbook } from "@/lib/exportToExcel";
 import ReverseTransactionModal from "@/components/finance/ReverseTransactionModal";
 import SuspenseManager from "@/components/SuspenseManager";
 import ContraManager from "@/components/ContraManager";
@@ -654,18 +655,17 @@ function AllTransactionsPageInner({ Sidebar, basePath = "/admin", categories, al
         ];
       });
 
-      const csv = [headers, ...csvRows]
-        .map((line) => line.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `transactions_${activeCategory.toLowerCase()}_${getTodayDate()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await exportWorkbook({
+        filename: `transactions_${activeCategory.toLowerCase()}_${getTodayDate()}.xlsx`,
+        sheets: [
+          {
+            name: "Transactions",
+            rows: csvRows.map((line) => Object.fromEntries(headers.map((h, i) => [h, line[i] ?? ""]))),
+            colWidths: headers.map((h) => Math.max(12, Math.min(h.length + 2, 30))),
+            currencyCols: ["Original Amount", "Discount", "Net Amount", "Pending Amount"],
+          },
+        ],
+      });
       toast?.success?.(`Exported ${allRows.length.toLocaleString()} transaction${allRows.length === 1 ? "" : "s"}`);
     } catch (err) {
       toast?.error?.(err.message || "Export failed");
