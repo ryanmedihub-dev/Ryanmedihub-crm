@@ -47,7 +47,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
   return (
     <div className="md:col-span-2">
       <label className="block text-md underline font-semibold text-gray-700 mb-4">
-        Additional Benefits *
+        Additional Benefits<span className="text-rose-500 ml-0.5">*</span>
       </label>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
         {predefinedBenefits.map((benefit) => (
@@ -354,7 +354,7 @@ export default function SurgeryAddPatient() {
                   <InputField label="Final Package Amount (₹)" required type="number" value={formData.counselling.finlpackage} onChange={createChangeHandler("counselling","finlpackage")} placeholder="Final package amount" />
                   <InputField label="Grafts Suggested" required type="number" value={formData.counselling.graftsSuggested} onChange={createChangeHandler("counselling","graftsSuggested")} placeholder="Number of grafts" />
                   <div className="space-y-3 my-3">
-                    <label className="block mb-4 text-md underline font-semibold text-gray-700">Hair Loss Type *</label>
+                    <label className="block mb-4 text-md underline font-semibold text-gray-700">Hair Loss Type<span className="text-rose-500 ml-0.5">*</span></label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
                       {[{value:"male_pattern",label:"Male Pattern Baldness"},{value:"female_pattern",label:"Female Pattern Baldness"},{value:"receding_hairline",label:"Receding Hairline"},{value:"crown_thinning",label:"Crown Thinning"},{value:"diffuse_thinning",label:"Diffuse Thinning"},{value:"frontal_loss",label:"Frontal Hair Loss"},{value:"traction_alopecia",label:"Traction Alopecia"},{value:"other",label:"Other"}].map((o) => (
                         <label key={o.value} className="flex items-center align-middle space-x-1">
@@ -365,7 +365,7 @@ export default function SurgeryAddPatient() {
                     </div>
                   </div>
                   <div className="space-y-3 my-3">
-                    <label className="block mb-4 text-md underline font-semibold text-gray-700">Area of Concern *</label>
+                    <label className="block mb-4 text-md underline font-semibold text-gray-700">Area of Concern<span className="text-rose-500 ml-0.5">*</span></label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
                       {[{value:"frontal",label:"Frontal Area"},{value:"mid_scalp",label:"Mid Scalp"},{value:"crown",label:"Crown/Vortex"},{value:"hairline",label:"Hairline Correction"},{value:"temples",label:"Temples"},{value:"beard",label:"Beard/Moustache"},{value:"multiple_areas",label:"Multiple Areas"}].map((o) => (
                         <label key={o.value} className="flex items-center align-baseline space-x-1">
@@ -376,7 +376,7 @@ export default function SurgeryAddPatient() {
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <label className="block mb-4 text-lg underline font-semibold text-gray-700">Hair Loss Reason *</label>
+                    <label className="block mb-4 text-lg underline font-semibold text-gray-700">Hair Loss Reason<span className="text-rose-500 ml-0.5">*</span></label>
                     <div className="flex flex-wrap space-x-7 space-y-2">
                       {[{value:"genetic",label:"Genetic/Hereditary"},{value:"hormonal",label:"Hormonal Changes"},{value:"stress",label:"Stress Related"},{value:"nutritional",label:"Nutritional Deficiency"},{value:"medical",label:"Medical Condition"},{value:"medication",label:"Medication Side Effects"},{value:"lifestyle",label:"Lifestyle Factors"},{value:"ageing",label:"Ageing Process"},{value:"unknown",label:"Unknown/Idiopathic"}].map((o) => (
                         <label key={o.value} className="flex items-center align-middle space-x-1">
@@ -387,7 +387,7 @@ export default function SurgeryAddPatient() {
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <label className="block mb-4 text-md underline font-semibold text-gray-700">Hair Loss Duration *</label>
+                    <label className="block mb-4 text-md underline font-semibold text-gray-700">Hair Loss Duration<span className="text-rose-500 ml-0.5">*</span></label>
                     <div className="space-y-2 flex flex-wrap space-x-5">
                       {[{value:"less_than_1_year",label:"Less than 1 year"},{value:"1_2_years",label:"1-2 years"},{value:"2_5_years",label:"2-5 years"},{value:"5_10_years",label:"5-10 years"},{value:"more_than_10_years",label:"More than 10 years"},{value:"progressive",label:"Progressive (ongoing)"},{value:"recent_accelerated",label:"Recent accelerated loss"}].map((o) => (
                         <label key={o.value} className="flex items-center space-x-1">

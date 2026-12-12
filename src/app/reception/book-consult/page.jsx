@@ -258,10 +258,6 @@ export default function BookAppointment() {
       toast.error(missing.message);
       return;
     }
-    if (!consultForm.length) {
-      toast.error("Please upload the consultation form");
-      return;
-    }
     setIsSubmitting(true);
 
     if (!formData.personal.name || !formData.personal.phone) {
@@ -680,8 +676,7 @@ export default function BookAppointment() {
                   section="consultForm"
                   patientId="temp"
                   noun="consultation form"
-                  label="Consultation Form"
-                  required
+                  label="Consultation Form (optional)"
                 />
               </div>
 

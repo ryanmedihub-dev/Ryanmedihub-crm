@@ -64,7 +64,7 @@ const BenefitsManager = ({ benefits, onChange, onAdd, onRemove }) => {
   return (
     <div className="md:col-span-2">
       <label className="block text-md underline font-semibold text-gray-700 mb-4">
-        Additional Benefits *
+        Additional Benefits<span className="text-rose-500 ml-0.5">*</span>
       </label>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
@@ -1403,7 +1403,7 @@ export default function PatientEditDetails() {
 
                   <div className="space-y-3 my-3">
                     <label className="block mb-4 text-md underline font-semibold text-gray-700">
-                      Hair Loss Type *
+                      Hair Loss Type<span className="text-rose-500 ml-0.5">*</span>
                     </label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
                       {[
@@ -1458,7 +1458,7 @@ export default function PatientEditDetails() {
 
                   <div className="space-y-3 my-3">
                     <label className="block mb-4 text-md underline font-semibold text-gray-700">
-                      Area of Concern *
+                      Area of Concern<span className="text-rose-500 ml-0.5">*</span>
                     </label>
                     <div className="space-y-2 flex flex-wrap space-x-7">
                       {[
@@ -1498,7 +1498,7 @@ export default function PatientEditDetails() {
 
                   <div className="space-y-3">
                     <label className="block mb-4 text-lg underline font-semibold text-gray-700">
-                      Hair Loss Reason *
+                      Hair Loss Reason<span className="text-rose-500 ml-0.5">*</span>
                     </label>
                     <div className="flex flex-wrap space-x-7 space-y-2">
                       {[
@@ -1546,7 +1546,7 @@ export default function PatientEditDetails() {
 
                   <div className="space-y-3">
                     <label className="block mb-4 text-md underline font-semibold text-gray-700">
-                      Hair Loss Duration *
+                      Hair Loss Duration<span className="text-rose-500 ml-0.5">*</span>
                     </label>
                     <div className="space-y-2 flex flex-wrap space-x-5">
                       {[
