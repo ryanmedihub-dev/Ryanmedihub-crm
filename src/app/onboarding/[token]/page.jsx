@@ -14,7 +14,7 @@ const STATUS = {
   PENDING: { label: "To upload", cls: "bg-gray-100 text-gray-700" },
   UPLOADED: { label: "Uploaded", cls: "bg-indigo-50 text-indigo-700" },
   VERIFIED: { label: "Verified", cls: "bg-emerald-50 text-emerald-700", icon: Check },
-  REJECTED: { label: "Needs re-upload", cls: "bg-amber-50 text-amber-800" },
+  REJECTED: { label: "Needs re-upload", cls: "bg-rose-50 text-rose-700" }, // same tones as hr-admin statusStyles
 };
 const btn = "inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg text-[15px] font-medium transition-colors disabled:opacity-50";
 const input = "w-full min-h-11 px-3 text-base text-gray-900 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-3 focus:ring-indigo-500/15 focus:border-indigo-500";
@@ -95,7 +95,7 @@ function DocumentCard({ doc, onUpload, onRemove, onDismiss, jobs }) {
       </div>
 
       {doc.status === "REJECTED" && doc.rejectReason && (
-        <p className="mt-3 flex gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
+        <p className="mt-3 flex gap-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-sm text-rose-900">
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
           <span><span className="font-medium">HR asked for a new copy:</span> {doc.rejectReason}</span>
         </p>

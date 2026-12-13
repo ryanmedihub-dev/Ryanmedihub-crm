@@ -7,7 +7,8 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "check:entity": "node scripts/entity/check-coverage.mjs"
+    "check:entity": "node scripts/entity/check-coverage.mjs",
+    "check:hr-admin": "node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/hr-admin/smoke-check.mjs"
   },
   "type": "module",
   "dependencies": {

@@ -7,7 +7,7 @@ import { Page, PageHeader, Panel, Input, Badge, Button, EmptyState, ErrorState, 
 import SmartSelect from "@/components/ui/SmartSelect";
 import { useDebounced } from "@/lib/useDebounced";
 import { ALL_BRANCHES } from "@/lib/branches";
-import { ONBOARDING_STATUS, fmtDate, fmtDateTime, daysUntil } from "./onboardingStatus";
+import { ONBOARDING_STATUS, fmtDate, fmtDateTime, daysUntil } from "./statusStyles";
 
 const TABS = [
   ["active", "Active"], ["DOCS_PENDING", "Docs pending"], ["DOCS_SUBMITTED", "Docs submitted"],
@@ -36,7 +36,7 @@ function Progress({ p }) {
         <span className="block h-full bg-indigo-600 rounded-full" style={{ width: `${(p.done / p.required) * 100}%` }} />
       </span>
       <span className="tabular-nums text-gray-900">{p.done}/{p.required}</span>
-      {p.rejected > 0 && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" title={`${p.rejected} rejected`} aria-label={`${p.rejected} rejected`} />}
+      {p.rejected > 0 && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" title={`${p.rejected} rejected`} aria-label={`${p.rejected} rejected`} />}
     </span>
   );
 }
@@ -73,7 +73,14 @@ export default function OnboardingListPage() {
     }
   }, [status, page, pageSize, q, branch]);
 
-  useEffect(() => { load(); }, [load]);
+  // Deep link from the dashboard: /hr-admin/onboarding?status=DOCS_SUBMITTED
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("status");
+    if (s) setStatus(s);
+    setReady(true);
+  }, []);
+  useEffect(() => { if (ready) load(); }, [ready, load]);
 
   const rows = data?.rows || [];
   const counts = data?.counts || {};

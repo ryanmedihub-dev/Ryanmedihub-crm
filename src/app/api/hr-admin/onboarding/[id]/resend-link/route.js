@@ -6,6 +6,7 @@ import { sendOnboardingLink, serializeOnboardingForHr } from "@/lib/hrOnboarding
 import Onboarding from "@/models/Onboarding";
 
 // New token + expiry, then the selection email (nothing uploaded yet) or a reminder.
+// Body { send: false } only mints the link (for "Copy upload link"); the old link stops working either way.
 export const POST = withDB(async (req, { params }) => {
   const { session, error } = await requireSession(["hr-admin", "super-admin"]);
   if (error) return error;
@@ -17,6 +18,7 @@ export const POST = withDB(async (req, { params }) => {
     return NextResponse.json({ success: false, message: "This onboarding was cancelled" }, { status: 409 });
   }
 
-  const mail = await sendOnboardingLink(onboarding, session);
+  const { send = true } = await req.json().catch(() => ({}));
+  const mail = await sendOnboardingLink(onboarding, session, { send: send !== false });
   return NextResponse.json({ success: true, onboarding: serializeOnboardingForHr(onboarding), mail });
 });

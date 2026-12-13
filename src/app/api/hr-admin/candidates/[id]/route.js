@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { withDB } from "@/lib/withDB";
+import { cacheInvalidate } from "@/lib/cache";
 import { requireSession } from "@/lib/apiGuard";
 import Interviewer from "@/models/Interviewer";
 import { CANDIDATE_STATUSES, pickCandidateFields } from "@/lib/hrCandidates";
@@ -31,5 +32,6 @@ export const PATCH = withDB(async (req, { params }) => {
     .populate("assignedHr", "name")
     .lean();
   if (!candidate) return NextResponse.json({ success: false, message: "Candidate not found" }, { status: 404 });
+  await cacheInvalidate("hr-admin");
   return NextResponse.json({ success: true, candidate });
 });

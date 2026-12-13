@@ -98,7 +98,7 @@ export const POST = withDB(async (req, { params }) => {
     await dbSession.endSession();
   }
 
-  await cacheInvalidate("employees", "owner", "patients");
+  await cacheInvalidate("employees", "owner", "patients", "hr-admin");
   const fresh = await Onboarding.findById(id).populate("candidate", "-__v").populate("employee", "_id name employeeId isactive");
   return NextResponse.json({ success: true, employee, onboarding: serializeOnboardingForHr(fresh) }, { status: 201 });
 });

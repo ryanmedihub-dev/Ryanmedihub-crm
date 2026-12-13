@@ -1,12 +1,7 @@
-import { Page, PageHeader, Panel, EmptyState } from "@/components/ui";
+import DashboardPage from "@/components/hrAdmin/DashboardPage";
 
-export default function Placeholder() {
-  return (
-    <Page>
-      <PageHeader title="Dashboard" description="Hiring, onboarding and offer letters at a glance." />
-      <Panel>
-        <EmptyState title="This section is being set up" description="It will be available in an upcoming update." />
-      </Panel>
-    </Page>
-  );
+export const metadata = { title: "HR overview" };
+
+export default function HRAdminDashboard() {
+  return <DashboardPage />;
 }

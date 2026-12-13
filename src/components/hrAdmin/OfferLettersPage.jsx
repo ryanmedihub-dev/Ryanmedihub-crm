@@ -8,11 +8,10 @@ import SmartSelect from "@/components/ui/SmartSelect";
 import { useToast } from "@/components/Toast";
 import { useDebounced } from "@/lib/useDebounced";
 import { ALL_BRANCHES } from "@/lib/branches";
-import { fmtDate } from "./onboardingStatus";
+import { fmtDate, OFFER_STATUS } from "./statusStyles";
 
 const EMPTY = { status: "", branch: "", override: "", from: "", to: "" };
 const sel = "h-9 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300";
-const TONE = { ISSUED: "green", SUPERSEDED: "gray", REVOKED: "red" };
 
 function Kpi({ label, value, href, tone }) {
   const inner = (
@@ -161,7 +160,7 @@ export default function OfferLettersPage() {
                             : l.mail.ok ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="w-4 h-4" aria-hidden />Sent</span>
                             : <span className="inline-flex items-center gap-1 text-rose-700" title={l.mail.error}><XCircle className="w-4 h-4" aria-hidden />Failed</span>}
                         </td>
-                        <td className={table.td}><Badge tone={TONE[l.status]}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge></td>
+                        <td className={table.td}><Badge tone={OFFER_STATUS[l.status]?.tone}>{OFFER_STATUS[l.status]?.label || l.status}</Badge></td>
                         <td className={`${table.td} text-right`}>
                           <div className="inline-flex items-center gap-1">
                             <a href={l.pdf?.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 h-8 px-2.5 text-[13px] text-indigo-700 rounded-lg hover:bg-indigo-50">

@@ -4,6 +4,7 @@ import { withDB } from "@/lib/withDB";
 import { requireSession } from "@/lib/apiGuard";
 import { hrActor, serializeOnboardingForHr } from "@/lib/hrOnboarding";
 import Onboarding from "@/models/Onboarding";
+import { cacheInvalidate } from "@/lib/cache";
 
 // Cancels the onboarding and kills the upload link. Files are kept.
 export const POST = withDB(async (req, { params }) => {
@@ -27,5 +28,6 @@ export const POST = withDB(async (req, { params }) => {
   onboarding.tokenExpiresAt = undefined;
   onboarding.log.push({ action: "Onboarding cancelled", note: why, performedBy: hrActor(session) });
   await onboarding.save();
+  await cacheInvalidate("hr-admin");
   return NextResponse.json({ success: true, onboarding: serializeOnboardingForHr(onboarding) });
 });

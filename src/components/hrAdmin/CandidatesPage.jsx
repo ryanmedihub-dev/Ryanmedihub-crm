@@ -12,7 +12,7 @@ import { useDebounced } from "@/lib/useDebounced";
 import { exportWorkbook, fetchAllPages } from "@/lib/exportToExcel";
 import CandidateFormModal from "./CandidateFormModal";
 import StartOnboardingModal from "./StartOnboardingModal";
-import { avgScore } from "./onboardingStatus";
+import { avgScore, ONBOARDING_STATUS } from "./statusStyles";
 
 const TABS = [
   ["", "All"], ["Applied", "Applied"], ["Interview Scheduled", "Interview scheduled"],
@@ -41,11 +41,8 @@ const sourceLabel = (s) => (s === "qr" ? "Visited (QR)" : s === "direct" ? "Appl
 function OnboardingBadge({ c }) {
   const o = c.onboarding;
   if (!o) return c.status === "Selected" ? <Badge tone="gray">Not started</Badge> : <span className="text-gray-400">—</span>;
-  if (o.status === "DOCS_PENDING") return <Badge tone="amber">Docs pending {o.progress.done}/{o.progress.required}</Badge>;
-  if (o.status === "DOCS_SUBMITTED") return <Badge tone="blue">Docs submitted</Badge>;
-  if (o.status === "EMPLOYEE_CREATED") return <Badge tone="indigo">Employee created</Badge>;
-  if (o.status === "OFFER_ISSUED") return <Badge tone="green">Offer issued</Badge>;
-  return <Badge tone="gray">{o.status}</Badge>;
+  const st = ONBOARDING_STATUS[o.status] || { label: o.status, tone: "gray" };
+  return <Badge tone={st.tone}>{st.label}{o.status === "DOCS_PENDING" && <> {o.progress.done}/{o.progress.required}</>}</Badge>;
 }
 
 export default function CandidatesPage({ selectedOnly = false }) {
@@ -58,6 +55,10 @@ export default function CandidatesPage({ selectedOnly = false }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null); // candidate | "new" | null
+  // Dashboard "Add candidate" links here with ?add=1.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("add")) setEditing("new");
+  }, []);
   const [onboardFor, setOnboardFor] = useState(null);
   const [rowBusy, setRowBusy] = useState(null);
   const [exporting, setExporting] = useState(false);

@@ -128,6 +128,7 @@ export async function sendOnboardingLink(onboarding, session, { send = true, mai
     onboarding.log.push({ action: "Upload link created (not emailed)", performedBy: actor });
   }
   await onboarding.save();
+  await cacheInvalidate("hr-admin");
   return mail;
 }
 
@@ -255,6 +256,7 @@ export async function afterDocumentsChanged(onboarding, { action, note, performe
 
   await onboarding.save();
   await syncEmployeeDocFlags(onboarding);
+  await cacheInvalidate("hr-admin");
   return onboarding;
 }
 

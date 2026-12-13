@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withDB } from "@/lib/withDB";
+import { cacheInvalidate } from "@/lib/cache";
 import { requireSession } from "@/lib/apiGuard";
 import { escapeRegex } from "@/lib/escapeRegex";
 import { getISTStartOfDay, getISTEndOfDay } from "@/lib/dateHelpers";
@@ -95,5 +96,6 @@ export const POST = withDB(async (req) => {
   }
   data.status = CANDIDATE_STATUSES.includes(body.status) ? body.status : "Applied";
   const candidate = await Interviewer.create(data);
+  await cacheInvalidate("hr-admin");
   return NextResponse.json({ success: true, candidate }, { status: 201 });
 });

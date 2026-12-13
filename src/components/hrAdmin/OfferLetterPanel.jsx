@@ -10,12 +10,11 @@ import { useToast } from "@/components/Toast";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { EMPLOYEE_ROLE_OPTIONS } from "@/constants/employeeRoles";
 import RequestDocumentsModal from "./RequestDocumentsModal";
-import { fmtDate } from "./onboardingStatus";
+import { fmtDate, OFFER_STATUS } from "./statusStyles";
 
 const sel = "w-full h-9 px-3 text-sm text-gray-900 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300";
 const day = (d) => (d ? String(d).slice(0, 10) : "");
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
-const LETTER_TONE = { ISSUED: "green", SUPERSEDED: "gray", REVOKED: "red" };
 
 function IssueModal({ employeeId, defaults, eligibility, isSuperAdmin, onClose, onIssued }) {
   const toast = useToast();
@@ -276,7 +275,7 @@ export default function OfferLetterPanel({ employee, onChange }) {
               <li key={l._id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                 <span className="font-medium text-gray-900 tabular-nums">v{l.version}</span>
                 <span className="text-gray-600">{fmtDate(l.issuedAt)} · {l.issuedBy?.name || "HR"}</span>
-                <Badge tone={LETTER_TONE[l.status]}>{l.status.charAt(0) + l.status.slice(1).toLowerCase()}</Badge>
+                <Badge tone={OFFER_STATUS[l.status]?.tone}>{OFFER_STATUS[l.status]?.label || l.status}</Badge>
                 {l.override && <span title={l.overrideReason}><Badge tone="amber">Override</Badge></span>}
                 {l.mail?.sentAt && (l.mail.ok
                   ? <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-label="Emailed" />

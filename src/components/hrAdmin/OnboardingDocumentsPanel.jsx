@@ -6,7 +6,7 @@ import { Panel, Button, Badge, Modal, Field, Textarea, ConfirmDialog } from "@/c
 import { useToast } from "@/components/Toast";
 import { HR_DOCUMENTS, HR_DOCUMENT_GROUPS } from "@/constants/hrDocuments";
 import { prepareFileForUpload } from "@/utils/compressImage";
-import { DOC_STATUS_UI, fmtDateTime } from "./onboardingStatus";
+import { DOC_STATUS_UI, fmtDateTime } from "./statusStyles";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 

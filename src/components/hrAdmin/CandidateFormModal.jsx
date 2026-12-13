@@ -47,7 +47,7 @@ function Section({ title, children }) {
  * Interview form: add (no candidate) or view / edit (candidate). onSaved(candidate, prevStatus)
  * lets the page open the onboarding popup when the status became Selected.
  */
-export default function CandidateFormModal({ candidate, onClose, onSaved }) {
+export default function CandidateFormModal({ candidate, onClose, onSaved, readOnly = false }) {
   const toast = useToast();
   const [form, setForm] = useState(() => fromCandidate(candidate));
   const [hrs, setHrs] = useState([]);
@@ -95,15 +95,15 @@ export default function CandidateFormModal({ candidate, onClose, onSaved }) {
       description={candidate ? "Interview form" : "Walk-in or phone interview"}
       onClose={onClose}
       busy={busy}
-      footer={
+      footer={readOnly ? <Button onClick={onClose}>Close</Button> : (
         <>
           <Button onClick={onClose} disabled={busy}>Cancel</Button>
           <Button variant="primary" loading={busy} onClick={save}>{candidate ? "Save changes" : "Add candidate"}</Button>
         </>
-      }
+      )}
     >
-      <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <fieldset disabled={busy}>
+      <form onSubmit={(e) => { e.preventDefault(); if (!readOnly) save(); }}>
+        <fieldset disabled={busy || readOnly}>
           <Section title="Candidate">
             <Field label="Name" htmlFor="c-name" required error={touched && missing.name ? "Name is required" : ""}>
               <Input id="c-name" value={form.name} onChange={set("name")} invalid={touched && missing.name} />

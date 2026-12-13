@@ -184,7 +184,7 @@ export async function issueOfferLetter({ employee, onboarding, session, body }) 
     });
     await onboarding.save();
   }
-  await cacheInvalidate("employees");
+  await cacheInvalidate("employees", "hr-admin");
   return { letter, mail };
 }
 
@@ -205,6 +205,7 @@ export async function mailLetter({ letter, employee, pdfBytes }) {
   });
   letter.mail = { to, ok: res.ok, messageId: res.messageId, error: res.error, sentAt: new Date() };
   await letter.save();
+  await cacheInvalidate("hr-admin");
   return { to, ok: res.ok, error: res.error, messageId: res.messageId };
 }
 
