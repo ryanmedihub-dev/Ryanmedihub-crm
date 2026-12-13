@@ -9,6 +9,8 @@ import { newUploadToken, uploadLink, linkExpiry, hashToken } from "@/lib/onboard
 import { putFile, deleteFile, hrFolderFor } from "@/lib/storage";
 import { rateLimit } from "@/lib/rateLimit";
 import { normalizePhone } from "@/lib/phone";
+import { escapeRegex } from "@/lib/escapeRegex";
+import { ALL_BRANCHES } from "@/lib/branches";
 import { sniffType } from "@/lib/fileSniff";
 import Onboarding, { recomputeOnboardingStatus } from "@/models/Onboarding";
 
@@ -95,19 +97,19 @@ export async function syncEmployeeDocFlags(onboarding) {
  * when nothing has been uploaded yet, otherwise a reminder listing pending + rejected items.
  * Saves the onboarding. A mail failure is logged, never thrown. → { ok, error, to }
  */
-export async function sendOnboardingLink(onboarding, session, { send = true } = {}) {
+export async function sendOnboardingLink(onboarding, session, { send = true, mailType } = {}) {
   const { token, tokenHash } = newUploadToken();
   onboarding.tokenHash = tokenHash;
   onboarding.tokenExpiresAt = linkExpiry();
   const actor = hrActor(session);
   const to = onboarding.details?.email;
 
-  let mail = { ok: false, error: "Email not sent", to };
+  const link = uploadLink(token);
+  let mail = { ok: false, error: "Email not sent", to, link };
   if (send) {
-    const link = uploadLink(token);
     const docs = onboarding.documents || [];
     const nothingUploaded = docs.every((d) => !d.files?.length);
-    const type = nothingUploaded ? "SELECTION" : "REMINDER";
+    const type = mailType || (nothingUploaded ? "SELECTION" : "REMINDER");
     const tpl = nothingUploaded
       ? selectionEmail({ name: onboarding.details?.name, position: onboarding.details?.designation, link, expiresAt: onboarding.tokenExpiresAt, documents: docs })
       : reminderEmail({
@@ -116,7 +118,7 @@ export async function sendOnboardingLink(onboarding, session, { send = true } = 
           rejectedDocs: docs.filter((d) => d.status === "REJECTED"),
         });
     const res = to ? await sendHrMail({ to, ...tpl }) : { ok: false, error: "No email address on the profile" };
-    mail = { ok: res.ok, error: res.error, to };
+    mail = { ok: res.ok, error: res.error, to, link };
     onboarding.mailLog.push({ type, to, ok: res.ok, messageId: res.messageId, error: res.error, sentBy: { name: actor.name, email: actor.email } });
     onboarding.log.push({ action: res.ok ? "Upload link emailed" : "Upload link email failed", note: res.ok ? to : res.error, performedBy: actor });
   } else {
@@ -230,14 +232,14 @@ export async function removeOnboardingFile(onboarding, { docKey, fileId, by, all
 
 /**
  * After any document change: recompute status, save, mirror the flag onto the employee,
- * and the first time documents become complete, alert HR (failure only logged).
+ * and (candidate actions only) alert HR the first time documents become complete. Mail failure is only logged.
  */
-export async function afterDocumentsChanged(onboarding, { action, performedBy }) {
+export async function afterDocumentsChanged(onboarding, { action, note, performedBy, notifyHr = false }) {
   const wasCompleteBefore = !!onboarding.docsCompletedAt;
   recomputeOnboardingStatus(onboarding);
-  onboarding.log.push({ action, performedBy });
+  onboarding.log.push({ action, note, performedBy });
 
-  if (!wasCompleteBefore && onboarding.docsCompletedAt) {
+  if (notifyHr && !wasCompleteBefore && onboarding.docsCompletedAt) {
     const to = process.env.HR_NOTIFY_TO || HR_COMPANY.email;
     const tpl = docsReceivedHrEmail({
       name: onboarding.details?.name,
@@ -293,3 +295,83 @@ export function portalError(state) {
   const [status, message] = PORTAL_ERRORS[state] || PORTAL_ERRORS.invalid;
   return Response.json({ success: false, state, message: `${message} Contact ${HR_COMPANY.email} if you need help.` }, { status });
 }
+
+/* ── Basic details (HR review) ──────────────────────────────────────────── */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMPLOYEE_ID_RE = /^[A-Za-z0-9/_-]{1,30}$/;
+const DETAIL_KEYS = ["name", "email", "phone", "designation", "branch", "employeeId", "dateOfJoining", "reportingTo", "monthlySalary"];
+export const REQUIRED_FOR_EMPLOYEE = ["name", "email", "phone", "employeeId", "designation", "branch"];
+
+/**
+ * Whitelists + validates onboarding details. Only keys present in body are returned.
+ * strict: every REQUIRED_FOR_EMPLOYEE field must be filled. → { details, errors }
+ */
+export function cleanDetails(body = {}, { strict = false } = {}) {
+  const details = {};
+  const errors = {};
+  for (const k of DETAIL_KEYS) if (k in body) details[k] = typeof body[k] === "string" ? body[k].trim() : body[k];
+
+  if ("email" in details) details.email = String(details.email || "").toLowerCase();
+  if (details.email && !EMAIL_RE.test(details.email)) errors.email = "Enter a valid email address";
+  if ("phone" in details && details.phone) {
+    const p = normalizePhone(details.phone);
+    if (!/^[6-9]\d{9}$/.test(p || "")) errors.phone = "Enter a 10-digit Indian mobile number";
+    else details.phone = p;
+  }
+  if (details.employeeId && !EMPLOYEE_ID_RE.test(details.employeeId)) errors.employeeId = "Use up to 30 letters, numbers, / _ or -";
+  if (details.branch && !ALL_BRANCHES.includes(details.branch)) errors.branch = "Pick a branch from the list";
+  if ("monthlySalary" in details) {
+    const n = details.monthlySalary === "" || details.monthlySalary === null ? null : Number(details.monthlySalary);
+    if (n !== null && (!Number.isFinite(n) || n < 0)) errors.monthlySalary = "Enter a valid amount";
+    else details.monthlySalary = n || undefined;
+  }
+  if ("dateOfJoining" in details) {
+    const d = details.dateOfJoining ? new Date(details.dateOfJoining) : null;
+    if (d && Number.isNaN(d.getTime())) errors.dateOfJoining = "Enter a valid date";
+    else details.dateOfJoining = d || undefined;
+  }
+  for (const k of ["name", "designation", "reportingTo"]) if (k in details) details[k] = String(details[k] || "").slice(0, 120);
+
+  if (strict) {
+    const label = { name: "Name", email: "Email", phone: "Phone", employeeId: "Employee ID", designation: "Designation", branch: "Branch" };
+    for (const k of REQUIRED_FOR_EMPLOYEE) if (!details[k] && !errors[k]) errors[k] = `${label[k]} is required`;
+  }
+  return { details, errors };
+}
+
+/** Case-insensitive Employee ID clash among non-merged employees. → employee | null */
+export async function findEmployeeIdClash(employeeId, excludeId = null) {
+  if (!employeeId) return null;
+  return Employee.findOne({
+    employeeId: { $regex: `^${escapeRegex(employeeId)}$`, $options: "i" },
+    mergedInto: null,
+    ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+  }).select("_id name employeeId").lean();
+}
+
+/** Active employee with the same phone (last 10 digits) or email. → employee | null */
+export async function findDuplicatePerson({ phone, email }, excludeId = null) {
+  const or = [];
+  // ponytail: matches phones stored as …XXXXXXXXXX; numbers saved with spaces inside are missed.
+  if (phone) or.push({ phone: { $regex: `${escapeRegex(phone)}$` } });
+  if (email) or.push({ email: String(email).toLowerCase() });
+  if (!or.length) return null;
+  return Employee.findOne({ $or: or, isactive: true, mergedInto: null, ...(excludeId ? { _id: { $ne: excludeId } } : {}) })
+    .select("_id name employeeId phone email")
+    .lean();
+}
+
+export const personalToProfile = (p = {}) => ({
+  dob: p.dob || undefined,
+  fatherName: p.fatherName || "",
+  gender: p.gender || "",
+  bloodGroup: p.bloodGroup || "",
+  currentAddress: p.currentAddress || "",
+  permanentAddress: p.permanentAddress || "",
+  emergencyContact: {
+    name: p.emergencyContact?.name || "",
+    relation: p.emergencyContact?.relation || "",
+    phone: p.emergencyContact?.phone || "",
+  },
+});

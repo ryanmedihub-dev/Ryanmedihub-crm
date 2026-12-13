@@ -12,6 +12,7 @@ import { useDebounced } from "@/lib/useDebounced";
 import { exportWorkbook, fetchAllPages } from "@/lib/exportToExcel";
 import CandidateFormModal from "./CandidateFormModal";
 import StartOnboardingModal from "./StartOnboardingModal";
+import { avgScore } from "./onboardingStatus";
 
 const TABS = [
   ["", "All"], ["Applied", "Applied"], ["Interview Scheduled", "Interview scheduled"],
@@ -19,7 +20,6 @@ const TABS = [
 ];
 const STATUS_TONE = { Applied: "gray", "Interview Scheduled": "blue", Selected: "green", Rejected: "red", "On Hold": "amber" };
 const RANGES = [["", "Any time"], ["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"], ["custom", "Custom"]];
-const RATING_KEYS = ["communication", "technicalKnowledge", "personality", "motivation", "stability"];
 const EMPTY_FILTERS = { search: "", position: "", source: "", range: "", from: "", to: "", onboarding: "" };
 const sel = "h-9 pl-3 pr-8 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg shadow-xs hover:border-gray-300";
 
@@ -35,10 +35,6 @@ function rangeDates(range) {
   return null;
 }
 
-export const avgScore = (c) => {
-  const vals = RATING_KEYS.map((k) => Number(c[k])).filter((v) => v > 0);
-  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-};
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "—");
 const sourceLabel = (s) => (s === "qr" ? "Visited (QR)" : s === "direct" ? "Applied online" : s || "—");
 

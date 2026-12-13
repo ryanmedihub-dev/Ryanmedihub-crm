@@ -26,7 +26,7 @@ export const POST = withDB(async (req, { params }) => {
       uploadedBy: "CANDIDATE",
       uploadedByName: onboarding.details?.name || "Candidate",
     });
-    await afterDocumentsChanged(onboarding, { action: `Candidate uploaded ${doc.label}`, performedBy: CANDIDATE });
+    await afterDocumentsChanged(onboarding, { action: `Candidate uploaded ${doc.label}`, performedBy: CANDIDATE, notifyHr: true });
     return NextResponse.json({ success: true, data: serializeOnboardingForPortal(onboarding) });
   } catch (err) {
     if (!err.status) console.error("[portal] upload failed:", err);
@@ -44,7 +44,7 @@ export const DELETE = withDB(async (req, { params }) => {
   try {
     const { docKey, fileId } = await req.json();
     const doc = await removeOnboardingFile(onboarding, { docKey: String(docKey || ""), fileId, by: "CANDIDATE" });
-    await afterDocumentsChanged(onboarding, { action: `Candidate removed a file from ${doc.label}`, performedBy: CANDIDATE });
+    await afterDocumentsChanged(onboarding, { action: `Candidate removed a file from ${doc.label}`, performedBy: CANDIDATE, notifyHr: true });
     return NextResponse.json({ success: true, data: serializeOnboardingForPortal(onboarding) });
   } catch (err) {
     if (!err.status) console.error("[portal] delete failed:", err);

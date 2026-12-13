@@ -1,12 +1,6 @@
-import { Page, PageHeader, Panel, EmptyState } from "@/components/ui";
+import OnboardingProfilePage from "@/components/hrAdmin/OnboardingProfilePage";
 
-export default function Placeholder() {
-  return (
-    <Page>
-      <PageHeader title="Onboarding profile" description="Documents, personal details and employee creation." />
-      <Panel>
-        <EmptyState title="This section is being set up" description="It will be available in an upcoming update." />
-      </Panel>
-    </Page>
-  );
+export default async function HRAdminOnboardingProfile({ params }) {
+  const { id } = await params;
+  return <OnboardingProfilePage id={id} />;
 }

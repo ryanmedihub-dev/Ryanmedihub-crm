@@ -1,12 +1,5 @@
-import { Page, PageHeader, Panel, EmptyState } from "@/components/ui";
+import OnboardingListPage from "@/components/hrAdmin/OnboardingListPage";
 
-export default function Placeholder() {
-  return (
-    <Page>
-      <PageHeader title="Onboarding" description="New joiners collecting and verifying their documents." />
-      <Panel>
-        <EmptyState title="This section is being set up" description="It will be available in an upcoming update." />
-      </Panel>
-    </Page>
-  );
+export default function HRAdminOnboarding() {
+  return <OnboardingListPage />;
 }
