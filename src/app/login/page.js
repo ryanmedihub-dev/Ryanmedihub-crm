@@ -56,6 +56,7 @@ export default function LoginPage() {
           surgery: '/surgery/dashboard',
           stock: '/stocks/dashboard',
           hr: '/hr/dashboard',
+          'hr-admin': '/hr-admin/dashboard',
         };
 
         router.push(roleRoutes[session?.user?.role] || '/');

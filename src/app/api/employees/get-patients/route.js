@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/apiGuard";
 import { cacheKey, cached } from "@/lib/cache";
 
-const ALLOWED_ROLES = ["super-admin", "admin", "hr", "owner"];
+const ALLOWED_ROLES = ["super-admin", "admin", "hr", "hr-admin", "owner"];
 
 const handler = async (req) => {
   const { session, error: authError } = await requireSession(ALLOWED_ROLES);

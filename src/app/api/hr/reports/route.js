@@ -5,7 +5,7 @@ import connectDB from "@/lib/db";
 import Employee from "@/models/Employee";
 import Interviewer from "@/models/Interviewer";
 
-const ALLOWED_ROLES = ["hr", "super-admin", "admin"];
+const ALLOWED_ROLES = ["hr", "hr-admin", "super-admin", "admin"];
 
 function toCSV(rows) {
   if (!rows.length) return "";

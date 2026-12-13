@@ -14,7 +14,7 @@ import { mergeBranchFilter, sessionEntity } from "@/lib/entities";
 // All recognised internal roles
 export const ALL_ROLES = [
   "super-admin", "admin", "sales", "reception",
-  "collab", "surgery", "counsellor", "stock", "hr", "owner"
+  "collab", "surgery", "counsellor", "stock", "hr", "hr-admin", "owner"
 ];
 
 /**

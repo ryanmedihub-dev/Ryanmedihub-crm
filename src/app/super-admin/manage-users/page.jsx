@@ -10,7 +10,7 @@ import { ENTITIES, defaultEntityFor, isMultiEntityRole, isMultiEntityUser } from
 // Books shown for a user (rows saved before User.entity existed fall back to the derived value).
 const booksLabel = (u) => (isMultiEntityUser(u) ? "All books" : ENTITIES[u.entity || defaultEntityFor(u)]?.label || "—");
 
-const ALL_ROLES = ["super-admin", "admin", "sales", "reception", "collab", "surgery", "counsellor", "stock", "hr"];
+const ALL_ROLES = ["super-admin", "admin", "sales", "reception", "collab", "surgery", "counsellor", "stock", "hr", "hr-admin"];
 const BRANCHES = ["Delhi", "Mumbai", "Hyderabad", "Noida", "Gurgaon", "Collab", "All"];
 
 const ROLE_COLOR = {
@@ -23,6 +23,7 @@ const ROLE_COLOR = {
   counsellor: "bg-gray-100 text-gray-700 border-gray-200",
   stock: "bg-gray-100 text-gray-700 border-gray-200",
   hr: "bg-gray-100 text-gray-700 border-gray-200",
+  "hr-admin": "bg-gray-100 text-gray-700 border-gray-200",
 };
 
 function UserModal({ user, onClose, onSuccess }) {

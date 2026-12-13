@@ -5,7 +5,7 @@ import { ROLE_ROUTES } from "@/lib/roleRoutes";
 const ROLE_HOME = ROLE_ROUTES;
 
 const ROLE_ALLOWED_PREFIXES = {
-  "super-admin": ["/super-admin", "/admin", "/sales", "/reception", "/collab", "/surgery", "/counsellor", "/stocks", "/hr", "/owner"],
+  "super-admin": ["/super-admin", "/admin", "/sales", "/reception", "/collab", "/surgery", "/counsellor", "/stocks", "/hr", "/hr-admin", "/owner"],
   
   
   owner:         ["/owner"],
@@ -17,6 +17,7 @@ const ROLE_ALLOWED_PREFIXES = {
   counsellor:    ["/counsellor"],
   stock:         ["/stocks"],
   hr:            ["/hr"],
+  "hr-admin":    ["/hr-admin"],
 };
 
 export default withAuth(
@@ -28,7 +29,7 @@ export default withAuth(
     if (role === "super-admin") return NextResponse.next();
 
     const allowed = ROLE_ALLOWED_PREFIXES[role] || [];
-    const canAccess = allowed.some((prefix) => pathname.startsWith(prefix));
+    const canAccess = allowed.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
     if (!canAccess) {
       const home = ROLE_HOME[role] || "/login";
@@ -56,5 +57,6 @@ export const config = {
     "/counsellor/:path*",
     "/stocks/:path*",
     "/hr/:path*",
+    "/hr-admin/:path*",
   ],
 };

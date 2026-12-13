@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import SmartSelect from "@/components/ui/SmartSelect";
 import { defaultEntityFor, isMultiEntityRole } from "@/lib/entities";
 
-const ROLES = ['sales', 'reception', 'surgery', 'admin', 'counsellor', 'stock', 'hr'];
+const ROLES = ['sales', 'reception', 'surgery', 'admin', 'counsellor', 'stock', 'hr', 'hr-admin'];
 const BRANCHES = ['Delhi', 'Mumbai', 'Hyderabad', 'Noida', 'Gurgaon', 'All'];
 
 export default function UserFormModal({ isOpen, onClose, user = null, onSuccess }) {

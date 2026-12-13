@@ -4,7 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
 import Interviewer from "@/models/Interviewer";
 
-const ALLOWED_ROLES = ["hr", "super-admin", "admin", "owner"];
+const ALLOWED_ROLES = ["hr", "hr-admin", "super-admin", "admin", "owner"];
 
 export async function PUT(req, { params }) {
   try {

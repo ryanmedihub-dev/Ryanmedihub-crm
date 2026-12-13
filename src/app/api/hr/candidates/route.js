@@ -7,7 +7,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { escapeRegex } from "@/lib/escapeRegex";
 import { validatePublicAssignedHr } from "@/lib/hrValidation";
 
-const ALLOWED_HR_ROLES = ["hr", "super-admin", "admin", "owner"];
+const ALLOWED_HR_ROLES = ["hr", "hr-admin", "super-admin", "admin", "owner"];
 
 function withCORS(response) {
   response.headers.set("Access-Control-Allow-Origin", "*");

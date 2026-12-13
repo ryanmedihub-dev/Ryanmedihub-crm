@@ -13,6 +13,7 @@ import {
   TrendingUp,
   ClipboardList,
   Settings,
+  Briefcase,
 } from "lucide-react";
 import AppSidebar from "./AppSidebar";
 
@@ -35,6 +36,7 @@ const SECTIONS = [
     items: [
       { label: "Patients", href: "/super-admin/patients", icon: HeartPulse },
       { label: "Employees", href: "/super-admin/employees", icon: UsersRound },
+      { label: "HR admin", href: "/hr-admin/dashboard", icon: Briefcase },
     ],
   },
   {

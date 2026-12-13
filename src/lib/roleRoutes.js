@@ -10,6 +10,7 @@ export const ROLE_ROUTES = {
   surgery: "/surgery/dashboard",
   stock: "/stocks/dashboard",
   hr: "/hr/dashboard",
+  "hr-admin": "/hr-admin/dashboard",
 };
 
 export function roleHome(role) {

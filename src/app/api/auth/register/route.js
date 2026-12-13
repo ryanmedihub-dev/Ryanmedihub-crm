@@ -10,7 +10,7 @@ import { MAIN_BRANCHES } from '@/lib/branches';
 // directly in the database by the system administrator.
 const ALLOWED_ROLES = [
   'super-admin', 'admin', 'sales', 'reception',
-  'collab', 'surgery', 'counsellor', 'stock', 'hr',
+  'collab', 'surgery', 'counsellor', 'stock', 'hr', 'hr-admin',
 ];
 
 const VALID_BRANCHES = ['All', 'Collab', ...MAIN_BRANCHES];

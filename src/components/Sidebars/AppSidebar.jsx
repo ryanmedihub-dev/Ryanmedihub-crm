@@ -19,7 +19,7 @@ const FULL_W = "15rem";
 
 const ROLE_NAMES = {
   "super-admin": "Super admin", admin: "Admin", owner: "Owner", reception: "Reception",
-  sales: "Sales", surgery: "Surgery", collab: "Collab", hr: "HR", stock: "Stock", counsellor: "Counsellor",
+  sales: "Sales", surgery: "Surgery", collab: "Collab", hr: "HR", "hr-admin": "HR admin", stock: "Stock", counsellor: "Counsellor",
 };
 
 function readCookie(name) {

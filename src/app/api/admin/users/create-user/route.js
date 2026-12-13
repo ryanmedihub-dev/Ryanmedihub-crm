@@ -28,7 +28,7 @@ export async function POST(req) {
     }
 
 
-    const validRoles = ['super-admin', 'admin', 'sales', 'reception', 'collab', 'surgery', 'counsellor', 'stock', 'hr'];
+    const validRoles = ['super-admin', 'admin', 'sales', 'reception', 'collab', 'surgery', 'counsellor', 'stock', 'hr', 'hr-admin'];
     if (!validRoles.includes(newRole)) {
       return NextResponse.json(
         { success: false, message: "Invalid role" },

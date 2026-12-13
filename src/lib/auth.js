@@ -27,12 +27,12 @@ export async function getSession() {
 
 export const ROLE_PERMISSIONS = {
   owner: {
-    routes: ['/owner', '/super-admin', '/admin', '/sales', '/reception', '/surgery', '/counsellor', '/stocks', '/hr'],
+    routes: ['/owner', '/super-admin', '/admin', '/sales', '/reception', '/surgery', '/counsellor', '/stocks', '/hr', '/hr-admin'],
     permissions: ['all'],
     canAccessAllBranches: true,
   },
   'super-admin': {
-    routes: ['/super-admin', '/admin', '/sales', '/reception', '/surgery', '/counsellor', '/stocks', '/hr'],
+    routes: ['/super-admin', '/admin', '/sales', '/reception', '/surgery', '/counsellor', '/stocks', '/hr', '/hr-admin'],
     permissions: ['all'],
     canAccessAllBranches: true,
   },
@@ -71,6 +71,11 @@ export const ROLE_PERMISSIONS = {
     permissions: ['candidates', 'interviews', 'employees', 'reports'],
     canAccessAllBranches: true,
   },
+  'hr-admin': {
+    routes: ['/hr-admin'],
+    permissions: ['hr', 'onboarding', 'employees', 'offer-letters'],
+    canAccessAllBranches: true,
+  },
 };
 
 export function hasPermission(userRole, permission) {
@@ -84,7 +89,7 @@ export function canAccessRoute(userRole, pathname) {
   const rolePermissions = ROLE_PERMISSIONS[userRole];
   if (!rolePermissions) return false;
   if (userRole === 'super-admin' || userRole === 'owner') return true;
-  return rolePermissions.routes.some(route => pathname.startsWith(route));
+  return rolePermissions.routes.some(route => pathname === route || pathname.startsWith(route + '/'));
 }
 
 export function canAccessBranch(userRole, userBranch, dataBranch) {
