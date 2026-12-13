@@ -741,3 +741,8 @@ Signed-in QA restored: the user signed in through a visible Chrome window on the
 - `src/proxy.js`: `/hr-admin` prefix + matcher; prefix check is now segment-aware (`p` or `p + "/"`) so `hr` no longer matches `/hr-admin`. Same fix in `canAccessRoute` (lib/auth.js).
 - `/api/hr/{candidates,candidates/[id],dashboard,reports}` and `/api/employees/get-patients` accept `hr-admin` (read).
 - Shell: `HRAdminSidebar`, server-guarded `src/app/hr-admin/layout.jsx` (hr-admin + super-admin), placeholder pages; super-admin sidebar links to it.
+
+## HR admin — Phase 02 (2026-12-13)
+- `src/constants/hrDocuments.js` (checklist, `documentsComplete`, `documentProgress`, `defaultChecklistFor`; tests in `hrDocuments.test.mjs`, `node --test`) and `src/constants/hrCompany.js` (**placeholders — fill legal name/address/signatory before Phase 06**).
+- Models: `Onboarding` (+ `recomputeOnboardingStatus`), `OfferLetter` (+ `offerRefNo`). Employee gains `profile`, `reportingTo`, `onboarding`, `documentsComplete`, `offerLetterIssuedAt` (additive, defaults only).
+- `src/lib/hrMail.js` (HR_SMTP_* only, never throws), `hrMailTemplates.js` (selection, reminder, docs-received, offer-letter; table/inline, escaped), `onboardingToken.js` (sha256-hashed tokens), `rateLimit.js` (Upstash fixed window, fails open), `hrOnboarding.js` (checklist, HR/portal serializers — portal never gets URLs — employee doc-flag sync), `hrFolderFor` in `lib/storage`.

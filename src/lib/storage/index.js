@@ -32,6 +32,11 @@ export function folderFor({ patientId, section }) {
     : `ryan-clinic/receipts/${sec}`;
 }
 
+/** HR onboarding files: ryan-clinic/hr/<onboardingId or employeeId>/<section>. */
+export function hrFolderFor({ onboardingId, section }) {
+  return `ryan-clinic/hr/${safeSegment(onboardingId)}/${safeSegment(section) || "misc"}`;
+}
+
 /** KVM url → key, anything else → null. */
 export function storageKeyFromUrl(url) {
   const prefix = `${baseUrl()}/`;

@@ -51,6 +51,16 @@ const employeeSchema = new mongoose.Schema({
   mergedInto: { type: mongoose.Schema.Types.ObjectId, ref: "Employee", default: null, index: true },
   mergedAt:   { type: Date, default: null },
   mergedBy:   { name: String, email: String },
+  // HR admin onboarding (additive; existing records keep the defaults)
+  profile: {
+    dob: Date, fatherName: String, gender: String, bloodGroup: String,
+    currentAddress: String, permanentAddress: String,
+    emergencyContact: { name: String, relation: String, phone: String },
+  },
+  reportingTo: { type: String, default: "", trim: true },
+  onboarding: { type: mongoose.Schema.Types.ObjectId, ref: "Onboarding", default: null, index: true },
+  documentsComplete: { type: Boolean, default: false, index: true }, // denormalised from Onboarding
+  offerLetterIssuedAt: { type: Date, default: null },                // denormalised from latest ISSUED OfferLetter
 }, {
   timestamps: true
 });
