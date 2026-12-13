@@ -3,6 +3,9 @@ import Employee from "@/models/Employee";
 import { cacheInvalidate } from "@/lib/cache";
 import { HR_COMPANY } from "@/constants/hrCompany";
 import { HR_DOCUMENTS, docMeta, documentsComplete } from "@/constants/hrDocuments";
+import { sendHrMail } from "@/lib/hrMail";
+import { selectionEmail, reminderEmail } from "@/lib/hrMailTemplates";
+import { newUploadToken, uploadLink, linkExpiry } from "@/lib/onboardingToken";
 
 export const hrActor = (session) => ({
   name: session?.user?.name || "",
@@ -80,4 +83,40 @@ export async function syncEmployeeDocFlags(onboarding) {
     { $set: { documentsComplete: documentsComplete(onboarding.documents) } },
   );
   await cacheInvalidate("employees");
+}
+
+/**
+ * Mints a fresh upload link (old one stops working) and emails it: the selection email
+ * when nothing has been uploaded yet, otherwise a reminder listing pending + rejected items.
+ * Saves the onboarding. A mail failure is logged, never thrown. → { ok, error, to }
+ */
+export async function sendOnboardingLink(onboarding, session, { send = true } = {}) {
+  const { token, tokenHash } = newUploadToken();
+  onboarding.tokenHash = tokenHash;
+  onboarding.tokenExpiresAt = linkExpiry();
+  const actor = hrActor(session);
+  const to = onboarding.details?.email;
+
+  let mail = { ok: false, error: "Email not sent", to };
+  if (send) {
+    const link = uploadLink(token);
+    const docs = onboarding.documents || [];
+    const nothingUploaded = docs.every((d) => !d.files?.length);
+    const type = nothingUploaded ? "SELECTION" : "REMINDER";
+    const tpl = nothingUploaded
+      ? selectionEmail({ name: onboarding.details?.name, position: onboarding.details?.designation, link, expiresAt: onboarding.tokenExpiresAt, documents: docs })
+      : reminderEmail({
+          name: onboarding.details?.name, link, expiresAt: onboarding.tokenExpiresAt,
+          pendingDocs: docs.filter((d) => d.required && d.status === "PENDING"),
+          rejectedDocs: docs.filter((d) => d.status === "REJECTED"),
+        });
+    const res = to ? await sendHrMail({ to, ...tpl }) : { ok: false, error: "No email address on the profile" };
+    mail = { ok: res.ok, error: res.error, to };
+    onboarding.mailLog.push({ type, to, ok: res.ok, messageId: res.messageId, error: res.error, sentBy: { name: actor.name, email: actor.email } });
+    onboarding.log.push({ action: res.ok ? "Upload link emailed" : "Upload link email failed", note: res.ok ? to : res.error, performedBy: actor });
+  } else {
+    onboarding.log.push({ action: "Upload link created (not emailed)", performedBy: actor });
+  }
+  await onboarding.save();
+  return mail;
 }

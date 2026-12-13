@@ -1,12 +1,5 @@
-import { Page, PageHeader, Panel, EmptyState } from "@/components/ui";
+import CandidatesPage from "@/components/hrAdmin/CandidatesPage";
 
-export default function Placeholder() {
-  return (
-    <Page>
-      <PageHeader title="Candidates" description="Everyone who has applied or been interviewed." />
-      <Panel>
-        <EmptyState title="This section is being set up" description="It will be available in an upcoming update." />
-      </Panel>
-    </Page>
-  );
+export default function HRAdminCandidates() {
+  return <CandidatesPage />;
 }
