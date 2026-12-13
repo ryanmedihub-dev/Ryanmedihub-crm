@@ -3,9 +3,14 @@ import Employee from "@/models/Employee";
 import { cacheInvalidate } from "@/lib/cache";
 import { HR_COMPANY } from "@/constants/hrCompany";
 import { HR_DOCUMENTS, docMeta, documentsComplete } from "@/constants/hrDocuments";
-import { sendHrMail } from "@/lib/hrMail";
-import { selectionEmail, reminderEmail } from "@/lib/hrMailTemplates";
-import { newUploadToken, uploadLink, linkExpiry } from "@/lib/onboardingToken";
+import { sendHrMail, appBaseUrl } from "@/lib/hrMail";
+import { selectionEmail, reminderEmail, docsReceivedHrEmail } from "@/lib/hrMailTemplates";
+import { newUploadToken, uploadLink, linkExpiry, hashToken } from "@/lib/onboardingToken";
+import { putFile, deleteFile, hrFolderFor } from "@/lib/storage";
+import { rateLimit } from "@/lib/rateLimit";
+import { normalizePhone } from "@/lib/phone";
+import { sniffType } from "@/lib/fileSniff";
+import Onboarding, { recomputeOnboardingStatus } from "@/models/Onboarding";
 
 export const hrActor = (session) => ({
   name: session?.user?.name || "",
@@ -119,4 +124,172 @@ export async function sendOnboardingLink(onboarding, session, { send = true } = 
   }
   await onboarding.save();
   return mail;
+}
+
+/* ── Document portal (public link) + HR uploads on behalf ─────────────────── */
+
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+export const MAX_DOC_BYTES = 4 * 1024 * 1024; // Vercel rejects bodies above ~4.5 MB
+const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "application/pdf"]);
+const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf"]);
+const TOKEN_RE = /^[A-Za-z0-9_-]{40,60}$/;
+
+/** → { onboarding } | { error: "invalid" | "expired" | "cancelled" } */
+export async function loadOnboardingByToken(token) {
+  if (!TOKEN_RE.test(String(token || ""))) return { error: "invalid" };
+  const onboarding = await Onboarding.findOne({ tokenHash: hashToken(token) });
+  if (!onboarding) return { error: "invalid" };
+  if (onboarding.status === "CANCELLED") return { error: "cancelled" };
+  if (!onboarding.tokenExpiresAt || onboarding.tokenExpiresAt < new Date()) return { error: "expired" };
+  return { onboarding };
+}
+
+const clientIp = (req) => (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+const PORTAL_LIMITS = {
+  read: [["ip", 60]],
+  upload: [["token", 40], ["ip", 80]],
+  write: [["token", 20]],
+};
+/** Fixed 10-minute windows per IP and per token. → true when allowed. */
+export async function portalRateLimit(req, token, kind) {
+  for (const [by, limit] of PORTAL_LIMITS[kind]) {
+    const id = by === "ip" ? clientIp(req) : hashToken(token).slice(0, 32);
+    const { ok } = await rateLimit(`portal:${kind}:${by}:${id}`, { limit, windowSec: 600 });
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function findDoc(onboarding, docKey) {
+  const doc = onboarding.documents.find((d) => d.key === docKey);
+  if (!doc) throw httpError(400, "This document was not requested");
+  return doc;
+}
+
+/** Validates and stores one file on one checklist item (not saved yet). */
+export async function addOnboardingFile(onboarding, { docKey, file, uploadedBy, uploadedByName }) {
+  const doc = findDoc(onboarding, docKey);
+  if (doc.status === "VERIFIED") throw httpError(409, "Already verified by HR");
+  const meta = docMeta(docKey) || { maxFiles: 1, accept: "image+pdf" };
+  if (doc.files.length >= meta.maxFiles) {
+    throw httpError(400, `You can upload at most ${meta.maxFiles} file${meta.maxFiles === 1 ? "" : "s"} for ${doc.label}. Remove one first.`);
+  }
+  if (!file || typeof file.arrayBuffer !== "function") throw httpError(400, "No file received");
+
+  const name = String(file.name || "file").slice(-120);
+  const ext = name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "";
+  if (!ALLOWED_MIME.has(file.type) || !ALLOWED_EXT.has(ext)) {
+    throw httpError(415, "Only photos (JPG, PNG, WebP) and PDF files are accepted.");
+  }
+  if (file.size > MAX_DOC_BYTES) {
+    throw httpError(413, "This file is larger than 4 MB. Please upload a smaller PDF, or a photo of the document instead.");
+  }
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const kind = sniffType(buffer);
+  if (!kind || (kind === "pdf") !== (ext === ".pdf")) {
+    throw httpError(415, "This file doesn't look like a real photo or PDF. Please choose another file.");
+  }
+  if (meta.accept === "image" && kind !== "image") throw httpError(415, `${doc.label} must be a photo, not a PDF.`);
+
+  const { url, key } = await putFile({
+    buffer,
+    filename: name,
+    mimeType: file.type,
+    folder: hrFolderFor({ onboardingId: String(onboarding._id), section: docKey }),
+  });
+  doc.files.push({ url, key, fileName: name, fileType: kind, size: buffer.length, uploadedBy, uploadedByName, uploadedAt: new Date() });
+  if (doc.status === "PENDING" || doc.status === "REJECTED") {
+    doc.status = "UPLOADED";
+    doc.rejectReason = undefined;
+  }
+  return doc;
+}
+
+/** Removes one file (not saved yet). Candidates may only remove their own uploads. */
+export async function removeOnboardingFile(onboarding, { docKey, fileId, by, allowVerified = false }) {
+  const doc = findDoc(onboarding, docKey);
+  if (doc.status === "VERIFIED" && !allowVerified) throw httpError(409, "Already verified by HR");
+  const file = doc.files.find((f) => String(f._id) === String(fileId));
+  if (!file) throw httpError(404, "File not found");
+  if (by === "CANDIDATE" && file.uploadedBy !== "CANDIDATE") throw httpError(403, "This file was added by HR and can't be removed here");
+
+  try {
+    await deleteFile(file.key ? { key: file.key } : { url: file.url });
+  } catch (err) {
+    // The record is what HR sees; a storage hiccup must not keep a removed file listed.
+    console.error("[onboarding] storage delete failed:", err?.message || err);
+  }
+  doc.files.pull(file._id);
+  if (!doc.files.length) {
+    doc.status = "PENDING";
+    doc.verifiedBy = undefined;
+    doc.verifiedAt = undefined;
+  }
+  return doc;
+}
+
+/**
+ * After any document change: recompute status, save, mirror the flag onto the employee,
+ * and the first time documents become complete, alert HR (failure only logged).
+ */
+export async function afterDocumentsChanged(onboarding, { action, performedBy }) {
+  const wasCompleteBefore = !!onboarding.docsCompletedAt;
+  recomputeOnboardingStatus(onboarding);
+  onboarding.log.push({ action, performedBy });
+
+  if (!wasCompleteBefore && onboarding.docsCompletedAt) {
+    const to = process.env.HR_NOTIFY_TO || HR_COMPANY.email;
+    const tpl = docsReceivedHrEmail({
+      name: onboarding.details?.name,
+      position: onboarding.details?.designation,
+      profileUrl: `${appBaseUrl()}/hr-admin/onboarding/${onboarding._id}`,
+    });
+    const res = await sendHrMail({ to, ...tpl });
+    onboarding.mailLog.push({ type: "DOCS_RECEIVED_HR", to, ok: res.ok, messageId: res.messageId, error: res.error });
+  }
+
+  await onboarding.save();
+  await syncEmployeeDocFlags(onboarding);
+  return onboarding;
+}
+
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+const GENDERS = ["Male", "Female", "Other"];
+const str = (v, max = 300) => String(v ?? "").trim().slice(0, max);
+
+/** Whitelisted personal details from the portal. → { personal } | { error } */
+export function cleanPersonal(body = {}) {
+  const out = {
+    fatherName: str(body.fatherName, 120),
+    currentAddress: str(body.currentAddress),
+    permanentAddress: str(body.permanentAddress),
+    gender: GENDERS.includes(body.gender) ? body.gender : "",
+    bloodGroup: BLOOD_GROUPS.includes(body.bloodGroup) ? body.bloodGroup : "",
+    emergencyContact: {
+      name: str(body.emergencyContact?.name, 120),
+      relation: str(body.emergencyContact?.relation, 60),
+      phone: normalizePhone(body.emergencyContact?.phone) || "",
+    },
+    dob: null,
+  };
+  if (body.dob) {
+    const dob = new Date(body.dob);
+    if (Number.isNaN(dob.getTime())) return { error: "Enter a valid date of birth" };
+    const age = (Date.now() - dob.getTime()) / (365.25 * 86_400_000);
+    if (age < 16 || age > 80) return { error: "Date of birth looks wrong: please check the year" };
+    out.dob = dob;
+  }
+  return { personal: out };
+}
+
+const PORTAL_ERRORS = {
+  invalid: [404, "This link isn't valid. Please check you opened the full link from your email."],
+  expired: [410, "This link has expired. Please ask HR for a new one."],
+  cancelled: [410, "This onboarding is no longer active."],
+  rate: [429, "Too many requests. Please wait a few minutes and try again."],
+};
+/** Generic portal error: never says whether a candidate exists. */
+export function portalError(state) {
+  const [status, message] = PORTAL_ERRORS[state] || PORTAL_ERRORS.invalid;
+  return Response.json({ success: false, state, message: `${message} Contact ${HR_COMPANY.email} if you need help.` }, { status });
 }

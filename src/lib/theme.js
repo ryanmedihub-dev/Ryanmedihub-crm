@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 export const THEME_KEY = "crm-theme";
 export const DEFAULT_THEME = { mode: "light" };
 
-export const themedPath = (p = "") => p !== "/";
+// The landing page and the public onboarding portal always stay light.
+export const themedPath = (p = "") => p !== "/" && !p.startsWith("/onboarding/");
 
 export function readTheme() {
   try {
