@@ -135,6 +135,11 @@ const nextConfig = {
     optimizePackageImports: ["lucide-react", "recharts"],
   },
 
+  // The offer-letter PDF reads the HR logo from public/brand at runtime.
+  outputFileTracingIncludes: {
+    "/api/hr-admin/**": ["./public/brand/**"],
+  },
+
   // Apply security headers to every route served by Next.js.
   async headers() {
     return [

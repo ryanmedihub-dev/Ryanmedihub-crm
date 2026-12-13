@@ -111,7 +111,10 @@ export async function sendOnboardingLink(onboarding, session, { send = true, mai
     const nothingUploaded = docs.every((d) => !d.files?.length);
     const type = mailType || (nothingUploaded ? "SELECTION" : "REMINDER");
     const tpl = nothingUploaded
-      ? selectionEmail({ name: onboarding.details?.name, position: onboarding.details?.designation, link, expiresAt: onboarding.tokenExpiresAt, documents: docs })
+      ? selectionEmail({
+          name: onboarding.details?.name, position: onboarding.details?.designation, link, expiresAt: onboarding.tokenExpiresAt, documents: docs,
+          variant: onboarding.source === "EXISTING_EMPLOYEE" ? "existing" : undefined,
+        })
       : reminderEmail({
           name: onboarding.details?.name, link, expiresAt: onboarding.tokenExpiresAt,
           pendingDocs: docs.filter((d) => d.required && d.status === "PENDING"),

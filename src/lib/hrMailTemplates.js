@@ -64,9 +64,10 @@ function groupedDocs(documents = []) {
   return { html: `<div style="background:${B.blueTint};border:1px solid ${B.border};border-radius:8px;padding:16px 20px;margin:0 0 20px;">${html}</div>`, text };
 }
 
-export function selectionEmail({ name, position, link, expiresAt, documents }) {
+export function selectionEmail({ name, position, link, expiresAt, documents, variant }) {
   const fn = firstName(name);
   const docs = groupedDocs(documents);
+  if (variant === "existing") return existingStaffEmail({ fn, link, expiresAt, docs });
   const pos = position ? ` for the position of <strong>${esc(position)}</strong>` : "";
   const html = layout(
     p(`Dear ${esc(fn)},`) +
@@ -92,6 +93,27 @@ Your formal offer letter will be shared once your documents are received.
 
 Questions? Write to ${HR_COMPANY.email}.${textFooter()}`;
   return { subject: `Congratulations, ${fn} — you've been selected at ${HR_COMPANY.brandName}`, html, text };
+}
+
+// Same link + list, for staff who joined before onboarding existed.
+function existingStaffEmail({ fn, link, expiresAt, docs }) {
+  const html = layout(
+    p(`Dear ${esc(fn)},`) +
+    p("We are updating our employee records. Please upload your joining documents:") +
+    docs.html +
+    button(link, "Upload your documents") +
+    muted(`This secure link is personal to you and expires on ${esc(fmtDate(expiresAt))}. Please do not share it.`) +
+    helpHtml(),
+  );
+  const text = `Dear ${fn},
+
+We are updating our employee records. Please upload your joining documents:
+${docs.text}
+
+Upload your documents: ${link}
+
+This secure link is personal to you and expires on ${fmtDate(expiresAt)}. Please do not share it.${textFooter()}`;
+  return { subject: `Please upload your joining documents — ${HR_COMPANY.brandName}`, html, text };
 }
 
 /** pendingDocs: [{ label }], rejectedDocs: [{ label, rejectReason }] */
