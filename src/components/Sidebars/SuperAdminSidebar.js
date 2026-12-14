@@ -14,6 +14,7 @@ import {
   ClipboardList,
   Settings,
   Briefcase,
+  Sparkles,
 } from "lucide-react";
 import AppSidebar from "./AppSidebar";
 
@@ -35,6 +36,7 @@ const SECTIONS = [
     title: "Management",
     items: [
       { label: "Patients", href: "/super-admin/patients", icon: HeartPulse },
+      { label: "AI Review", href: "/super-admin/ai-review", icon: Sparkles },
       { label: "Employees", href: "/super-admin/employees", icon: UsersRound },
       { label: "HR admin", href: "/hr-admin/dashboard", icon: Briefcase },
     ],

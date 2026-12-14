@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { cacheInvalidate } from "@/lib/cache";
+import { scheduleAiReview } from "@/lib/aiReview";
 
 import { COLLAB_BRANCHES } from "@/lib/branches";
 
@@ -125,6 +126,7 @@ const handler = async (req) => {
     });
 
     const savedPatient = await newPatient.save();
+    scheduleAiReview(savedPatient._id);
 
 
     const employeeUpdatePromises = [];
