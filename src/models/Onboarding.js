@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 import { ALL_BRANCHES } from "@/lib/branches";
 import { documentsComplete } from "@/constants/hrDocuments";
+// Register ref'd models so .populate("candidate"/"employee") works on a cold instance.
+import "./Interviewer";
+import "./Employee";
 
 const { ObjectId } = mongoose.Schema.Types;
 const actor = { name: String, email: String, role: String };
