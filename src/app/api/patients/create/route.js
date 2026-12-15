@@ -126,7 +126,7 @@ const handler = async (req) => {
     });
 
     const savedPatient = await newPatient.save();
-    scheduleAiReview(savedPatient._id);
+    scheduleAiReview(savedPatient);
 
 
     const employeeUpdatePromises = [];

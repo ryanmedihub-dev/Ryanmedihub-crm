@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../auth/[...nextauth]/route";
 import { cacheInvalidate } from "@/lib/cache";
-import { scheduleAiReview } from "@/lib/aiReview";
+import { closedPhotosKey, scheduleAiReview } from "@/lib/aiReview";
 
 import { COLLAB_BRANCHES } from "@/lib/branches";
 
@@ -131,6 +131,7 @@ const handler = async (req) => {
       });
     };
 
+    const reviewKeyBefore = closedPhotosKey(patient);
     updateFields(patient, data);
 
     if (patient.isModified("personal.phone")) {
@@ -146,7 +147,7 @@ const handler = async (req) => {
     });
 
     const updatedPatient = await patient.save();
-    scheduleAiReview(updatedPatient._id);
+    scheduleAiReview(updatedPatient, reviewKeyBefore);
 
     const populatedPatient = await Patient.findById(updatedPatient._id)
       .populate("personal.reference")

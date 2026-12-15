@@ -192,18 +192,29 @@ export async function collectFinished() {
   }));
 }
 
-/** Fire-and-forget after the response is sent. Never throws into the caller. */
-export function scheduleAiReview(patientId) {
-  if (!patientId || process.env.AI_REVIEW_ENABLED === "0") return;
+/** Photo-set key of a closed case, null otherwise. Take it before a save and pass it to scheduleAiReview. */
+export const closedPhotosKey = (p) => {
+  const urls = photosOf(p);
+  return p?.ops?.status === "CLOSED" && urls.length ? imagesKeyOf(urls) : null;
+};
+
+/**
+ * Auto-review after a save, only if that save closed the case or changed a closed case's photos.
+ * Other edits to an un-reviewed case never start it; that is the Start review button's job.
+ * Fire-and-forget after the response is sent. Never throws into the caller.
+ */
+export function scheduleAiReview(patient, keyBefore = null) {
+  const key = closedPhotosKey(patient);
+  if (!key || key === keyBefore || process.env.AI_REVIEW_ENABLED === "0") return;
   try {
-    after(() => reviewPatient(patientId).catch((e) => console.error("[aiReview] after:", e?.message || e)));
+    after(() => reviewPatient(patient._id).catch((e) => console.error("[aiReview] after:", e?.message || e)));
   } catch {
     /* outside a request (scripts) */
   }
 }
 
-/** Closed cases in the review window whose current photo set has no done/processing review. */
-export async function pendingPatientIds() {
+/** Closed cases in the review window, with photos, that have no review yet (newest surgery first). */
+export async function notStartedIds() {
   await connectDB();
   const [patients, reviews] = await Promise.all([
     Patient.find({
@@ -211,10 +222,8 @@ export async function pendingPatientIds() {
       "surgery.surgeryDate": { $gte: REVIEW_FROM, $lte: new Date() },
       "documents.images.0": { $exists: true },
     }).select("documents.images").sort({ "surgery.surgeryDate": -1 }).lean(),
-    PatientAiReview.find({ status: { $in: ["done", "processing"] } }).select("patient imagesKey").lean(),
+    PatientAiReview.distinct("patient"),
   ]);
-  const have = new Map(reviews.map((r) => [String(r.patient), r.imagesKey]));
-  return patients
-    .filter((p) => { const urls = photosOf(p); return urls.length && have.get(String(p._id)) !== imagesKeyOf(urls); })
-    .map((p) => p._id);
+  const have = new Set(reviews.map(String));
+  return patients.filter((p) => photosOf(p).length && !have.has(String(p._id))).map((p) => p._id);
 }

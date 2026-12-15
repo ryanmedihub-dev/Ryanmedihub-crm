@@ -5,7 +5,7 @@ import Patient from "@/models/Patient";
 import "@/models/Employee";
 import { requireSession } from "@/lib/apiGuard";
 import { cacheInvalidate } from "@/lib/cache";
-import { scheduleAiReview } from "@/lib/aiReview";
+import { closedPhotosKey, scheduleAiReview } from "@/lib/aiReview";
 
 const ALLOWED_ROLES = ["super-admin", "admin", "surgery", "owner"];
 
@@ -93,7 +93,7 @@ export async function PUT(req, { params }) {
     );
 
     await cacheInvalidate("finance", "owner", "patients");
-    scheduleAiReview(id);
+    scheduleAiReview(patient, closedPhotosKey(existingPatient));
 
     return NextResponse.json({
       success: true,

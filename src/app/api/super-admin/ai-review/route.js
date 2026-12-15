@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { requireSession } from "@/lib/apiGuard";
 import PatientAiReview from "@/models/PatientAiReview";
+import Patient from "@/models/Patient";
 import "@/models/Employee";
-import { collectFinished, pendingPatientIds, reviewPatient } from "@/lib/aiReview";
+import { collectFinished, notStartedIds, reviewPatient } from "@/lib/aiReview";
 
 export const maxDuration = 300;
 const ROLES = ["super-admin", "owner"];
-const BUDGET_MS = 200_000; // start as many jobs as fit; each just downloads photos and queues an OpenAI background job
 
 const PATIENT_FIELDS = "personal.name personal.branch documents.images surgery.surgeryDate surgery.technique surgery.graftsImplanted surgery.doctor";
 
@@ -26,22 +26,33 @@ export async function GET(req) {
   else if (rating === "processing") query.status = "processing";
   else if (rating) Object.assign(query, { status: "done", rating: Number(rating) });
 
-  const [rows, total, stats, pending] = await Promise.all([
-    PatientAiReview.find(query)
-      .sort({ updatedAt: -1 })
-      .skip((page - 1) * limit)
+  const doctor = { path: "surgery.doctor", select: "name" };
+  const skip = (page - 1) * limit;
+  const [reviews, reviewTotal, stats, waiting] = await Promise.all([
+    rating === "waiting" ? [] : PatientAiReview.find(query)
+      .sort({ updatedAt: -1, _id: 1 })
+      .skip(skip)
       .limit(limit)
-      .populate({ path: "patient", select: PATIENT_FIELDS, populate: { path: "surgery.doctor", select: "name" } })
+      .populate({ path: "patient", select: PATIENT_FIELDS, populate: doctor })
       .lean(),
-    PatientAiReview.countDocuments(query),
+    rating === "waiting" ? 0 : PatientAiReview.countDocuments(query),
     PatientAiReview.aggregate([{ $group: { _id: { $cond: [{ $eq: ["$status", "done"] }, "$rating", "$status"] }, n: { $sum: 1 } } }]),
-    pendingPatientIds(),
+    notStartedIds(),
   ]);
 
-  return NextResponse.json({ success: true, rows, total, stats, pending: pending.length });
+  // "All" lists the reviews first, then the cases nobody has started; "waiting" lists only those.
+  const listWaiting = !rating || rating === "waiting";
+  const from = Math.max(0, skip - reviewTotal);
+  const ids = listWaiting ? waiting.slice(from, from + limit - reviews.length) : [];
+  const patients = ids.length ? await Patient.find({ _id: { $in: ids } }).select(PATIENT_FIELDS).populate(doctor).lean() : [];
+  const byId = new Map(patients.map((p) => [String(p._id), p]));
+  const rows = [...reviews, ...ids.filter((id) => byId.has(String(id))).map((id) => ({ _id: `waiting-${id}`, status: "waiting", patient: byId.get(String(id)) }))];
+  const total = reviewTotal + (listWaiting ? waiting.length : 0);
+
+  return NextResponse.json({ success: true, rows, total, stats, waiting: waiting.length });
 }
 
-// { patientId } → re-run one case.  { pending: true } → start reviews for every un-reviewed case that fits the time budget.
+// { patientId } → start (or redo) the review of one case. There is deliberately no bulk start.
 export async function POST(req) {
   const { error } = await requireSession(ROLES);
   if (error) return error;
@@ -50,18 +61,6 @@ export async function POST(req) {
   if (body.patientId) {
     const r = await reviewPatient(body.patientId, { force: true });
     return NextResponse.json({ success: !r?.skipped, result: r, message: r?.skipped });
-  }
-  if (body.pending) {
-    const t0 = Date.now();
-    const ids = await pendingPatientIds();
-    let started = 0, failed = 0;
-    for (const id of ids) {
-      if (Date.now() - t0 > BUDGET_MS) break;
-      const r = await reviewPatient(id);
-      if (r?.status === "processing") started++;
-      else if (r?.status === "failed") failed++;
-    }
-    return NextResponse.json({ success: true, started, failed, left: ids.length - started - failed });
   }
   return NextResponse.json({ success: false, message: "Nothing to do" }, { status: 400 });
 }

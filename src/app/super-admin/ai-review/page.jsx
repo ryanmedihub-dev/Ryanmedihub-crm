@@ -25,6 +25,7 @@ const CONFIDENCE = {
 };
 const FILTERS = [
   { value: "", label: "All" },
+  { value: "waiting", label: "Not started" },
   { value: "5", label: "5★ Excellent" },
   { value: "4", label: "4★ Good" },
   { value: "3", label: "3★ Average" },
@@ -51,6 +52,7 @@ function Stars({ value, size = "w-4 h-4" }) {
 
 function RatingCell({ r }) {
   if (r.status === "processing") return <Badge tone="blue"><Loader2 className="w-3 h-3 animate-spin" aria-hidden /> Reviewing…</Badge>;
+  if (r.status === "waiting") return <Badge>Not started</Badge>;
   if (r.status === "failed") return <Badge tone="red">Failed</Badge>;
   const meta = RATING[r.rating];
   return (
@@ -88,12 +90,15 @@ function ReportModal({ r, onClose, onRerun, busy }) {
       footer={
         <>
           <span className="mr-auto text-xs text-gray-500">AI opinion from photos. A doctor should confirm.</span>
-          <Button size="sm" icon={RefreshCw} loading={busy} disabled={r.status === "processing"} onClick={() => onRerun(p._id)}>Review again</Button>
+          <Button size="sm" icon={RefreshCw} loading={busy} disabled={r.status === "processing"} onClick={() => onRerun(p._id)}>{r.status === "waiting" ? "Start review" : "Review again"}</Button>
           <Button size="sm" variant="primary" onClick={onClose}>Close</Button>
         </>
       }
     >
       <div className="space-y-6">
+        {r.status === "waiting" && (
+          <p className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">This case has not been reviewed yet. Click “Start review” below to begin.</p>
+        )}
         {r.status === "processing" && (
           <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
             <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden />
@@ -220,7 +225,6 @@ export default function AiReviewPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [filter, setFilter] = useState("");
-  const [running, setRunning] = useState(false);
   const [rerunId, setRerunId] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -256,25 +260,11 @@ export default function AiReviewPage() {
     return res.json();
   };
 
-  const runPending = async () => {
-    setRunning(true);
-    try {
-      const j = await post({ pending: true });
-      if (!j.success) throw new Error(j.message || "Failed");
-      toast.success(`Started ${j.started} review${j.started === 1 ? "" : "s"}${j.failed ? `, ${j.failed} failed` : ""}${j.left ? `, ${j.left} still to start, click again` : ""}. Results arrive in a few minutes.`);
-      await load();
-    } catch (e) {
-      toast.error(e.message);
-    } finally {
-      setRunning(false);
-    }
-  };
-
   const rerun = async (patientId) => {
     setRerunId(patientId);
     try {
       const j = await post({ patientId });
-      if (!j.success) throw new Error(j.message || j.result?.error || "Failed");
+      if (!j.success || j.result?.error) throw new Error(j.message || j.result?.error || "Failed");
       toast.success("Review started. Results arrive in a few minutes.");
       await load();
     } catch (e) {
@@ -288,7 +278,7 @@ export default function AiReviewPage() {
   const avg = reviewed ? [1, 2, 3, 4, 5].reduce((a, k) => a + k * (counts[k] || 0), 0) / reviewed : 0;
   const poor = (counts[1] || 0) + (counts[2] || 0);
   const open = data?.rows?.find((r) => r._id === openId);
-  const filterCount = (v) => (v === "" ? null : counts[v === "processing" || v === "failed" ? v : Number(v)] || 0);
+  const filterCount = (v) => (v === "" ? null : v === "waiting" ? data?.waiting ?? 0 : counts[v === "processing" || v === "failed" ? v : Number(v)] || 0);
 
   return (
     <div className="flex min-h-screen">
@@ -299,12 +289,9 @@ export default function AiReviewPage() {
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-gray-900">AI review</h1>
               <p className="mt-1 max-w-3xl text-sm text-gray-500">
-                The AI checks the photos of every hair transplant done from 1 Dec 2026, gives it 1 to 5 stars and lists what went wrong. Click a case to read its report.
+                The AI checks the photos of every hair transplant done from 1 Dec 2026, gives it 1 to 5 stars and lists what went wrong. New cases are checked automatically when the patient is closed with photos. For older cases, click “Start review” on the right.
               </p>
             </div>
-            <Button variant="primary" icon={Sparkles} loading={running} disabled={!data?.pending} onClick={runPending}>
-              {data?.pending ? `Review ${data.pending} new case${data.pending === 1 ? "" : "s"}` : "All cases reviewed"}
-            </Button>
           </header>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -315,7 +302,7 @@ export default function AiReviewPage() {
               hint={avg ? RATING[Math.round(avg)]?.label : null}
             />
             <StatCard label="Poor cases (1–2★)" value={poor} tone={poor ? "text-rose-700" : "text-gray-900"} hint={poor ? "Check these first" : null} />
-            <StatCard label="Waiting / reviewing now" value={data ? `${data.pending} / ${counts.processing || 0}` : "—"} hint="Reviews take a few minutes each" />
+            <StatCard label="Not started" value={data?.waiting ?? "—"} hint={inProgress ? `${counts.processing} being reviewed now` : "Start them one by one"} />
           </div>
 
           <section className="bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -342,7 +329,7 @@ export default function AiReviewPage() {
             ) : loading && !data ? (
               <div className="p-5 space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>
             ) : !data?.rows?.length ? (
-              <EmptyState icon={Sparkles} title="No reviews here yet" description={data?.pending ? "Click the “Review new cases” button above to start." : "A case appears here once it is closed and has photos."} />
+              <EmptyState icon={Sparkles} title="No reviews here yet" description="A case appears here once it is closed and has photos." />
             ) : (
               <div className={table.wrap}>
                 <table className={table.table}>
@@ -385,7 +372,13 @@ export default function AiReviewPage() {
                             )}
                           </td>
                           <td className={`${table.td} text-right`}>
-                            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setOpenId(r._id); }}>View report</Button>
+                            {r.status === "waiting" || r.status === "failed" ? (
+                              <Button size="sm" variant="primary" icon={Sparkles} loading={rerunId === p._id} disabled={!!rerunId} onClick={(e) => { e.stopPropagation(); rerun(p._id); }}>
+                                {r.status === "failed" ? "Try again" : "Start review"}
+                              </Button>
+                            ) : (
+                              <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setOpenId(r._id); }}>{r.status === "done" ? "View report" : "View"}</Button>
+                            )}
                           </td>
                         </tr>
                       );
