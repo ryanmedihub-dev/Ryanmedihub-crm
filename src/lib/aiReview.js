@@ -1,6 +1,6 @@
 // AI quality review of a closed hair-transplant case from its uploaded photos.
 // Server only. Photos (no name/phone) go to OpenAI as a *background* Responses job
-// because the pro model takes minutes; collectFinished() picks the results up
+// because a review can take minutes; collectFinished() picks the results up
 // (called whenever /super-admin/ai-review loads).
 import crypto from "crypto";
 import { after } from "next/server";
@@ -8,7 +8,7 @@ import connectDB from "@/lib/db";
 import Patient from "@/models/Patient";
 import PatientAiReview from "@/models/PatientAiReview";
 
-const MODEL = process.env.AI_REVIEW_MODEL || "gpt-5.5-pro";
+const MODEL = process.env.AI_REVIEW_MODEL || "gpt-5.5";
 const EFFORT = process.env.AI_REVIEW_EFFORT || "high";
 // Only surgeries from 1 Dec 2026 (IST) onwards are reviewed.
 export const REVIEW_FROM = new Date("2026-11-30T18:30:00.000Z");
