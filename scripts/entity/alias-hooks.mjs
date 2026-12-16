@@ -9,7 +9,7 @@ const SRC = path.join(ROOT, "src");
 const stub = (code) => ({ url: "data:text/javascript," + encodeURIComponent(code), shortCircuit: true });
 
 const STUBS = {
-  "next/headers": "export const cookies = async () => ({ get: () => globalThis.__entityCookie });",
+  "next/headers": "export const cookies = async () => ({ get: () => globalThis.__entityCookie }); export const headers = async () => new Headers();",
   "next-auth": "export default () => () => {}; export const getServerSession = async () => globalThis.__session ?? null;",
   "next-auth/next": "export const getServerSession = async () => globalThis.__session ?? null;",
   "next-auth/providers/credentials": "export default (o) => o;",

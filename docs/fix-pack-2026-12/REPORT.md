@@ -48,3 +48,64 @@ Not part of this pack and never committed by it: uncommitted work that was alrea
 - 33 patients have larger differences, probably imports. Reported only.
 
 **Needs your decision:** whether to correct those 7, and on which side. The money actually received was probably the amount with paise, so the transaction may be the wrong number, not the patient total.
+
+## Phase 2 — One implementation of create logic (issue 1)
+
+**Files:** new `src/lib/entryCore/preflight.js` (+ `.test.mjs`); `entryCore/{createRevenue,createExpense,createExpenseWithSettlement,guards}.js`; the four `src/app/api/transactions/*/create/route.js` (now adapters of 40–60 lines); `scripts/entity/alias-hooks.mjs` (its `next/headers` stub lacked `headers`, so no script could load `entityContext`); `docs/entity-separation/{QUESTIONS,COVERAGE}.md`.
+
+### Difference table (before the merge)
+
+"Core" = `entryCore` writer. `runGuards` covered part of it, for `/api/entries/create` only.
+
+**All three revenue kinds**
+
+| Check / side effect | Route | Core | Resolution |
+|---|---|---|---|
+| Session, 401 shape | yes | no | stays in each route |
+| Back-date guard | yes, first | `runGuards`, last | `preflight` |
+| Branch in `ALL_BRANCHES` → "Branch is required" | yes | **no** | `preflight` |
+| `writeDenied` / `accountDenied` | yes | `runGuards` | `preflight` |
+| Period lock, 423 | yes | `runGuards` | `preflight`, once per request |
+| "Account (received-in account) is required" | yes | **no** (entries only checked non-revenue) | `preflight` |
+| Field, patient, item, stock and external-party validation | yes | same | writer |
+| Receivable allocation / external receivable, `batchId`, pro-rata discount | yes | same | writer |
+| Stock `$inc` after the write (medicine) | yes | same | writer |
+| `patient.payments` + editor push: transplant and service yes, **medicine no** | yes | same | writer, unchanged (audit F12) |
+| Transplant bad-procedure text | "…, or Beard Transplant" | comma list | route text wins |
+
+**Expense**
+
+| Check / side effect | Route | Core | Resolution |
+|---|---|---|---|
+| Back-date guard | yes | `runGuards` | `preflight` |
+| Branch in `ALL_BRANCHES` | **no** (the model rejects it → 500) | no | left as is; see "Found" below |
+| `writeDenied` / `accountDenied` | yes | yes | both call `booksDenied`; kept in the writer for `createExpenseWithSettlement` |
+| Period lock, 423 | yes | `runGuards`; **missing** on `create-with-settlement` when no advance is applied | `preflight`; see behaviour change 2 |
+| `furtherMode` required when paying a payable in cash, giver checks, expense type, vendor lookup, payable lookup / `settlementDenied` / cancelled / overpayment, `isSettlement`, external payable, `taxDetails`, vendor pointer | yes | same | writer |
+| No-giver category list | local `NO_GIVER_CATEGORIES` | `EXPENSE_NO_GIVER_CATEGORIES` | local list deleted. **The two were identical** (same 7 values, same order) |
+| `advanceSettlementIds` | not accepted | read from the payload | now a separate argument, so a request body can't set it |
+| Runs inside a caller's DB session | no | yes | writer |
+
+### Behaviour changes
+1. When one request has **several** problems at once, a different one can be reported first. The request-level checks (branch, books, account, period lock) now run before the field checks, as the pack asks. A request with a single problem gets the same answer as before.
+2. `expense/create-with-settlement` with **no** advance selected now honours the period lock (423). Before, it could write into a closed period, while the same request with an advance could not. The fix existed in one copy only, so it was kept (rule 4).
+3. `/api/entries/create` (no UI caller) now applies the same branch and received-in-account checks as the routes.
+
+### Verification
+- **No database was used** (see Phase 0). Instead, the old and the new route handlers were run in one process over in-memory fake models, with the same requests and a frozen clock. Status, JSON, every save / create / stock update and the cache calls were compared. **135 requests, 0 differences**: each role, both books, back-dated, closed period, walk-in, external party, allocations, every payable case and every validation error. The same harness run against the pre-Phase 1 code reports 13 differences, so it does detect changes. The harness is not in the repo. Real Mongoose validation and post-save hooks were not exercised by it; every writer still saves through `Transactions.create` / `new Transactions().save()`, so the hooks are untouched.
+- Response keys, success (201):
+
+| Route | Keys |
+|---|---|
+| `transplant/create` | `success, message, data, updatedPatient` |
+| `service/create` | `message, transactions, batchId, summary, updatedPatient` |
+| `medicine/create` | `message, transactions, batchId, summary` |
+| `expense/create` | `message, transaction` |
+
+- `preflight.test.mjs` 6/6. The period lock is covered too, with its one query (`AccountPeriod.find`) replaced. Nothing skipped.
+- Build pass · check:entity pass (320 files) · 0 lint errors in `src/` and `scripts/` · tests 64, 62 pass, the same 2 HR failures.
+- Third-copy grep: `computeItemFinalAmount`, `recomputePatientPayments`, `validTransplantProcedures` and `NO_GIVER_CATEGORIES` no longer appear in any create route. `transplant/update` has its own procedure list and recompute (update logic, not in this phase).
+
+### Found, not changed
+- `payables/bulk/commit` uses `createPayable`, and `advances/[id]` uses `settleAdvanceAgainstPayable`. Neither calls the revenue or expense writers, unlike the pack's description.
+- `expense/create` with an unknown or missing branch (a user on "All" who sends none) still ends in a 500 from the model instead of a 400. One line in `preflightExpense` would fix it. Say so if you want it.

@@ -7,6 +7,7 @@ import Transactions from "@/models/Transactions";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { createExpense } from "@/lib/entryCore/createExpense";
+import { preflightExpense } from "@/lib/entryCore/preflight";
 import { settleAdvanceAgainstPayable } from "@/lib/entryCore/settleAdvanceAgainstPayable";
 import { canAccessRow, settlementDenied } from "@/lib/entityContext";
 import { CROSS_ENTITY_SETTLEMENT_ERROR, nextRow, entityOfRow } from "@/lib/entities";
@@ -21,6 +22,8 @@ export async function createExpenseWithSettlement({ payload, session: authSessio
   
   
   if (allocations.length === 0) {
+    const denied = await preflightExpense({ session: authSession, payload });
+    if (denied) return denied;
     const r = await createExpense({ payload, session: authSession });
     if (r.error) return r;
     return { data: { transaction: r.data, settlements: [], payable: null }, status: r.status || 201 };
@@ -115,9 +118,10 @@ export async function createExpenseWithSettlement({ payload, session: authSessio
       let transaction = null;
       if (netAmount > 0) {
         const res = await createExpense({
-          payload: { ...payload, amount: netAmount, advanceSettlementIds: settled.map((s) => s.settlementId) },
+          payload: { ...payload, amount: netAmount },
           session: authSession,
           dbSession,
+          advanceSettlementIds: settled.map((s) => s.settlementId),
         });
         if (res.error) {
           const e = new Error(res.error);

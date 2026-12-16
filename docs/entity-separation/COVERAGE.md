@@ -12,8 +12,9 @@ Checks: `node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts
 
 | File | Guarded how |
 |---|---|
-| `lib/entryCore/guards.js` → `runGuards` (`/api/entries/create`) | `writeDenied` on `draft.branch \|\| session branch`. Every `collab.*` type is checked as a collab city (Ryan), so La Dolce gets 403. |
-| `lib/entryCore/createExpense.js` | `writeDenied` on the branch. With `payableId`, `settlementDenied` against the payable. |
+| `lib/entryCore/preflight.js` | The shared request checks: `booksDenied` (`writeDenied` 403, `accountDenied` 400), branch, back-date, period lock. Run by the four `transactions/*/create` routes, `runGuards` and `createExpenseWithSettlement`. |
+| `lib/entryCore/guards.js` → `runGuards` (`/api/entries/create`) | Via `preflight.js`. Transaction types run the same preflight as the create routes; other types check `draft.branch \|\| session branch`. Every `collab.*` type is checked as a collab city (Ryan), so La Dolce gets 403. |
+| `lib/entryCore/createExpense.js` | `booksDenied` (`preflight.js`) on the branch and account. With `payableId`, `settlementDenied` against the payable. |
 | `lib/entryCore/createExpenseWithSettlement.js` | `settlementDenied` against the payable. Every advance must be visible (404) and in the payable's books (400). |
 | `lib/entryCore/settleAdvanceAgainstPayable.js` | Advance visible (404). `settlementDenied` payable ↔ advance. `unsettle…` is guarded by its routes. |
 | `lib/entryCore/settleReceivable.js` | `settlementDenied` receivable ↔ receipt branch. |
@@ -29,10 +30,10 @@ Checks: `node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts
 
 | Route | Guarded how |
 |---|---|
-| `transactions/transplant/create` | `writeDenied(resolvedBranch)` 403; allocation same-books |
-| `transactions/service/create` | same |
-| `transactions/medicine/create` | same |
-| `transactions/expense/create` | `writeDenied` 403; `payableId` → `settlementDenied` |
+| `transactions/transplant/create` | Adapter: `preflightRevenue` (`writeDenied` 403, `accountDenied` 400), then `createTransplant`; allocation same-books |
+| `transactions/service/create` | same, then `createService` |
+| `transactions/medicine/create` | same, then `createMedicine` |
+| `transactions/expense/create` | Adapter: `preflightExpense` 403 / 400, then `createExpense`; `payableId` → `settlementDenied` |
 | `transactions/expense/create-with-settlement` | via `createExpenseWithSettlement` / `createExpense` |
 | `transactions/{transplant,service,medicine,expense}/update` | existing doc `canAccessBranch` → 404; `writeDenied(newBranch \|\| existing.branch)` → 403; service / medicine `receivableId` relink → `settlementDenied` |
 | `transactions/{transplant,service,medicine,expense}/delete` | `canAccessBranch` → 404 (medicine batch: every txn in the batch); cascade check with session |
@@ -78,7 +79,8 @@ Checks: `node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts
 | `whatsapp/webhook` | No user session: approval comes from the env-configured `ADMIN_WHATSAPP_NUMBERS`. It only flips `approvalStatus` on an existing pending expense. See Q5. |
 | `employees/[id]/incentives`, `stocks/audit`, `admin/reports` | Read-only (Phase 3). Phase 0 marked them "Both" by grep, but they don't write finance docs. |
 | `owner/marketing/campaign-leads/*` | `UploadBatch` here is a lead-import log, not finance. |
-| `lib/entryCore/createRevenue/createAdvance/createBorrowing/createReceivable/createSuspense/createCollab*` | Only reached through `runGuards` (`/api/entries/create`); the legacy routes have their own guards above. |
+| `lib/entryCore/createRevenue` | Reached through the `transactions/{transplant,service,medicine}/create` routes and `runGuards`, which both run `preflight.js` first. |
+| `lib/entryCore/createAdvance/createBorrowing/createReceivable/createSuspense/createCollab*` | Only reached through `runGuards` (`/api/entries/create`); the legacy routes have their own guards above. |
 | `lib/muskanCommission.js`, `lib/externalPartyDerivation.js`, `lib/reverseTransaction.js` | Derived documents copy the triggering transaction's branch, so they're always in the same books as a write that was already guarded. |
 
 

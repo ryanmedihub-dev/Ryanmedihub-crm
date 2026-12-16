@@ -1,29 +1,28 @@
 
 
-import mongoose from "mongoose";
 import Transactions from "@/models/Transactions";
 import Vendor from "@/models/Vendor";
 import Payable from "@/models/Payable";
 import { withExternalPartyLink, createExternalPayable, validateExternalParty } from "@/lib/externalPartyDerivation";
 import { expenseTypesSync, nonCashMethodsSync } from "@/lib/masterData";
-import { EXPENSE_NO_GIVER_CATEGORIES } from "@/lib/entryEngine/derive";
-import { accountDenied, settlementDenied, writeDenied } from "@/lib/entityContext";
+import { expenseNeedsGiver } from "@/lib/entryEngine/derive";
+import { settlementDenied } from "@/lib/entityContext";
+import { booksDenied } from "@/lib/entryCore/preflight";
 
-export async function createExpense({ payload, session: authSession, dbSession = null }) {
+// advanceSettlementIds comes from createExpenseWithSettlement only, never from a request body.
+export async function createExpense({ payload, session: authSession, dbSession = null, advanceSettlementIds = [] }) {
   const {
     expenseCategory, expenseType, expenseGiver, amount, method, paymentId, branch, date, remarks,
     patientId, commissionReceiver, payableId, allowOverpayment, receipts, furtherMode, receiptMode,
-    externalParty, taxDetails, advanceSettlementIds,
+    externalParty, taxDetails,
   } = payload;
 
   if (!expenseCategory || !amount) return { error: "Missing required fields", status: 400 };
 
   // payableId: a payment against a legacy (pre-cutover) Mumbai payable is Ryan's (entities.js).
   const entryRow = { branch: branch || authSession.user.branch, date: date ? new Date(date) : new Date(), payableId };
-  const entityError = writeDenied(authSession, entryRow);
-  if (entityError) return { error: entityError, status: 403 };
-  const accountError = accountDenied(furtherMode, entryRow);
-  if (accountError) return { error: accountError, status: 400 };
+  const denied = booksDenied(authSession, entryRow, furtherMode);
+  if (denied) return denied;
 
   
   
@@ -36,7 +35,7 @@ export async function createExpense({ payload, session: authSession, dbSession =
     return { error: "furtherMode is required — name the account this payment left from", status: 400 };
   }
 
-  const needsGiver = !EXPENSE_NO_GIVER_CATEGORIES.includes(expenseCategory);
+  const needsGiver = expenseNeedsGiver(expenseCategory);
   if (needsGiver && !expenseGiver) return { error: "Missing required fields", status: 400 };
 
   if (expenseTypesSync(expenseCategory).length > 0 && !expenseType) {
@@ -108,9 +107,7 @@ export async function createExpense({ payload, session: authSession, dbSession =
     furtherMode: furtherMode || "", receiptMode: receiptMode || "",
     isSettlement: payableDoc ? payableDoc.costAlreadyRecognised === true : false,
     taxDetails: taxDetails || undefined,
-    ...(Array.isArray(advanceSettlementIds) && advanceSettlementIds.length
-      ? { advanceSettlementIds }
-      : {}),
+    ...(advanceSettlementIds.length ? { advanceSettlementIds } : {}),
     vendor: expenseGiver?.type === "VENDOR" ? expenseGiver.vendorId : null,
     approvalStatus: "APPROVED",
     createdBy: { name: authSession.user.name, email: authSession.user.email, branch: authSession.user.branch, date: new Date() },

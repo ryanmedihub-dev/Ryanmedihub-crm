@@ -25,6 +25,8 @@ Approvers are the numbers in `ADMIN_WHATSAPP_NUMBERS`, with no user record. Any 
 **Q6. The pack says `payables/bulk/commit`, `advances/[id]` and `transactions/expense/create-with-settlement` go through `runGuards`. They don't.**
 They import `entryCore` modules directly, and `/api/entries/create` (the only `runGuards` caller) has no UI caller. The entity checks were put inside those `entryCore` modules and the routes themselves (see `COVERAGE.md`), so the effect is the same.
 
+*Update (fix pack 2026-12, phase 2):* the request-level checks now live once, in `lib/entryCore/preflight.js`. The four `transactions/*/create` routes are thin adapters: preflight → `entryCore` writer. `runGuards` and `createExpenseWithSettlement` use the same preflight. `payables/bulk/commit` and `advances/[id]` still call their modules directly, as described above.
+
 **Q7. Transaction update / delete routes still have no role check.** Any logged-in user can edit or delete any transaction of their own books by id; they now get 404 for the other books. Phase 0 flagged this as pre-existing. Adding role gates would change permissions, which the pack forbids, so it's left as is.
 
 

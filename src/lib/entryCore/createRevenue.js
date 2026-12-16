@@ -1,7 +1,7 @@
 
 
 import mongoose from "mongoose";
-// entity: exempt — only reached through runGuards; receivable allocation is scoped via receivableAllocation's branch arg
+// entity: exempt — every caller runs lib/entryCore/preflight.js first (create routes, runGuards); receivable allocation is scoped via receivableAllocation's branch arg
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
 import Stock from "@/models/Stock";
@@ -63,7 +63,7 @@ export async function createTransplant({ payload, session: authSession }) {
   if (txnAmount === null) return { error: "Amount must be positive", status: 400 };
   const validProcedures = ["Sapphire FUE", "DHI", "Turkish DHI", "Beard Transplant"];
   if (!validProcedures.includes(procedure)) {
-    return { error: `Invalid procedure for transplant transaction. Must be one of: ${validProcedures.join(", ")}`, status: 400 };
+    return { error: "Invalid procedure for transplant transaction. Must be one of: Sapphire FUE, DHI, Turkish DHI, or Beard Transplant", status: 400 };
   }
   if (!mongoose.Types.ObjectId.isValid(patientId)) return { error: "Invalid patient ID", status: 400 };
   const patientExists = await Patient.findById(patientId);
