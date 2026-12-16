@@ -229,3 +229,10 @@ Comma-separated, same format as today. Not added to `.env` or `.env.example`.
 Only two differences: the sidebar, and the branch list in two dropdowns (patient branch and payment rows). Both are props. The hard-coded lists held the same cities in the same order as `MAIN_BRANCHES` / `COLLAB_BRANCHES`, so those constants are used now. **No behaviour change.**
 
 **Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
+
+### 5e — `add-patient`: reception, collab
+**Files:** new `src/components/patients/AddPatientPage.jsx`; two wrappers. Surgery's form is a different, shorter one and stays separate.
+
+Two differences, both props: the sidebar and the branch list (same cities, same order as the constants). **No behaviour change.**
+
+**Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
