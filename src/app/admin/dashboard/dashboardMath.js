@@ -1,4 +1,4 @@
-import { toISTDateKey } from "@/lib/owner/dates";
+import { toISTDateKey } from "@/lib/dates";
 
 export const LOAN_ACCOUNTS = ["Bajaj Loan", "Fibe Loan"];
 

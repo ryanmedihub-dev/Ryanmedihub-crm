@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const FINANCE = /(?:from|import)\s+["'][^"']*(?:models\/(?:Transactions|Payable|Receivable|Advance|Borrowing|AccountTransfer|SuspenseEntry|AccountPeriod|CollabCase|CollabSettlement|BankRoutingRule)|lib\/(?:payableAggregation|receivableAggregation|receivableAllocation|prpSessions|accountBalances|accountRollup|cashFlowAggregation|accountPeriods|periodLock|entryCore|owner\/metrics\/finance|ai\/features\/finance))(?:\.js)?["'/]/;
+const FINANCE = /(?:from|import)\s+["'][^"']*(?:models\/(?:Transactions|Payable|Receivable|Advance|Borrowing|AccountTransfer|SuspenseEntry|AccountPeriod|CollabCase|CollabSettlement|BankRoutingRule)|lib\/(?:payableAggregation|receivableAggregation|receivableAllocation|prpSessions|accountBalances|accountRollup|cashFlowAggregation|accountPeriods|periodLock|entryCore|financeMetrics))(?:\.js)?["'/]/;
 // Covered = filters through the entity helpers, threads an entity option into a lib, or is exempt.
 const COVERED = /(?:from|import)\s+["'][^"']*lib\/(?:entities|entityContext)(?:\.js)?["']|\{ finance: true \}|entity = "ALL"|ctx\.entity|\/\/ entity: exempt —/;
 

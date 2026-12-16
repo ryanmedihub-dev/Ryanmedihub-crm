@@ -8,7 +8,7 @@ import { CalendarCheck, Mail, Loader2 } from "lucide-react";
 import CashReconciliation from "@/components/finance/CashReconciliation";
 import { useToast } from "@/components/Toast";
 import { exportLedgerPage } from "@/lib/finance/ledgerExport";
-import { toISTDateKey } from "@/lib/owner/dates";
+import { toISTDateKey } from "@/lib/dates";
 
 const COMPANIES = [
   { value: "RYAN", label: ENTITIES.RYAN.label },

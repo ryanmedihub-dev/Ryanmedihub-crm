@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Patient from "@/models/Patient";
 import { requireSession, resolveBranchScope } from "@/lib/apiGuard";
-import { todayISTKey } from "@/lib/owner/dates";
+import { todayISTKey } from "@/lib/dates";
 
 const ALLOWED_ROLES = ["super-admin", "admin", "surgery", "owner"];
 

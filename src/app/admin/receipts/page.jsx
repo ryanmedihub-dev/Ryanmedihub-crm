@@ -10,7 +10,7 @@ import { exportWorkbook, filterProvenanceRows } from "@/lib/exportToExcel";
 import { receiptPaymentHeadSheets } from "@/lib/finance/headedExport";
 import FinancingTransactions from "@/components/finance/FinancingTransactions";
 import SmartSelect from "@/components/ui/SmartSelect";
-import { todayISTKey } from "@/lib/owner/dates";
+import { todayISTKey } from "@/lib/dates";
 
 // IST calendar days (toISOString() gave the UTC day: the month start came out as the 30th/31st).
 const todayStr = () => todayISTKey();

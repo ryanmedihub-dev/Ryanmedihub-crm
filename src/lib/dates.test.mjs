@@ -1,4 +1,4 @@
-// node --test src/lib/owner/dates.test.mjs
+// node --test src/lib/dates.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { istDayEdge, istPeriodBounds, toISTDateKey } from "./dates.js";

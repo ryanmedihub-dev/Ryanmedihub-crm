@@ -2,7 +2,7 @@ import Transactions from "@/models/Transactions";
 import { accountsSync, unsettledMethodsSync } from "@/lib/masterData";
 import { buildBalanceMatch } from "@/lib/accountBalances";
 import { expenseMatch } from "@/lib/transactionFilters";
-import { istDayBucket, periodBounds } from "@/lib/owner/dates";
+import { istDayBucket, periodBounds } from "@/lib/dates";
 import { mergeBranchFilter } from "@/lib/entities";
 
 const round2 = (n) => Math.round((n || 0) * 100) / 100;

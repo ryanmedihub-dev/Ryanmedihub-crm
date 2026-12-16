@@ -1,16 +1,19 @@
 // Shared by phase3-baseline.mjs and verify-separation.mjs: load the finance libs from a source
 // tree (ours, or a git worktree of an older commit) and measure the headline figures for one
 // entity (RYAN | LADOLCE | ALL) over one date range. Read-only.
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export async function loadLibs(root) {
   const lib = (p) => import(pathToFileURL(path.join(root, "src", p)).href);
+  // Older commits keep this file under lib/owner/.
+  const finance = fs.existsSync(path.join(root, "src/lib/financeMetrics.js")) ? "lib/financeMetrics.js" : "lib/owner/metrics/finance.js";
   const [tx, pay, rec, adv, bor, rollup, payAgg, recAgg, cf, fin, md] = await Promise.all([
     lib("models/Transactions.js"), lib("models/Payable.js"), lib("models/Receivable.js"),
     lib("models/Advance.js"), lib("models/Borrowing.js"),
     lib("lib/accountRollup.js"), lib("lib/payableAggregation.js"), lib("lib/receivableAggregation.js"),
-    lib("lib/cashFlowAggregation.js"), lib("lib/owner/metrics/finance.js"), lib("lib/masterData/index.js"),
+    lib("lib/cashFlowAggregation.js"), lib(finance), lib("lib/masterData/index.js"),
   ]);
   if (md.warmup) await md.warmup();
   return {

@@ -8,7 +8,7 @@ import { SETTLEMENT_EXCLUSION } from "@/constants/bankRouting";
 import { unsettledMethodsSync } from "@/lib/masterData";
 import { cacheKey, cached } from "@/lib/cache";
 import { requireAdmin } from "@/lib/apiGuard";
-import { todayISTKey } from "@/lib/owner/dates";
+import { todayISTKey } from "@/lib/dates";
 
 const VALID_BRANCHES = ["All", ...ALL_BRANCHES];
 
