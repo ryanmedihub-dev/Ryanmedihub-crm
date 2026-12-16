@@ -14,6 +14,7 @@ import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import { Badge, EmptyState, ErrorState, Panel, Skeleton, table } from "@/components/ui";
 import { AGEING_BUCKETS } from "@/lib/ageing";
+import { SINGLE_DAY_NOTE } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent } from "@/lib/owner/format";
 import { autoGroup } from "@/lib/owner/periods";
 
@@ -53,12 +54,19 @@ function Summary({ filters, go }) {
     <>
       <div className="mb-3 flex justify-end"><Updated meta={k.meta} onRefresh={k.refresh} busy={k.refreshing} /></div>
       {k.error && <ErrorState className="mb-4" description={k.error.message} onRetry={k.refresh} />}
-      <KpiGrid className="mb-4">
-        <KpiCard label="Money earned" info="Payments received from patients and others in the period (the Sales page figure, same as cash-flow receipts)." format="money" value={d?.revenue} previous={prev?.revenue} loading={k.isLoading} />
-        <KpiCard label="Money spent" info="Payments made in the period (cash-flow payments: expenses, salaries, rent… as paid)." format="money" goodWhen="down" value={d?.spent} previous={prev?.spent} loading={k.isLoading} />
-        <KpiCard label="Profit" info="Money earned − money spent in the period (cash basis). The books' P&L also counts bills raised but not yet paid: see Profit & Loss." format="money" value={d?.profit} previous={prev?.profit} loading={k.isLoading}
-          note={d ? `Books (P&L): ${rupees(d.books.profit)}` : undefined} />
-        <KpiCard label="Margin" info="Profit ÷ money earned." format="percent" value={d?.margin} previous={prev?.margin} loading={k.isLoading} />
+      <KpiGrid className="mb-3">
+        <KpiCard definitionId="income" format="money" value={d?.income} previous={prev?.income} loading={k.isLoading} />
+        <KpiCard definitionId="expensesBooks" format="money" goodWhen="down" value={d?.expenses} previous={prev?.expenses} loading={k.isLoading} />
+        <KpiCard definitionId="profit" format="money" value={d?.profit} previous={prev?.profit} loading={k.isLoading} note={filters.from === filters.to ? SINGLE_DAY_NOTE : undefined} />
+        <KpiCard definitionId="margin" format="percent" value={d?.margin} previous={prev?.margin} loading={k.isLoading} />
+      </KpiGrid>
+      <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">Cash in hand view</h3>
+      <div className="mb-4 grid grid-cols-3 gap-3 sm:gap-4">
+        <KpiCard small definitionId="moneyIn" format="money" value={d?.cash.moneyIn} previous={prev?.cash.moneyIn} loading={k.isLoading} note={d?.throughFinance ? `+ ${rupees(d.throughFinance)} through Bajaj/Fibe` : undefined} />
+        <KpiCard small definitionId="moneyOut" format="money" goodWhen="down" value={d?.cash.moneyOut} previous={prev?.cash.moneyOut} loading={k.isLoading} />
+        <KpiCard small definitionId="cashProfit" format="money" value={d?.cash.cashProfit} previous={prev?.cash.cashProfit} loading={k.isLoading} />
+      </div>
+      <KpiGrid className="mb-4 lg:grid-cols-3">
         <KpiCard label="Cash & bank now" info="Balance of all cash and bank accounts right now. Bajaj / Fibe loan accounts are not included." format="money" value={d?.cashBank} loading={k.isLoading} />
         <KpiCard label="Owed to us" info="Receivables: amounts patients, collab clinics or others still owe us, now." format="money" value={d?.receivablesPending} loading={k.isLoading} />
         <KpiCard label="We owe" info="Payables: salaries, rent, vendors and others we still have to pay, now." format="money" goodWhen="down" value={d?.payablesPending} loading={k.isLoading} />
@@ -258,7 +266,7 @@ function Advances({ filters }) {
 
 function Compare({ filters }) {
   const s = useOwnerData("/api/owner/finance/books-compare", filters);
-  const ROWS = [["Money earned", "revenue"], ["Money spent", "spent"], ["Profit", "profit"], ["Margin", "margin", "percent"], ["Profit in the books (P&L)", (d) => d.books.profit], ["Cash & bank now", "cashBank"], ["Owed to us", "receivablesPending"], ["We owe", "payablesPending"]];
+  const ROWS = [["Income (books)", "income"], ["Expenses (books)", "expenses"], ["Profit (books)", "profit"], ["Margin", "margin", "percent"], ["Money earned", "revenue"], ["Cash profit", (d) => d.cash.cashProfit], ["Cash & bank now", "cashBank"], ["Owed to us", "receivablesPending"], ["We owe", "payablesPending"]];
   return (
     <Loading state={s}>
       {(c) => c.note ? <Panel><EmptyState title={c.note} className="py-6" /></Panel> : (

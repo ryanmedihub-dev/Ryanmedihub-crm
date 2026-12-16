@@ -49,7 +49,7 @@ const QUESTIONS = [
   { q: "How many new candidates came in this month?", expect: async () => (await m("hr.kpis", P("thisMonth"))).candidates },
   { q: "Delhi branch revenue this month", expect: async () => (await m("sales.kpis", P("thisMonth", "Delhi"))).revenue },
   { q: "Noida ki last 7 din ki sales", expect: async () => (await m("sales.kpis", P("last7", "Noida"))).revenue },
-  { q: "Profit this month?", expect: async () => { const k = await m("finance.kpis", P("thisMonth")); return [k.profit, k.books.profit]; } },
+  { q: "Profit this month?", expect: async () => { const k = await m("finance.kpis", P("thisMonth")); return k.profit; } }, // profit (books) only (Fixes 01)
   { q: "How many PRP sessions this month?", expect: async () => { const s = (await m("surgery.prpSessions", P("thisMonth"))).summary; return [s.total, s.byType.PRP.paid + s.byType.PRP.unpaid]; } },
   { q: "Is mahine ka conversion rate kya hai?", expect: async () => (await m("patients.funnel", P("thisMonth"))).convertedRate },
   { q: "Kitna paisa lena baaki hai (receivables)?", expect: async () => (await m("finance.kpis", P("thisMonth"))).receivablesPending },

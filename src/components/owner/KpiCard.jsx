@@ -8,8 +8,9 @@ import { changePercent, compactMoney, formatValue, wholeRupees } from "@/lib/own
 import InfoTip from "./InfoTip";
 
 // One figure. previous: the same figure for the period before (omit to hide the change).
-// goodWhen "down" is for costs and dues: falling is green.
-export default function KpiCard({ label, value, format = "count", previous, goodWhen = "up", definitionId, info, href, loading, note }) {
+// goodWhen "down" is for costs and dues: falling is green. small: a secondary figure (smaller number).
+// note: a line under the figure; an array gives one line each.
+export default function KpiCard({ label, value, format = "count", previous, goodWhen = "up", definitionId, info, href, loading, note, small }) {
   const name = label || DEFINITIONS[definitionId]?.label;
   const change = changePercent(value, previous);
   const good = change > 0 === (goodWhen === "up");
@@ -26,7 +27,7 @@ export default function KpiCard({ label, value, format = "count", previous, good
         <><Skeleton className="mt-2 h-7 w-28" /><Skeleton className="mt-2.5 h-3.5 w-20" /></>
       ) : (
         <>
-          <p className="mt-1.5 text-lg sm:text-[22px] font-semibold leading-8 tracking-tight text-gray-900 tabular-nums break-words">{formatValue(wholeRupees(value, format), format)}</p>
+          <p className={`mt-1.5 ${small ? "text-base leading-7 sm:text-lg" : "text-lg leading-8 sm:text-[22px]"} font-semibold tracking-tight text-gray-900 tabular-nums break-words`}>{formatValue(wholeRupees(value, format), format)}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-5 text-gray-500 tabular-nums">
             {compact && <span>{compact}</span>}
             {change !== null && change !== 0 && (
@@ -37,7 +38,7 @@ export default function KpiCard({ label, value, format = "count", previous, good
             )}
             {previous !== undefined && change === 0 && <span>No change</span>}
             {previous === 0 && value > 0 && <span>Nothing in the period before</span>}
-            {note && <span>{note}</span>}
+            {[].concat(note || []).map((n, i) => <span key={i} className={i > 0 ? "basis-full" : undefined}>{n}</span>)}
           </p>
         </>
       )}

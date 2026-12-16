@@ -6,6 +6,7 @@ import { IST_TZ, istDayBucket, todayISTKey } from "@/lib/dates";
 import { escapeRegex } from "@/lib/escapeRegex";
 import { methodLabelsSync, nonCashMethodsSync } from "@/lib/masterData";
 import { normalizePhone } from "@/lib/phone";
+import { DEFINITIONS, DIRECT_KEY, FINANCED_METHODS, isDirectClinic } from "@/lib/owner/definitions";
 import { formatBucket } from "@/lib/owner/format";
 import { revenueTxnMatch, txnMatch, withBooks } from "@/lib/owner/matches";
 import { foldMerged } from "@/lib/owner/merged";
@@ -25,13 +26,14 @@ const objectId = (v, name) => {
 const ofCategory = (c) => ({ $sum: { $cond: [{ $eq: ["$transactionCategory", c] }, "$amount", 0] } });
 const sums = () => ({
   revenue: { $sum: "$amount" },
-  cashCollected: { $sum: { $cond: [{ $in: ["$method", nonCashMethodsSync()] }, 0, "$amount"] } },
+  cashCollected: { $sum: { $cond: [{ $in: ["$method", [...nonCashMethodsSync(), ...FINANCED_METHODS]] }, 0, "$amount"] } },
+  throughFinance: { $sum: { $cond: [{ $in: ["$method", FINANCED_METHODS] }, "$amount", 0] } },
   payments: { $sum: 1 },
   transplant: ofCategory("TRANSPLANT"),
   service: ofCategory("SERVICE"),
   medicine: ofCategory("MEDICINE"),
 });
-const SUM_KEYS = ["revenue", "cashCollected", "payments", "transplant", "service", "medicine"];
+const SUM_KEYS = ["revenue", "cashCollected", "throughFinance", "payments", "transplant", "service", "medicine"];
 const PATIENTS = { $addToSet: "$patient" };
 const countIds = (list) => (list || []).filter(Boolean).length;
 
@@ -52,7 +54,7 @@ export async function salesMatch(p, entity) {
       const inPeriod = await Transactions.distinct("patient", { ...match, patient: { $ne: null } });
       and.push({ $or: [{ patient: null }, { patient: { $in: await Patient.distinct("_id", { _id: { $in: inPeriod }, [field]: null }) } }] });
     } else {
-      objectId(p[key], key);
+      if (p[key] !== DIRECT_KEY) objectId(p[key], key);
       and.push({ patient: { $in: await Patient.distinct("_id", { [field]: { $in: await employeeIds(p[key]) } }) } });
     }
   }
@@ -81,6 +83,7 @@ export async function kpisFor(params, ctx) {
   return {
     revenue: money(r?.revenue),
     cashCollected: money(r?.cashCollected),
+    throughFinance: money(r?.throughFinance),
     payments: r?.payments || 0,
     payingPatients,
     avgPerPayingPatient: payingPatients ? money(r.registered / payingPatients) : 0,
@@ -139,7 +142,11 @@ export async function leaderboard({ role = "agent", ...p }, ctx) {
     },
   ]);
   const rest = found.find((r) => !r._id);
-  const rows = foldMerged(found.filter((r) => r._id).map((r) => ({ ...r, employeeId: r._id })), await mergedMap(), "employeeId", [...SUM_KEYS, "patients"]);
+  const all = foldMerged(found.filter((r) => r._id).map((r) => ({ ...r, employeeId: r._id })), await mergedMap(), "employeeId", [...SUM_KEYS, "patients"]);
+  // Direct-clinic patients (no agent) are their own bucket, never ranked as an agent.
+  const direct = role === "agent" ? all.filter((r) => isDirectClinic(r.employeeId)) : [];
+  const rows = all.filter((r) => !direct.includes(r));
+  const directSum = Object.fromEntries([...SUM_KEYS, "patients"].map((k) => [k, direct.reduce((t, r) => t + (r[k] || 0), 0)]));
   const people = await employeeLookup(rows.map((r) => r.employeeId));
   return {
     rows: rows
@@ -149,7 +156,8 @@ export async function leaderboard({ role = "agent", ...p }, ctx) {
         return { employeeId: key, name: label, empCode: e.code, role: e.role, branch: e.branch, active: e.active, ...figures, payingPatients: patients };
       })
       .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name)),
-    unattributed: row(rest || {}, NONE, "Unattributed"),
+    direct: row(directSum, DIRECT_KEY, DEFINITIONS.directClinic.label),
+    unattributed: row(rest || {}, NONE, DEFINITIONS.unattributed.label),
   };
 }
 
@@ -217,7 +225,7 @@ export const SALES_METRICS = [
     id: "sales.byGroup",
     department: "sales",
     title: "Sales by day, branch, procedure, method, agent…",
-    description: "Money earned in a period split by one thing: day, week, month, branch, category, procedure, payment method, account, agent or counsellor; optionally only for one agent, counsellor, procedure, etc. Agents and counsellors get the payments of their patients made in this period, whenever the patient first came; payments without one are in `unattributed`.",
+    description: "Money earned in a period split by one thing: day, week, month, branch, category, procedure, payment method, account, agent or counsellor; optionally only for one agent, counsellor, procedure, etc. Agents and counsellors get the payments of their patients made in this period, whenever the patient first came; payments without one are in `unattributed`. Patients of the direct-clinic record (came straight to the clinic, no agent) are in `direct` (\"Direct clinic patients\"), not ranked as an agent. Agents + direct + unattributed = all money earned.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, groupBy: { type: "string", enum: [...Object.keys(BUCKETS), ...Object.keys(FIELDS), "agent", "counsellor"] }, ...FILTER_PROPS, ...LIMIT }, ["from", "to", "groupBy"]),
     ai: true,
     maxRows: 400, // a year of days
@@ -226,9 +234,9 @@ export const SALES_METRICS = [
         const rows = await groupRows(p, ctx);
         return { rows, totals: totalsOf(rows) };
       }
-      const { rows, unattributed } = await leaderboard({ ...p, role: p.groupBy }, ctx);
+      const { rows, direct, unattributed } = await leaderboard({ ...p, role: p.groupBy }, ctx);
       const out = rows.map(({ employeeId, name, payingPatients, ...r }) => ({ key: employeeId, label: name, patients: payingPatients, ...r }));
-      return { rows: out, unattributed, totals: totalsOf([...out, unattributed]) };
+      return { rows: out, direct, unattributed, totals: totalsOf([...out, direct, unattributed]) };
     },
   },
   {
@@ -254,7 +262,7 @@ export const SALES_METRICS = [
     id: "sales.agentLeaderboard",
     department: "sales",
     title: "Agents and counsellors by sales",
-    description: "Who brought in the most money: payments made in the period by each agent's (or counsellor's) patients, whenever the patient first came, split into transplant, services and medicine. Payments without an agent are in `unattributed`.",
+    description: "Who brought in the most money: payments made in the period by each agent's (or counsellor's) patients, whenever the patient first came, split into transplant, services and medicine. Payments without an agent are in `unattributed`. Patients of the direct-clinic record (came straight to the clinic, no agent) are in `direct` (\"Direct clinic patients\"), not ranked as an agent. Agents + direct + unattributed = all money earned. cashCollected leaves out Bajaj/Fibe loan payments (throughFinance).",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...ROLE_PROP, ...LIMIT }),
     ai: true,
     run: ({ limit, ...p }, ctx) => leaderboard(p, ctx),

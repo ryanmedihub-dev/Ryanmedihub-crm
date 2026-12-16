@@ -40,13 +40,14 @@ export const SALES_DATASETS = [
     id: "sales.daily",
     department: "sales",
     title: "Sales day by day",
-    description: "One row per day: money earned and received, number of payments, and the split by category.",
+    description: "One row per day: money earned, cash collected (without Bajaj/Fibe loans), paid through Bajaj/Fibe, number of payments, and the split by category.",
     filters: ["period:date", "branch"],
     columns: [
       { key: "key", label: "Date" },
       { key: "label", label: "Day" },
       { key: "revenue", label: "Money earned", type: "money" },
       { key: "cashCollected", label: "Cash collected", type: "money" },
+      { key: "throughFinance", label: "Through Bajaj/Fibe", type: "money" },
       { key: "payments", label: "Payments", type: "number" },
       ...SPLIT,
     ],
@@ -70,8 +71,8 @@ export const SALES_DATASETS = [
     ],
     maxRows: 5000,
     query: async ({ from, to, branch, role }, ctx) => {
-      const { rows, unattributed } = await leaderboard({ from, to, branch, role: role === "counsellor" ? role : "agent" }, ctx);
-      return unattributed.payments ? [...rows, { ...unattributed, name: "Unattributed", payingPatients: unattributed.patients }] : rows;
+      const { rows, direct, unattributed } = await leaderboard({ from, to, branch, role: role === "counsellor" ? role : "agent" }, ctx);
+      return [...rows, ...[direct, unattributed].filter((r) => r.payments).map((r) => ({ ...r, name: r.label, payingPatients: r.patients }))];
     },
   },
 ];

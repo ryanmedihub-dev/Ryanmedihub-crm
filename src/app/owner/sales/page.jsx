@@ -13,6 +13,7 @@ import TrendChart from "@/components/owner/TrendChart";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import { EmptyState, ErrorState, Panel, Skeleton } from "@/components/ui";
+import { DEFINITIONS, DIRECT_KEY, FINANCED_METHODS } from "@/lib/owner/definitions";
 import { formatCount, formatMoney, formatPercent, formatBucket } from "@/lib/owner/format";
 import { autoGroup, bucketPeriod, previousPeriod } from "@/lib/owner/periods";
 
@@ -98,7 +99,10 @@ function Breakdown({ filters, onPick }) {
   const { data, error, isLoading, refresh } = useOwnerData("/api/owner/sales/by-group", filters, { groupBy: tab });
   const person = tab === "agent" || tab === "counsellor";
   const note = (r) => `${formatCount(r.payments)} payments${r.patients ? ` · ${formatCount(r.patients)} patients` : ""}`;
-  const rows = (data?.rows || []).map((r) => ({ key: r.key, label: r.label, value: r.revenue, note: note(r), ...(person && { href: `/owner/team/${r.key}?tab=sales` }) }));
+  const financed = (r) => tab === "method" && FINANCED_METHODS.includes(r.key);
+  const rows = (data?.rows || []).map((r) => ({ key: r.key, label: r.label, tag: financed(r) ? "finance" : undefined, value: r.revenue, note: note(r), ...(person && { href: `/owner/team/${r.key}?tab=sales` }) }));
+  // Below the ranked agents: direct-clinic patients (own colour), then unattributed.
+  if (data?.direct?.payments) rows.push({ key: DIRECT_KEY, label: DEFINITIONS.directClinic.label, value: data.direct.revenue, note: note(data.direct), muted: "bg-amber-400" });
   if (data?.unattributed?.payments) rows.push({ key: "none", label: "Unattributed", value: data.unattributed.revenue, note: note(data.unattributed), muted: true });
   const current = TABS.find((t) => t.value === tab);
 
@@ -108,7 +112,8 @@ function Breakdown({ filters, onPick }) {
       {error ? <ErrorState description={error.message} onRetry={refresh} />
         : isLoading ? <Skeleton className="h-64" />
         : <BreakdownBars rows={rows} total={data.totals.revenue} onSelect={(key) => onPick(person ? `${tab}Id` : tab, key)} />}
-      {person && data?.unattributed?.payments > 0 && <p className="mt-3 px-2 text-xs text-gray-500">Unattributed: payments from walk-ins, or from patients with no {tab} recorded.</p>}
+      {person && data?.direct?.payments > 0 && <p className="mt-3 px-2 text-xs text-gray-500">{DEFINITIONS.directClinic.label}: {DEFINITIONS.directClinic.short}</p>}
+      {person && data?.unattributed?.payments > 0 && <p className="mt-1 px-2 text-xs text-gray-500">Unattributed: payments from walk-ins, or from patients with no {tab} recorded.</p>}
     </Panel>
   );
 }
@@ -142,7 +147,7 @@ function Sales({ filters, setFilters, params }) {
         <>
           <KpiGrid className="mb-4 xl:grid-cols-5">
             {card("revenue", "money")}
-            {card("cashCollected", "money")}
+            {card("cashCollected", "money", { note: k?.throughFinance ? `+ ${formatMoney(Math.round(k.throughFinance))} through Bajaj/Fibe` : undefined })}
             {card("payments", "count")}
             {card("avgPerPayingPatient", "money")}
             {card("discountGiven", "money", { goodWhen: "down", href: `?${withDiscount}#payments` })}

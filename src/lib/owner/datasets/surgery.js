@@ -2,10 +2,9 @@
 import Patient from "@/models/Patient";
 import { medicineSales, stockRows } from "@/lib/owner/metrics/inventory";
 import { SLOTS } from "@/lib/owner/metrics/team";
-import { surgeryMatch, surgeryRows } from "@/lib/owner/metrics/surgery";
+import { surgeryMatch, surgeryRows, waitingMatch } from "@/lib/owner/metrics/surgery";
 import { batched } from "@/lib/owner/datasets/batched";
 import { duesRows } from "@/lib/owner/metrics/patients";
-import { branchMatch, withBooks } from "@/lib/owner/matches";
 
 const money = (key, label) => ({ key, label, type: "money" });
 const num = (key, label) => ({ key, label, type: "number" });
@@ -34,7 +33,7 @@ export const SURGERY_DATASETS = [
     id: "surgery.upcoming",
     department: "surgery",
     title: "Waiting for a surgery date",
-    description: "Paid patients (full or booking) with no surgery date yet, as of now.",
+    description: "Paid patients (full or booking) with no surgery date yet, as of now. Only patients who visited on or after 1 Jan 2026.",
     filters: ["branch"],
     columns: [
       { key: "name", label: "Patient" }, { key: "phone", label: "Phone" }, { key: "branch", label: "Branch" }, { key: "statusLabel", label: "Status" },
@@ -42,10 +41,7 @@ export const SURGERY_DATASETS = [
       { key: "lastPaymentDate", label: "Last payment", type: "date" }, num("daysSincePayment", "Days since last payment"),
     ],
     maxRows: 50_000,
-    query: ({ branch }, ctx) => duesRows({
-      sort: "oldest",
-      match: withBooks(ctx.entity, { ...branchMatch(branch, "personal.branch"), "ops.status": { $in: ["BOOKING_DONE", "SURGERY_BOOKED"] }, "surgery.surgeryDate": null }, "personal.branch", "Patient"),
-    }, ctx),
+    query: ({ branch }, ctx) => duesRows({ sort: "oldest", match: waitingMatch({ branch }, ctx.entity) }, ctx),
   },
   {
     id: "inventory.stock",

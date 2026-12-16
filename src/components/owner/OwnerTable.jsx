@@ -57,7 +57,7 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
   const open = (row) => (rowHref ? hrefOf(row) && router.push(hrefOf(row)) : onRow?.(row));
   const cell = (c, row) => (c.render ? c.render(row) : formatValue(row[c.key], c.format));
   const clickable = !!(rowHref || onRow);
-  const rowId = (row, i) => row.id || row._id || row.key || i;
+  const rowId = (row, i) => `${row.id ?? row._id ?? row.key ?? ""}-${i}`; // + index: rows merged from several sources can never collide
 
   return (
     <Panel

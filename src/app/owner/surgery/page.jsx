@@ -124,7 +124,7 @@ function Surgery({ filters, setFilters, params }) {
         <KpiCard label="Grafts implanted" info="Sum of grafts implanted, where recorded." value={k?.grafts} previous={prev?.grafts} loading={isLoading}
           note={k ? `recorded for ${formatCount(k.withGrafts)} of ${formatCount(k.surgeries)}` : undefined} />
         <KpiCard label="Avg grafts / surgery" info="Grafts implanted ÷ surgeries that have grafts recorded." value={k?.avgGrafts} previous={prev?.avgGrafts} loading={isLoading} />
-        <KpiCard label="Waiting for surgery date" info="Paid patients (full or booking) with no surgery date yet. As of now, not the period." value={k?.waiting} loading={isLoading} href="#waiting" />
+        <KpiCard definitionId="waitingSurgery" value={k?.waiting} loading={isLoading} href="#waiting" />
         <KpiCard label="PRP / GFC sessions" info="Sessions dated in the period, paid or scheduled." value={k?.prpSessions} previous={prev?.prpSessions} loading={isLoading} href="#prp"
           note={k ? `${formatCount(k.prpPaid)} paid` : undefined} />
       </KpiGrid>

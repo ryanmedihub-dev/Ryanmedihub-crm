@@ -4,7 +4,7 @@ import Patient from "@/models/Patient";
 import { istDayBucket, toISTDateKey } from "@/lib/dates";
 import { mergeBranchFilter } from "@/lib/entities";
 import { PRP_PROCEDURES, loadPrpSessions } from "@/lib/prpSessions";
-import { PRP_LABELS } from "@/lib/owner/definitions";
+import { PRP_LABELS, duesSinceMatch } from "@/lib/owner/definitions";
 import { formatBucket } from "@/lib/owner/format";
 import { branchMatch, withBooks } from "@/lib/owner/matches";
 import { canonicalId } from "@/lib/owner/merged";
@@ -42,8 +42,10 @@ const figures = (r = {}) => ({
   avgGrafts: r.withGrafts ? Math.round(r.grafts / r.withGrafts) : null,
 });
 
-const waitingMatch = ({ branch }, entity) =>
-  withBooks(entity, { ...branchMatch(branch, "personal.branch"), "ops.status": { $in: WAITING_STATUSES }, "surgery.surgeryDate": null }, "personal.branch", "Patient");
+// Patients who visited before DUES_SINCE are legacy records and aren't counted (definitions.js).
+export const waitingMatch = ({ branch }, entity) => ({
+  $and: [withBooks(entity, { ...branchMatch(branch, "personal.branch"), "ops.status": { $in: WAITING_STATUSES }, "surgery.surgeryDate": null }, "personal.branch", "Patient"), duesSinceMatch()],
+});
 
 async function prp({ from, to, branch }, ctx) {
   const { start, end } = toUtcRange({ from, to });
@@ -165,7 +167,7 @@ export const SURGERY_METRICS = [
     id: "surgery.upcoming",
     department: "surgery",
     title: "Waiting for a surgery date",
-    description: "Paid patients (full payment or booking amount) with no surgery date yet: name, phone, branch, status, package, received, pending, counsellor, days since last payment. Oldest last payment first.",
+    description: "Paid patients (full payment or booking amount) with no surgery date yet, who visited on or after 1 Jan 2026: name, phone, branch, status, package, received, pending, counsellor, days since last payment. Oldest last payment first.",
     params: schema({ ...BRANCH_PROP, ...LIST_PROPS, sort: { type: "string", enum: ["oldest", "amount"] } }),
     ai: true,
     maxRows: 50,

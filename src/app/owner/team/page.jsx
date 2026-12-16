@@ -8,19 +8,20 @@ import DownloadButton from "@/components/owner/DownloadButton";
 import KpiCard, { KpiGrid } from "@/components/owner/KpiCard";
 import OwnerPage from "@/components/owner/OwnerPage";
 import OwnerTable from "@/components/owner/OwnerTable";
+import InfoTip from "@/components/owner/InfoTip";
 import OwnerTabs from "@/components/owner/OwnerTabs";
 import { FilterSearch, FilterSelect } from "@/components/owner/TableFilters";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
-import { EmptyState, ErrorState, Panel, Skeleton, inputClass, table } from "@/components/ui";
+import { Badge, EmptyState, ErrorState, Panel, Skeleton, inputClass, table } from "@/components/ui";
 import { todayISTKey } from "@/lib/dates";
-import { ROLE_GROUPS } from "@/lib/owner/definitions";
+import { DEFINITIONS, ROLE_GROUPS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent, formatValue } from "@/lib/owner/format";
 import { LEADER_OF, columnSetFor } from "@/lib/owner/teamColumns";
 
 const GROUP_LABEL = Object.fromEntries(ROLE_GROUPS.map((g) => [g.id, g.label]));
 const SLOT_LABELS = { doctor: "Doctor", seniorTech: "Senior tech", implanterRight: "Implanter R", implanterLeft: "Implanter L", graftingPerson: "Grafting", helper: "Helper" };
-const person = (r) => <Link href={`/owner/team/${r.id}`} className="font-medium text-gray-900 hover:underline">{r.name}</Link>;
+const person = (r) => <><Link href={`/owner/team/${r.id}`} className="font-medium text-gray-900 hover:underline">{r.name}</Link>{r.active === false && <Badge className="ml-2">Inactive</Badge>}</>;
 // Every column the Team table can show; teamColumns.js picks them per tab.
 const COLUMN = {
   name: { label: "Name", sort: true, render: person },
@@ -59,7 +60,7 @@ function Leaders({ filters, group }) {
       {error ? <ErrorState description={error.message} /> : isLoading ? <Skeleton className="h-40" /> : !data.rows.length ? <EmptyState title="Nothing in this period" className="py-6" /> : (
         <ol className="-mx-2">
           {data.rows.map((r, i) => (
-            <li key={r.id}>
+            <li key={`${r.id}-${i}`}>
               <Link href={`/owner/team/${r.id}`} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] hover:bg-gray-50">
                 <span className="min-w-0 truncate text-gray-700"><span className="mr-2 inline-block w-3 tabular-nums text-gray-400">{i + 1}</span>{r.name}<span className="ml-2 text-xs text-gray-400">{r.branch}</span></span>
                 <span className="shrink-0 font-medium tabular-nums text-gray-900">{formatValue(lead.format === "money" ? Math.round(r[lead.key]) : r[lead.key], lead.format)}</span>
@@ -149,8 +150,8 @@ function Payroll({ filters, pay }) {
             <table className={table.table}>
               <thead className={table.thead}><tr>{["Name", "Branch", "Salary raised", "Salary pending", "Incentive raised", "Incentive pending"].map((h, i) => <th key={h} scope="col" className={i > 1 ? table.thNum : table.th}>{h}</th>)}</tr></thead>
               <tbody className={table.tbody}>
-                {rows.map((r) => (
-                  <tr key={r.id} className={table.tr}>
+                {rows.map((r, i) => (
+                  <tr key={`${r.id}-${i}`} className={table.tr}>
                     <td className={table.td}>{person(r)}{r.notRaised && <span className="ml-2 text-xs text-amber-700">not raised · base {formatMoney(r.baseSalary)}</span>}</td>
                     <td className={table.td}>{r.branch}</td>
                     <td className={table.tdNum}>{r.notRaised ? "—" : formatMoney(r.salary.raised)}</td><td className={table.tdNum}>{r.salary.pending ? formatMoney(r.salary.pending) : "—"}</td>
@@ -166,10 +167,25 @@ function Payroll({ filters, pay }) {
   );
 }
 
+// Under the staff table: staff money + direct clinic + unattributed = Sales money earned.
+function MoneyLines({ team, sales }) {
+  if (!team || !sales) return null;
+  const line = (label, v, id) => <span>{label} <b className="font-medium text-gray-900 tabular-nums">{formatMoney(Math.round(v))}</b>{id && <InfoTip id={id} />}</span>;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-gray-500">
+      {line("Staff's patients", team.revenue)}
+      {line(DEFINITIONS.directClinic.label, sales.direct?.revenue || 0, "directClinic")}
+      {line("Unattributed", sales.unattributed?.revenue || 0, "unattributed")}
+      {line("= Money earned (Sales)", sales.totals.revenue)}
+    </p>
+  );
+}
+
 function Team({ filters, setFilters, params }) {
   const own = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || ""]));
   const group = own.group;
-  const listFilters = { active: own.active || "active", q: own.q };
+  const listFilters = { active: own.active || "worked", q: own.q };
+  const sales = useOwnerData("/api/owner/sales/by-group", filters, { groupBy: "agent" }); // Team money = Sales agent total
   const head = useOwnerData("/api/owner/team/headcount", filters);
   const summary = useOwnerData("/api/owner/team/list", filters, { ...listFilters, pageSize: 1 });
   const [monthPick, setMonth] = useState(null);
@@ -186,7 +202,7 @@ function Team({ filters, setFilters, params }) {
       <div className="mb-3 flex justify-end"><Updated meta={summary.meta} onRefresh={summary.refresh} busy={summary.refreshing} /></div>
       <KpiGrid className="mb-4 xl:grid-cols-6">
         <KpiCard label="Active staff" info="Staff marked active (merged duplicates aren't counted)." value={head.data?.active} loading={head.isLoading} note={head.data ? `${formatCount(head.data.inactive)} have left` : undefined} />
-        <KpiCard label="Joined this month" info="Active staff whose joining date is in this calendar month." value={head.data?.joinedThisMonth} loading={head.isLoading} />
+        <KpiCard label="Joined this month" definitionId="joined" value={head.data?.joinedThisMonth} loading={head.isLoading} />
         <KpiCard label="Patients brought in" info="Appointments in the period of patients who have an agent recorded." value={t?.appointments} loading={summary.isLoading} href="#staff" />
         <KpiCard label="Converted" info="Of those patients, how many have paid something." value={t?.converted} loading={summary.isLoading} href="#staff" />
         <KpiCard label="Salary pending" info="Salary payables for this month not yet paid." format="money" goodWhen="down" value={now?.totals.salary.pending} loading={!now} href="#payroll" />
@@ -218,10 +234,11 @@ function Team({ filters, setFilters, params }) {
               controls={
                 <>
                   <FilterSearch value={own.q} onChange={(q) => setFilters({ q })} placeholder="Name, emp ID or phone" />
-                  <FilterSelect label="Status" allLabel="Active staff" value={own.active === "active" ? "" : own.active} options={[{ value: "inactive", label: "Left" }, { value: "all", label: "Everyone" }]} onChange={(active) => setFilters({ active })} />
+                  <FilterSelect label="Status" allLabel="Active + worked in period" value={own.active === "worked" ? "" : own.active} options={[{ value: "active", label: "Active only" }, { value: "inactive", label: "Left" }, { value: "all", label: "Everyone" }]} onChange={(active) => setFilters({ active })} />
                 </>
               }
             />
+            {(!group || group === "agents") && <MoneyLines team={t} sales={sales.data} />}
           </div>
         </div>
       )}

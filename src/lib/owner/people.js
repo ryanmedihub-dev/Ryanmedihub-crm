@@ -1,5 +1,6 @@
 // Employees as the owner sees them: a merged duplicate counts as the employee who was kept.
 import Employee from "@/models/Employee";
+import { DIRECT_CLINIC_EMPLOYEE_IDS, DIRECT_KEY } from "@/lib/owner/definitions";
 import { canonicalId } from "@/lib/owner/merged";
 
 const TTL_MS = 5 * 60_000;
@@ -15,10 +16,11 @@ export async function mergedMap() {
 }
 
 // Every id that stands for this employee: their own and the duplicates merged into them.
+// id "direct": every direct-clinic record (definitions.js), so a "Direct clinic patients" row can be opened.
 export async function employeeIds(id) {
   const map = await mergedMap();
-  const main = canonicalId(map, id);
-  const ids = [main, ...[...map.keys()].filter((d) => canonicalId(map, d) === main)];
+  const mains = id === DIRECT_KEY ? DIRECT_CLINIC_EMPLOYEE_IDS : [canonicalId(map, id)];
+  const ids = mains.flatMap((main) => [main, ...[...map.keys()].filter((d) => canonicalId(map, d) === main)]);
   return ids.map((x) => Employee.schema.path("_id").cast(x));
 }
 

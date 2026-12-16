@@ -9,6 +9,7 @@ import Updated from "@/components/owner/Updated";
 import useOwnerData, { ownerUrl } from "@/components/owner/useOwnerData";
 import { Badge, ErrorState, Panel, Skeleton, buttonClass } from "@/components/ui";
 import { ENTITIES } from "@/lib/entities";
+import { SINGLE_DAY_NOTE } from "@/lib/owner/definitions";
 import { formatCount, formatMoney } from "@/lib/owner/format";
 
 const greeting = () => {
@@ -21,9 +22,10 @@ const plural = (n, one, many = `${one}s`) => `${formatCount(n)} ${n === 1 ? one 
 
 // One sentence from the numbers (a template, no AI).
 function summary(o, filters) {
-  const s = o.sales?.data, p = o.patients?.data, g = o.surgery?.data;
+  const s = o.sales?.data, p = o.patients?.data, g = o.surgery?.data, f = o.finance?.data;
   const parts = [
     s && `${formatMoney(Math.round(s.revenue))} earned from ${plural(s.payments, "payment")}`,
+    f && `profit (books) ${formatMoney(Math.round(f.profit))}`,
     p && `${plural(p.appointments, "appointment")}, ${formatCount(p.consulted)} came, ${formatCount(p.converted)} converted`,
     g && plural(g.surgeries, "surgery", "surgeries"),
   ].filter(Boolean);
@@ -44,7 +46,7 @@ function Leaders({ title, rows }) {
       {!rows.length ? <p className="text-sm text-gray-500">No sales in this period</p> : (
         <ol className="space-y-1.5">
           {rows.map((r, i) => (
-            <li key={r.employeeId} className="flex items-baseline justify-between gap-3 text-[13px]">
+            <li key={`${r.employeeId ?? r.key}-${i}`} className="flex items-baseline justify-between gap-3 text-[13px]">
               <Link href={`/owner/team/${r.employeeId}`} className="min-w-0 truncate hover:underline"><span className="mr-1.5 text-gray-400">{i + 1}.</span>{r.name}</Link>
               <span className="shrink-0 tabular-nums text-gray-900">{formatMoney(Math.round(r.revenue))}</span>
             </li>
@@ -94,11 +96,12 @@ function Overview({ filters }) {
       <h2 className="sr-only">Money</h2>
       <KpiGrid className="mb-3">
         <KpiCard definitionId="revenue" format="money" value={sales?.revenue} previous={filters.compare ? sales?.previous.revenue : undefined} loading={isLoading} href={go("/owner/sales")} />
-        <KpiCard definitionId="cashCollected" format="money" value={sales?.cashCollected} previous={filters.compare ? sales?.previous.cashCollected : undefined} loading={isLoading} href={go("/owner/sales")} />
-        <KpiCard label="Money spent" info="Payments made in the period (expenses paid out), cash basis." format="money" value={fin?.spent} previous={filters.compare ? fin?.previous?.spent : undefined} goodWhen="down" loading={isLoading} href={go("/owner/finance")}
+        <KpiCard definitionId="cashCollected" format="money" value={sales?.cashCollected} previous={filters.compare ? sales?.previous.cashCollected : undefined} loading={isLoading} href={go("/owner/sales")}
+          note={sales?.throughFinance ? `+ ${formatMoney(Math.round(sales.throughFinance))} through Bajaj/Fibe` : undefined} />
+        <KpiCard definitionId="expensesBooks" format="money" value={fin?.expenses} previous={filters.compare ? fin?.previous?.expenses : undefined} goodWhen="down" loading={isLoading} href={go("/owner/finance")}
           note={o?.finance.error} />
-        <KpiCard label="Profit" info="Money earned − money spent (cash basis). The P&L figure on the Finance page also counts bills raised and not yet paid." format="money" value={fin?.profit} previous={filters.compare ? fin?.previous?.profit : undefined} loading={isLoading} href={go("/owner/finance")}
-          note={fin ? `${fin.margin ?? 0}% margin` : undefined} />
+        <KpiCard definitionId="profit" format="money" value={fin?.profit} previous={filters.compare ? fin?.previous?.profit : undefined} loading={isLoading} href={go("/owner/finance")}
+          note={fin ? [`Income ${formatMoney(Math.round(fin.income))} − Expenses ${formatMoney(Math.round(fin.expenses))}`, `Cash profit ${formatMoney(Math.round(fin.cash.cashProfit))}`, ...(single ? [SINGLE_DAY_NOTE] : [])] : undefined} />
       </KpiGrid>
 
       <h2 className="sr-only">Patients</h2>

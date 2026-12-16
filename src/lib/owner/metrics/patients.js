@@ -4,7 +4,7 @@ import Transactions from "@/models/Transactions";
 import { istDayBucket } from "@/lib/dates";
 import { mergeBranchFilter } from "@/lib/entities";
 import { escapeRegex } from "@/lib/escapeRegex";
-import { STATUS_LABELS } from "@/lib/owner/definitions";
+import { DEFINITIONS, DIRECT_KEY, STATUS_LABELS, duesSinceMatch, isDirectClinic } from "@/lib/owner/definitions";
 import { formatBucket, percentOf } from "@/lib/owner/format";
 import { CONVERTED_STATUSES, NOT_CONSULTED_STATUSES, branchMatch, revenueTxnMatch, withBooks } from "@/lib/owner/matches";
 import { foldMerged } from "@/lib/owner/merged";
@@ -60,12 +60,17 @@ async function funnelGroups(p, groupBy, ctx) {
   const bySize = (a, b) => b.appointments - a.appointments || a.label.localeCompare(b.label);
   if (groupBy === "branch") return found.map((r) => ({ key: r._id || NONE, label: r._id || "No branch", ...funnelRow(r) })).sort(bySize);
 
-  const rows = foldMerged(found.filter((r) => r._id).map((r) => ({ ...r, who: r._id })), await mergedMap(), "who", STEP_KEYS);
+  const all = foldMerged(found.filter((r) => r._id).map((r) => ({ ...r, who: r._id })), await mergedMap(), "who", STEP_KEYS);
+  // Agents: direct-clinic patients are their own row, kept below the agents.
+  const direct = groupBy === "agent" ? all.filter((r) => isDirectClinic(r.who)) : [];
+  const rows = all.filter((r) => !direct.includes(r));
   const people = await employeeLookup(rows.map((r) => r.who));
   const none = found.find((r) => !r._id);
+  const directSum = Object.fromEntries(STEP_KEYS.map((k) => [k, direct.reduce((t, r) => t + (r[k] || 0), 0)]));
   return [
     ...rows.map((r) => ({ key: r.who, label: people.of(r.who).name, ...funnelRow(r) })).sort(bySize),
-    ...(none ? [{ key: NONE, label: `No ${groupBy} recorded`, ...funnelRow(none) }] : []),
+    ...(direct.length ? [{ key: DIRECT_KEY, label: DEFINITIONS.directClinic.label, bucket: true, ...funnelRow(directSum) }] : []),
+    ...(none ? [{ key: NONE, label: `No ${groupBy} recorded`, bucket: true, ...funnelRow(none) }] : []),
   ];
 }
 
@@ -127,10 +132,14 @@ export async function patientRows(docs) {
 }
 
 // ── Dues ──
+// Patients who visited before DUES_SINCE are legacy records and aren't counted (definitions.js).
 export function duesMatch({ branch, minAmount = 0 }, entity) {
-  return withBooks(entity, {
-    ...branchMatch(branch, "personal.branch"), "ops.status": { $in: CONVERTED_STATUSES }, "payments.pendingAmount": { $gt: minAmount },
-  }, "personal.branch", "Patient");
+  return {
+    $and: [
+      withBooks(entity, { ...branchMatch(branch, "personal.branch"), "ops.status": { $in: CONVERTED_STATUSES }, "payments.pendingAmount": { $gt: minAmount } }, "personal.branch", "Patient"),
+      duesSinceMatch(),
+    ],
+  };
 }
 const lastPayment = (entity) => [
   {
@@ -182,7 +191,7 @@ export const PATIENT_METRICS = [
     id: "patients.funnel",
     department: "patients",
     title: "Patient journey",
-    description: "Patients with a visit date in the period, step by step: appointments, came (consulted), converted (paid something), fully paid, surgery done; and those who dropped off (notVisited, notConverted) or are upcoming. Rates are percentages. Counts use each patient's status today. Optionally per branch, day, agent or counsellor.",
+    description: "Patients with a visit date in the period, step by step: appointments, came (consulted), converted (paid something), fully paid, surgery done; and those who dropped off (notVisited, notConverted) or are upcoming. Rates are percentages. Counts use each patient's status today. Optionally per branch, day, agent or counsellor. Per agent: direct-clinic patients (no agent) are one row with key \"direct\", below the agents; key \"none\" = no agent recorded.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, groupBy: { type: "string", enum: ["none", ...Object.keys(GROUPS)] } }, ["from", "to"]),
     ai: true,
     maxRows: 400,
@@ -248,7 +257,7 @@ export const PATIENT_METRICS = [
     id: "patients.pendingDues",
     department: "patients",
     title: "Patients who owe money",
-    description: "Patients who have booked (paid something, fully booked or had surgery) and still owe part of their package, as recorded on the patient, as of now. Sorted by amount, or by who paid longest ago (oldest).",
+    description: "Patients who have booked (paid something, fully booked or had surgery) and still owe part of their package, as recorded on the patient, as of now. Only patients who visited on or after 1 Jan 2026. Sorted by amount, or by who paid longest ago (oldest).",
     params: schema({ ...BRANCH_PROP, minAmount: { type: "number", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 200 }, sort: { type: "string", enum: ["amount", "oldest"] }, ...LIST_PROPS }),
     ai: true,
     run: async ({ page = 1, pageSize, limit, dir: _dir, ...p }, ctx) => {

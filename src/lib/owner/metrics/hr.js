@@ -10,6 +10,7 @@ import { formatBucket, percentOf } from "@/lib/owner/format";
 import { branchMatch } from "@/lib/owner/matches";
 import { BRANCH_PROP, LIST_PROPS, PERIOD_PROPS } from "@/lib/owner/params";
 import { employeeLookup } from "@/lib/owner/people";
+import { joinersMatch } from "@/lib/owner/definitions";
 import { bucketsOf, dateMatch, previousPeriod } from "@/lib/owner/periods";
 
 export const CANDIDATE_STATUSES = ["Applied", "Interview Scheduled", "Selected", "Rejected", "On Hold"];
@@ -37,7 +38,7 @@ async function counts({ from, to, branch }) {
   const staff = { mergedInto: null, ...branchMatch(branch, "branch") };
   const [[c = {}], joined, exits, offers] = await Promise.all([
     Interviewer.aggregate([{ $match: { createdAt: range } }, { $group: { _id: null, candidates: { $sum: 1 }, scheduled: ifStatus("Interview Scheduled"), selected: ifStatus("Selected"), rejected: ifStatus("Rejected"), onHold: ifStatus("On Hold"), applied: ifStatus("Applied"), hired: { $sum: { $cond: [{ $and: [{ $eq: ["$status", "Selected"] }, { $gt: ["$hiredEmployeeId", null] }] }, 1, 0] } } } }]),
-    Employee.countDocuments({ ...staff, dateOfJoining: range }),
+    Employee.countDocuments({ ...joinersMatch(from, to), ...branchMatch(branch, "branch") }),
     Employee.countDocuments({ ...staff, isactive: { $ne: true }, updatedAt: range }),
     OfferLetter.countDocuments({ issuedAt: range, ...branchMatch(branch, "snapshot.branch") }),
   ]);
@@ -127,7 +128,7 @@ export async function onboardingRows({ status }) {
 }
 
 export async function joinerRows({ from, to, branch, page = 1, pageSize = 25 }) {
-  const match = { mergedInto: null, dateOfJoining: dateMatch({ from, to }), ...branchMatch(branch, "branch") };
+  const match = { ...joinersMatch(from, to), ...branchMatch(branch, "branch") };
   const [docs, total] = await Promise.all([
     Employee.find(match).sort({ dateOfJoining: -1 }).skip((page - 1) * pageSize).limit(pageSize).select("name employeeId role branch dateOfJoining salaryStructure.baseSalary documentsComplete offerLetterIssuedAt isactive").lean(),
     Employee.countDocuments(match),

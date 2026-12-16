@@ -50,13 +50,14 @@ async function periodFigures({ from, to, branch }, ctx) {
     getCashFlow({ from, to, branch: b, selectedAccounts: accountsSync(), entity: ctx.entity }),
     getPnl({ from, to, branch: b, selectedAccounts: [], entity: ctx.entity }),
   ]);
+  // The headline profit is the books P&L (getPnl, as Close Book). Note: getPnl reads "to" as the
+  // start of that day, so payables / receivables raised on the last day (all of them, for a single
+  // day) aren't in it; the same as Close Book (Fixes 01 report).
+  const moneyIn = sales.cashCollected;
   return {
-    revenue: sales.revenue, // = cash-flow receipts (checked in the report)
-    receipts: cash.receipts,
-    spent: cash.payments,
-    profit: cash.balanceLeft,
-    margin: percentOf(cash.balanceLeft, cash.receipts),
-    books: { income: pnl.income, expense: pnl.expense, profit: pnl.profit, margin: percentOf(pnl.profit, pnl.income) },
+    revenue: sales.revenue, cashCollected: sales.cashCollected, throughFinance: sales.throughFinance,
+    income: money(pnl.income), expenses: money(pnl.expense), profit: money(pnl.profit), margin: percentOf(pnl.profit, pnl.income),
+    cash: { moneyIn, moneyOut: money(cash.payments), cashProfit: money(moneyIn - cash.payments) },
   };
 }
 async function balances({ branch }, ctx) {
@@ -243,7 +244,7 @@ const NEEDS_COMBINED = { note: "Switch books to Combined to compare." };
 export const FINANCE_METRICS = [
   {
     id: "finance.kpis", department: "finance", title: "Finance summary",
-    description: "For the period: money earned (sales, = cash receipts), money spent (payments out), profit = earned − spent (cash basis), margin %; books.profit is the close-book P&L (accrual: receivables and payables raised). Now: cash & bank total (without Bajaj/Fibe), money to receive (receivables pending), money we owe (payables pending). With the previous period.",
+    description: "For the period, from the books (the Close Book P&L): income, expenses, profit (books) and margin %; this is THE profit. Also money earned (sales) and a cash-in-hand view: cash.moneyIn (cash collected, without Bajaj/Fibe), cash.moneyOut (payments made), cash.cashProfit = in − out. Now: cash & bank total (without Bajaj/Fibe), money to receive (receivables pending), money we owe (payables pending). With the previous period.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP }, ["from", "to"]), ai: true,
     run: (p, ctx) => financeKpis(p, ctx),
   },

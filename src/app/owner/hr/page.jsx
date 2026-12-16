@@ -11,6 +11,7 @@ import { FilterSearch, FilterSelect } from "@/components/owner/TableFilters";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import { Badge, EmptyState, ErrorState, Panel, Skeleton, table } from "@/components/ui";
+import { DEFINITIONS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatDateTime } from "@/lib/owner/format";
 
 const STATUSES = ["Applied", "Interview Scheduled", "Selected", "Rejected", "On Hold"];
@@ -138,7 +139,7 @@ function Hr({ filters, setFilters, params }) {
         <KpiCard label="Candidates" info="Candidates added in the period. Candidates have no branch, so this is for all branches." value={k?.candidates} previous={prev.candidates} loading={isLoading} />
         <KpiCard label="Selected" info="Candidates added in the period whose status is Selected today." value={k?.selected} previous={prev.selected} loading={isLoading} />
         <KpiCard label="Selection rate" info="Selected ÷ candidates who got past 'Applied' (interviewed)." format="percent" value={k?.selectionRate} previous={prev.selectionRate} loading={isLoading} />
-        <KpiCard label="Joined" info="Staff whose date of joining is in the period. Left: inactive staff whose record last changed in the period. There is no exit date, so this is an approximation." value={k?.joined} previous={prev.joined} loading={isLoading}
+        <KpiCard definitionId="joined" info={`${DEFINITIONS.joined.short} Left: inactive staff whose record last changed in the period; there is no exit date, so this is an approximation.`} value={k?.joined} previous={prev.joined} loading={isLoading}
           note={k ? `${formatCount(k.exits)} left (approx.)` : undefined} href="/owner/hr?tab=joiners" />
         <KpiCard label="Active staff" info="Active staff now." value={k?.active} loading={isLoading} href="/owner/team" />
         <KpiCard label="Pending documents" info="Onboardings still waiting for the candidate's documents, now." value={k?.pendingDocs} goodWhen="down" loading={isLoading} href="/owner/hr?tab=onboarding"

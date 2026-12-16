@@ -1,5 +1,7 @@
 // Every business figure of the owner panel in one plain sentence: the ⓘ text on screen and the
 // text the AI assistant uses. Client-safe. The matching queries are in matches.js (server).
+import { istPeriodBounds } from "../dates.js";
+
 export const DEFINITIONS = {
   revenue: {
     label: "Money earned",
@@ -7,8 +9,16 @@ export const DEFINITIONS = {
   },
   cashCollected: {
     label: "Cash collected",
-    short: "Money earned that actually came in, by cash, UPI, card, bank transfer or loan. Leaves out adjustments such as offset settlements and medicines included in a package.",
+    short: "Payments received in cash, UPI, card or bank. Bajaj/Fibe loan payments are not counted here because the money is with the finance company; they're shown separately.",
   },
+  throughFinance: { label: "Through Bajaj/Fibe", short: "Patient payments made with a Bajaj or Fibe loan. The money is with the finance company, so it isn't part of cash collected." },
+  income: { label: "Income (books)", short: "From the books (same as Close Book P&L): patient payments plus receivables raised in the period." },
+  expensesBooks: { label: "Expenses (books)", short: "From the books (same as Close Book P&L): expenses paid plus payables raised in the period (salaries, rent, vendors and others)." },
+  profit: { label: "Profit (books)", short: "From the books (same as Close Book P&L): all income minus all expenses recognised in the period, including salaries and rent raised as payables. Income can include more than patient payments." },
+  margin: { label: "Margin", short: "Profit (books) ÷ income (books)." },
+  moneyIn: { label: "Money in", short: "Cash collected in the period: cash, UPI, card or bank (not Bajaj/Fibe)." },
+  moneyOut: { label: "Money out", short: "Payments made from cash and bank accounts in the period (expenses, salaries, vendors and others), cash basis." },
+  cashProfit: { label: "Cash profit", short: "Money in − money out. A cash-in-hand view; the headline profit is the books profit." },
   payments: { label: "Payments", short: "Number of booked payment entries in the period." },
   payingPatients: { label: "Patients who paid", short: "Different registered patients with at least one booked payment in the period. Walk-in customers without a patient record aren't counted." },
   avgPerPayingPatient: { label: "Average per patient", short: "Money earned from registered patients in the period, divided by how many of them paid." },
@@ -16,6 +26,7 @@ export const DEFINITIONS = {
   byAgent: { label: "By agent", short: "Money paid in this period by patients this agent brought in, whenever they first came." },
   byCounsellor: { label: "By counsellor", short: "Money paid in this period by patients this counsellor counselled, whenever they first came." },
   unattributed: { label: "Unattributed", short: "Payments from walk-ins, or from patients with no agent or counsellor recorded." },
+  directClinic: { label: "Direct clinic patients", short: "Patients who came directly to the clinic (no agent). They are not an agent's sales." },
   expenses: { label: "Expenses", short: "All expenses booked in the period. Excludes settlements, pending or rejected entries, and expenses paid by an outside party." },
   newPatients: { label: "New patients added", short: "Patients added to the system in the period, by the day they were added." },
   appointments: { label: "Appointments", short: "Patients whose visit date is in the period." },
@@ -23,7 +34,9 @@ export const DEFINITIONS = {
   notVisited: { label: "Didn't come", short: "Patients with a visit date in the period who haven't been counselled. Includes today's patients until they are seen." },
   conversionRate: { label: "Conversion rate", short: "Of the patients who came in the period, how many have paid something." },
   fullyPaid: { label: "Fully paid", short: "Converted patients with nothing left to pay, or whose surgery is done." },
-  pendingDues: { label: "Pending from patients", short: "Package amount minus discount minus money received, as recorded on each booked patient, as of now. Open receivables are a separate ledger, shown in Finance." },
+  pendingDues: { label: "Pending from patients", short: "Package amount minus discount minus money received, as recorded on each booked patient, as of now. Open receivables are a separate ledger, shown in Finance. Counts patients who visited on or after 1 Jan 2026." },
+  waitingSurgery: { label: "Waiting for surgery date", short: "Paid patients (full payment or booking amount) with no surgery date yet, as of now. Counts patients who visited on or after 1 Jan 2026." },
+  joined: { label: "Joined", short: "Staff whose date of joining is in the period, including anyone who has since left. Merged duplicates and the direct-clinic record aren't counted." },
   converted: { label: "Converted", short: "Patients with a visit date in the period who have paid something or had surgery (Booking done, Surgery booked or Closed)." },
   surgeries: { label: "Surgeries done", short: "Patients with a surgery date in the period." },
 };
@@ -92,3 +105,34 @@ export function stockValue(items) {
   }
   return { cost: Math.round(cost * 100) / 100, mrp: Math.round(mrp * 100) / 100, noCost };
 }
+
+// ── Fixes 01 ──
+// Payment method codes (Transactions.method) paid through a loan company: the money is with the
+// finance company, so it isn't cash collected. The codes, not the accounts: Mumbai routes Bajaj to
+// "Bajjaj Loan ( Mumbai )" / "Mumbai Receipts", so the account isn't a reliable flag.
+export const FINANCED_METHODS = ["bajaj_loan", "fibe_loan"];
+
+// The staff record patients are referenced to when they came straight to the clinic (no agent).
+// Not a person: never ranked as an agent, not in staff lists or headcount. Checked 17 Dec 2026: one
+// record, "Ryan" (inactive, 1,775 patients); nothing is merged into it. Ids, never matched by name.
+export const DIRECT_CLINIC_EMPLOYEE_IDS = ["691e9d24164751f6ae6a313b"];
+export const DIRECT_KEY = "direct";
+export const isDirectClinic = (id) => DIRECT_CLINIC_EMPLOYEE_IDS.includes(String(id || ""));
+
+// Patient dues and "waiting for a surgery date" count only patients who visited on or after this
+// day (no visit date: the day they were added). Older records are legacy.
+export const DUES_SINCE = "2026-01-01";
+export function duesSinceMatch() {
+  const since = new Date(`${DUES_SINCE}T00:00:00+05:30`);
+  return { $or: [{ "personal.visitDate": { $gte: since } }, { "personal.visitDate": null, createdAt: { $gte: since } }] };
+}
+
+// Who joined in a period (IST days): inactive staff included, merged duplicates and the direct-clinic
+// record left out. HR and Team both count this way.
+export function joinersMatch(from, to) {
+  return { mergedInto: null, dateOfJoining: istPeriodBounds(from, to), _id: { $nin: DIRECT_CLINIC_EMPLOYEE_IDS } };
+}
+
+// The books P&L (getPnl, as Close Book) reads a period's last day up to its start, so on a single day
+// the payables and receivables raised that day aren't in it. Shown under the profit for one day.
+export const SINGLE_DAY_NOTE = "Bills raised this day aren't in the books profit yet";
