@@ -16,16 +16,16 @@ const NUMERIC = ["money", "count", "percent", "days"];
  * Server-paged table: the route returns { rows, total } for ?page&pageSize&sort&dir.
  * columns: [{ key, label, format?, sort?, render?(row), hidden? }]; the first 4 visible make the phone card.
  * id: remembers the chosen columns. rowHref(row) | onRow(row). download: { dataset, extra? } gets
- * the same filters as the table.
+ * the same filters as the table. controls: the table's own filters, shown above the rows.
+ * summary(data): a line of text above the rows.
  */
-export default function OwnerTable({ id, path, filters, extra, ...rest }) {
-  // Remounted when a filter changes, so it starts again on page 1 without a second request.
-  return <Table key={`${toSearchParams(filters)}|${JSON.stringify(extra || {})}`} id={id} path={path} filters={filters} extra={extra} {...rest} />;
-}
-
-function Table({ id, path, filters, extra, title, description, columns, defaultSort, rowHref, onRow, download, toolbar, emptyTitle = "Nothing matches these filters", pageSize: initialSize = 25 }) {
+export default function OwnerTable({ id, path, filters, extra, title, description, controls, summary, columns, defaultSort, rowHref, onRow, download, toolbar, emptyTitle = "Nothing matches these filters", pageSize: initialSize = 25 }) {
   const router = useRouter();
-  const [page, setPage] = useState(1);
+  // The page belongs to one set of filters: any change starts again on page 1.
+  const scope = `${toSearchParams(filters)}|${JSON.stringify(extra || {})}`;
+  const [at, setAt] = useState({ scope, page: 1 });
+  const page = at.scope === scope ? at.page : 1;
+  const setPage = (n) => setAt({ scope, page: n });
   const [pageSize, setPageSize] = useState(initialSize);
   const [sort, setSort] = useState(defaultSort || {});
   const [hidden, setHidden] = useState(() => columns.filter((c) => c.hidden).map((c) => c.key));
@@ -71,6 +71,12 @@ function Table({ id, path, filters, extra, title, description, columns, defaultS
         </>
       }
     >
+      {(controls || summary) && (
+        <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-3 sm:px-5">
+          {controls && <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">{controls}</div>}
+          {summary && data && <p className="text-[13px] text-gray-500 tabular-nums" aria-live="polite">{summary(data)}</p>}
+        </div>
+      )}
       {error ? (
         <ErrorState title="Couldn't load this list" description={error.message} onRetry={refresh} />
       ) : isLoading ? (

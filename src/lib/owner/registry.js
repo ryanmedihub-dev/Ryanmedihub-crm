@@ -5,12 +5,13 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import { isDayKey } from "@/lib/owner/periods";
 import { OwnerParamError, validateParams } from "@/lib/owner/params";
 import { SALES_METRICS } from "@/lib/owner/metrics/sales";
+import { SALES_DATASETS } from "@/lib/owner/datasets/sales";
 import { DEBUG_DATASETS } from "@/lib/owner/datasets/debug";
 
 export { OwnerParamError };
 
 const METRICS = [...SALES_METRICS];
-const DATASETS = [...DEBUG_DATASETS];
+const DATASETS = [...SALES_DATASETS, ...DEBUG_DATASETS];
 
 const byId = (list, what) => {
   const map = new Map(list.map((x) => [x.id, x]));
@@ -26,8 +27,8 @@ export const listMetrics = ({ department, ai } = {}) =>
 export const getDataset = (id) => datasets.get(id) || null;
 export const listDatasets = () => DATASETS;
 
-// ctx: { entity, actor }. Metrics never see a session, so WhatsApp can run them too.
-export async function runMetric(id, params, ctx, { maxRows = 200 } = {}) {
+// maxRows: a lower row cap (the assistant passes 50). ctx: { entity, actor }. Metrics never see a session, so WhatsApp can run them too.
+export async function runMetric(id, params, ctx, { maxRows } = {}) {
   const metric = getMetric(id);
   if (!metric) throw new OwnerParamError(`Unknown metric "${id}"`);
   const clean = validateParams(metric.params, params);
@@ -42,7 +43,7 @@ export async function runMetric(id, params, ctx, { maxRows = 200 } = {}) {
   const ms = Date.now() - started;
   if (ms > 2000) console.warn(`[owner] slow metric ${id}: ${ms}ms`);
 
-  const cap = Math.min(clean.limit || maxRows, maxRows);
+  const cap = Math.min(clean.limit || Infinity, maxRows || metric.maxRows || 200);
   if (Array.isArray(result?.rows) && result.rows.length > cap) {
     return { ...result, rows: result.rows.slice(0, cap), totalRows: result.rows.length, truncated: true };
   }

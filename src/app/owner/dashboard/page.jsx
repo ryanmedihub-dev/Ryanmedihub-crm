@@ -6,7 +6,7 @@ import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import { ErrorState } from "@/components/ui";
 
-const KPIS = [["revenue", "money"], ["cashCollected", "money"], ["transactions", "count"], ["patientsPaying", "count"]];
+const KPIS = [["revenue", "money"], ["cashCollected", "money"], ["payments", "count"], ["payingPatients", "count"]];
 
 function SalesPreview({ filters }) {
   const { data, meta, error, isLoading, refreshing, refresh } = useOwnerData("/api/owner/sales/kpis", filters);

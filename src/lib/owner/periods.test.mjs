@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autoGroup, bucketOf, bucketsOf, previousPeriod, resolvePreset, toUtcRange } from "./periods.js";
+import { autoGroup, bucketOf, bucketPeriod, bucketsOf, previousPeriod, resolvePreset, toUtcRange } from "./periods.js";
 
 const at = (ist) => new Date(`${ist}+05:30`);
 const p = (from, to) => ({ from, to });
@@ -42,7 +42,11 @@ test("UTC range covers whole IST days, end exclusive", () => {
 
 test("trend buckets", () => {
   assert.equal(autoGroup(p("2026-12-01", "2026-12-31")), "day");
-  assert.equal(autoGroup(p("2026-01-01", "2026-12-31")), "month");
+  assert.equal(autoGroup(p("2026-01-01", "2026-12-31")), "week");
+  assert.equal(autoGroup(p("2025-01-01", "2026-12-31")), "month");
+  assert.deepEqual(bucketPeriod("2026-12-14", "week", p("2026-12-01", "2026-12-16")), p("2026-12-14", "2026-12-16"));
+  assert.deepEqual(bucketPeriod("2026-11-30", "week", p("2026-12-01", "2026-12-16")), p("2026-12-01", "2026-12-06"));
+  assert.deepEqual(bucketPeriod("2026-12", "month", p("2026-01-01", "2026-12-31")), p("2026-12-01", "2026-12-31"));
   assert.equal(bucketOf("2026-12-16", "week"), "2026-12-14"); // Monday
   assert.equal(bucketOf("2026-12-20", "week"), "2026-12-14"); // Sunday
   assert.deepEqual(bucketsOf(p("2026-11-30", "2026-12-02"), "day"), ["2026-11-30", "2026-12-01", "2026-12-02"]);

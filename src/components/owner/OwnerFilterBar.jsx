@@ -6,7 +6,7 @@ import { Segmented } from "@/components/reports/FilterBar";
 import { Button, Modal, Select, inputClass } from "@/components/ui";
 import { COLLAB_BRANCHES, MAIN_BRANCHES } from "@/lib/branches";
 import { branchLabel } from "@/lib/owner/filters";
-import { formatBucket } from "@/lib/owner/format";
+import { shortBucket } from "@/lib/owner/format";
 import { PRESETS } from "@/lib/owner/periods";
 
 const PRESET_OPTIONS = PRESETS.map((p) => ({ value: p.id, label: p.label }));
@@ -18,7 +18,7 @@ const PRESET_OPTIONS = PRESETS.map((p) => ({ value: p.id, label: p.label }));
 export default function OwnerFilterBar({ filters, setFilters, period = true, branch = true, compare = true, children }) {
   const [sheet, setSheet] = useState(false);
   const summary = [
-    period && (filters.preset === "custom" ? `${formatBucket(filters.from)} – ${formatBucket(filters.to)}` : PRESETS.find((p) => p.id === filters.preset)?.label),
+    period && (filters.preset === "custom" ? `${shortBucket(filters.from)} – ${shortBucket(filters.to)}` : PRESETS.find((p) => p.id === filters.preset)?.label),
     branch && branchLabel(filters.branch),
   ].filter(Boolean).join(" · ");
 

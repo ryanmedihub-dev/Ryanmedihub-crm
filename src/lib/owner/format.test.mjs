@@ -18,6 +18,9 @@ test("missing values and IST dates", () => {
   assert.equal(formatValue(0, "money"), "₹0");
   assert.match(formatDate("2026-11-30T18:30:00Z"), /^01 Dec,? 2026$/);
   assert.equal(formatBucket("2026-12", "month"), "Dec 2026");
+  assert.equal(formatBucket("2026-12-16"), "Wed, 16 Dec");
+  assert.equal(formatBucket("2026-12-14", "week"), "14–20 Dec");
+  assert.equal(formatBucket("2026-12-28", "week"), "28 Dec – 3 Jan");
 });
 
 test("change against the previous period", () => {

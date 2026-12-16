@@ -7,6 +7,8 @@ export function formatMoney(n) {
   const v = Math.round((Number(n) || 0) * 100) / 100;
   return `${v < 0 ? "−" : ""}₹${(Number.isInteger(v) ? inr : paise).format(Math.abs(v))}`;
 }
+// Cards and charts: whole rupees.
+export const wholeRupees = (v, format) => (format === "money" && v !== null && v !== undefined ? Math.round(v) : v);
 // ₹12.3 L / ₹1.2 Cr; null below one lakh, where the full figure is short enough.
 export function compactMoney(n) {
   const v = Math.abs(Number(n) || 0);
@@ -39,11 +41,16 @@ const valid = (d) => d && !Number.isNaN(new Date(d).getTime());
 export const formatDate = (d) => (valid(d) ? new Date(d).toLocaleDateString("en-IN", { ...IST, day: "2-digit", month: "short", year: "numeric" }) : "—");
 export const formatDateTime = (d) => (valid(d) ? new Date(d).toLocaleString("en-IN", { ...IST, day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—");
 
-// "2026-12-05" → 05 Dec, "2026-12" → Dec 2026, a week → "Week of 30 Nov".
+const utcDay = (key, opts) => new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...opts });
+// Axis ticks and chips: "16 Dec", "Dec 2026".
+export const shortBucket = (bucket, group = "day") =>
+  group === "month" ? utcDay(`${bucket}-01`, { month: "short", year: "numeric" }) : utcDay(bucket, { day: "numeric", month: "short" });
+// "Wed, 16 Dec", "14–20 Dec", "28 Dec – 3 Jan", "Dec 2026".
 export function formatBucket(bucket, group = "day") {
-  if (group === "month") return new Date(`${bucket}-01T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", month: "short", year: "numeric" });
-  const d = new Date(`${bucket}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", day: "2-digit", month: "short" });
-  return group === "week" ? `Week of ${d}` : d;
+  if (group === "month") return shortBucket(bucket, group);
+  if (group === "day") return `${utcDay(bucket, { weekday: "short" })}, ${shortBucket(bucket)}`;
+  const end = new Date(Date.parse(`${bucket}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
+  return bucket.slice(0, 7) === end.slice(0, 7) ? `${Number(bucket.slice(8))}–${shortBucket(end)}` : `${shortBucket(bucket)} – ${shortBucket(end)}`;
 }
 
 // Change against the previous period in %; null when there is nothing to compare with.

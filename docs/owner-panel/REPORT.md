@@ -71,3 +71,45 @@ Owner panel: **earned** = Revenue entries, without settlements, pending/rejected
 ### Questions
 
 1. Should the older dashboards move to the owner panel's "visited" and "converted" rules? Until then their counts won't match this panel.
+
+---
+
+## Part 02 — Sales & Revenue
+
+### Built
+
+- Metrics `sales.kpis`, `byGroup`, `topDays`, `agentLeaderboard`, `list`, `patientRevenue` (`metrics/sales.js`); downloads `sales.transactions`, `sales.daily`, `sales.byAgent`; page `/owner/sales`.
+- Shared for later parts: `metricRoute.js` (a route in one line), `people.js` + `merged.js` (merged employees count as the one kept), `OwnerTabs`, `TableFilters`, `/api/owner/options` (choices for the filters).
+- The table's filters are in the URL, so a filtered view can be shared.
+
+### Definitions used
+
+- **Agent / counsellor:** payments made in the period by their patients, whenever the patient first came. Payments without one are "Unattributed".
+- **Average per patient** leaves out walk-in sales: they have no patient record to count, and would inflate the average.
+- **Lowest day** leaves out today (it isn't over) and counts a day with no sales as ₹0.
+- Cards and charts show whole rupees; tables and Excel keep paise.
+
+### Figures cross-checked (Nov 2026, all branches, Combined)
+
+| Check | Result |
+|---|---|
+| `sales.kpis.revenue` vs `/admin/dashboard`'s revenue formula | ₹2,61,02,495 both (part 01). `/super-admin/dashboard` uses the same formula |
+| Sum by day, week, month, branch, category, procedure, method and account vs total | Difference 0 in amount and count, each |
+| Agents + unattributed; counsellors + unattributed vs total | Difference 0. Unattributed: ₹53,30,311 (3,180 payments) by agent, ₹42,69,743 (3,095) by counsellor |
+| Top agent's bar vs the table filtered by that agent | ₹23,31,761, 130 payments, both |
+| Excel rows vs payments | 4,064 both |
+
+The same sums also match for Ryan (Nov) and La Dolce (1–16 Dec). Speed: KPIs about 0.1 s, agents 0.6 s, filtered table up to 1 s, Excel for a month 2.6 s.
+
+### Findings in the data (nothing changed)
+
+- **2 payments (₹91,992) are dated in the future**, one of them 27 Sep 2027, entered Sep 2026, most likely a wrong year. They are missing from every current period until corrected.
+- About 70% of payment entries are walk-in medicine sales without a patient record.
+
+### Checks
+
+Build, `check:entity`, lint and the new tests pass (same 2 older HR test failures). Page checked in desktop and phone screenshots with made-up data.
+
+### Questions
+
+2. Can someone correct the 2 future-dated payments?

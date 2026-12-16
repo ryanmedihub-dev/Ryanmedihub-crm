@@ -1,4 +1,3 @@
-import { ownerRoute } from "@/lib/owner/route";
-import { runMetric } from "@/lib/owner/registry";
+import { metricRoute } from "@/lib/owner/metricRoute";
 
-export const GET = ownerRoute(({ filters: { from, to, branch }, ctx }) => runMetric("sales.kpis", { from, to, branch }, ctx));
+export const GET = metricRoute("sales.kpis");

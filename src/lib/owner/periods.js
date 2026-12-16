@@ -66,13 +66,20 @@ export function dateMatch(period) {
   return { $gte: start, $lt: end };
 }
 
-// Trend buckets: days up to two months, then weeks, then months.
+// Trend buckets: days up to two months, weeks up to a year or so, then months.
 export function autoGroup({ from, to }) {
   const n = daysBetween(from, to);
-  return n <= 62 ? "day" : n <= 210 ? "week" : "month";
+  return n <= 62 ? "day" : n <= 400 ? "week" : "month";
 }
 const mondayOf = (day) => addDays(day, -((new Date(utc(day)).getUTCDay() + 6) % 7));
 export const bucketOf = (day, group) => (group === "month" ? day.slice(0, 7) : group === "week" ? mondayOf(day) : day);
+
+// First and last day of a bucket, kept inside the period.
+export function bucketPeriod(bucket, group, { from, to }) {
+  const start = group === "month" ? `${bucket}-01` : bucket;
+  const end = group === "month" ? monthEnd(...bucket.split("-").map((n, i) => Number(n) - i)) : group === "week" ? addDays(bucket, 6) : bucket;
+  return { from: start < from ? from : start, to: end > to ? to : end };
+}
 
 // Every bucket of the period in order, so a day with no sales is drawn as 0 and not skipped.
 export function bucketsOf({ from, to }, group) {

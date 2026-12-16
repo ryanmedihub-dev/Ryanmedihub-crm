@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "@/components/ui";
 import { DEFINITIONS } from "@/lib/owner/definitions";
-import { changePercent, compactMoney, formatValue } from "@/lib/owner/format";
+import { changePercent, compactMoney, formatValue, wholeRupees } from "@/lib/owner/format";
 import InfoTip from "./InfoTip";
 
 // One figure. previous: the same figure for the period before (omit to hide the change).
@@ -26,11 +26,11 @@ export default function KpiCard({ label, value, format = "count", previous, good
         <><Skeleton className="mt-2 h-7 w-28" /><Skeleton className="mt-2.5 h-3.5 w-20" /></>
       ) : (
         <>
-          <p className="mt-1.5 text-lg sm:text-2xl font-semibold leading-8 tracking-tight text-gray-900 tabular-nums break-words">{formatValue(value, format)}</p>
+          <p className="mt-1.5 text-lg sm:text-[22px] font-semibold leading-8 tracking-tight text-gray-900 tabular-nums break-words">{formatValue(wholeRupees(value, format), format)}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-5 text-gray-500 tabular-nums">
             {compact && <span>{compact}</span>}
             {change !== null && change !== 0 && (
-              <span className={`inline-flex items-center font-medium ${good ? "text-emerald-700" : "text-rose-700"}`} title={`Before: ${formatValue(previous, format)}`}>
+              <span className={`inline-flex items-center font-medium ${good ? "text-emerald-700" : "text-rose-700"}`} title={`Before: ${formatValue(wholeRupees(previous, format), format)}`}>
                 <Arrow className="w-3 h-3" aria-hidden />
                 <span className="sr-only">{change > 0 ? "up" : "down"} </span>{Math.abs(change)}%
               </span>
