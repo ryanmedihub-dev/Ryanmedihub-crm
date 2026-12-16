@@ -222,3 +222,10 @@ Comma-separated, same format as today. Not added to `.env` or `.env.example`.
 **Behaviour change:** surgery's patient page and PDF now show the session type, with the headings reception already has ("PRP / GFC / Mesotherapy Sessions").
 
 **Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
+
+### 5d — `patients/edit/[id]`: reception, collab
+**Files:** new `src/components/patients/PatientEditPage.jsx`; two wrappers.
+
+Only two differences: the sidebar, and the branch list in two dropdowns (patient branch and payment rows). Both are props. The hard-coded lists held the same cities in the same order as `MAIN_BRANCHES` / `COLLAB_BRANCHES`, so those constants are used now. **No behaviour change.**
+
+**Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
