@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { mergeBranchFilter, sessionEntity, ENTITY_DATE_FIELD } from "@/lib/entities";
+import { sessionEntity } from "@/lib/entities";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
-import Transactions from "@/models/Transactions";
-import Payable from "@/models/Payable";
-import { unsettledMethodsSync, accountsSync } from "@/lib/masterData";
+import { accountsSync } from "@/lib/masterData";
+import { getExpenseByHead } from "@/lib/finance/reports/expenseByHead";
 import { cacheKey, cached } from "@/lib/cache";
 const ALLOWED_ROLES = ["admin", "super-admin", "owner"];
 
@@ -31,7 +30,7 @@ export async function GET(request) {
 
     const meta = {};
     const key = cacheKey("finance", { route: "admin-expense-by-head", from, to, branch, accounts: selectedAccounts.join(","), limit }, session);
-    const data = await cached(key, 60, () => computeExpenseByHead({ from, to, branch, selectedAccounts, limit, entity: sessionEntity(session) }), meta);
+    const data = await cached(key, 60, () => getExpenseByHead({ from, to, branch, selectedAccounts, limit, entity: sessionEntity(session) }), meta);
     const res = NextResponse.json(data);
     res.headers.set("X-Cache", meta.status);
     return res;
@@ -39,89 +38,4 @@ export async function GET(request) {
     console.error("Error computing expense by head:", error);
     return NextResponse.json({ error: "Failed to compute expense by head" }, { status: 500 });
   }
-}
-
-async function computeExpenseByHead({ from, to, branch, selectedAccounts, limit, entity }) {
-    const dateRange = {};
-    if (from) dateRange.$gte = new Date(from);
-    if (to) dateRange.$lte = new Date(to);
-
-    const txBase = {
-      approvalStatus: { $nin: ["PENDING", "REJECTED"] },
-      method: { $nin: unsettledMethodsSync() },
-    };
-    if (Object.keys(dateRange).length) txBase.date = dateRange;
-    if (branch) txBase.branch = branch;
-    if (selectedAccounts.length > 0) txBase.furtherMode = { $in: selectedAccounts };
-    Object.assign(txBase, mergeBranchFilter(entity, txBase));
-
-    const obligationBase = { isCancelled: { $ne: true }, excludeFromPnl: { $ne: true } };
-    if (Object.keys(dateRange).length) obligationBase.createdAt = dateRange;
-    if (branch) obligationBase.branch = branch;
-    Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase, "branch", ENTITY_DATE_FIELD.Payable));
-
-    const [directRows, payableRows] = await Promise.all([
-      Transactions.aggregate([
-        { $match: { ...txBase, costType: "Expenses", payableId: null } },
-        {
-          $group: {
-            _id: { $ifNull: ["$expense", "Uncategorised"] },
-            total: { $sum: "$amount" },
-            count: { $sum: 1 },
-          },
-        },
-      ]),
-      Payable.aggregate([
-        { $match: obligationBase },
-        {
-          $group: {
-            _id: { $ifNull: ["$expenseCategory", "Uncategorised"] },
-            total: { $sum: "$totalAmount" },
-            count: { $sum: 1 },
-          },
-        },
-      ]),
-    ]);
-
-    const round2 = (n) => Math.round((n || 0) * 100) / 100;
-    const byHead = new Map();
-    const add = (rows, field, countField) => {
-      rows.forEach((r) => {
-        const key = r._id || "Uncategorised";
-        const entry = byHead.get(key) || {
-          key,
-          label: key,
-          direct: 0,
-          payable: 0,
-          directCount: 0,
-          payableCount: 0,
-        };
-        entry[field] += r.total || 0;
-        entry[countField] += r.count || 0;
-        byHead.set(key, entry);
-      });
-    };
-    add(directRows, "direct", "directCount");
-    add(payableRows, "payable", "payableCount");
-
-    const all = [...byHead.values()]
-      .map((e) => ({
-        ...e,
-        direct: round2(e.direct),
-        payable: round2(e.payable),
-        
-        movement: round2(e.direct + e.payable),
-        count: e.directCount + e.payableCount,
-      }))
-      .sort((a, b) => b.movement - a.movement);
-
-    const grandTotal = round2(all.reduce((s, r) => s + r.movement, 0));
-
-    return {
-      success: true,
-      rows: all.slice(0, limit),
-      headCount: all.length,
-      shownTotal: round2(all.slice(0, limit).reduce((s, r) => s + r.movement, 0)),
-      grandTotal,
-    };
 }

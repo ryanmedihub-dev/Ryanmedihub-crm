@@ -24,7 +24,7 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const sumClosing = (rows) => round2((rows || []).reduce((s, r) => s + (r.closing || 0), 0));
 const sumCount = (rows) => (rows || []).reduce((s, r) => s + (r.count || 0), 0);
 
-function advanceRemainingStages({ branch, entity }) {
+export function advanceRemainingStages({ branch, entity }) {
   return [
     { $match: mergeBranchFilter(entity, { direction: "OUT", isCancelled: { $ne: true }, ...(branch ? { branch } : {}) }) },
     ...joinRows([{

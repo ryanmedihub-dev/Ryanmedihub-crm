@@ -264,3 +264,48 @@ Routes keep their auth, roles, cache keys, TTLs and responses. `balanceSheet.js`
 
 **Proof:** `scripts/owner/diff-finance-routes.mjs [git-ref]` loads each route as it is at the ref and as it is now, calls `GET` on the live DB with the cache off (read-only) for 20 queries × 3 books, and compares the JSON. Result: **all 60 responses identical**.
 Note: the comparison ignores `elapsedMs`, sorts `$group` rows by `_id`, and rounds numbers to the paisa, because those routes don't sort their group rows: the unchanged code returns them in a different order run to run (seen in a sanity run before any change: 6 of 60 differed only in order / last float bits).
+
+---
+
+## Part 06b — Finance pages
+
+**Files:** `src/lib/owner/metrics/finance.js`, `datasets/finance.js`; `src/lib/finance/reports/expenseByHead.js` (moved from `/api/admin/expense-by-head`, checked by the diff script: now **69 of 69 responses identical**); `closeBookOverview.js` exports `advanceRemainingStages`; `metrics/sales.js` exports `kpisFor`; routes `/api/owner/finance/{kpis,pnl,cash-bank,expenses,expense-list,receivables,payables,branch-profit,trend,books-compare,advances-loans,attention}`; page `/owner/finance` (tabs Summary, Profit & Loss, Cash & Bank, Expenses, Money to receive, Money to pay, Advances & Loans, Ryan vs La Dolce — the last only with Combined books).
+
+**No new formula.** Each metric calls an existing function with the same inputs the admin pages send (IST day keys):
+
+| Metric | Wraps |
+|---|---|
+| finance.kpis | `sales.kpisFor` (money earned), `getCashFlow` (spent, profit = cash-flow "net for period"), `getPnl` (books profit), `getAccountRollup(cash)`, `getReceivablesSummary` / `getPayablesSummary` (ageing=1, as the admin dashboard) |
+| finance.pnl | `getPnl` + `getExpenseByHead` |
+| finance.cashBank | `getAccountRollup` (cash, loans), `AccountPeriod` last closed, `getInterCompanyDue` + `interCompanyLine` |
+| finance.expenses / expenseList | `buildBalanceMatch` (the cash-flow match), costType Expenses, grouped / listed |
+| finance.receivables | `getReceivablesSummary` (+ ageing), `buildReceivableGroupedStages(groupBy party)` |
+| finance.payables | `liabilitiesOverview` (groups), `getPayablesSummary` (ageing), `buildPayableAggregationStages` (overdue / due soon lists) |
+| finance.branchProfit | `getBranchProfitability` (thin wrapper) |
+| finance.trend | `getFinanceTrend`, grouped into weeks / months |
+| finance.booksCompare | `financeKpis` for RYAN and LADOLCE + `getInterCompanyDue`; returns the "switch to Combined" note otherwise |
+| finance.advancesLoans | `assetsOverview` / `liabilitiesOverview` sections |
+| finance.attention | the above (overdue = `isOverdueBucket`) |
+
+**Definitions / adaptations**
+- **Summary is cash basis, P&L tab is the books (accrual).** Money earned = Sales revenue = cash-flow receipts (equal in every case checked); money spent = cash-flow payments; profit = earned − spent (= admin cash-flow "Net for period"). The close-book P&L also counts bills raised and not paid, so its profit differs (Nov, Combined: cash ₹57,86,990 vs P&L ₹19,28,933). The Profit card shows the P&L figure under it and the ⓘ explains. The pack asked for "revenue − expenses": with revenue = Sales revenue, the only existing expense figure on the same basis is cash-flow payments.
+- P&L "income heads / expense sub-types" don't exist in close book (it has 3 totals) — the P&L tab shows income, expense **by head** (the admin dashboard's expense-by-head, which adds up to the P&L expense), profit. Not invented further.
+- Expenses tab = payments made (cash basis), so its total = "Money spent". Head = `expense`, sub-type = `expenseType`, payee = `expenseGiver.name`.
+- "Profit by branch" is `getBranchProfitability` as the admin uses it: all settled entries including those with no account, so its total (Nov ₹55,09,592) differs from the Summary profit (₹57,86,990).
+- Finance libs take one branch or all: "Main branches" / "Collab" show "Pick a branch" on this page.
+- Ledger tabs read "as of now" including today's entries (the admin ledger pages read as of the start of the chosen day).
+
+**Cross-checks (read-only, live; ALL, RYAN, LADOLCE books; Nov 2026 all branches, Nov Delhi, 1–16 Dec):**
+- finance.kpis.revenue = sales.kpis.revenue in all 9 combinations (e.g. Nov Combined ₹2,61,02,495; Dec Ryan ₹1,21,06,214.93, La Dolce ₹21,06,352.84) and = cash-flow receipts.
+- Books profit = `/api/close-book/pnl` in all 9 (Nov Combined ₹19,28,932.82; Nov Delhi −₹69,28,592.87; Dec La Dolce ₹20,42,080.84).
+- Cash & bank = cash-book rollup (Combined ₹2,10,24,188.98; Ryan ₹1,92,79,961.14; La Dolce ₹17,44,227.84).
+- Payables pending = admin dashboard "Payables" (Combined ₹1,60,91,908.33); receivables pending = dashboard "Receivables" (₹47,82,807.49). Expense heads sum = P&L expense; every expense split, the payment list and the trend sum to money spent / receipts. Downloads: receivables, payables, advances rows sum to the on-screen totals.
+- **Two admin pages disagree with each other (not with us), explained to the rupee:**
+  - `/admin/liabilities` payables ₹1,58,67,244.43 vs dashboard ₹1,60,91,908.33: (a) the ledger "as of 16 Dec" stops at the start of 16 Dec (today's ₹1,01,411 not in); (b) 2 payables are overpaid by ₹1,23,252.90 in total — the ledger nets that, the dashboard can't go below zero per bill. 1,60,91,908.33 − 1,23,252.90 = 1,59,68,655.43 = the ledger as of now. The "Money to pay" tab groups come from the ledger, the "We owe" card from the dashboard summary.
+  - `/admin/assets` receivables ₹46,18,495.49 vs dashboard ₹47,82,807.49: only (a); as of tomorrow they are equal.
+- Speeds uncached: KPIs 0.3–0.5 s, payables/attention 0.6–0.8 s; Excel of open payables 6 s (823 rows).
+
+**Questions**
+10. Summary profit is cash basis (matches the cash-flow statement); the P&L profit is shown under it. Prefer the P&L figure as the headline?
+11. 2 payables are overpaid (₹1,23,252.90): correct them in the admin panel so the two payables totals agree.
+12. Accounts not closed in the last 2 months: Cash Book and most banks were last closed 1 Apr 2026 (13 accounts on Combined). Intended?

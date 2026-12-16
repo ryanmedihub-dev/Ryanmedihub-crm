@@ -15,7 +15,7 @@ delete process.env.UPSTASH_REDIS_REST_URL; // no cache: every call computes
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
 const ref = process.argv[2] || "HEAD";
-const ROUTES = ["close-book/pnl", "close-book/cash-flow", "close-book/balance-sheet", "close-book/overview", "payables/summary", "receivables/summary"];
+const ROUTES = ["close-book/pnl", "close-book/cash-flow", "close-book/balance-sheet", "close-book/overview", "payables/summary", "receivables/summary", "admin/expense-by-head"];
 const tmp = fs.mkdtempSync(path.resolve("scripts/owner/.old-routes-")); // inside the project so packages resolve; removed at the end
 
 const { default: mongoose } = await import("mongoose");
@@ -26,7 +26,7 @@ await (await import("@/lib/masterData")).warmup();
 
 async function load(route) {
   const file = `src/app/api/${route}/route.js`;
-  const old = path.join(tmp, route.replace("/", "_") + ".mjs");
+  const old = path.join(tmp, route.replace(/\//g, "_") + ".mjs");
   fs.writeFileSync(old, execFileSync("git", ["show", `${ref}:${file}`], { encoding: "utf8" }));
   return { old: await import(pathToFileURL(old).href), now: await import(pathToFileURL(path.resolve(file)).href) };
 }
@@ -39,6 +39,7 @@ const CASES = {
   "close-book/overview": [{ side: "assets", to: "2026-11-30" }, { side: "liabilities", to: "2026-11-30" }, { side: "assets", to: "2026-12-16", branch: "Delhi" }],
   "payables/summary": [{}, { purpose: "RENT" }, { ageing: "1" }, { branch: "Delhi" }],
   "receivables/summary": [{}, { ageing: "1" }, { branch: "Mumbai" }],
+  "admin/expense-by-head": [LAST, { ...LAST, branch: "Delhi", limit: "50" }, { ...LAST, accounts: "Cash Book" }],
 };
 const ENTITIES = ["ALL", "RYAN", "LADOLCE"];
 // Normalised before comparing: elapsedMs is timing; several routes $group without a sort, so the

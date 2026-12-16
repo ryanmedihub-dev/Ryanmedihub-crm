@@ -66,7 +66,7 @@ export async function salesMatch(p, entity) {
   return and.length ? { $and: [match, ...and] } : match;
 }
 
-async function kpisFor(params, ctx) {
+export async function kpisFor(params, ctx) {
   const [r] = await Transactions.aggregate([
     { $match: txnMatch(revenueTxnMatch(), params, ctx.entity) },
     {
