@@ -18,6 +18,7 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import { accountDenied, writeDenied } from "@/lib/entityContext";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { nonCashMethodsSync } from "@/lib/masterData";
+import { transplantAmount } from "@/lib/entryCore/transplantAmount";
 
 export async function POST(req) {
   try {
@@ -61,7 +62,8 @@ export async function POST(req) {
       );
     }
 
-    if (amount <= 0) {
+    const txnAmount = transplantAmount(amount);
+    if (txnAmount === null) {
       return NextResponse.json(
         { success: false, message: "Amount must be positive" },
         { status: 400 }
@@ -132,7 +134,7 @@ export async function POST(req) {
       patient: patientId,
       procedure,
       paymentType,
-      amount: Math.floor(Number(amount)),
+      amount: txnAmount,
       discount: discount || 0,
       method,
       paymentId: paymentId || "",
@@ -222,7 +224,7 @@ export async function POST(req) {
 
       patient.payments.transactions.push(newTransaction._id);
 
-      patient.payments.amountReceived += parseFloat(amount);
+      patient.payments.amountReceived += txnAmount;
 
       const allTransactions = await Transactions.find({
         _id: { $in: patient.payments.transactions },

@@ -12,6 +12,7 @@ import {
   validateExternalParty,
 } from "@/lib/externalPartyDerivation";
 import { resolveReceivableAllocations } from "@/lib/receivableAllocation";
+import { transplantAmount } from "@/lib/entryCore/transplantAmount";
 
 function externalPartyDoc(externalParty, direction) {
   return {
@@ -58,7 +59,8 @@ export async function createTransplant({ payload, session: authSession }) {
   if (!patientId || !procedure || !amount || !method) {
     return { error: "Patient, procedure, amount, and payment method are required", status: 400 };
   }
-  if (amount <= 0) return { error: "Amount must be positive", status: 400 };
+  const txnAmount = transplantAmount(amount);
+  if (txnAmount === null) return { error: "Amount must be positive", status: 400 };
   const validProcedures = ["Sapphire FUE", "DHI", "Turkish DHI", "Beard Transplant"];
   if (!validProcedures.includes(procedure)) {
     return { error: `Invalid procedure for transplant transaction. Must be one of: ${validProcedures.join(", ")}`, status: 400 };
@@ -75,7 +77,7 @@ export async function createTransplant({ payload, session: authSession }) {
   const createdBy = { name: authSession.user.name, email: authSession.user.email, branch: authSession.user.branch, date: new Date() };
   const txnData = {
     transactionCategory: "TRANSPLANT", costType: "Revenue", patient: patientId, procedure, paymentType,
-    amount: Math.floor(Number(amount)), discount: discount || 0, method, paymentId: paymentId || "",
+    amount: txnAmount, discount: discount || 0, method, paymentId: paymentId || "",
     branch: resolvedBranch, date: date ? new Date(date) : new Date(), remarks: remarks || "",
     receiptMode: receiptMode || "", furtherMode: furtherMode || "", receipts: receipts || [],
     createdBy, editors: [],
@@ -115,7 +117,7 @@ export async function createTransplant({ payload, session: authSession }) {
   }
 
   const patient = await recomputePatientPayments({
-    patientId, newTransactionIds: [newTransaction._id], amountDelta: parseFloat(amount), session: null,
+    patientId, newTransactionIds: [newTransaction._id], amountDelta: txnAmount, session: null,
   });
   if (patient) {
     pushPatientEditor(patient, authSession.user);
