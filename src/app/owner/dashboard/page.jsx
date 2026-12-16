@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronRight, Sparkles } from "lucide-react";
 import KpiCard, { KpiGrid } from "@/components/owner/KpiCard";
 import OwnerPage from "@/components/owner/OwnerPage";
 import TrendChart from "@/components/owner/TrendChart";
 import Updated from "@/components/owner/Updated";
 import useOwnerData, { ownerUrl } from "@/components/owner/useOwnerData";
-import { Badge, ErrorState, Panel, Skeleton } from "@/components/ui";
+import { Badge, ErrorState, Panel, Skeleton, buttonClass } from "@/components/ui";
 import { ENTITIES } from "@/lib/entities";
 import { formatCount, formatMoney } from "@/lib/owner/format";
 
@@ -84,6 +84,12 @@ function Overview({ filters }) {
         <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
       </section>
       {error && <ErrorState className="mb-4" description={error.message} onRetry={refresh} />}
+      <form action="/owner/assistant" className="mb-4 flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2 pl-3">
+        <Sparkles size={16} className="shrink-0 text-blue-600" aria-hidden />
+        <label htmlFor="ask-overview" className="sr-only">Ask the assistant</label>
+        <input id="ask-overview" name="q" required maxLength={2000} placeholder="Ask the assistant, e.g. Is mahine ka sabse zyada kamai wala din" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400" />
+        <button type="submit" className={buttonClass("primary", "sm")}>Ask</button>
+      </form>
 
       <h2 className="sr-only">Money</h2>
       <KpiGrid className="mb-3">

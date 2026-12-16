@@ -1,4 +1,4 @@
-import { buildExport } from "@/lib/owner/export";
+import { buildExport, fileResponse } from "@/lib/owner/export";
 import { ownerRoute } from "@/lib/owner/route";
 import OwnerExportLog from "@/models/OwnerExportLog";
 
@@ -16,22 +16,5 @@ export const GET = ownerRoute(async ({ filters, query, ctx }) => {
     truncated: file.truncated, ms: Date.now() - started, by: ctx.actor,
   }).catch((e) => console.error("[owner] export log", e));
 
-  // Streamed: a plain response body over 4.5 MB is refused by Vercel.
-  const CHUNK = 256 * 1024;
-  let at = 0;
-  const body = new ReadableStream({
-    pull(controller) {
-      if (at >= file.buffer.length) return controller.close();
-      controller.enqueue(new Uint8Array(file.buffer.subarray(at, (at += CHUNK))));
-    },
-  });
-  return new Response(body, {
-    headers: {
-      "Content-Type": file.contentType,
-      "Content-Disposition": `attachment; filename="${file.fileName}"`,
-      "Cache-Control": "no-store",
-      "X-Row-Count": String(file.rowCount),
-      "X-Truncated": file.truncated ? "1" : "0",
-    },
-  });
+  return fileResponse(file);
 }, { cacheTtl: 0 });

@@ -88,7 +88,7 @@ export async function countRows(datasetId, filters, ctx) {
 }
 
 export async function buildExport(datasetId, filters, ctx, { format = "xlsx", limit, columns } = {}) {
-  const found = getDataset(datasetId);
+  const found = typeof datasetId === "string" ? getDataset(datasetId) : datasetId; // an object: a one-off dataset (assistant query files)
   if (!found) throw new OwnerParamError(`Unknown download "${datasetId}"`);
   const dataset = columns?.length ? { ...found, columns: pickColumns(found, columns) } : found;
   const max = Math.min(dataset.maxRows || 100_000, limit || Infinity);
@@ -124,4 +124,25 @@ export async function buildExport(datasetId, filters, ctx, { format = "xlsx", li
     rowCount: rows.length,
     truncated,
   };
+}
+
+// The file as a download. Streamed: a plain response body over 4.5 MB is refused by Vercel.
+export function fileResponse(file, fileName = file.fileName) {
+  const CHUNK = 256 * 1024;
+  let at = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (at >= file.buffer.length) return controller.close();
+      controller.enqueue(new Uint8Array(file.buffer.subarray(at, (at += CHUNK))));
+    },
+  });
+  return new Response(body, {
+    headers: {
+      "Content-Type": file.contentType,
+      "Content-Disposition": `attachment; filename="${fileName}"`,
+      "Cache-Control": "no-store",
+      "X-Row-Count": String(file.rowCount),
+      "X-Truncated": file.truncated ? "1" : "0",
+    },
+  });
 }

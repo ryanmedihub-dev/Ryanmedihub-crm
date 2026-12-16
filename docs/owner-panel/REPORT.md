@@ -457,3 +457,40 @@ Note: the comparison ignores `elapsedMs`, sorts `$group` rows by `_id`, and roun
 
 **Questions**
 17. The overview's "Top people" includes the placeholder staff records "Ryan" / "Other" (inactive) when patients are booked under them. Hide placeholder records from leaderboards?
+
+## Part 10 — AI engine + assistant page
+
+**Built**
+- `src/lib/owner/ai/`: `engine.js` (OpenAI Responses API loop: max 8 rounds, tool calls run in parallel, every output item, reasoning included, appended before the `function_call_output`s; 60 s per call, 15 s per tool, 110 s total; out of rounds → one last answer with `tool_choice: "none"`; daily budget checked before calling), `tools.js` (57 tools: 51 AI metrics + resolve_dates, export_dataset, describe_data, query_data, export_query; dispatcher with timeouts, readable errors, trace, output capping), `systemPrompt.js` (~5,200 characters ≈ 1.5k tokens: IST dates + UTC bounds, books, branches, glossary from `DEFINITIONS` / `STATUS_LABELS` / `ROLE_GROUPS`, tool policy, style per channel), `queryData.js` (guard), `dataCatalog.js` (19 collections; fields read from each schema; business rules), `limits.js`, `ask.js` (conversation + log + files around the engine; shared with part 11), `logs.js`, `gate.js`.
+- Models `OwnerAiConversation`, `OwnerAiLog`, `OwnerAiFile` (stores the parameters only; the Excel is built when opened).
+- Routes: `POST /api/owner/assistant/ask` (maxDuration 120), `conversations` (GET list / `?id=` with each answer's trace + feedback, PATCH rename, DELETE soft delete; only the signed-in user's web chats), `files/[id]` (rebuilds the Excel in the books it was made in), `logs` (GET rows + tokens per day), `logs/[id]` (PATCH feedback). Assistant routes return 503 "Assistant is turned off" unless `OWNER_AI_ENABLED=true`; files and logs stay readable.
+- `/owner/assistant`: chats list (drawer on phones), 8 suggested questions, Enter sends / Shift+Enter new line, "Checking <topic> data…" while waiting, safe markdown (React elements only: tables, bold, lists), file chips, "How I got this", 👍/👎, `?q=` sent once. `/owner/assistant/activity`: tokens per day (web / WhatsApp), questions table with channel / feedback / words / failed-only filters and Download (`ai.logs` dataset, not on the Downloads page and not offered to the AI). Overview: "Ask the assistant" box → `/owner/assistant?q=…`.
+- `scripts/owner/ai-eval.mjs`: 25 questions (Hinglish, English, Hindi script, ambiguous period, query_data, no data, medical-data attempt); the expected number is computed by calling the metric directly; read-only (files not saved, nothing logged). Runs only with `OWNER_AI_EVAL=1`.
+
+**OpenAI API shapes (checked against the current docs, 16 Dec 2026)**: flat function tools `{ type, name, description, parameters, strict }`; `function_call` items carry `call_id` and `arguments` as a JSON string; results go back as `{ type: "function_call_output", call_id, output: "<string>" }` after all of the response's output items (reasoning items must be passed back); `include: ["reasoning.encrypted_content"]` for `store: false`; `parallel_tool_calls` defaults to true. The `usage` field names weren't confirmed on the page: the engine reads `input_tokens` / `output_tokens` (with `prompt_tokens` / `completion_tokens` as a fallback).
+
+**Safety**
+- The model never computes figures: metric tools do; the prompt forbids totals from partial rows and invented numbers.
+- `query_data`: 19 allowlisted collections (never users, logs, owner AI collections, sessions, upload batches); ≤ 15 stages from the allowed list; `$lookup.from` allowlisted; nested `$lookup` / `$facet` pipelines checked the same way; denied operators found at any depth; `$date` / `$oid` converted, other EJSON wrappers refused; books prepended for finance collections (`withBooks` + `ENTITY_DATE_FIELD`); final `$limit 200` (a smaller final limit kept); `maxTimeMS 15000`, no disk use; runs on the native driver.
+- **Medical data and documents never reach OpenAI.** Redacted fields (`password`, `sessionVersion`, `tokenHash`, `documents`, `receipts`, `files`, `pdf`, `medical`, `whatsappApprovalMessages`) are refused in pipelines (as keys and as `$field` references) and removed from results at any depth. Every metric result is redacted the same way before the model sees it (`patients.details` returns `medical` / `documents` for the page; the model gets neither). For metric results `receipts` is kept, because there it is money (cash receipts), not files.
+- Tool output: arrays cut to 50 rows with `totalRows` / `truncated` / a hint to export; if the text is over 12,000 characters, fewer rows (25 → 12 → 6) so the model always gets whole JSON with the totals after the rows.
+
+**Adaptations**
+- "AI Assistant" was already in the sidebar (part 01).
+- `buildExport` also accepts a dataset object (for `export_query` files); `fileResponse()` (streamed download) moved from the export route into `export.js` and is used by both routes. Same bytes and headers.
+- `OwnerAiFile.collection` is named `sourceCollection` (`collection` is reserved in Mongoose).
+- Default `OWNER_AI_DAILY_TOKEN_LIMIT` = 2,000,000 tokens when unset.
+
+**Env (documented only; nothing written to `.env`)**: `OWNER_AI_ENABLED=true` turns the assistant on; `OWNER_AI_MODEL` (falls back to `AI_REVIEW_MODEL`, then `gpt-5.5`); `OWNER_AI_FREEFORM=false` removes describe_data / query_data / export_query; `OWNER_AI_DAILY_TOKEN_LIMIT` (all channels, IST day). Uses the existing `OPENAI_API_KEY`.
+
+**Checks**
+- Tests: `queryData.test.mjs` 12 ($out inside $facet, $lookup from users, a denied stage inside a $lookup pipeline, $where deep in $match, disallowed collection, medical fields, $date / $oid, $limit appended / kept, books first, nested redaction, metric redaction keeps money `receipts`, 16 stages / non-array / bad JSON / two-operator stage); `tools.test.mjs` 5 (names valid + unique, freeform off, capping incl. wide rows and whole JSON, date phrases, dispatcher errors + trace); `engine.test.mjs` 4 (mocked fetch: two tool rounds then an answer, with reasoning passed back and call ids matched; budget reached → no OpenAI call; out of rounds; OpenAI error).
+- Read-only against the live database (no OpenAI): `sales_kpis` 1–15 Dec ₹1,33,88,587.76 = the metric; a `query_data` revenue pipeline written from the catalogue's rule = the same (2,371 payments); `patients_details` and a `query_data` on a patient with a medical history contain no `medical` / `documents`; the leaderboard (90 agents) reached the model as 25 rows of whole JSON with `totalRows: 90` and the unattributed totals; an `export_query`-style Excel (20 branch rows) built. Catalogue field names checked against the schemas (one wrong, fixed: stock quantities are `totalQuantity`).
+- Screens (mock data): empty chat with suggestions, an answer with table / file / trace / feedback (desktop + phone), activity page, overview "Ask" box.
+- eslint src+scripts 0 errors; check:entity passes (463 files); build ok; tests 126/128 (same 2 old HR failures); JSX lint ok.
+- **Evaluation not run yet** (see question 18). Command: `OWNER_AI_EVAL=1 node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/ai-eval.mjs out=docs/owner-panel/ai-eval.md`.
+
+**Questions**
+18. The evaluation needs the real OpenAI key and a database. There is no staging database, so it would read the live one (read-only) and send figures, patient and staff names from tool results to OpenAI (about 25 questions, roughly 0.5–1M tokens). OK to run it like that?
+19. Daily token limit default: 2,000,000 tokens (all channels) when `OWNER_AI_DAILY_TOKEN_LIMIT` is unset. Different number?
+20. The AI photo review summary (rating, verdict, issues) on a patient file is passed to the model with the rest of the file. Keep, or hide it from the assistant too?
