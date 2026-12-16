@@ -69,9 +69,28 @@ function toCsv(dataset, rows) {
 
 // filters: parseOwnerFilters() output plus the dataset's own (status, agent, …).
 // ctx: { entity, actor }. limit: lower cap, e.g. for a file sent on WhatsApp.
-export async function buildExport(datasetId, filters, ctx, { format = "xlsx", limit } = {}) {
+// columns: column keys to keep (in the dataset's order); empty = all.
+export function pickColumns(dataset, keys) {
+  const unknown = keys.filter((k) => !dataset.columns.some((c) => c.key === k));
+  if (unknown.length) throw new OwnerParamError(`Unknown column: ${unknown.join(", ")}`);
+  return dataset.columns.filter((c) => keys.includes(c.key));
+}
+
+// Rows the download would have, up to its cap: the dataset's own count when it has one.
+export async function countRows(datasetId, filters, ctx) {
   const dataset = getDataset(datasetId);
   if (!dataset) throw new OwnerParamError(`Unknown download "${datasetId}"`);
+  const max = dataset.maxRows || 100_000;
+  if (dataset.count) { const n = await dataset.count(filters, ctx); return { count: Math.min(n, max), capped: n > max }; }
+  let n = 0;
+  for await (const row of await dataset.query(filters, ctx)) { if (row && ++n > max) return { count: max, capped: true }; }
+  return { count: n, capped: false };
+}
+
+export async function buildExport(datasetId, filters, ctx, { format = "xlsx", limit, columns } = {}) {
+  const found = getDataset(datasetId);
+  if (!found) throw new OwnerParamError(`Unknown download "${datasetId}"`);
+  const dataset = columns?.length ? { ...found, columns: pickColumns(found, columns) } : found;
   const max = Math.min(dataset.maxRows || 100_000, limit || Infinity);
 
   const rows = [];

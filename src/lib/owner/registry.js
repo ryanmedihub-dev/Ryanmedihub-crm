@@ -22,11 +22,12 @@ import { FINANCE_DATASETS } from "@/lib/owner/datasets/finance";
 import { MARKETING_DATASETS } from "@/lib/owner/datasets/marketing";
 import { COLLAB_DATASETS, HR_DATASETS } from "@/lib/owner/datasets/collabHr";
 import { DEBUG_DATASETS } from "@/lib/owner/datasets/debug";
+import { RAW_DATASETS } from "@/lib/owner/datasets/raw";
 
 export { OwnerParamError };
 
 const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS, ...SURGERY_METRICS, ...INVENTORY_METRICS, ...FINANCE_METRICS, ...MARKETING_METRICS, ...COLLAB_METRICS, ...HR_METRICS];
-const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...FINANCE_DATASETS, ...MARKETING_DATASETS, ...COLLAB_DATASETS, ...HR_DATASETS, ...DEBUG_DATASETS];
+const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...FINANCE_DATASETS, ...MARKETING_DATASETS, ...COLLAB_DATASETS, ...HR_DATASETS, ...RAW_DATASETS, ...DEBUG_DATASETS];
 
 const byId = (list, what) => {
   const map = new Map(list.map((x) => [x.id, x]));

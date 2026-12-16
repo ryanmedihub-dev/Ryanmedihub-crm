@@ -61,6 +61,13 @@ export function roleGroupOf(role) {
 }
 
 // ── Inventory (part 05) ──
+// Overview "Needs attention": what counts as worth a look.
+export const ATTENTION_THRESHOLDS = {
+  duesAmount: 50_000, // patient owes more than this…
+  duesDays: 30, // …and last paid more than this many days ago (or never)
+  onboardingStuckDays: 7, // onboarding waiting for documents longer than this
+  expiringDays: 30, // stock expiring within this many days (inventory.kpis expiring30)
+};
 export const LOW_STOCK_UNITS = 10; // "Low stock" = 1 to 10 units left; 0 or less = out of stock
 const DAY_MS = 86_400_000;
 // One stock item's state. Expired = expiry date reached (as on the stock dashboard).

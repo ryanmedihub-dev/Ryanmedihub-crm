@@ -4,14 +4,15 @@ import OwnerExportLog from "@/models/OwnerExportLog";
 
 export const maxDuration = 60;
 
-// GET /api/owner/export?dataset=<id>&<filters>&format=xlsx|csv → the file.
+// GET /api/owner/export?dataset=<id>&<filters>&format=xlsx|csv[&columns=a,b] → the file.
 export const GET = ownerRoute(async ({ filters, query, ctx }) => {
-  const { dataset, format, ...own } = query;
+  const { dataset, format, columns, ...own } = query;
   const started = Date.now();
   const all = { ...filters, ...own };
-  const file = await buildExport(dataset, all, ctx, { format });
+  const keys = columns ? String(columns).split(",").map((k) => k.trim()).filter(Boolean) : [];
+  const file = await buildExport(dataset, all, ctx, { format, columns: keys });
   await OwnerExportLog.create({
-    dataset, filters: all, entity: ctx.entity, format: file.format, rows: file.rowCount,
+    dataset, filters: { ...all, ...(keys.length && { columns: keys.join(",") }) }, entity: ctx.entity, format: file.format, rows: file.rowCount,
     truncated: file.truncated, ms: Date.now() - started, by: ctx.actor,
   }).catch((e) => console.error("[owner] export log", e));
 

@@ -377,3 +377,83 @@ Note: the comparison ignores `elapsedMs`, sorts `$group` rows by `_id`, and roun
 **Questions**
 15. Exits use "inactive and last changed in the period". Add an exit date to staff records so this can be exact?
 16. Should the Collab page block periods before 1 Nov 2026 for cases/settlements, or is the note enough?
+
+## Part 09 — Overview dashboard + Downloads center
+
+**Built**
+- `src/lib/owner/overview.js` + `GET /api/owner/overview` (60 s, default Today): runs sales.kpis, sales.topDays (best day this month), sales.byGroup (daily trend), patients.funnel, surgery.kpis, finance.kpis, marketing.kpis, team.headcount, inventory.kpis, collab.kpis, hr.kpis, sales.agentLeaderboard (agents, counsellors) and the attention list in parallel; every block is `{ data }` or `{ error }`; per-block timings logged outside production.
+- Needs attention (only counts > 0, each a link): waiting for a surgery date (surgery.kpis), dues > ₹50k with no payment in 30+ days (`staleDues`, from `duesRows`), overdue payables / receivables 90+ days / unresolved suspense (finance.attention), expired / expiring stock (inventory.kpis), onboardings waiting for documents > 7 days (hr.onboarding), no ad spend entered for yesterday while campaigns are active (marketing.kpis + active campaign count). Thresholds in `definitions.js` `ATTENTION_THRESHOLDS`.
+- `/owner/dashboard`: greeting + IST date + books badge, one-sentence summary (template), money row, patients row + funnel bar, daily trend (Today/Yesterday: the month with the day highlighted), top 3 agents / counsellors → team 360, needs attention, department tiles. KPI links carry the same filters.
+- Downloads: `/api/owner/export/datasets` (list), `/api/owner/export/count` (60 s; the dataset's own `count` or counting its rows up to the cap), `/api/owner/export/recent` (last 30 `OwnerExportLog`), `columns=` on `/api/owner/export` (validated against the dataset; logged). `/owner/downloads`: search, cards by department with "~N rows" (asked when the card scrolls into view), the chosen download's filters / columns / Excel-CSV, "All raw data" collapsible, recent downloads with "Again" (same dates and filters).
+- `datasets/raw.js`: 19 raw datasets (`raw.transactions … raw.deletedLog`). Columns are read from each Mongoose schema (labels like "Personal: visit date"), so new model fields appear by themselves; fields named like password / token / secret / otp / hash are never exported (also inside nested JSON). Finance collections use `withBooks` with `ENTITY_DATE_FIELD`; patients, campaign leads and ad spend use `mergeBranchFilter` on their date; collab uses the clinic rule; the rest are shared. Records stream from a cursor.
+
+**Adaptations**
+- The "Ask the assistant" box is left for part 10 (the assistant page doesn't exist yet).
+- Downloads center offers a dataset's enum / text filters; person-id filters (agentId, doctorId, employeeId, campaignId) are set from the department pages, whose Download buttons already pass them.
+- Overview with "Main branches" / "Collab cities": the Finance block says "Pick a branch" (finance libs take one branch or all); the other blocks show.
+
+**Checks**
+- Overview = department pages (same metric calls; live, Nov 2026, all branches): money earned ₹2,61,02,495 = Sales; appointments 910 = Patients; surgeries 272 = Surgery; collab money earned ₹26,11,101 = Collab; HR candidates 911 = HR. Today (16 Dec): ₹8,23,980 from 179 payments, 36 appointments; attention: 3,717 waiting, 390 big dues, 644 overdue payables, 73 receivables 90+, 19 expired, 2 expiring, 302 suspense.
+- Killed one metric (hr.kpis made to throw): only the HR block errored, the 13 others loaded. Cold overview ≈ 3.7 s (all blocks in parallel), then cached 60 s.
+- Every dataset downloaded once for last month (Nov 2026, Combined, read-only); count = rows in the file for all:
+
+| Dataset | Rows | Count ms | File ms | Size |
+|---|---|---|---|---|
+| sales.transactions | 4064 | 1787ms | 2146ms | 645KB |
+| sales.daily | 30 | 118ms | 81ms | 14KB |
+| sales.byAgent | 102 | 393ms | 381ms | 23KB |
+| patients | 910 | 261ms | 295ms | 232KB |
+| patients.dues | 2108 | 1367ms | 1464ms | 355KB |
+| patients.prpSessions | 1601 | 507ms | 363ms | 156KB |
+| team.employees | 493 | 515ms | 398ms | 137KB |
+| team.performance | 118 | 624ms | 479ms | 37KB |
+| team.payroll | 387 | 209ms | 213ms | 59KB |
+| team.incentives | 25 | 96ms | 95ms | 12KB |
+| surgery.list | 272 | 167ms | 248ms | 60KB |
+| surgery.upcoming | 3717 | 2028ms | 1691ms | 580KB |
+| inventory.stock | 555 | 90ms | 106ms | 94KB |
+| inventory.medicineSales | 65 | 83ms | 103ms | 16KB |
+| finance.pnl | 30 | 80ms | 90ms | 12KB |
+| finance.cashBank | 13 | 222ms | 234ms | 10KB |
+| finance.expenseTransactions | 1421 | 419ms | 284ms | 210KB |
+| finance.receivables | 218 | 172ms | 360ms | 34KB |
+| finance.payables | 823 | 915ms | 924ms | 118KB |
+| finance.advances | 114 | 101ms | 141ms | 21KB |
+| finance.borrowings | 59 | 52ms | 71ms | 14KB |
+| finance.contras | 397 | 182ms | 152ms | 53KB |
+| finance.suspense | 302 | 112ms | 134ms | 41KB |
+| marketing.campaigns | 0 | 211ms | 80ms | 10KB |
+| marketing.spend | 0 | 28ms | 37ms | 9KB |
+| marketing.campaignLeads | 0 | 65ms | 66ms | 10KB |
+| marketing.crmLeads | 1369 | 137ms | 220ms | 142KB |
+| collab.byClinic | 19 | 290ms | 202ms | 13KB |
+| collab.cases | 78 | 202ms | 250ms | 24KB |
+| collab.settlements | 33 | 48ms | 48ms | 15KB |
+| hr.candidates | 911 | 725ms | 672ms | 129KB |
+| hr.onboarding | 3 | 50ms | 66ms | 10KB |
+| hr.joiners | 18 | 39ms | 36ms | 11KB |
+| raw.transactions | 5592 | 35ms | 4675ms | 2670KB |
+| raw.patients | 2129 | 169ms | 4203ms | 1073KB |
+| raw.employees | 776 | 41ms | 785ms | 679KB |
+| raw.payables | 606 | 46ms | 866ms | 330KB |
+| raw.receivables | 315 | 55ms | 283ms | 152KB |
+| raw.advances | 286 | 29ms | 342ms | 176KB |
+| raw.borrowings | 5 | 89ms | 44ms | 12KB |
+| raw.contras | 397 | 31ms | 292ms | 142KB |
+| raw.suspense | 14 | 32ms | 43ms | 15KB |
+| raw.vendors | 86 | 33ms | 291ms | 101KB |
+| raw.stocks | 555 | 34ms | 2436ms | 887KB |
+| raw.collabCases | 79 | 33ms | 226ms | 80KB |
+| raw.collabSettlements | 33 | 31ms | 54ms | 20KB |
+| raw.candidates | 911 | 42ms | 682ms | 364KB |
+| raw.onboardings | 0 | 30ms | 38ms | 11KB |
+| raw.leads | 1369 | 34ms | 334ms | 232KB |
+| raw.campaignLeads | 0 | 33ms | 35ms | 10KB |
+| raw.adSpend | 0 | 32ms | 41ms | 10KB |
+| raw.deletedLog | 217 | 37ms | 74ms | 65KB |
+
+  No secret column in any raw dataset (checked). raw.transactions 5,592 = raw count of November transactions.
+- eslint src+scripts 0 errors; check:entity passes (445 files); build ok; tests 105/107 (same 2 old HR failures); JSX lint ok.
+
+**Questions**
+17. The overview's "Top people" includes the placeholder staff records "Ryan" / "Other" (inactive) when patients are booked under them. Hide placeholder records from leaderboards?
