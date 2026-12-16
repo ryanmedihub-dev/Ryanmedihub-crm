@@ -53,6 +53,9 @@ export function formatBucket(bucket, group = "day") {
   return bucket.slice(0, 7) === end.slice(0, 7) ? `${Number(bucket.slice(8))}–${shortBucket(end)}` : `${shortBucket(bucket)} – ${shortBucket(end)}`;
 }
 
+// part of whole in %, one decimal; null (shown as "—") when there is no whole.
+export const percentOf = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : null);
+
 // Change against the previous period in %; null when there is nothing to compare with.
 export function changePercent(current, previous) {
   if (previous === null || previous === undefined || !Number(previous)) return null;

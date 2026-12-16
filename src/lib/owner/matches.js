@@ -7,8 +7,10 @@ import { dateMatch } from "@/lib/owner/periods";
 
 export const revenueTxnMatch = () => revenueMatch();
 export const expenseTxnMatch = () => expenseMatch();
-export const CONSULTED_STATUS_MATCH = { "ops.status": { $nin: ["NEW", "NOT_VISITED"] } };
-export const CONVERTED_STATUS_MATCH = { "ops.status": { $in: ["BOOKING_DONE", "SURGERY_BOOKED", "CLOSED"] } };
+export const NOT_CONSULTED_STATUSES = ["NEW", "NOT_VISITED"];
+export const CONVERTED_STATUSES = ["BOOKING_DONE", "SURGERY_BOOKED", "CLOSED"];
+export const CONSULTED_STATUS_MATCH = { "ops.status": { $nin: NOT_CONSULTED_STATUSES } };
+export const CONVERTED_STATUS_MATCH = { "ops.status": { $in: CONVERTED_STATUSES } };
 export const ACTIVE_EMPLOYEE_MATCH = { isactive: true, mergedInto: null };
 export { branchMatch };
 

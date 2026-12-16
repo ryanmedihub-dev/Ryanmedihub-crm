@@ -17,8 +17,25 @@ export const DEFINITIONS = {
   byCounsellor: { label: "By counsellor", short: "Money paid in this period by patients this counsellor counselled, whenever they first came." },
   unattributed: { label: "Unattributed", short: "Payments from walk-ins, or from patients with no agent or counsellor recorded." },
   expenses: { label: "Expenses", short: "All expenses booked in the period. Excludes settlements, pending or rejected entries, and expenses paid by an outside party." },
+  newPatients: { label: "New patients added", short: "Patients added to the system in the period, by the day they were added." },
   appointments: { label: "Appointments", short: "Patients whose visit date is in the period." },
-  consulted: { label: "Visited", short: "Patients with a visit date in the period who came and were counselled (status is not New or Not visited)." },
+  consulted: { label: "Came for consult", short: "Patients with a visit date in the period who came: they were counselled or have paid." },
+  notVisited: { label: "Didn't come", short: "Patients with a visit date in the period who haven't been counselled. Includes today's patients until they are seen." },
+  conversionRate: { label: "Conversion rate", short: "Of the patients who came in the period, how many have paid something." },
+  fullyPaid: { label: "Fully paid", short: "Converted patients with nothing left to pay, or whose surgery is done." },
+  pendingDues: { label: "Pending from patients", short: "Package amount minus discount minus money received, as recorded on each booked patient, as of now. Open receivables are a separate ledger, shown in Finance." },
   converted: { label: "Converted", short: "Patients with a visit date in the period who have paid something or had surgery (Booking done, Surgery booked or Closed)." },
   surgeries: { label: "Surgeries done", short: "Patients with a surgery date in the period." },
 };
+
+// The owner's words for a patient's stored status, in journey order.
+export const STATUS_LABELS = {
+  NEW: "Upcoming",
+  NOT_VISITED: "Didn't come",
+  CONSULTED: "Consulted", // legacy; nothing sets it now
+  NOT_CONVERTED: "Not converted",
+  BOOKING_DONE: "Booking done",
+  SURGERY_BOOKED: "Fully paid",
+  CLOSED: "Surgery done",
+};
+export const PRP_LABELS = { PRP: "PRP", GFC: "GFC", Canacot: "Canacot", Biotin: "Biotin", Mesotherapy: "Mesotherapy" };

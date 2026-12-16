@@ -1,8 +1,9 @@
 // Validator for metric params: the JSON-Schema subset the metrics use (type, enum, required,
 // minimum / maximum, pattern, items, additionalProperties). The same schema describes the AI tool.
 export class OwnerParamError extends Error {
-  constructor(message) {
+  constructor(message, status = 400) {
     super(message);
+    this.status = status;
     this.name = "OwnerParamError";
   }
 }

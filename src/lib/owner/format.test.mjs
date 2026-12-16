@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changePercent, compactMoney, formatBucket, formatDate, formatMoney, formatValue, shortNumber } from "./format.js";
+import { changePercent, percentOf, compactMoney, formatBucket, formatDate, formatMoney, formatValue, shortNumber } from "./format.js";
 
 test("rupees: Indian grouping, lakh and crore", () => {
   assert.equal(formatMoney(1234567), "₹12,34,567");
@@ -28,4 +28,7 @@ test("change against the previous period", () => {
   assert.equal(changePercent(-50, -100), 50);
   assert.equal(changePercent(10, 0), null);
   assert.equal(changePercent(10, null), null);
+  assert.equal(percentOf(1, 3), 33.3);
+  assert.equal(percentOf(0, 5), 0);
+  assert.equal(formatValue(percentOf(0, 0), "percent"), "—");
 });

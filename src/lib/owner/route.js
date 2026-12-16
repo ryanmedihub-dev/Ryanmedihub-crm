@@ -46,7 +46,7 @@ export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPrese
         meta: { generatedAt: result.generatedAt, cached: meta.status === "HIT", filters, entity },
       });
     } catch (err) {
-      if (err instanceof OwnerParamError) return fail(err.message, 400);
+      if (err instanceof OwnerParamError) return fail(err.message, err.status);
       console.error(`[owner] ${req.method} ${new URL(req.url).pathname}`, err);
       return fail("Something went wrong while loading this. Please try again.", 500);
     }

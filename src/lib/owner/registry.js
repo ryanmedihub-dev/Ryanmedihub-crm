@@ -5,13 +5,16 @@ import { ALL_BRANCHES } from "@/lib/branches";
 import { isDayKey } from "@/lib/owner/periods";
 import { OwnerParamError, validateParams } from "@/lib/owner/params";
 import { SALES_METRICS } from "@/lib/owner/metrics/sales";
+import { PATIENT_METRICS } from "@/lib/owner/metrics/patients";
+import { PATIENT_DETAIL_METRICS } from "@/lib/owner/metrics/patientDetails";
 import { SALES_DATASETS } from "@/lib/owner/datasets/sales";
+import { PATIENT_DATASETS } from "@/lib/owner/datasets/patients";
 import { DEBUG_DATASETS } from "@/lib/owner/datasets/debug";
 
 export { OwnerParamError };
 
-const METRICS = [...SALES_METRICS];
-const DATASETS = [...SALES_DATASETS, ...DEBUG_DATASETS];
+const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS];
+const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...DEBUG_DATASETS];
 
 const byId = (list, what) => {
   const map = new Map(list.map((x) => [x.id, x]));

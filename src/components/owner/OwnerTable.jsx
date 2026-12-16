@@ -39,7 +39,7 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
     } catch {}
   }, [storage]);
 
-  const { data, error, isLoading, refresh } = useOwnerData(path, filters, { ...extra, page, pageSize, sort: sort.key, dir: sort.dir });
+  const { data, error, isLoading, refresh } = useOwnerData(path, filters, { ...extra, page, pageSize, sort: sort.key ?? extra?.sort, dir: sort.dir });
   const rows = data?.rows || [];
   const shown = columns.filter((c) => !hidden.includes(c.key));
 

@@ -113,3 +113,56 @@ Build, `check:entity`, lint and the new tests pass (same 2 older HR test failure
 ### Questions
 
 2. Can someone correct the 2 future-dated payments?
+
+---
+
+## Part 03 — Patients and patient file
+
+### Built
+
+- Metrics `patients.funnel`, `statusCounts`, `newAdded`, `list`, `pendingDues` (`metrics/patients.js`) and `patients.details` (`metrics/patientDetails.js`); downloads `patients`, `patients.dues`, `patients.prpSessions`; routes under `/api/owner/patients/`.
+- Pages `/owner/patients` (journey, KPIs, split by branch / agent / counsellor, list with status tabs and a Dues tab) and `/owner/patients/[id]` (patient file).
+- Shared: `StatusBadge`, `datasets/batched.js`; `OwnerParamError` can carry a status (404 for an unknown patient).
+
+### Definitions used
+
+- Status words: Upcoming, Didn't come, Not converted, Booking done, Fully paid, Surgery done (`STATUS_LABELS` in `definitions.js`), in the CRM's existing status colours.
+- The journey counts patients with a **visit date** in the period, by their status **today**. "Came for consult" = not Upcoming / Didn't come (the old CONSULTED status counts too, though no patient has it now).
+- Pending = `payments.pendingAmount` on booked patients (Booking done, Fully paid, Surgery done), as of now; not limited to the period.
+- Patient counts follow the books by the date they count on (visit, surgery or day added). PRP sessions in the download follow the books by each session's date.
+- The patient file shows package figures as recorded on the patient and payments in the active books, with a note when the other books hold more.
+
+### Adaptations
+
+- The patient file has its own owner route: one call returns everything the page shows.
+- **The assistant's `patients.details` never returns medical details or documents.** Only the page route adds them (part 10 relies on this).
+- "Oldest" in the dues list puts patients with no recorded payment first, shown as "No payment recorded".
+
+### Figures cross-checked (Nov 2026, all branches, Combined)
+
+| Check | Result |
+|---|---|
+| Journey by branch / day / agent / counsellor vs total | Difference 0 for appointments and converted, each (also La Dolce, 1–16 Dec) |
+| Status counts vs total | 910 = 910 |
+| "Not converted" step vs list filtered to it | 354 = 354 |
+| Patients download rows vs appointments | 910 = 910 |
+| Dues total vs raw sum of `pendingAmount` on booked patients | 2,108 patients, ₹6,39,82,857.43, both |
+| Appointments vs reception / admin dashboards | 910, same |
+| Came for consult 898 vs dashboards' "visited" (has a counsellor) 815 | Different rule: 83 patients have paid but no counsellor recorded |
+| Converted 544 vs reception's "converted" (has a linked payment) 532 vs super-admin's `readyForSurgery` 252 | Different rules (part 01 audit) |
+
+Speed: journey 0.1 s, list 0.1–0.5 s, dues 0.2–0.8 s, patients Excel for a month 1.3 s, patient file 1.2–2.5 s (receivables and collab lookups; cached 30 s).
+
+### Findings in the data (nothing changed)
+
+- 3 patients are "Surgery done" with a surgery date in the future: the status hook sets Surgery done whenever a surgery date is filled in.
+- 136 fully-paid / surgery-done patients have a negative pending amount (paid more than the package, or rounding). They don't appear in Dues.
+- 1,243 surgery-done patients have no visit date, so they're in no period of the journey.
+
+### Checks
+
+Build, `check:entity`, lint (`.jsx` too) and tests pass (same 2 older HR failures). Pages checked in screenshots with made-up data.
+
+### Questions
+
+3. Should the 3 future surgery dates be corrected, or are they planned surgeries entered early? If planned, the status hook calls them "Surgery done" too soon.
