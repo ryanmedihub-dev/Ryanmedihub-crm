@@ -346,3 +346,34 @@ Note: the comparison ignores `elapsedMs`, sorts `$group` rows by `_id`, and roun
 **Questions**
 13. Ad payments in the books (₹47.1 L in Nov) include tools and agencies (Ai Sensy, CX Wizard, Marketing Tools). Keep "Ad payments" as the whole Marketing head, or only Meta ads + Google ads?
 14. Meta leads stopped coming into the CRM `Leads` collection on 17 May 2026 (Google still daily). Expected?
+
+## Part 08 — Collab Clinics + HR
+
+**Built**
+- Extraction (no output change): `src/lib/finance/reports/collab.js` now holds `computeBalances` (was in `/api/collab-settlement/balances`) and `computeCases` + its helpers (was in `/api/collab-settlement/cases`); both routes call it. `scripts/owner/diff-finance-routes.mjs` now also covers these two routes: **all 90 responses identical** (old vs new, ALL / RYAN / LADOLCE books; 21 of them collab).
+- `metrics/collab.js`: collab.kpis / byClinic / cases / settlements. `metrics/hr.js`: hr.kpis / byGroup / candidates / onboarding / joiners. `datasets/collabHr.js`: collab.byClinic, collab.cases, collab.settlements, hr.candidates, hr.onboarding, hr.joiners.
+- Routes `/api/owner/collab/{kpis,by-clinic,cases,settlements}` (60 s), `/api/owner/hr/{kpis,by-group,candidates,onboarding,joiners}` (120 s).
+- Pages `/owner/collab` (city filter in the bar instead of branch; restart note; KPIs; sortable city table with totals + money-by-city bars; cases (Open now / Created in period) and settlements; a city opens a drawer with the same three for that city) and `/owner/hr` (KPIs, hiring funnel, by position / source / HR person, staff-now card → Team, tabs Candidates / Onboarding / Joiners).
+- `OwnerTable`: `rowHref` may return null for a row with nothing to open (it used to push `null`). The marketing leads table now uses it.
+- `datasets/patients.js`: 4 unused imports removed (left from part 05).
+
+**Definitions**
+- Collab patients / converted / money earned = the patients funnel and sales metrics with branch = the collab city (or all collab cities) — same numbers as the Patients and Sales pages.
+- Open cases and balances are *now* (whatever the period); balance = open receivables from the clinic − open payables to it (the collab-settlement Balances logic); + they owe us, − we owe them. City-table case figures = cases created in the period (cancelled left out).
+- HR: candidates counted on the day added (IST), with today's status; selection rate = selected ÷ candidates past "Applied"; joined = date of joining in the period; left = inactive staff whose record last changed in the period (approximation, said in the ⓘ); pending documents = onboardings in DOCS_PENDING now. Candidates have no branch: the branch filter applies to staff, onboarding and offers only. HR isn't split by books.
+- Source values are normalised for grouping ("qr." = "qr"; blank = not recorded).
+- Adaptation: the HR dashboard computations were not extracted: they count days in server time (UTC on Vercel) and the owner panel counts IST days. The counts were compared instead (below).
+
+**Cross-checks (read-only, live, Nov 2026)**
+- Collab: what clinics owe us ₹3,97,156 / we owe ₹12,69,383 (net −₹8,72,227) = `/api/collab-settlement/balances` totals; city rows add up to the same net. Open cases 97 = raw. Cases created in Nov 78 = raw (79 less 1 cancelled). Revenue ₹26,11,101 and 235 appointments = Sales / Patients with branch "Collab cities". Settlements: 33, ₹2,22,602 in, ₹5,30,000 out. La Dolce books: all zero, as for the admin routes.
+- HR: candidates 911, selected 97 = raw and = `/hr/dashboard` for November (its UTC days give the same 911 this month). Interviewed 592 = `/hr-admin/dashboard` "Interviewed" (same definition). Joined 18 = raw. Downloads: 19 cities, 78 cases, 33 settlements, 911 candidates, 3 onboardings, 18 joiners.
+
+**Data notes**
+- No selected candidate is linked to an employee yet (`hiredEmployeeId` empty), so "Joined" in the funnel shows 0; the page says why. Onboarding has 3 records; offer letters 0.
+- 20 staff became inactive in Nov by the approximation; there is no exit date to be exact.
+
+**Checks:** eslint src+scripts 0 errors; check:entity passes (439 files); build ok; tests 105/107 (same 2 old HR failures); JSX lint ok; route diff 90/90 identical.
+
+**Questions**
+15. Exits use "inactive and last changed in the period". Add an exit date to staff records so this can be exact?
+16. Should the Collab page block periods before 1 Nov 2026 for cases/settlements, or is the note enough?

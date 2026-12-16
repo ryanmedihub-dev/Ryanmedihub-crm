@@ -138,7 +138,7 @@ function Performance({ filters, own, setFilters }) {
         <OwnerTable id="mkt-leads" title="Campaign leads" description="Received in the period; outcome up to today. Click one that became a patient to open the patient." path="/api/owner/marketing/campaign-leads"
           filters={filters} extra={{ ...extra, campaignId: own.campaignId, outcome: own.outcome || "all" }} columns={LEAD_COLUMNS}
           download={{ dataset: "marketing.campaignLeads", extra: { campaignId: own.campaignId, outcome: own.outcome } }} summary={(d) => `${formatCount(d.total)} leads`}
-          onRow={(r) => r.patientId && window.open(`/owner/patients/${r.patientId}`, "_self")}
+          rowHref={(r) => (r.patientId ? `/owner/patients/${r.patientId}` : null)}
           controls={<>
             <FilterSelect label="Outcome" allLabel="All leads" value={own.outcome} options={OUTCOMES} onChange={(outcome) => setFilters({ outcome })} />
             {own.campaignId && <FilterChip onClear={() => setFilters({ campaignId: "" })}>One campaign</FilterChip>}

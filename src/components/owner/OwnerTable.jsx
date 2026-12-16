@@ -15,7 +15,7 @@ const NUMERIC = ["money", "count", "percent", "days"];
 /*
  * Server-paged table: the route returns { rows, total } for ?page&pageSize&sort&dir.
  * columns: [{ key, label, format?, sort?, render?(row), hidden? }]; the first 4 visible make the phone card.
- * id: remembers the chosen columns. rowHref(row) | onRow(row). download: { dataset, extra? } gets
+ * id: remembers the chosen columns. rowHref(row) (null: that row opens nothing) | onRow(row). download: { dataset, extra? } gets
  * the same filters as the table. controls: the table's own filters, shown above the rows.
  * summary(data): a line of text above the rows.
  */
@@ -53,7 +53,8 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
     setSort((s) => ({ key: c.key, dir: s.key === c.key && s.dir === "desc" ? "asc" : "desc" }));
     setPage(1);
   };
-  const open = (row) => (rowHref ? router.push(rowHref(row)) : onRow?.(row));
+  const hrefOf = (row) => rowHref?.(row) || null;
+  const open = (row) => (rowHref ? hrefOf(row) && router.push(hrefOf(row)) : onRow?.(row));
   const cell = (c, row) => (c.render ? c.render(row) : formatValue(row[c.key], c.format));
   const clickable = !!(rowHref || onRow);
   const rowId = (row, i) => row.id || row._id || row.key || i;
@@ -106,10 +107,10 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
               </thead>
               <tbody className={table.tbody}>
                 {rows.map((row, i) => (
-                  <tr key={rowId(row, i)} onClick={clickable ? () => open(row) : undefined} className={`${table.tr} ${clickable ? "cursor-pointer" : ""}`}>
+                  <tr key={rowId(row, i)} onClick={clickable ? () => open(row) : undefined} className={`${table.tr} ${clickable && (!rowHref || hrefOf(row)) ? "cursor-pointer" : ""}`}>
                     {shown.map((c, n) => (
                       <td key={c.key} className={`${NUMERIC.includes(c.format) ? table.tdNum : table.td} max-w-72 truncate`}>
-                        {n === 0 && rowHref ? <Link href={rowHref(row)} onClick={(e) => e.stopPropagation()} className="font-medium text-gray-900 hover:underline">{cell(c, row)}</Link> : cell(c, row)}
+                        {n === 0 && hrefOf(row) ? <Link href={hrefOf(row)} onClick={(e) => e.stopPropagation()} className="font-medium text-gray-900 hover:underline">{cell(c, row)}</Link> : cell(c, row)}
                       </td>
                     ))}
                   </tr>
@@ -133,8 +134,8 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
               );
               return (
                 <li key={rowId(row, i)}>
-                  {rowHref ? <Link href={rowHref(row)} className="block px-4 py-3">{body}</Link>
-                    : onRow ? <button type="button" onClick={() => onRow(row)} className="block w-full px-4 py-3 text-left">{body}</button>
+                  {hrefOf(row) ? <Link href={hrefOf(row)} className="block px-4 py-3">{body}</Link>
+                    : !rowHref && onRow ? <button type="button" onClick={() => onRow(row)} className="block w-full px-4 py-3 text-left">{body}</button>
                     : <div className="px-4 py-3">{body}</div>}
                 </li>
               );

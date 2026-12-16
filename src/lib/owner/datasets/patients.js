@@ -1,11 +1,7 @@
 // Patient downloads.
 import { prpSessionRows } from "@/lib/owner/metrics/surgery";
 import Patient from "@/models/Patient";
-import { istPeriodBounds } from "@/lib/dates";
-import { mergeBranchFilter } from "@/lib/entities";
 import { batched } from "@/lib/owner/datasets/batched";
-import { PRP_LABELS } from "@/lib/owner/definitions";
-import { branchMatch } from "@/lib/owner/matches";
 import { PATIENT_FIELDS, duesRows, patientMatch, patientRows } from "@/lib/owner/metrics/patients";
 
 const WHO = [{ key: "name", label: "Name" }, { key: "phone", label: "Phone" }, { key: "branch", label: "Branch" }];

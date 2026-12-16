@@ -1,4 +1,4 @@
-// Part 06a check: the finance routes whose computation moved to src/lib/finance/reports/ must
+// Part 06a / 08 check: the finance and collab routes whose computation moved to src/lib/finance/reports/ must
 // return the same JSON as before. READ-ONLY (cache off, nothing written).
 //
 //   node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/diff-finance-routes.mjs [git-ref]
@@ -15,7 +15,7 @@ delete process.env.UPSTASH_REDIS_REST_URL; // no cache: every call computes
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
 const ref = process.argv[2] || "HEAD";
-const ROUTES = ["close-book/pnl", "close-book/cash-flow", "close-book/balance-sheet", "close-book/overview", "payables/summary", "receivables/summary", "admin/expense-by-head"];
+const ROUTES = ["collab-settlement/balances", "collab-settlement/cases", "close-book/pnl", "close-book/cash-flow", "close-book/balance-sheet", "close-book/overview", "payables/summary", "receivables/summary", "admin/expense-by-head"];
 const tmp = fs.mkdtempSync(path.resolve("scripts/owner/.old-routes-")); // inside the project so packages resolve; removed at the end
 
 const { default: mongoose } = await import("mongoose");
@@ -33,6 +33,8 @@ async function load(route) {
 
 const LAST = { from: "2026-11-01", to: "2026-11-30" };
 const CASES = {
+  "collab-settlement/balances": [{}, { clinic: "Lucknow" }],
+  "collab-settlement/cases": [{}, { limit: "200" }, { status: "OPEN", limit: "200" }, { search: "a", page: "2" }, { dateFrom: "2026-11-01", dateTo: "2026-11-30" }],
   "close-book/pnl": [LAST, { ...LAST, branch: "Delhi" }, { ...LAST, accounts: "Cash Book" }, { from: "2026-12-01", to: "2026-12-16", branch: "Mumbai" }],
   "close-book/cash-flow": [LAST, { ...LAST, branch: "Hyderabad" }, { ...LAST, accounts: "Cash Book" }],
   "close-book/balance-sheet": [LAST, { from: "1970-01-01", to: "2026-11-30" }, { ...LAST, branch: "Mumbai" }],
