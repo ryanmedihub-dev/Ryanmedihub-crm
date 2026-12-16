@@ -236,3 +236,15 @@ Only two differences: the sidebar, and the branch list in two dropdowns (patient
 Two differences, both props: the sidebar and the branch list (same cities, same order as the constants). **No behaviour change.**
 
 **Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
+
+### 5f — `book-consult`: reception, collab
+**Files:** new `src/components/patients/BookConsultPage.jsx`; two wrappers.
+
+| Difference | Now |
+|---|---|
+| Sidebar, branch list | props |
+| "Referred By (Agent)" is a plain select on reception, a searchable one on collab | prop `agentFieldType`, each role keeps its own |
+
+**No behaviour change.** The public `src/app/book-consult/page.jsx` (281 lines) is **not** a copy: it has its own fields (Purpose of Visit, Interested Technique, Expected Budget) and no sidebar. Left alone.
+
+**Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
