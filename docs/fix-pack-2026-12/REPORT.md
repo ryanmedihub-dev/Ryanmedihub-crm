@@ -168,3 +168,24 @@ Comma-separated, same format as today. Not added to `.env` or `.env.example`.
 - `checkPeriodLock` gets the whole expense, not just account, date and branch, so a payment on a pre-cutover Mumbai payable is checked against Ryan's periods.
 - `whatsapp.test.mjs` 4/4. The webhook route was also run with signed requests over a fake database and a fake WhatsApp API (nothing sent): unknown number, right and wrong books both ways, `_ALL` number, pre-cutover Mumbai, locked approve and reject, already actioned, two approvers at once. All 11 as specified. The vendor link on approval is unchanged and was not exercised.
 - Build pass · check:entity pass (323 files) · 0 lint errors in `src/` and `scripts/` · tests 74, 72 pass, the same 2 HR failures.
+
+## Phase 5 — One page instead of role copies (issue 2)
+
+### 5a — `transactions/create`: reception, sales, stocks, collab
+**Files:** new `src/components/transactions/TransactionCreatePage.jsx` (from the reception copy); the four `page.js` files are wrappers of 8–20 lines. Admin stays separate.
+
+| Difference (vs reception) | Where | Now |
+|---|---|---|
+| Sidebar, list URL after save | all | props `Sidebar`, `basePath` |
+| Incentive tab: patient + target switcher vs patient form only | reception vs sales, stocks, collab | prop `IncentiveForm` (default: patient form) |
+| Branch dropdown: main vs collab cities; initial branch "Delhi" vs empty | collab | props `branchOptions`, `defaultBranch` |
+| Extra "Collab Case" tab with its card and success message | collab | prop `CaseForm` |
+| "Expense" tab shows "Settlement" and the clinic panel; vendors aren't fetched | collab | prop `SettlementPanel` |
+| **Fix in some copies:** a branch the user picked isn't overwritten when the session arrives late | collab only | kept for all |
+| **Fix in some copies:** forms follow the user's own branch once the session loads | missing in stocks | kept for all |
+| **Fix in some copies:** medicine "including package" needs no payment id | missing in stocks | kept for all |
+| Line breaks, unused imports | — | dropped, no effect |
+
+**Behaviour changes:** stocks gets the last three fixes; reception and sales get the first of them. Everything else (fields, order, texts, validation, payloads, redirects) is the same code.
+
+**Checks:** build pass · check:entity pass · 0 lint errors in `src/` · tests unchanged (same 2 HR failures) · `fetch(`, `useState` and `handleSave` no longer appear in the four page files.
