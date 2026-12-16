@@ -253,3 +253,89 @@ Two differences, both props: the sidebar and the branch list (same cities, same 
 **Files:** new `src/components/patients/ConsultationFormPage.jsx`; two wrappers. The copies differed only in the back link, now the `basePath` prop. **No behaviour change.**
 
 **Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
+
+## Summary
+
+12 phase commits on `main`, not pushed. About 13,000 fewer lines in `src/`.
+
+| Phase | What changed |
+|---|---|
+| 1 | Transplant payments use one rounded amount everywhere |
+| 2 | The four create routes call the `entryCore` writers; request checks live once, in `preflight.js` |
+| 3 | Role, branch and row-kind checks on all 12 transaction write routes; buttons follow the same rule |
+| 4 | WhatsApp approvers belong to a set of books; approval honours the period lock and clears caches |
+| 5a–5b | One create page and one edit page for reception, sales, stocks and collab |
+| 5c–5g | One page each for patient detail, patient edit, add patient, book consult and consultation form |
+
+### Every intentional behaviour change
+1. Transplant amounts keep their paise on the transaction (Phase 1). An amount that isn't a positive number is a 400.
+2. A request with several faults may report a different one first (Phase 2).
+3. An expense saved through `create-with-settlement` with no advance selected can't go into a closed period (Phase 2).
+4. `/api/entries/create` applies the same checks as the create routes (Phases 2 and 3; no screen uses it).
+5. Surgery, counsellor, hr, hr-admin, owner and unknown roles can't create, edit or delete transactions (Phase 3).
+6. Sales, reception, collab and stock: own branch only. No settlements or reversals. New expenses only to a vendor or a typed name (Phase 3).
+7. Collab can open and edit transactions of any collab city; before, the edit page never loaded for them (Phase 3).
+8. Edit and Delete are hidden where the server would refuse (Phase 3).
+9. WhatsApp: own books only, no approval in a closed period, caches cleared, decisions sent only to approvers of those books (Phase 4).
+10. An employee or patient payee survives an expense edit, admin page included (Phase 5b).
+11. Create page: a branch you picked isn't overwritten by a late session load (reception, sales, stocks). Stocks also follows the user's own branch and asks for no payment id on "including package" (Phase 5a).
+12. Stocks edit page opens old uppercase procedures on the Service tab (Phase 5b).
+13. Surgery's patient page and PDF show the session type (Phase 5c).
+
+### Env to set in Vercel
+`ADMIN_WHATSAPP_NUMBERS_LADOLCE` and/or `ADMIN_WHATSAPP_NUMBERS_ALL`, **before deploying** if anyone approves Mumbai expenses by WhatsApp. `ADMIN_WHATSAPP_NUMBERS` stays as it is (now Ryan only).
+
+### Open questions
+1. **7 patients with a paise difference** (ids in Phase 1): correct them, and on which side?
+2. **103 expenses that lost their employee or patient link** (Phase 5b): write a name-matching repair script for you to review?
+3. **Reception entering for another branch** is now refused. It happened 10 times since 1 June. Is that right, or should reception be allowed? Their create page still lists all main branches.
+4. **Collab "Settlement" tab** has never worked for collab users (Phase 3): remove it, or give collab access to its payables?
+5. **The PRP page's own routes** create paid transactions without the new role check or a period lock (Phase 3): bring them under the same policy?
+6. **`.jsx` files aren't linted** by `npm run lint` (note in 5b): turn it on?
+7. `expense/create` with a missing or unknown branch is still a 500 instead of a 400 (Phase 2): fix?
+
+### Not verified
+- No write was tested against a real database: there is no staging copy, and the live one is off limits. Create routes and the webhook ran over in-memory fakes. Update and delete routes got the permission check but weren't run.
+- No page was opened in a browser (login needed). Hence the checklist.
+- 2 HR unit tests fail, as they did before Phase 0.
+
+### Click-through checklist
+Use a staging copy or test entries you can delete. The expected branch list is *main* (Delhi, Mumbai, Hyderabad, Noida, Gurgaon) or *collab* (19 cities, Patna to Dehradun).
+
+**Create transaction**
+
+| Role | URL | Check |
+|---|---|---|
+| reception | `/reception/transactions/create` | 1. Branch starts on your own, list is *main*. 2. Save a transplant with no amount → "Please enter amount". 3. Save a service → goes to `/reception/transactions`. 4. Another branch → "own branch" error. 5. Incentive tab has Patient and Target. |
+| sales | `/sales/transactions/create` | 1. List is *main*. 2. Save an expense to a vendor → goes to `/sales/transactions`. 3. UPI without an id → "Please add transaction id". 4. Incentive tab is the patient form only. |
+| stocks | `/stocks/transactions/create` | 1. Branch is your own. 2. Medicine sale → stock goes down, goes to `/stocks/transactions`. 3. "Including package" saves without a payment id. 4. Incentive tab is the patient form only. |
+| collab | `/collab/transactions/create` | 1. Branch is empty, list is *collab*. 2. Save a transplant for Patna → goes to `/collab/transactions`. 3. Collab Case tab: save one, read the payable / receivable message. 4. Settlement tab opens (its list stays empty, see question 4). |
+
+**Edit transaction** (open with the pencil in the list)
+
+| Role | URL | Check |
+|---|---|---|
+| reception, sales, stocks | `/<role>/transactions/edit/<id>` | 1. Form is filled on the right tab. 2. Change the remarks, save → back to the list. 3. Clear the amount → error. 4. Branch list is *main*. |
+| collab | `/collab/transactions/edit/<id>` | 1. It loads (it never did before). 2. Save a remark. 3. Branch list is *collab*. |
+| admin | `/admin/transactions/edit/<id>` | 1. Expense to an employee: change only the remarks, save, reopen → still linked to the employee in the Day Book. 2. Change the payee name → saved as typed. |
+
+**Transactions list**
+
+| Role | URL | Check |
+|---|---|---|
+| collab | `/collab/transactions` | Settlement rows have no Edit or Delete; normal rows do. |
+| reception | `/reception/transactions`, `/reception/prp` | Own rows can be edited and deleted. Deleting a paid session works. |
+| admin | `/admin/transactions` | Edit and Delete on every row. |
+
+**Patients**
+
+| Role | URL | Check |
+|---|---|---|
+| reception, collab | `/<role>/patients/<id>` | 1. It loads with sessions and documents. 2. Edit button → edit page. 3. Both Consultation Form links open. 4. PDF export works. |
+| surgery | `/surgery/patients/<id>` | 1. It loads. 2. **No** Consultation Form links. 3. Sessions show a Type column, on screen and in the PDF. |
+| reception, collab | `/<role>/patients/edit/<id>` | 1. Fields are filled. 2. Save a small change. 3. Leave a required field empty → error. 4. Branch list is *main* / *collab*, also in the payment rows. |
+| reception, collab | `/<role>/add-patient` | 1. Walk through the 6 steps. 2. Missing detail → jumps to that step with a message. 3. Save → success, form resets. 4. Branch list. |
+| reception, collab | `/<role>/book-consult` | 1. Save a booking. 2. Missing name or phone → error. 3. Agent field: plain list on reception, searchable on collab. 4. Branch list. |
+| reception, collab | `/<role>/patients/<id>/consultation-form` | 1. Filled with the patient's details and clinic logo. 2. Back link → that patient. 3. Print preview looks right. |
+
+**WhatsApp:** approve one Ryan expense from a Ryan number, then tap the same button again → "already been actioned".
