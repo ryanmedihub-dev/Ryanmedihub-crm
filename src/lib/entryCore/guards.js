@@ -2,7 +2,9 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getEntryType } from "@/lib/entryEngine/registry";
+import { transactionShapeForType } from "@/lib/entryEngine/derive";
 import { COLLAB_BRANCHES } from "@/lib/branches";
+import { canWriteTransaction, writeForbidden } from "@/lib/transactionPermissions";
 import { backDateDenied, booksDenied, periodDenied, preflightExpense, preflightRevenue } from "@/lib/entryCore/preflight";
 
 export class GuardError extends Error {
@@ -50,7 +52,14 @@ export async function runGuards({ typeKey, draft, idempotencyKey }) {
   }
 
   if (def.endpoint?.startsWith("/api/transactions/")) {
-    // Same preflight as the transactions/*/create routes.
+    // Same permission check and preflight as the transactions/*/create routes.
+    const forbidden = canWriteTransaction(session.user, "create", {
+      ...transactionShapeForType(typeKey),
+      branch: draft?.branch,
+      payableId: draft?.payableId,
+      expenseGiver: typeKey === "expense.vendor" ? { type: draft?.vendor ? "VENDOR" : "MANUAL" } : undefined,
+    });
+    if (forbidden) throw new GuardError(403, writeForbidden(forbidden));
     const payload = {
       branch: draft?.branch,
       date: draft?.date,

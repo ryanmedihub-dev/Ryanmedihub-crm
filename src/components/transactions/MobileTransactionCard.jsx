@@ -9,6 +9,7 @@ import {
 import { useSession } from "next-auth/react";
 import { formatCurrency } from "@/lib/financeUI";
 import { maskPhone } from "@/utils/phoneUtils";
+import { canWriteTransaction } from "@/lib/transactionPermissions";
 import {
   calculateNetAmount,
   formatDateForDisplay,
@@ -130,6 +131,7 @@ export default function MobileTransactionCard({
               <FileText className="w-4 h-4" />
             </button>
 
+            {!canWriteTransaction(session?.user, "update", row) && (
             <button
               onClick={() => onEdit(row)}
               className="p-2 rounded-lg text-slate-500 hover:bg-indigo-50 hover:text-indigo-600"
@@ -137,6 +139,7 @@ export default function MobileTransactionCard({
             >
               <Edit2 className="w-4 h-4" />
             </button>
+            )}
 
             {onReverse && (
             <button
@@ -153,6 +156,7 @@ export default function MobileTransactionCard({
             </button>
             )}
 
+            {!canWriteTransaction(session?.user, "delete", row) && (
             <button
               onClick={() => onDelete(row)}
               className="p-2 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"
@@ -160,6 +164,7 @@ export default function MobileTransactionCard({
             >
               <Trash2 className="w-4 h-4" />
             </button>
+            )}
           </div>
         </div>
       </div>

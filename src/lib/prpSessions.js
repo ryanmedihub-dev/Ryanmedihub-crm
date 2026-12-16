@@ -22,7 +22,7 @@ export async function loadPrpSessions({ start, end, branchFilter, patientBranchF
   const [paidTransactions, patientsWithSessions] = await Promise.all([
     Transactions.find(
       { procedure: { $in: PRP_PROCEDURES }, date: { $gte: start, $lte: end }, ...branchFilter },
-      "patient patientName patientPhone branch procedure amount discount method paymentId remarks date isSettlement",
+      "patient patientName patientPhone branch procedure amount discount method paymentId remarks date isSettlement payableId reversalOf isReversed",
     )
       .populate("patient", "personal.name personal.phone personal.branch")
       .sort({ date: -1 })
@@ -68,6 +68,9 @@ export async function loadPrpSessions({ start, end, branchFilter, patientBranchF
     remarks: t.remarks || "",
     date: t.date,
     isSettlement: t.isSettlement === true,
+    payableId: t.payableId || null,
+    reversalOf: t.reversalOf || null,
+    isReversed: t.isReversed === true,
     status: "paid",
   }));
 

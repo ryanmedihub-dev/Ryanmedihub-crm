@@ -5,6 +5,7 @@ import { useDebounced } from "@/lib/useDebounced";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { maskPhone } from "@/utils/phoneUtils";
+import { canWriteTransaction } from "@/lib/transactionPermissions";
 import {
   Search, Download, RefreshCw, Pencil, Trash2, FileText,
   Scissors, Heart, Pill, Receipt, ChevronLeft, ChevronRight,
@@ -733,7 +734,7 @@ export default function TransactionTable({ config = {} }) {
                                       <FileText className="w-4 h-4" />
                                     </Link>
                                   )}
-                                  {actions.includes("edit") && editBasePath && (
+                                  {actions.includes("edit") && editBasePath && !canWriteTransaction(session?.user, "update", tx) && (
                                     <Link
                                       href={`${editBasePath}/${tx._id}`}
                                       className="p-1.5 rounded-lg text-indigo-500 hover:bg-indigo-50 transition-colors"
@@ -755,7 +756,7 @@ export default function TransactionTable({ config = {} }) {
                                       <Receipt className="w-4 h-4" />
                                     </button>
                                   )}
-                                  {actions.includes("delete") && (
+                                  {actions.includes("delete") && !canWriteTransaction(session?.user, "delete", tx) && (
                                     <button
                                       onClick={() => handleDelete(tx)}
                                       disabled={deletingId === tx._id}

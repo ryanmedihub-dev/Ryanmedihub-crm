@@ -12,6 +12,7 @@ import { backDateGuard } from "@/lib/backDateGuard";
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
 import { cacheInvalidate } from "@/lib/cache";
+import { canWriteTransaction, writeForbidden } from "@/lib/transactionPermissions";
 
 async function recalculatePatientPayments(patient, session) {
   const allTransactions = await Transactions.find({
@@ -86,6 +87,8 @@ export async function PUT(req) {
         { status: 404 }
       );
     }
+    const forbidden = canWriteTransaction(session.user, "update", existingTransaction, { branch });
+    if (forbidden) return NextResponse.json(writeForbidden(forbidden), { status: 403 });
     const nextTx = nextRow(existingTransaction, { branch: branch || undefined, date: date ? new Date(date) : undefined });
     const entityError = writeDenied(session, nextTx);
     if (entityError) return NextResponse.json({ error: entityError }, { status: 403 });

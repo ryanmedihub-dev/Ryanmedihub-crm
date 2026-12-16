@@ -7,9 +7,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { CheckCircle2, Clock, Download, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { maskPhone } from "@/utils/phoneUtils";
+import { canWriteTransaction } from "@/lib/transactionPermissions";
 import { useDebounced } from "@/lib/useDebounced";
 import {
   Badge, Button, ConfirmDialog, EmptyState, ErrorState, Field, Input, Modal, Pagination,
@@ -71,6 +73,7 @@ function Segmented({ value, onChange, options, label }) {
 
 export default function PrpSessionsPage({ api, description, canDelete = false, exportPrefix = "PRP_GFC" }) {
   const toast = useToast();
+  const { data: session } = useSession();
 
   // ── filters (all applied on the server) ──
   const [period, setPeriod] = useState("today");
@@ -454,7 +457,8 @@ export default function PrpSessionsPage({ api, description, canDelete = false, e
                         {row.status === "unpaid" && row.patientId && (
                           <Button size="sm" onClick={() => { setPayTarget(row); setPayForm(EMPTY_PAY); setPayError(""); }}>Mark paid</Button>
                         )}
-                        {canDelete && (
+                        {/* Paid rows delete their transaction; unpaid ones only the scheduled session. */}
+                        {canDelete && (row.status !== "paid" || !canWriteTransaction(session?.user, "delete", row)) && (
                           <Button size="icon-sm" variant="danger-ghost" aria-label={`Delete session for ${row.patientName || "walk-in"}`} title="Delete session" onClick={() => setDelTarget(row)}>
                             <Trash2 className="w-4 h-4" aria-hidden />
                           </Button>

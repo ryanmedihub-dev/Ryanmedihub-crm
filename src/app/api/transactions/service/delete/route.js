@@ -11,6 +11,7 @@ import DeleteLog from "@/models/DeleteLog";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { cacheInvalidate } from "@/lib/cache";
+import { canWriteTransaction, writeForbidden } from "@/lib/transactionPermissions";
 
 export async function DELETE(req) {
   let session;
@@ -42,6 +43,9 @@ export async function DELETE(req) {
         { status: 404 }
       );
     }
+
+    const forbidden = canWriteTransaction(session.user, "delete", transaction);
+    if (forbidden) return NextResponse.json(writeForbidden(forbidden), { status: 403 });
 
     const backDateError = backDateGuard(session.user.role, transaction.date);
     if (backDateError) {

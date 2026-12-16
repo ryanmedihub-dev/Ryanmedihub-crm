@@ -13,6 +13,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
 import { cacheInvalidate } from "@/lib/cache";
+import { canWriteTransaction, writeForbidden } from "@/lib/transactionPermissions";
 
 export async function DELETE(req) {
   try {
@@ -50,6 +51,9 @@ export async function DELETE(req) {
         { status: 404 }
       );
     }
+
+    const forbidden = canWriteTransaction(session.user, "delete", transactionToDelete);
+    if (forbidden) return NextResponse.json(writeForbidden(forbidden), { status: 403 });
 
     if (transactionToDelete.transactionCategory !== "TRANSPLANT") {
       return NextResponse.json(

@@ -29,6 +29,8 @@ They import `entryCore` modules directly, and `/api/entries/create` (the only `r
 
 **Q7. Transaction update / delete routes still have no role check.** Any logged-in user can edit or delete any transaction of their own books by id; they now get 404 for the other books. Phase 0 flagged this as pre-existing. Adding role gates would change permissions, which the pack forbids, so it's left as is.
 
+**Resolved by fix pack Phase 3 (Dec 2026).** All 12 create / update / delete routes check role, branch scope and row kind through `src/lib/transactionPermissions.js`, after the entity check (other-books rows still answer 404).
+
 
 ## Phase 3
 

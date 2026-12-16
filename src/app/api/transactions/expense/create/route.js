@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
 import { cacheInvalidate } from "@/lib/cache";
+import { canWriteTransaction, writeForbidden } from "@/lib/transactionPermissions";
 import { preflightExpense } from "@/lib/entryCore/preflight";
 import { createExpense } from "@/lib/entryCore/createExpense";
 
@@ -18,6 +19,9 @@ export async function POST(req) {
 
     await connectDB();
     const payload = await req.json();
+
+    const forbidden = canWriteTransaction(session.user, "create", { ...payload, transactionCategory: "EXPENSE" });
+    if (forbidden) return NextResponse.json(writeForbidden(forbidden), { status: 403 });
 
     const blocked = await preflightExpense({ session, payload });
     if (blocked) return fail(blocked);

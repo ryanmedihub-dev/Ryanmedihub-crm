@@ -13,6 +13,7 @@ import {
 import { useSession } from "next-auth/react";
 import { formatCurrency } from "@/lib/financeUI";
 import { maskPhone } from "@/utils/phoneUtils";
+import { canWriteTransaction } from "@/lib/transactionPermissions";
 import { UNSETTLED_METHODS } from "@/constants/bankRouting";
 import TransactionStatusBadges from "@/components/finance/StatusBadges";
 import {
@@ -174,6 +175,7 @@ export default function DesktopTable({
               <FileText className="w-4 h-4" />
             </button>
 
+            {!canWriteTransaction(session?.user, "update", row) && (
             <button
               onClick={() => onEdit(row)}
               className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-800 transition-colors"
@@ -182,6 +184,7 @@ export default function DesktopTable({
             >
               <Edit2 className="w-4 h-4" />
             </button>
+            )}
 
             {onReverse && (
             <button
@@ -195,6 +198,7 @@ export default function DesktopTable({
             </button>
             )}
 
+            {!canWriteTransaction(session?.user, "delete", row) && (
             <button
               onClick={() => onDelete(row)}
               className="grid place-items-center w-8 h-8 rounded-md text-gray-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
@@ -203,6 +207,7 @@ export default function DesktopTable({
             >
               <Trash2 className="w-4 h-4" />
             </button>
+            )}
           </div>
         );
 

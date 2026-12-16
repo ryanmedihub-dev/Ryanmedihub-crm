@@ -6,6 +6,7 @@ import dbConnect from "@/lib/db";
 import Transactions from "@/models/Transactions";
 import Patient from "@/models/Patient";
 import vendor from "@/models/Vendor";
+import { TXN_WRITE_ROLES, branchInScope } from "@/lib/transactionPermissions";
 
 export async function GET(req) {
   try {
@@ -52,13 +53,11 @@ export async function GET(req) {
       );
     }
 
-    if (session.user.role !== "admin" && session.user.branch !== "All") {
-      if (transaction.branch !== session.user.branch) {
-        return NextResponse.json(
-          { error: "Access denied to this transaction" },
-          { status: 403 }
-        );
-      }
+    if (!TXN_WRITE_ROLES.full.includes(session.user.role) && !branchInScope(session.user, transaction.branch)) {
+      return NextResponse.json(
+        { error: "Access denied to this transaction" },
+        { status: 403 }
+      );
     }
 
     return NextResponse.json({

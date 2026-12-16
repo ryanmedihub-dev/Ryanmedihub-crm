@@ -34,6 +34,13 @@ export function resolveBranchFilter(session, requestedBranch, field = "branch", 
   return finance ? mergeBranchFilter(sessionEntity(session), filter, field) : filter;
 }
 
+// The same rule as resolveBranchFilter for one branch: "Collab" → any collab city, "All" → any
+// branch, otherwise exactly the user's own.
+export function branchInScope(user, branch) {
+  if (user?.branch === "Collab") return COLLAB_BRANCHES.includes(branch);
+  return user?.branch === "All" || (!!branch && branch === user?.branch);
+}
+
 function branchFilterFor(session, requestedBranch, field) {
   const userBranch = session?.user?.branch;
 

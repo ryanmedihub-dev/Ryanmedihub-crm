@@ -109,3 +109,35 @@ Not part of this pack and never committed by it: uncommitted work that was alrea
 ### Found, not changed
 - `payables/bulk/commit` uses `createPayable`, and `advances/[id]` uses `settleAdvanceAgainstPayable`. Neither calls the revenue or expense writers, unlike the pack's description.
 - `expense/create` with an unknown or missing branch (a user on "All" who sends none) still ends in a 500 from the model instead of a 400. One line in `preflightExpense` would fix it. Say so if you want it.
+
+## Phase 3 — Role and branch checks on transaction writes (issue 3)
+
+**Files:** new `src/lib/transactionPermissions.js` (+ `.test.mjs`); `src/lib/branches.js` (`branchInScope`, re-exported by the helper); all 12 `transactions/{transplant,service,medicine,expense}/{create,update,delete}` routes; `transactions/get-by-id`; `entryCore/guards.js`; `src/lib/prpSessions.js` (three more fields on paid rows, so the button rule can see them); `DesktopTable`, `MobileTransactionCard`, `TransactionTable`, `PrpSessionsPage`; `docs/entity-separation/QUESTIONS.md` Q7.
+
+### Limits checked against the UI and real usage
+Read-only counts on the live database (all transactions and delete logs; no names):
+
+| Limit for sales / reception / collab / stock | Evidence | Enforced |
+|---|---|---|
+| No `payableId` rows | 0 such rows ever created by these roles. The one screen that tries is the collab "Expense → Clinic Settlement" tab, and it can't get that far: `/api/payables/list` is admin-only, so its list is always empty. | yes |
+| No `isSettlement` rows | 46 rows carry a collab user as creator, but the collab-case code creates them itself (`offset_settlement`), through a route outside this policy. 0 edited and 0 deleted by a scoped role. | yes |
+| No reversal / reversed rows | 0 edited. Delete logs don't keep the flag, so deletes can't be checked. | yes |
+| Expense payee VENDOR or MANUAL on create | 0 others ever created | yes |
+
+### Behaviour changes
+1. `surgery`, `counsellor`, `hr`, `hr-admin`, `owner` and any unknown role get 403 on all 12 routes. No screen of theirs calls these routes.
+2. The scoped roles can only write to their own branch. **This will be noticed:** since 1 June, reception users created **10** rows on another branch than their own (e.g. Noida → Delhi 3, Mumbai → Delhi 3), and older edits moved 7 rows between branches. Those now get 403. The branch dropdown on their create page still lists every main branch (this pack changes no UI there).
+3. The limits in the table above.
+4. `get-by-id`: a "Collab" user can now open rows of any collab city. Before, they got 403 on every row, so **the collab edit page never loaded**. `super-admin` is no longer tied to a branch. Same 403 text.
+5. `/api/entries/create` follows the same policy.
+6. Edit and Delete buttons are hidden where the server would refuse. Back-dated rows still show them, because the back-date guard is a separate check.
+7. A Ryan-only scoped user posting to Mumbai still gets 403, but with the own-branch message instead of the La Dolce one. Editing or deleting an other-books row by id still answers 404, because that check runs first.
+
+### Verification
+- `transactionPermissions.test.mjs` 6/6: role × action, Collab on Patna / Delhi, Delhi → Noida, settlement and reversed rows, payee types, and that all 12 routes plus `get-by-id` call the helper.
+- Old-vs-new create comparison from Phase 2: 135 requests, 4 differences, all of them change 7 above.
+- Build pass · check:entity pass (322 files) · 0 lint errors in `src/` and `scripts/` · tests 70, 68 pass, the same 2 HR failures.
+
+### Questions
+- **Collab "Clinic Settlement" tab:** it has never worked for collab users (see the table). Remove the tab, or open the payables list and settlement to collab?
+- **PRP page:** `POST /api/reception/prp` and `/api/collab/prp` also create a paid SERVICE transaction. They have no role check or period lock and aren't among the 12 routes, so they're unchanged. Should they follow this policy?

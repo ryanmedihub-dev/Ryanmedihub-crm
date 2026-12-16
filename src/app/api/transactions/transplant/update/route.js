@@ -12,6 +12,7 @@ import { withDbTransaction, syncExternalPartyOnUpdate } from "@/lib/externalPart
 import { backDateGuard } from "@/lib/backDateGuard";
 import mongoose from "mongoose";
 import { cacheInvalidate } from "@/lib/cache";
+import { canWriteTransaction, writeForbidden } from "@/lib/transactionPermissions";
 
 export async function PUT(req) {
   try {
@@ -41,6 +42,8 @@ export async function PUT(req) {
         { status: 404 }
       );
     }
+    const forbidden = canWriteTransaction(session.user, "update", existingTransaction, data);
+    if (forbidden) return NextResponse.json(writeForbidden(forbidden), { status: 403 });
     const entityError = writeDenied(session, nextRow(existingTransaction, { branch: data.branch || undefined, date: data.date ? new Date(data.date) : undefined }));
     if (entityError) return NextResponse.json({ success: false, message: entityError }, { status: 403 });
     const accountError = accountChangeDenied(existingTransaction, { account: data.furtherMode, branch: data.branch, date: data.date ? new Date(data.date) : undefined });
