@@ -248,3 +248,8 @@ Two differences, both props: the sidebar and the branch list (same cities, same 
 **No behaviour change.** The public `src/app/book-consult/page.jsx` (281 lines) is **not** a copy: it has its own fields (Purpose of Visit, Interested Technique, Expected Budget) and no sidebar. Left alone.
 
 **Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
+
+### 5g — `patients/[id]/consultation-form`: reception, collab
+**Files:** new `src/components/patients/ConsultationFormPage.jsx`; two wrappers. The copies differed only in the back link, now the `basePath` prop. **No behaviour change.**
+
+**Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
