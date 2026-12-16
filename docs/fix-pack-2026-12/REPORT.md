@@ -189,3 +189,23 @@ Comma-separated, same format as today. Not added to `.env` or `.env.example`.
 **Behaviour changes:** stocks gets the last three fixes; reception and sales get the first of them. Everything else (fields, order, texts, validation, payloads, redirects) is the same code.
 
 **Checks:** build pass · check:entity pass · 0 lint errors in `src/` · tests unchanged (same 2 HR failures) · `fetch(`, `useState` and `handleSave` no longer appear in the four page files.
+
+### 5b — `transactions/edit/[id]`: reception, sales, stocks, collab (+ audit F1)
+**Files:** new `src/components/transactions/TransactionEditPage.jsx`; new `src/lib/expenseGiver.js` (+ `.test.mjs`); four wrappers; admin edit page and `expense/update/route.js` (F1 only).
+
+| Difference (vs reception) | Where | Now |
+|---|---|---|
+| Sidebar | all | prop |
+| Branch dropdown, and the fallback when a row has no branch: "Delhi" vs empty | collab | props `branchOptions`, `defaultBranch` |
+| `handleMedicineSelect` (never called) | reception | dropped |
+| **Fix in some copies:** old rows with no category and an uppercase procedure (ALOPECIA, CANACOT, MESOTHERAPY, HEADWASH) open on the Service tab | missing in stocks | kept for all |
+
+**Audit F1, still present, now fixed.** Opening and saving an expense paid to an employee or a patient turned the payee into a typed name and dropped its link. Now an untouched payee keeps its type and `refId`, on the shared page, the admin page and in the route. Changing the payee works as before.
+
+**Behaviour changes:** the F1 fix (reception, sales, stocks, collab, admin); stocks gets the uppercase-procedure fix.
+
+**Found:** the edit history shows **103** expenses that already lost their employee or patient link this way, and all 103 are still unlinked (read-only count). Reports by employee miss them. The history keeps the old type and the name, not the id, so a repair script would have to match by name and needs your review. Not done.
+
+**Checks:** build pass · check:entity pass · 0 lint errors · `expenseGiver.test.mjs` 2/2 · tests 76, 74 pass, the same 2 HR failures. The route's one-line `refId` change was not run against a database.
+
+> **Lint note (applies to the whole report):** the project's ESLint setup skips `.jsx` files, so `npm run lint` says nothing about most components. From 5a on I also check every `.jsx` file this pack touches, earlier phases included, with a separate config (undefined names, hook rules, duplicate keys): 0 errors. You may want to add `.jsx` to `eslint.config.mjs`; it will likely surface old warnings.

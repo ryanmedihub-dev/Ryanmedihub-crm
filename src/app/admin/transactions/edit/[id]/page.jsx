@@ -7,6 +7,7 @@ import DirectExpenseSection from "@/components/DirectExpenseSection";
 import { useSession } from "next-auth/react";
 import { getExpenseTypes } from "@/constants/expenseCategories";
 import { fetchWithLinkedConfirm } from "@/lib/fetchWithLinkedConfirm";
+import { expenseGiverPayload } from "@/lib/expenseGiver";
 import { payableGroupForPurpose } from "@/constants/payableGroups";
 import {
   ArrowLeft,
@@ -640,13 +641,7 @@ export default function EditTransactionPage() {
         transactionId: transactionId,
         expenseCategory: expenseData.expenseCategory,
         expenseType: expenseData.expenseType,
-        expenseGiver: {
-          type: expenseData.isVendor ? "VENDOR" : "MANUAL",
-          vendorId: expenseData.isVendor ? expenseData.vendorId : "",
-          name: expenseData.isVendor
-            ? vendor?.name
-            : expenseData.expenseGiverName,
-        },
+        expenseGiver: expenseGiverPayload(expenseData, vendor?.name, transaction.expenseGiver),
         amount: expenseData.amount,
         method: expenseData.method,
         paymentId: expenseData.paymentId,

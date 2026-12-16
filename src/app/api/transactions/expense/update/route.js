@@ -205,6 +205,8 @@ export async function PUT(req) {
     existingTransaction.expenseGiver = {
       type: expenseGiver.type,
       vendorId: expenseGiver.type === "VENDOR" ? expenseGiver.vendorId : null,
+      // Link to the employee / patient; reports and employee merge read it.
+      refId: ["EMPLOYEE", "PATIENT"].includes(expenseGiver.type) ? expenseGiver.refId || null : null,
       name: expenseGiver.name,
     };
     existingTransaction.amount = amount;
