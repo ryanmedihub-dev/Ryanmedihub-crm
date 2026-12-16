@@ -309,3 +309,40 @@ Note: the comparison ignores `elapsedMs`, sorts `$group` rows by `_id`, and roun
 10. Summary profit is cash basis (matches the cash-flow statement); the P&L profit is shown under it. Prefer the P&L figure as the headline?
 11. 2 payables are overpaid (₹1,23,252.90): correct them in the admin panel so the two payables totals agree.
 12. Accounts not closed in the last 2 months: Cash Book and most banks were last closed 1 Apr 2026 (13 accounts on Combined). Intended?
+
+## Part 07 — Marketing (performance, campaigns, spend entry, lead uploads)
+
+**Built**
+- `src/lib/owner/marketing.js`: pure rules (`creditLeads`, `parseLeadDate`, `checkLeadRows`, `planSpend`, `ratio`) with `marketing.test.mjs` (8 tests: credit, "already a patient", two campaigns, phone formats, row checks, dates, spend upsert).
+- `src/lib/owner/metrics/marketing.js`: marketing.kpis / campaigns / byGroup / campaignLeads / crmLeads. `datasets/marketing.js`: marketing.campaigns, spend, campaignLeads, crmLeads.
+- `src/lib/owner/marketingWrites.js` + routes `/api/owner/marketing/campaigns` (GET/POST), `campaigns/[id]` (PATCH/DELETE), `spend` (GET/PUT), `leads/{validate,commit,batches,batches/[id]/revert,template}`. Read routes: `kpis`, `by-group`, `campaign-table`, `campaign-leads`, `crm-leads`.
+- `ownerRoute(..., { write: true })` clears the `owner` cache after a write (used only by these routes).
+- Page `/owner/marketing`, tabs Performance / Campaigns / Enter spend / Upload leads (`?tab=` "", campaigns, spend, upload).
+
+**Definitions**
+- Ad spend = Σ `AdSpend.amount` with `date` in the period (entered here). Ad payments = expense transactions (`expenseTxnMatch`) with head `Marketing`; a platform filter narrows to expense type `Meta ads` / `Google ads`.
+- Lead = `CampaignLead` with `leadDate` in the period (books by `leadDate` + branch). Cohort: outcomes counted up to today.
+- Credit: by `phoneNormalized` = `personal.phoneNormalized`; the earliest patient with that phone; the most recent lead dated on or before the patient's `createdAt` gets it. Leads after it = "Already a patient"; earlier leads for a credited phone = "Earlier lead".
+- Became patient = credited; came = status not NEW / NOT_VISITED; converted = BOOKING_DONE / SURGERY_BOOKED / CLOSED; earned = revenue payments from the credited patient dated on/after the lead day. CPL = spend ÷ leads; cost per converted = spend ÷ converted; ₹ earned per ₹1 = earned ÷ spend.
+- CRM enquiries = `Leads` by `tag` on `createdAt` (no branch field: not split by branch).
+
+**Writes (the only ones in the panel)**
+- Campaign: `nameKey` = lower-case name; unique per platform → friendly 409. Delete only with no spend and no leads (else 409 "End it instead"); the Delete button only shows then.
+- Spend: one row per (IST day, campaign): the PUT reads the day's rows and updates / inserts / removes (a blank amount removes; extra older duplicates for the same day are removed). No future days.
+- Lead upload: parsed in the browser with xlsx (already a dependency); rows sent in chunks of 2,000 (max 20,000 a file). Validate writes nothing. Commit: first chunk creates `UploadBatch` (kind CAMPAIGN_LEAD), later chunks add to it, the last sets status and `sourceSync` (phones that match a patient). Duplicates (same campaign + phone) are skipped by the check and by the unique index. Revert deletes the batch's leads only.
+- Adaptation: the pack's `UploadBatch.sourceSync` is used as the match summary; no patient record is ever changed.
+- Duplicate-spend check query (should return nothing):
+  `db.adspends.aggregate([{$group:{_id:{d:{$dateToString:{date:"$date",format:"%Y-%m-%d",timezone:"Asia/Kolkata"}},c:"$campaignId"},n:{$sum:1}}},{$match:{n:{$gt:1}}}])`
+
+**Data today (read-only counts):** adcampaigns 0, adspends 0, campaignleads 0, uploadbatches 8 (all PAYABLE), leads 13,300 (Google 7,998, Form 4,514, Meta 788 — the last Meta lead 17 May 2026). So spend / lead figures are empty until entered; the page says so and links to the entry tabs. Write paths were tested with the unit tests and screenshots on mock data only — nothing was written to the live database.
+
+**Cross-checks (read-only, live, Nov 2026, all branches)**
+- Ad payments ₹47,09,603.97 = `/admin/reports` Expenses report filtered to head Marketing (96 rows, all approved). Meta ads only ₹20,65,454.95.
+- CRM enquiries 1,369 (Google 1,350, Form 19) = raw count of `leads` created in Nov (IST).
+- Downloads: crmLeads 1,369 rows; the three campaign downloads 0 rows (no data yet).
+
+**Checks:** eslint src+scripts 0 errors; check:entity passes (426 files); build ok; tests 105/107 (the same 2 old HR failures); JSX lint ok.
+
+**Questions**
+13. Ad payments in the books (₹47.1 L in Nov) include tools and agencies (Ai Sensy, CX Wizard, Marketing Tools). Keep "Ad payments" as the whole Marketing head, or only Meta ads + Google ads?
+14. Meta leads stopped coming into the CRM `Leads` collection on 17 May 2026 (Google still daily). Expected?

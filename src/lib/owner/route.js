@@ -1,7 +1,7 @@
 // Wrapper of every /api/owner/* route: access, database, filters, books, cache, one JSON shape.
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/apiGuard";
-import { cacheKey, cached } from "@/lib/cache";
+import { cacheInvalidate, cacheKey, cached } from "@/lib/cache";
 import dbConnect from "@/lib/db";
 import { sessionEntity } from "@/lib/entities";
 import { warmup } from "@/lib/masterData";
@@ -14,7 +14,8 @@ const fail = (error, status) => NextResponse.json({ success: false, error }, { s
 // handler({ filters, query, ctx, req, params }) returns the data (or a Response, for files).
 // query: the other search params. ctx: { entity, actor }, what metrics take.
 // cacheTtl: seconds; 0 for writes, files and live data. cacheKeyParts(query): extra key parts.
-export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPreset } = {}) {
+// write: the handler changes data (part 07 marketing only): the owner cache is cleared after it.
+export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPreset, write = false } = {}) {
   return async (req, routeCtx) => {
     try {
       const { session, error } = await requireSession(OWNER_ROLES);
@@ -38,6 +39,7 @@ export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPrese
         result = await cached(key, cacheTtl, run, meta);
       } else {
         result = await run();
+        if (write) await cacheInvalidate("owner");
       }
       if (result.value instanceof Response) return result.value;
       return NextResponse.json({
