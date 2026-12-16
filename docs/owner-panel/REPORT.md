@@ -244,3 +244,23 @@ Build, `check:entity`, lint (`.jsx` too) and tests pass (same 2 older HR failure
 7. Should "surgery done" need a doctor recorded (like `/surgery/dashboard`), or is a past surgery date enough (current)?
 8. Fix the stock dashboard's "expired" count (items without expiry date)? It's another panel, so I didn't touch it.
 9. 3,717 paid patients have no surgery date — most look like old records. Should a cutoff apply (e.g. paid in the last 12 months)?
+
+---
+
+## Part 06a — Finance report logic moved to libs (no output change)
+
+**Moved** (code cut and pasted; only the function name and `export` changed):
+
+| Route | Now calls | Lib |
+|---|---|---|
+| `/api/close-book/pnl` | `getPnl` | `src/lib/finance/reports/pnl.js` |
+| `/api/close-book/balance-sheet` | `getBalanceSheet` | `balanceSheet.js` |
+| `/api/close-book/cash-flow` | `getCashFlow` (was an inline closure) | `cashFlow.js` |
+| `/api/close-book/overview` | `assetsOverview` / `liabilitiesOverview` | `closeBookOverview.js` |
+| `/api/payables/summary` | `getPayablesSummary` | `payablesSummary.js` |
+| `/api/receivables/summary` | `getReceivablesSummary` | `receivablesSummary.js` |
+
+Routes keep their auth, roles, cache keys, TTLs and responses. `balanceSheet.js` / `cashFlow.js` carry the check:entity exemption note: they get `entity` and pass it to `buildBalanceMatch` / `balanceScopes`.
+
+**Proof:** `scripts/owner/diff-finance-routes.mjs [git-ref]` loads each route as it is at the ref and as it is now, calls `GET` on the live DB with the cache off (read-only) for 20 queries × 3 books, and compares the JSON. Result: **all 60 responses identical**.
+Note: the comparison ignores `elapsedMs`, sorts `$group` rows by `_id`, and rounds numbers to the paisa, because those routes don't sort their group rows: the unchanged code returns them in a different order run to run (seen in a sanity run before any change: 6 of 60 differed only in order / last float bits).
