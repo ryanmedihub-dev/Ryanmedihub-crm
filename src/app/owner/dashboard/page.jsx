@@ -1,14 +1,36 @@
-import LogoutButton from "@/components/LogoutButton";
+"use client";
 
-// Landing page for the owner role until the new panel is built. Access is guarded in src/proxy.js.
+import KpiCard, { KpiGrid } from "@/components/owner/KpiCard";
+import OwnerPage from "@/components/owner/OwnerPage";
+import Updated from "@/components/owner/Updated";
+import useOwnerData from "@/components/owner/useOwnerData";
+import { ErrorState } from "@/components/ui";
+
+const KPIS = [["revenue", "money"], ["cashCollected", "money"], ["transactions", "count"], ["patientsPaying", "count"]];
+
+function SalesPreview({ filters }) {
+  const { data, meta, error, isLoading, refreshing, refresh } = useOwnerData("/api/owner/sales/kpis", filters);
+  return (
+    <section aria-labelledby="sales-preview">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sales-preview" className="text-sm font-semibold text-gray-900">Sales (preview)</h2>
+        <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
+      </div>
+      {error ? <ErrorState description={error.message} onRetry={refresh} /> : (
+        <KpiGrid>
+          {KPIS.map(([k, format]) => (
+            <KpiCard key={k} definitionId={k} format={format} value={data?.[k]} previous={filters.compare ? data?.previous[k] : undefined} loading={isLoading} />
+          ))}
+        </KpiGrid>
+      )}
+    </section>
+  );
+}
+
 export default function OwnerDashboard() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-sm text-center">
-        <h1 className="text-xl font-semibold">Owner panel</h1>
-        <p className="mt-2 mb-6 text-sm text-gray-600">The new owner panel is being built.</p>
-        <LogoutButton />
-      </div>
-    </main>
+    <OwnerPage title="Overview" description="How the business is doing." defaultPreset="today">
+      {({ filters }) => <SalesPreview filters={filters} />}
+    </OwnerPage>
   );
 }

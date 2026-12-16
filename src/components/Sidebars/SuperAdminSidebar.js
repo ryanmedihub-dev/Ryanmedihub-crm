@@ -15,6 +15,7 @@ import {
   Settings,
   Briefcase,
   Sparkles,
+  Gauge,
 } from "lucide-react";
 import AppSidebar from "./AppSidebar";
 
@@ -22,6 +23,7 @@ const SECTIONS = [
   {
     items: [
       { label: "Dashboard", href: "/super-admin/dashboard", icon: LayoutDashboard, exact: true },
+      { label: "Owner panel", href: "/owner/dashboard", icon: Gauge },
     ],
   },
   {

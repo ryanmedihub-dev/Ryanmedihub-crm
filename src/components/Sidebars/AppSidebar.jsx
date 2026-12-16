@@ -35,10 +35,11 @@ const sentence = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
  * Shared shell for every role panel: the sidebar plus the fixed app header.
  *
  * sections: [{ title?, roles?, items: [{ label, href, icon, exact?, roles?, children?: [{ label, href }] }] }]
+ * search (optional): { label, load(q) → Promise<[{ label, href, icon, group, hint? }]> } adds records to the page search.
  * Optional controlled mobile state via sidebarOpen / setSidebarOpen (pages that already pass them keep working).
  * Layout contract (globals.css): the element right after <aside.app-sidebar> is the content column.
  */
-export default function AppSidebar({ panel, homeHref, sections, roleLabel, sidebarOpen, setSidebarOpen }) {
+export default function AppSidebar({ panel, homeHref, sections, roleLabel, search, sidebarOpen, setSidebarOpen }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
@@ -206,17 +207,17 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, sideb
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          aria-label="Search pages"
+          aria-label={search?.label || "Search pages"}
           className="group hidden sm:flex items-center gap-2 h-8 w-56 lg:w-64 pl-2.5 pr-1.5 rounded-lg bg-white border border-gray-200 text-[13px] text-gray-400 hover:border-gray-300 hover:text-gray-600 transition-colors duration-150"
         >
           <Search className="w-3.5 h-3.5 shrink-0" aria-hidden />
-          <span className="flex-1 text-left">Search pages…</span>
+          <span className="flex-1 text-left truncate">{search?.label || "Search pages"}…</span>
           <kbd className="h-5 inline-flex items-center px-1.5 rounded border border-gray-200 bg-gray-50 font-sans text-[11px] text-gray-500">Ctrl K</kbd>
         </button>
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          aria-label="Search pages"
+          aria-label={search?.label || "Search pages"}
           className="sm:hidden grid place-items-center w-9 h-9 rounded-lg text-gray-600 hover:bg-gray-900/5"
         >
           <Search className="w-[18px] h-[18px]" />
@@ -236,6 +237,7 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, sideb
       {searchOpen && (
         <PageSearch
           items={searchItems}
+          search={search}
           onClose={() => setSearchOpen(false)}
           onGo={(href) => { setSearchOpen(false); router.push(href); }}
         />
@@ -436,17 +438,35 @@ function UserMenu({ name, subline, email, initials, onLogout }) {
  * Jump-to-page palette (Ctrl/⌘ K). Lists only the pages this role's sidebar already
  * shows. Opened many times a day from the keyboard, so it appears instantly: no animation.
  */
-function PageSearch({ items, onClose, onGo }) {
+function PageSearch({ items, search, onClose, onGo }) {
+  const label = search?.label || "Search pages";
+  const [found, setFound] = useState({ q: "", items: [], state: "idle" });
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
+  const needle = q.trim().toLowerCase();
   const results = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     if (!needle) return items;
-    return items.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(needle));
-  }, [q, items]);
+    const pages = items.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(needle));
+    return found.q === needle ? [...pages, ...found.items] : pages;
+  }, [needle, items, found]);
+
+  const load = search?.load;
+  useEffect(() => {
+    if (!load || needle.length < 2) return;
+    let stale = false;
+    const t = setTimeout(() => {
+      load(needle).then(
+        (list) => !stale && setFound({ q: needle, items: list, state: "done" }),
+        () => !stale && setFound({ q: needle, items: [], state: "error" })
+      );
+    }, 250);
+    return () => { stale = true; clearTimeout(t); };
+  }, [needle, load]);
+  const searching = !!load && needle.length >= 2 && found.q !== needle;
+  const failed = found.state === "error" && found.q === needle;
 
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => { setIdx(0); }, [q]);
@@ -464,7 +484,7 @@ function PageSearch({ items, onClose, onGo }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]" role="presentation">
       <div className="absolute inset-0 bg-gray-950/40" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-modal="true" aria-label="Search pages" className="relative w-full max-w-lg bg-white rounded-xl border border-gray-200 shadow-2xl overflow-hidden">
+      <div role="dialog" aria-modal="true" aria-label={label} className="relative w-full max-w-lg bg-white rounded-xl border border-gray-200 shadow-2xl overflow-hidden">
         <div className="flex items-center gap-2.5 px-4 h-12 border-b border-gray-100">
           <Search className="w-4 h-4 text-gray-400 shrink-0" aria-hidden />
           <input
@@ -472,8 +492,8 @@ function PageSearch({ items, onClose, onGo }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
-            placeholder="Search pages…"
-            aria-label="Search pages"
+            placeholder={`${label}…`}
+            aria-label={label}
             role="combobox"
             aria-expanded="true"
             aria-controls="page-search-list"
@@ -483,7 +503,7 @@ function PageSearch({ items, onClose, onGo }) {
           <kbd className="hidden sm:inline-flex h-5 items-center px-1.5 rounded border border-gray-200 text-[11px] text-gray-500 font-sans">Esc</kbd>
         </div>
         <ul id="page-search-list" ref={listRef} role="listbox" className="max-h-80 overflow-y-auto p-1.5">
-          {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-gray-500">No page matches “{q}”.</li>}
+          {results.length === 0 && !searching && !failed && <li className="px-3 py-8 text-center text-sm text-gray-500">{load ? "Nothing" : "No page"} matches “{q}”.</li>}
           {results.map((r, i) => {
             const Icon = r.icon;
             const on = i === idx;
@@ -500,11 +520,14 @@ function PageSearch({ items, onClose, onGo }) {
               >
                 {Icon ? <Icon className="w-4 h-4 text-gray-400 shrink-0" aria-hidden /> : <span className="w-4 shrink-0" />}
                 <span className="truncate">{r.label}</span>
+                {r.hint && <span className="truncate text-xs text-gray-500">{r.hint}</span>}
                 {r.group && <span className="ml-auto text-xs text-gray-400 truncate">{r.group}</span>}
                 {on && <CornerDownLeft className="w-3.5 h-3.5 text-gray-400 shrink-0" aria-hidden />}
               </li>
             );
           })}
+          {searching && <li role="status" className="px-3 py-3 text-sm text-gray-500">Searching…</li>}
+          {failed && <li role="alert" className="px-3 py-3 text-sm text-rose-700">The search didn’t work. Please try again.</li>}
         </ul>
       </div>
     </div>

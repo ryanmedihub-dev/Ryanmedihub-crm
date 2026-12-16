@@ -1,0 +1,154 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, Columns3 } from "lucide-react";
+import { EmptyState, ErrorState, Modal, Pagination, Panel, Skeleton, buttonClass, table } from "@/components/ui";
+import { toSearchParams } from "@/lib/owner/filters";
+import { formatValue } from "@/lib/owner/format";
+import DownloadButton from "./DownloadButton";
+import useOwnerData from "./useOwnerData";
+
+const NUMERIC = ["money", "count", "percent", "days"];
+
+/*
+ * Server-paged table: the route returns { rows, total } for ?page&pageSize&sort&dir.
+ * columns: [{ key, label, format?, sort?, render?(row), hidden? }]; the first 4 visible make the phone card.
+ * id: remembers the chosen columns. rowHref(row) | onRow(row). download: { dataset, extra? } gets
+ * the same filters as the table.
+ */
+export default function OwnerTable({ id, path, filters, extra, ...rest }) {
+  // Remounted when a filter changes, so it starts again on page 1 without a second request.
+  return <Table key={`${toSearchParams(filters)}|${JSON.stringify(extra || {})}`} id={id} path={path} filters={filters} extra={extra} {...rest} />;
+}
+
+function Table({ id, path, filters, extra, title, description, columns, defaultSort, rowHref, onRow, download, toolbar, emptyTitle = "Nothing matches these filters", pageSize: initialSize = 25 }) {
+  const router = useRouter();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(initialSize);
+  const [sort, setSort] = useState(defaultSort || {});
+  const [hidden, setHidden] = useState(() => columns.filter((c) => c.hidden).map((c) => c.key));
+  const [choosing, setChoosing] = useState(false);
+  const storage = `owner:columns:${id}`;
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storage) || "null");
+      if (Array.isArray(saved)) setHidden(saved);
+    } catch {}
+  }, [storage]);
+
+  const { data, error, isLoading, refresh } = useOwnerData(path, filters, { ...extra, page, pageSize, sort: sort.key, dir: sort.dir });
+  const rows = data?.rows || [];
+  const shown = columns.filter((c) => !hidden.includes(c.key));
+
+  const toggleColumn = (key) => {
+    const next = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];
+    if (next.length >= columns.length) return;
+    setHidden(next);
+    try { localStorage.setItem(storage, JSON.stringify(next)); } catch {}
+  };
+  const sortBy = (c) => {
+    setSort((s) => ({ key: c.key, dir: s.key === c.key && s.dir === "desc" ? "asc" : "desc" }));
+    setPage(1);
+  };
+  const open = (row) => (rowHref ? router.push(rowHref(row)) : onRow?.(row));
+  const cell = (c, row) => (c.render ? c.render(row) : formatValue(row[c.key], c.format));
+  const clickable = !!(rowHref || onRow);
+  const rowId = (row, i) => row.id || row._id || row.key || i;
+
+  return (
+    <Panel
+      flush
+      title={title}
+      description={description}
+      actions={
+        <>
+          {toolbar}
+          <button type="button" onClick={() => setChoosing(true)} className={buttonClass("secondary", "icon-sm", "hidden md:inline-flex")} aria-label="Choose columns" title="Choose columns"><Columns3 className="w-4 h-4" aria-hidden /></button>
+          {download && <DownloadButton dataset={download.dataset} filters={filters} extra={{ ...extra, ...download.extra }} />}
+        </>
+      }
+    >
+      {error ? (
+        <ErrorState title="Couldn't load this list" description={error.message} onRetry={refresh} />
+      ) : isLoading ? (
+        <div className="space-y-2 p-5">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-8" />)}</div>
+      ) : rows.length === 0 ? (
+        <EmptyState title={emptyTitle} />
+      ) : (
+        <>
+          <div className={`${table.wrap} hidden md:block max-h-[70vh] overflow-y-auto`}>
+            <table className={table.table}>
+              <thead className={table.thead}>
+                <tr>
+                  {shown.map((c) => {
+                    const on = sort.key === c.key;
+                    const Arrow = sort.dir === "asc" ? ArrowUp : ArrowDown;
+                    return (
+                      <th key={c.key} scope="col" aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined} className={NUMERIC.includes(c.format) ? table.thNum : table.th}>
+                        {c.sort ? (
+                          <button type="button" onClick={() => sortBy(c)} className="inline-flex items-center gap-1 hover:text-gray-900">
+                            {c.label}{on && <Arrow className="w-3 h-3" aria-hidden />}
+                          </button>
+                        ) : c.label}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody className={table.tbody}>
+                {rows.map((row, i) => (
+                  <tr key={rowId(row, i)} onClick={clickable ? () => open(row) : undefined} className={`${table.tr} ${clickable ? "cursor-pointer" : ""}`}>
+                    {shown.map((c, n) => (
+                      <td key={c.key} className={`${NUMERIC.includes(c.format) ? table.tdNum : table.td} max-w-72 truncate`}>
+                        {n === 0 && rowHref ? <Link href={rowHref(row)} onClick={(e) => e.stopPropagation()} className="font-medium text-gray-900 hover:underline">{cell(c, row)}</Link> : cell(c, row)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="divide-y divide-gray-100 md:hidden">
+            {rows.map((row, i) => {
+              const [head, ...others] = shown.slice(0, 4);
+              const body = (
+                <>
+                  <span className="block font-medium text-gray-900">{cell(head, row)}</span>
+                  <span className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
+                    {others.map((c) => (
+                      <span key={c.key} className="min-w-0"><span className="block text-xs text-gray-500">{c.label}</span><span className="block truncate text-gray-800">{cell(c, row)}</span></span>
+                    ))}
+                  </span>
+                </>
+              );
+              return (
+                <li key={rowId(row, i)}>
+                  {rowHref ? <Link href={rowHref(row)} className="block px-4 py-3">{body}</Link>
+                    : onRow ? <button type="button" onClick={() => onRow(row)} className="block w-full px-4 py-3 text-left">{body}</button>
+                    : <div className="px-4 py-3">{body}</div>}
+                </li>
+              );
+            })}
+          </ul>
+
+          <Pagination page={page} pageSize={pageSize} total={data.total ?? rows.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
+        </>
+      )}
+      {choosing && (
+        <Modal title="Columns" size="sm" onClose={() => setChoosing(false)}>
+          <div className="grid grid-cols-2 gap-2">
+            {columns.map((c) => (
+              <label key={c.key} className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={!hidden.includes(c.key)} onChange={() => toggleColumn(c.key)} className="h-4 w-4 rounded border-gray-300 accent-indigo-600" />{c.label}
+              </label>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </Panel>
+  );
+}

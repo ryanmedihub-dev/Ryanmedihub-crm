@@ -29,7 +29,7 @@ Fixed list — add a new one here before using it in code.
 | Namespace | Covers | Invalidated by |
 |---|---|---|
 | `callby` | every cross-system fetch to the callby API (`fetchCallbyCached`) | nothing (TTL only) |
-| `owner` | `/api/owner/*` read routes | finance + patient + employee writes, campaign-lead upload commit/revert, AdSpend writes |
+| `owner` | `/api/owner/*` read routes | finance + patient + employee writes, owner marketing writes. Every read route goes through `ownerRoute()` (`lib/owner/route.js`); `?fresh=1` recomputes and stores |
 | `finance` | payables, receivables, advances, borrowings, account-transfers, payments, receipts, close-book, transactions, admin dashboard reads | any finance write |
 | `masterdata` | `/api/master-data/*` lists | master-data writes |
 | `patients` | patient lists/dashboards, patient incentives | patient create/update/delete |
@@ -40,13 +40,7 @@ Fixed list — add a new one here before using it in code.
 
 | Route group | TTL |
 |---|---|
-| `owner/dashboard`, `statistics`, `conversion`, `forecast`, and other report-style Owner GETs not in a more specific bucket below | 60s |
-| `owner/employees/*` | 120s |
-| `owner/finance/*` | 60s |
-| `owner/marketing/*`, `owner/hr/*` | 180s |
-| `owner/marketing/campaign-performance` (and its `[campaignId]/leads` drill-through) | 300s — explicit exception to the blanket `owner/marketing/*` row above; a full campaign-performance computation is several callby round trips plus a patient scan, so it's deliberately cached longer |
-| `owner/patients/*`, `owner/leads/*` (report views) | 60s |
-| `owner/calls/live`, `owner/leads/retry`, `owner/live-workforce`, `owner/ai/*` | not cached |
+| `/api/owner/*` | 60s unless the route sets `cacheTtl`; `export`, `search` and writes are not cached |
 | `payables/grouped\|list\|summary`, `receivables/grouped\|list\|summary\|open`, `advances/grouped\|list\|open-for-party`, `borrowings/grouped\|list`, `account-transfers/list\|balances`, `payments/grouped`, `receipts/grouped` | 120s |
 | `close-book/overview\|balance-sheet\|pnl\|cash-flow\|ledger\|accounts` | 120s |
 | `transactions/get-all\|get-data` | 120s |

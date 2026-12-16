@@ -1,0 +1,50 @@
+// Every figure (METRICS) and every Excel download (DATASETS) of the owner panel. Pages, downloads
+// and the AI assistant all go through here, so they can't disagree. To add one, add it to its
+// department file under metrics/ or datasets/.
+import { ALL_BRANCHES } from "@/lib/branches";
+import { isDayKey } from "@/lib/owner/periods";
+import { OwnerParamError, validateParams } from "@/lib/owner/params";
+import { SALES_METRICS } from "@/lib/owner/metrics/sales";
+import { DEBUG_DATASETS } from "@/lib/owner/datasets/debug";
+
+export { OwnerParamError };
+
+const METRICS = [...SALES_METRICS];
+const DATASETS = [...DEBUG_DATASETS];
+
+const byId = (list, what) => {
+  const map = new Map(list.map((x) => [x.id, x]));
+  if (map.size !== list.length) throw new Error(`Duplicate owner ${what} id`);
+  return map;
+};
+const metrics = byId(METRICS, "metric");
+const datasets = byId(DATASETS, "dataset");
+
+export const getMetric = (id) => metrics.get(id) || null;
+export const listMetrics = ({ department, ai } = {}) =>
+  METRICS.filter((m) => (!department || m.department === department) && (ai === undefined || !!m.ai === ai));
+export const getDataset = (id) => datasets.get(id) || null;
+export const listDatasets = () => DATASETS;
+
+// ctx: { entity, actor }. Metrics never see a session, so WhatsApp can run them too.
+export async function runMetric(id, params, ctx, { maxRows = 200 } = {}) {
+  const metric = getMetric(id);
+  if (!metric) throw new OwnerParamError(`Unknown metric "${id}"`);
+  const clean = validateParams(metric.params, params);
+  for (const k of ["from", "to"]) if (clean[k] && !isDayKey(clean[k])) throw new OwnerParamError(`${k} is not a real date`);
+  if (clean.from && clean.to && clean.from > clean.to) throw new OwnerParamError("from must not be after to");
+  if (clean.branch && !["All", "MAIN", "COLLAB", ...ALL_BRANCHES].includes(clean.branch)) {
+    throw new OwnerParamError(`Unknown branch "${clean.branch}". Branches: ${ALL_BRANCHES.join(", ")}, MAIN, COLLAB, All`);
+  }
+
+  const started = Date.now();
+  const result = await metric.run(clean, ctx);
+  const ms = Date.now() - started;
+  if (ms > 2000) console.warn(`[owner] slow metric ${id}: ${ms}ms`);
+
+  const cap = Math.min(clean.limit || maxRows, maxRows);
+  if (Array.isArray(result?.rows) && result.rows.length > cap) {
+    return { ...result, rows: result.rows.slice(0, cap), totalRows: result.rows.length, truncated: true };
+  }
+  return result;
+}

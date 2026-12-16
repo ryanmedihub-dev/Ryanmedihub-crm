@@ -82,7 +82,7 @@ export async function cached(key, ttlSeconds, producer, meta) {
     try {
       const [current, entry] = await redis.mget(versionKey(namespaceOf(key)), key);
       version = String(current ?? "0");
-      if (entry && entry.v === version) {
+      if (!meta?.fresh && entry && entry.v === version) { // meta.fresh: recompute, then store
         if (meta) meta.status = "HIT";
         return entry.d;
       }
