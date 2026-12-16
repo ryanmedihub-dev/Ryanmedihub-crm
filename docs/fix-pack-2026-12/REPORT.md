@@ -209,3 +209,16 @@ Comma-separated, same format as today. Not added to `.env` or `.env.example`.
 **Checks:** build pass · check:entity pass · 0 lint errors · `expenseGiver.test.mjs` 2/2 · tests 76, 74 pass, the same 2 HR failures. The route's one-line `refId` change was not run against a database.
 
 > **Lint note (applies to the whole report):** the project's ESLint setup skips `.jsx` files, so `npm run lint` says nothing about most components. From 5a on I also check every `.jsx` file this pack touches, earlier phases included, with a separate config (undefined names, hook rules, duplicate keys): 0 errors. You may want to add `.jsx` to `eslint.config.mjs`; it will likely surface old warnings.
+
+### 5c — `patients/[id]`: reception, collab, surgery
+**Files:** new `src/components/patients/PatientDetailPage.jsx`; three wrappers. Admin stays separate.
+
+| Difference (vs reception) | Where | Now |
+|---|---|---|
+| Sidebar, links | all | props `Sidebar`, `basePath` |
+| Two "Consultation Form" links | not on surgery (it has no such page) | prop `consultationForm={false}` |
+| **Fix in some copies:** the sessions table (screen and PDF) has a Type column | surgery called every session "PRP Session n", GFC and Mesotherapy too | kept for all |
+
+**Behaviour change:** surgery's patient page and PDF now show the session type, with the headings reception already has ("PRP / GFC / Mesotherapy Sessions").
+
+**Checks:** build pass · check:entity pass · 0 lint errors (`.jsx` included) · tests 76, 74 pass, the same 2 HR failures · old page files are wrappers only.
