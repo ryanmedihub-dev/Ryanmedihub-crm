@@ -213,3 +213,34 @@ Build, `check:entity`, lint (`.jsx` too) and tests pass (same 2 older HR failure
 4. Role groups: are "sales manager" → agents, "executive consultant" → counsellors, nursing/office boy/pharmacist → other right? "others" (51) and "d" (1) can't be placed — fix the roles in HR, or tell me the rule.
 5. Payroll "not raised" uses base salary > 0 and joining date; staff who left mid-month still count if marked active. OK?
 6. Only ~50 staff have a TL recorded and no managers are mapped (TlManagerMap empty), so "By TL team" is thin until HR fills those.
+
+---
+
+## Part 05 — Surgery & OT + Inventory
+
+**Files:** `src/lib/owner/metrics/surgery.js`, `metrics/inventory.js`, `datasets/surgery.js` (surgery + inventory downloads); `definitions.js` (LOW_STOCK_UNITS, stockState, stockValue); `metrics/patients.js` (duesRows takes another `match`, used for "waiting for a surgery date"; "oldest" sort now puts patients with no payment on record last — also affects the dues list); `datasets/patients.js` (`patients.prpSessions` now uses the shared PRP loader: paid + unpaid sessions, one dataset for both pages); `TrendChart.jsx` (optional `stack`, `right` axis, `color`, `format` per series); routes `/api/owner/surgery/{kpis,by-group,list,upcoming,prp}`, `/api/owner/inventory/{kpis,list,medicine-sales,movement}`; pages `/owner/surgery`, `/owner/inventory`; tests in `team.test.mjs` (expiry bucketing, low/out, stock value with missing cost).
+
+**Definitions / adaptations**
+- **Surgeries done** = surgery date in the period and not in the future (future dates are bookings; none in the period today). Books: `PatientSurgery` date. The existing `/surgery/dashboard` calls only surgeries with a doctor filled "completed" (133 of 272 in Nov) and the rest "scheduled" even when the date is past; the owner panel counts all 272 and shows "139 with no doctor recorded" instead.
+- **Grafts** are recorded on few surgeries (50 of 272 in Nov), so the KPI says "recorded for X of Y" and the average is over surgeries with grafts recorded.
+- Technique and location are free text; grouped after trim + upper-case ("fue", "FUE " → FUE). Blank = "Not recorded".
+- By doctor: a surgery with two doctors counts for each (the split sums to more than the total; said on the panel). Two employee records "DR Panav Talreja" exist and show as two rows — merge them in HR.
+- **Waiting for a surgery date** = status Booking done or Fully paid, no surgery date (3,717 today; many are old records). Sorted by longest since last payment.
+- **PRP/GFC** uses `loadPrpSessions` as-is (paid = a payment of that procedure by that patient in the period; unpaid = a scheduled session with none). Books by session/payment date.
+- **Stock** isn't split by branch or books (location is free text, 27 spellings: e.g. "GD BRANCH", "GD  BRANCH", "BRANCH GD", "GD BRNACH"). The branch filter is hidden on Inventory; medicine sales there are for all branches of the active books.
+- Low stock = 1–10 units; out of stock = 0 or less (the stock dashboard's "Running low" = both together: 229 + 44 = 273 ✓).
+- **Expired** = expiry date reached. The stock dashboard (`/api/stocks/get`) also counts items **with no expiry date** as expired (53 vs 19 here; 34 items have no expiry). Not changed there (other panel); flagged.
+- Item history = the `editors` log on the item (purchases, transfers, edits), the same log `/api/stocks/audit` reads. No separate audit collection exists.
+
+**Cross-checks (read-only, live, Nov 2026, all books)**
+- Surgeries 272 = raw count by surgery date; every split (branch/technique/location/week) sums to 272.
+- Medicine sales ₹14,21,519 = Sales `byGroup(category)` MEDICINE row ✓ (2,879 sales, 5,254 units).
+- Stock: 555 items; value at MRP ₹25,66,602.96 = stock dashboard formula; at cost ₹20,69,908.54 (2 items without cost).
+- PRP Nov: 1,601 sessions (266 paid, 1,335 unpaid).
+- Checks: build ok, check:entity ok (387 files), 0 lint errors, owner tests pass; suite 97/99 (same 2 old HR failures).
+- Speeds uncached: KPIs ~1 s, splits < 0.1 s, list 0.1 s, waiting 0.8 s; "waiting" Excel 6 s (3,717 rows with last-payment lookup).
+
+**Questions**
+7. Should "surgery done" need a doctor recorded (like `/surgery/dashboard`), or is a past surgery date enough (current)?
+8. Fix the stock dashboard's "expired" count (items without expiry date)? It's another panel, so I didn't touch it.
+9. 3,717 paid patients have no surgery date — most look like old records. Should a cutoff apply (e.g. paid in the last 12 months)?

@@ -59,3 +59,29 @@ export function roleGroupOf(role) {
   const r = String(role || "").toLowerCase().replace(/\s+/g, " ").trim();
   return ROLE_TESTS.find(([, test]) => test?.test(r))?.[0] || "other";
 }
+
+// ── Inventory (part 05) ──
+export const LOW_STOCK_UNITS = 10; // "Low stock" = 1 to 10 units left; 0 or less = out of stock
+const DAY_MS = 86_400_000;
+// One stock item's state. Expired = expiry date reached (as on the stock dashboard).
+export function stockState({ totalQuantity, expiry }, now = new Date()) {
+  const qty = totalQuantity || 0;
+  const left = expiry ? new Date(expiry).getTime() - now.getTime() : null;
+  const expired = left !== null && left <= 0;
+  return {
+    out: qty <= 0, low: qty > 0 && qty <= LOW_STOCK_UNITS, expired,
+    daysToExpiry: left === null ? null : Math.floor(left / DAY_MS),
+    expiring30: !expired && left !== null && left < 30 * DAY_MS,
+    expiring90: !expired && left !== null && left < 90 * DAY_MS,
+  };
+}
+// Value of stock at purchase cost and at MRP. Items with no purchase cost are counted, not valued at 0 silently.
+export function stockValue(items) {
+  let cost = 0, mrp = 0, noCost = 0;
+  for (const s of items) {
+    const q = Math.max(0, s.totalQuantity || 0);
+    if (s.purchaseAmt > 0) cost += q * s.purchaseAmt; else noCost += 1;
+    mrp += q * (s.mrp || 0);
+  }
+  return { cost: Math.round(cost * 100) / 100, mrp: Math.round(mrp * 100) / 100, noCost };
+}

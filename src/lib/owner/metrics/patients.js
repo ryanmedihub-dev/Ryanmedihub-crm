@@ -142,15 +142,16 @@ const lastPayment = (entity) => [
   { $set: { lastPaymentDate: { $ifNull: [{ $first: "$_last.date" }, null] } } },
   { $unset: "_last" },
 ];
-export async function duesRows({ sort = "amount", skip = 0, limit, ...p }, ctx) {
+// match: another set of patients listed the same way (part 05: waiting for a surgery date).
+export async function duesRows({ sort = "amount", skip = 0, limit, match, ...p }, ctx) {
   const project = { $project: Object.fromEntries(PATIENT_FIELDS.split(" ").map((f) => [f, 1])) };
   const page = [{ $skip: skip }, ...(limit ? [{ $limit: limit }] : [])];
   const docs = await Patient.aggregate([
-    { $match: duesMatch(p, ctx.entity) },
+    { $match: match || duesMatch(p, ctx.entity) },
     project,
     // Sorting by the last payment needs it for everyone; by amount, only for the rows shown.
     ...(sort === "oldest"
-      ? [...lastPayment(ctx.entity), { $sort: { lastPaymentDate: 1, _id: 1 } }, ...page]
+      ? [...lastPayment(ctx.entity), { $set: { _noPayment: { $eq: ["$lastPaymentDate", null] } } }, { $sort: { _noPayment: 1, lastPaymentDate: 1, _id: 1 } }, ...page] // no payment on record: last
       : [{ $sort: { "payments.pendingAmount": -1, _id: 1 } }, ...page, ...lastPayment(ctx.entity)]),
   ]);
   const rows = await patientRows(docs);

@@ -1,4 +1,5 @@
 // Patient downloads.
+import { prpSessionRows } from "@/lib/owner/metrics/surgery";
 import Patient from "@/models/Patient";
 import { istPeriodBounds } from "@/lib/dates";
 import { mergeBranchFilter } from "@/lib/entities";
@@ -70,25 +71,14 @@ export const PATIENT_DATASETS = [
     id: "patients.prpSessions",
     department: "patients",
     title: "PRP and GFC sessions",
-    description: "One row per PRP / GFC / other follow-up session planned or done in the period.",
-    filters: ["period:session date", "branch"],
+    description: "One row per PRP / GFC / other session in the period: paid (a payment was made) or unpaid (scheduled on the patient, no payment yet). Same rows as the Surgery page's PRP panel.",
+    filters: ["period:session date", "branch", "type", "status"],
     columns: [
-      ...WHO,
-      { key: "number", label: "Session no.", type: "number" },
-      { key: "type", label: "Type" },
-      { key: "date", label: "Date", type: "date" },
+      { key: "date", label: "Date", type: "date" }, { key: "name", label: "Patient" }, { key: "phone", label: "Phone" }, { key: "branch", label: "Branch" },
+      { key: "typeLabel", label: "Type" }, { key: "number", label: "Session no.", type: "number" }, { key: "status", label: "Paid?" },
+      { key: "amount", label: "Amount", type: "money" }, { key: "method", label: "Method" },
     ],
     maxRows: 50_000,
-    query: ({ from, to, branch }, ctx) => {
-      const inPeriod = { "afterSurgery.prp.date": istPeriodBounds(from, to) };
-      const match = mergeBranchFilter(ctx.entity, { ...branchMatch(branch, "personal.branch"), ...inPeriod }, "personal.branch", "afterSurgery.prp.date");
-      return Patient.aggregate([
-        { $match: { ...branchMatch(branch, "personal.branch"), ...inPeriod } },
-        { $unwind: "$afterSurgery.prp" },
-        { $match: match }, // per session: each belongs to the books of its own date
-        { $sort: { "afterSurgery.prp.date": 1, _id: 1 } },
-        { $project: { _id: 0, name: "$personal.name", phone: "$personal.phone", branch: "$personal.branch", number: "$afterSurgery.prp.prpNumber", date: "$afterSurgery.prp.date", type: "$afterSurgery.prp.type" } },
-      ]).then((rows) => rows.map((r) => ({ ...r, type: PRP_LABELS[r.type] || r.type || "PRP" })));
-    },
+    query: ({ from, to, branch, type, status }, ctx) => prpSessionRows({ from, to, branch, type: type || "all", status: status || "all" }, ctx),
   },
 ];

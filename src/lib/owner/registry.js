@@ -8,15 +8,18 @@ import { SALES_METRICS } from "@/lib/owner/metrics/sales";
 import { PATIENT_METRICS } from "@/lib/owner/metrics/patients";
 import { PATIENT_DETAIL_METRICS } from "@/lib/owner/metrics/patientDetails";
 import { TEAM_METRICS } from "@/lib/owner/metrics/team";
+import { SURGERY_METRICS } from "@/lib/owner/metrics/surgery";
+import { INVENTORY_METRICS } from "@/lib/owner/metrics/inventory";
 import { SALES_DATASETS } from "@/lib/owner/datasets/sales";
 import { PATIENT_DATASETS } from "@/lib/owner/datasets/patients";
 import { TEAM_DATASETS } from "@/lib/owner/datasets/team";
+import { SURGERY_DATASETS } from "@/lib/owner/datasets/surgery";
 import { DEBUG_DATASETS } from "@/lib/owner/datasets/debug";
 
 export { OwnerParamError };
 
-const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS];
-const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...DEBUG_DATASETS];
+const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS, ...SURGERY_METRICS, ...INVENTORY_METRICS];
+const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...DEBUG_DATASETS];
 
 const byId = (list, what) => {
   const map = new Map(list.map((x) => [x.id, x]));
