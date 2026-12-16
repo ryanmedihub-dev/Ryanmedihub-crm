@@ -56,6 +56,16 @@ export function formatBucket(bucket, group = "day") {
 // part of whole in %, one decimal; null (shown as "—") when there is no whole.
 export const percentOf = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : null);
 
+// "2 yr 3 mo", "5 mo", "12 days" since a date.
+export function formatTenure(since, now = new Date()) {
+  if (!since || Number.isNaN(new Date(since).getTime())) return "—";
+  const a = new Date(since), b = new Date(now);
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
+  if (months < 1) { const d = Math.max(0, Math.floor((b - a) / 86_400_000)); return `${d} ${d === 1 ? "day" : "days"}`; }
+  const y = Math.floor(months / 12); months %= 12;
+  return [y && `${y} yr`, months && `${months} mo`].filter(Boolean).join(" ");
+}
+
 // Change against the previous period in %; null when there is nothing to compare with.
 export function changePercent(current, previous) {
   if (previous === null || previous === undefined || !Number(previous)) return null;

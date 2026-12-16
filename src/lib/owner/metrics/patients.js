@@ -23,10 +23,12 @@ const patientBooks = (entity, filter, dateField) =>
     ? mergeBranchFilter(entity, filter, "personal.branch", "createdAt")
     : withBooks(entity, filter, "personal.branch", dateField === "surgeryDate" ? "PatientSurgery" : "Patient");
 
-const periodMatch = ({ from, to, branch, dateField = "visitDate" }, entity) =>
+export const periodMatch = ({ from, to, branch, dateField = "visitDate" }, entity) =>
   patientBooks(entity, { ...branchMatch(branch, "personal.branch"), [DATE_FIELDS[dateField]]: dateMatch({ from, to }) }, dateField);
 
 // ── Funnel ──
+export const isConsulted = { $not: [{ $in: ["$ops.status", NOT_CONSULTED_STATUSES] }] };
+export const isConverted = { $in: ["$ops.status", CONVERTED_STATUSES] };
 const countIf = (statuses) => ({ $sum: { $cond: [{ $in: ["$ops.status", statuses] }, 1, 0] } });
 const steps = () => ({
   appointments: { $sum: 1 },

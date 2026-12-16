@@ -5,11 +5,11 @@ import { X } from "lucide-react";
 import { SearchField } from "@/components/reports/FilterBar";
 import { Select } from "@/components/ui";
 
-// A select whose first choice is "everything". options: ["a"] or [{ value, label }].
-export function FilterSelect({ label, value, options = [], onChange, className = "md:w-40" }) {
+// A select whose first choice is "everything" (allLabel renames it). options: ["a"] or [{ value, label }].
+export function FilterSelect({ label, allLabel, value, options = [], onChange, className = "md:w-40" }) {
   return (
     <Select aria-label={label} value={value || ""} onChange={(e) => onChange(e.target.value)} className={`w-full ${className}`}>
-      <option value="">{label}: all</option>
+      <option value="">{allLabel || `${label}: all`}</option>
       {options.map((o) => {
         const { value: v, label: text } = typeof o === "string" ? { value: o, label: o } : o;
         return <option key={v} value={v}>{text}</option>;

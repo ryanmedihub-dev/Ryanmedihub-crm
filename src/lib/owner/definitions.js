@@ -39,3 +39,23 @@ export const STATUS_LABELS = {
   CLOSED: "Surgery done",
 };
 export const PRP_LABELS = { PRP: "PRP", GFC: "GFC", Canacot: "Canacot", Biotin: "Biotin", Mesotherapy: "Mesotherapy" };
+
+// Staff groups. Roles are typed in freely, so each group lists words to look for, in order: the
+// first group with a match wins (so "medical director" is a doctor, "sales manager" an agent).
+export const ROLE_GROUPS = [
+  { id: "agents", label: "Agents", match: ["agent", "tele ?caller", "sales", "bdm"] },
+  { id: "counsellors", label: "Counsellors", match: ["counsel+[oe]r", "consultant"] },
+  { id: "doctors", label: "Doctors", match: ["doctor", "dr\\b", "surgeon", "medical director"] },
+  { id: "technicians", label: "Technicians", match: ["tech", "implant", "grafting", "ot staff", "ot helper", "prp"] },
+  { id: "reception", label: "Reception", match: ["reception", "front desk", "co-?ord", "cordinator", "customer support"] },
+  { id: "hr", label: "HR", match: ["hr\\b", "human resource", "recruit", "trainer"] },
+  { id: "finance", label: "Finance", match: ["account", "financ", "mis\\b"] },
+  { id: "marketing", label: "Marketing", match: ["marketing", "marketer", "seo", "digital", "camera"] },
+  { id: "management", label: "Management", match: ["manager", "tl\\b", "team lead", "director", "ceo\\b", "agm\\b", "head\\b"] },
+  { id: "other", label: "Other", match: [] },
+];
+const ROLE_TESTS = ROLE_GROUPS.map((g) => [g.id, g.match.length ? new RegExp(`\\b(?:${g.match.join("|")})`) : null]);
+export function roleGroupOf(role) {
+  const r = String(role || "").toLowerCase().replace(/\s+/g, " ").trim();
+  return ROLE_TESTS.find(([, test]) => test?.test(r))?.[0] || "other";
+}

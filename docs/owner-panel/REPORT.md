@@ -166,3 +166,50 @@ Build, `check:entity`, lint (`.jsx` too) and tests pass (same 2 older HR failure
 ### Questions
 
 3. Should the 3 future surgery dates be corrected, or are they planned surgeries entered early? If planned, the status hook calls them "Surgery done" too soon.
+
+---
+
+## Part 04 — Team + employee 360
+
+**Files:** `src/lib/owner/metrics/team.js`, `datasets/team.js`, `teamColumns.js`, `team.test.mjs`; `definitions.js` (ROLE_GROUPS, roleGroupOf), `format.js` (formatTenure), `metrics/patients.js` (exports periodMatch, isConsulted, isConverted), `metrics/sales.js` (sales.byGroup accepts the same filters as sales.list, so a person's trend works); routes `/api/owner/team/{headcount,list,performance,payroll,tl-teams,incentives,[id]}`; pages `/owner/team`, `/owner/team/[id]`; `TableFilters.jsx` (FilterSelect `allLabel`).
+
+**Metrics:** team.headcount, team.list, team.performance (as agent / counsellor / surgery), team.details (id, employee ID or name; candidates when several), team.payroll (one month, default this month), team.tlTeams, team.incentives. Downloads: team.employees, team.performance, team.payroll, team.incentives.
+
+**Definitions / adaptations**
+- Role is free text (~80 values), so tabs use **role groups** from keyword rules in `definitions.js`. Real mapping today (role → staff count, merged duplicates excluded):
+
+| Group | Roles |
+|---|---|
+| agents | agent 270, telecaller 48, tele caller 27, sales manager 2, bdm 1, collection sales 1, it sales 1, receptionist cum sales 1 |
+| counsellors | counsellor 25, executive consultant 5 |
+| doctors | doctor 28, medical director 1 |
+| technicians | ot staff 81, implanter 35, technician 24, prp 5, tech 5, prp staff 2, junior lab technician 2, sr lab technician 1, ot helper 1 |
+| reception | receptionist 22, cordinator 1, coordinator 1, customer support 1 |
+| hr | hr 11, hr recruiter 4, hr generalist 2, trainer 1 |
+| finance | accountant 3, mis executive 3, accountant intern 1, mis 1 |
+| marketing | digital marketer 1, cameraman 1, marketing 1, seo executive 1 |
+| management | team leader 7, clinic manager 2, manager 1, agm 1, center manager 1, store manager 1, ceo 1, gd manager 1, director 1 |
+| other | others 51, office boy 13, nursing 8, nurshing 7, house keeping 4, after service 3, maid 2, nursing staff 2, full stack developer 2, housekeeping 1, medicine 1, field boy 1, clinic process 1, d 1, executive assistant 1, collaboration 1, medical 1, stock & medicine 1, pharmacist 1 |
+
+- **Work counts follow the person, not the patient's branch.** A person's appointments/conversions/money count every patient they're recorded on (agent = `personal.reference`, counsellor = `counselling.counsellor`, surgery = any of the six surgery slots), in every branch; the branch filter picks staff by their own branch. Merged duplicates count as the kept employee.
+- Agent figures use the Patients rules (appointment = visit date in period; came = consulted statuses; converted = paid something) and the Sales leaderboard for money, so Team, Patients and Sales agree.
+- Counsellor package value = final package (`counselling.finlpackage`) of counselled patients who converted.
+- Surgeries: one count per surgery per person even if they hold two slots; grafts are counted once per surgery. Grafts are mostly not recorded yet (Nov top doctor: 125 surgeries, 0 grafts).
+- **Payroll** = SALARY + INCENTIVE payables with `period` month/year (not createdAt), in the active books, cancelled excluded. Paid/pending from the shared payable aggregation. **Not raised** = active staff with a base salary > 0, joined before the month ended, in the books' branches, with no SALARY payable for that month under any books.
+- **TL teams** come from the free-text `tlName` field (only ~50 active staff have one; 8 teams). Manager = TlManagerMap (empty today), else the most common managerName among members (none set today, so blank).
+- Patient incentives: `Patient.incentives` rows not cancelled, by incentive date; books via `incentives.branch`.
+- Calls column/tab hidden until part 12 (`NEXT_PUBLIC_OWNER_CALLS`). HR record link shows for super-admin only.
+
+**Cross-checks (read-only, live data, Nov 2026, all books):**
+- Agent money earned summed over Team = Sales leaderboard total: ₹2,07,72,184 both. One agent's daily trend (sales.byGroup agentId) = their leaderboard figure (₹23,31,761).
+- Team appointments 798 vs Patients funnel 910 / converted 467 vs 544: the difference is patients with no agent recorded (shown as "Unattributed" on Sales).
+- Payroll Nov: salary raised ₹55,49,508.96 (326 rows) and incentives ₹5,53,368 (52) = raw payable sums. 136 active staff with base salary have no Nov salary raised (₹46,68,500 base).
+- Patient incentives Nov: ₹47,000 / 25 rows = raw.
+- Headcount 493 active / 246 left = earlier raw count (739 non-merged).
+- check:entity passes (375 files); build ok; owner tests 21/21; full suite 95/97 (same 2 old HR failures).
+- Speeds: list/performance/payroll 0.5–0.7 s uncached.
+
+**Questions**
+4. Role groups: are "sales manager" → agents, "executive consultant" → counsellors, nursing/office boy/pharmacist → other right? "others" (51) and "d" (1) can't be placed — fix the roles in HR, or tell me the rule.
+5. Payroll "not raised" uses base salary > 0 and joining date; staff who left mid-month still count if marked active. OK?
+6. Only ~50 staff have a TL recorded and no managers are mapped (TlManagerMap empty), so "By TL team" is thin until HR fills those.

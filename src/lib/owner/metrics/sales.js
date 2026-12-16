@@ -217,8 +217,8 @@ export const SALES_METRICS = [
     id: "sales.byGroup",
     department: "sales",
     title: "Sales by day, branch, procedure, method, agent…",
-    description: "Money earned in a period split by one thing: day, week, month, branch, category, procedure, payment method, account, agent or counsellor. Agents and counsellors get the payments of their patients made in this period, whenever the patient first came; payments without one are in `unattributed`.",
-    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, groupBy: { type: "string", enum: [...Object.keys(BUCKETS), ...Object.keys(FIELDS), "agent", "counsellor"] }, ...LIMIT }, ["from", "to", "groupBy"]),
+    description: "Money earned in a period split by one thing: day, week, month, branch, category, procedure, payment method, account, agent or counsellor; optionally only for one agent, counsellor, procedure, etc. Agents and counsellors get the payments of their patients made in this period, whenever the patient first came; payments without one are in `unattributed`.",
+    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, groupBy: { type: "string", enum: [...Object.keys(BUCKETS), ...Object.keys(FIELDS), "agent", "counsellor"] }, ...FILTER_PROPS, ...LIMIT }, ["from", "to", "groupBy"]),
     ai: true,
     maxRows: 400, // a year of days
     run: async ({ limit, ...p }, ctx) => {
