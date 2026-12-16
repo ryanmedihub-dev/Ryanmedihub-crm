@@ -1,12 +1,38 @@
 
+import { ENTITY, ENTITIES, entityOfRow } from "./entities.js";
+import { normalizePhone } from "./phone.js";
+
 const WA_API_VERSION = "v21.0";
 
-function getAdminNumbers() {
-  return (process.env.ADMIN_WHATSAPP_NUMBERS || "")
-    .split(",")
-    .map((n) => n.trim())
-    .filter(Boolean);
+// Who approves expenses, per set of books (comma-separated phone numbers, set in the env):
+// ADMIN_WHATSAPP_NUMBERS → Ryan Medihub, ADMIN_WHATSAPP_NUMBERS_LADOLCE → La Dolce,
+// ADMIN_WHATSAPP_NUMBERS_ALL → both. The last two are optional.
+const APPROVER_ENV = {
+  [ENTITY.RYAN]: "ADMIN_WHATSAPP_NUMBERS",
+  [ENTITY.LADOLCE]: "ADMIN_WHATSAPP_NUMBERS_LADOLCE",
+};
+const APPROVER_ENV_ALL = "ADMIN_WHATSAPP_NUMBERS_ALL";
+
+const numbersIn = (name) =>
+  (process.env[name] || "").split(",").map((n) => n.trim()).filter(normalizePhone);
+
+// Approvers of one set of books, each number once however it is written (+91…, spaces).
+export function approverNumbersFor(entity) {
+  const numbers = new Map();
+  for (const n of [...numbersIn(APPROVER_ENV[entity]), ...numbersIn(APPROVER_ENV_ALL)]) {
+    if (!numbers.has(normalizePhone(n))) numbers.set(normalizePhone(n), n);
+  }
+  return [...numbers.values()];
 }
+
+// The books a number may approve for; [] when it isn't an approver.
+export function entitiesForNumber(phone) {
+  const key = normalizePhone(phone);
+  if (!key) return [];
+  return Object.keys(APPROVER_ENV).filter((entity) => approverNumbersFor(entity).some((n) => normalizePhone(n) === key));
+}
+
+export const getAdminNumbers = () => approverNumbersFor(ENTITY.RYAN);
 
 async function callWhatsAppAPI(payload) {
   const phoneId = process.env.WA_PHONE_ID;
@@ -69,9 +95,12 @@ function buildApprovalBody(transaction) {
 }
 
 export async function sendExpenseApprovalRequest(transaction) {
-  const admins = getAdminNumbers();
+  const entity = entityOfRow(transaction);
+  const admins = approverNumbersFor(entity);
   if (admins.length === 0) {
-    console.error("WhatsApp approval request skipped: ADMIN_WHATSAPP_NUMBERS not configured");
+    console.warn(
+      `WhatsApp approval request skipped: no approver for ${ENTITIES[entity].label} — set ${APPROVER_ENV[entity]} (or ${APPROVER_ENV_ALL})`,
+    );
     return [];
   }
 
@@ -109,8 +138,8 @@ export async function sendExpenseApprovalRequest(transaction) {
 }
 
 export async function notifyOtherAdmins(transaction, actingPhone, action) {
-  const admins = getAdminNumbers();
-  const others = admins.filter((phone) => phone !== actingPhone);
+  const admins = approverNumbersFor(entityOfRow(transaction));
+  const others = admins.filter((phone) => normalizePhone(phone) !== normalizePhone(actingPhone));
   if (others.length === 0) return;
 
   const payee = transaction.expenseGiver?.name || "N/A";
@@ -121,5 +150,3 @@ export async function notifyOtherAdmins(transaction, actingPhone, action) {
 
   await Promise.allSettled(others.map((phone) => sendWhatsAppText(phone, text)));
 }
-
-export { getAdminNumbers };

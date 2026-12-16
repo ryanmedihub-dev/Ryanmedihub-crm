@@ -141,3 +141,30 @@ Read-only counts on the live database (all transactions and delete logs; no name
 ### Questions
 - **Collab "Clinic Settlement" tab:** it has never worked for collab users (see the table). Remove the tab, or open the payables list and settlement to collab?
 - **PRP page:** `POST /api/reception/prp` and `/api/collab/prp` also create a paid SERVICE transaction. They have no role check or period lock and aren't among the 12 routes, so they're unchanged. Should they follow this policy?
+
+## Phase 4 — WhatsApp approval respects the books (issue 4)
+
+**Files:** `src/lib/whatsapp.js` (+ new `.test.mjs`); `src/app/api/whatsapp/webhook/route.js`; `docs/entity-separation/{QUESTIONS,COVERAGE}.md` (Q5 resolved).
+
+### Env to set in Vercel
+| Variable | Books | Needed? |
+|---|---|---|
+| `ADMIN_WHATSAPP_NUMBERS` | Ryan Medihub | already set, keep |
+| `ADMIN_WHATSAPP_NUMBERS_LADOLCE` | La Dolce | optional; without it (or `_ALL`) **nobody can approve a Mumbai expense by WhatsApp** |
+| `ADMIN_WHATSAPP_NUMBERS_ALL` | both | optional |
+
+Comma-separated, same format as today. Not added to `.env` or `.env.example`.
+
+### Behaviour changes
+1. A number can only approve or reject expenses of its own books. Otherwise it gets "This expense belongs to La Dolce's books. Your number can't approve it."
+2. The existing numbers are now Ryan-only. Until a La Dolce or `_ALL` number is set, they can't action Mumbai expenses dated from 1 Dec 2026. Earlier Mumbai expenses count as Ryan's.
+3. Approving in a closed period is refused with the lock's reason. Rejecting is still allowed.
+4. The finance and owner caches are cleared after an approval or rejection. Before, reports could stay stale.
+5. Only the other approvers of the same books are told about the decision. A number listed twice gets one message.
+
+### Verification
+- Approval requests still aren't sent by any create route; only the sending function was updated, as asked.
+- `connectDB()` runs before the handler, and `db.js` loads the legacy-settlement ids there, so `entityOfRow` sees them.
+- `checkPeriodLock` gets the whole expense, not just account, date and branch, so a payment on a pre-cutover Mumbai payable is checked against Ryan's periods.
+- `whatsapp.test.mjs` 4/4. The webhook route was also run with signed requests over a fake database and a fake WhatsApp API (nothing sent): unknown number, right and wrong books both ways, `_ALL` number, pre-cutover Mumbai, locked approve and reject, already actioned, two approvers at once. All 11 as specified. The vendor link on approval is unchanged and was not exercised.
+- Build pass · check:entity pass (323 files) · 0 lint errors in `src/` and `scripts/` · tests 74, 72 pass, the same 2 HR failures.

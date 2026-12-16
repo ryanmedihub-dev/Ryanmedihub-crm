@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
-// entity: exempt — no user session — approvers are env-configured numbers (docs/entity-separation/QUESTIONS.md Q5)
+// entity: exempt — no user session — the sender's books come from the approver number lists (entitiesForNumber), checked against entityOfRow(expense)
 import crypto from "crypto";
 import connectDB from "@/lib/db";
 import Transactions from "@/models/Transactions";
 import Vendor from "@/models/Vendor";
-import { sendWhatsAppText, notifyOtherAdmins, getAdminNumbers } from "@/lib/whatsapp";
+import { cacheInvalidate } from "@/lib/cache";
+import { ENTITIES, entityOfRow } from "@/lib/entities";
+import { checkPeriodLock } from "@/lib/periodLock";
+import { normalizePhone } from "@/lib/phone";
+import { approverNumbersFor, entitiesForNumber, notifyOtherAdmins, sendWhatsAppText } from "@/lib/whatsapp";
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -32,12 +36,9 @@ function verifySignature(rawBody, signatureHeader) {
   return crypto.timingSafeEqual(receivedBuf, expectedBuf);
 }
 
-const normalizePhone = (phone) => (phone || "").replace(/\D/g, "").slice(-10);
-
 async function handleApprovalButton(fromPhone, buttonId) {
-  const admins = getAdminNumbers();
-  const matchedAdmin = admins.find((n) => normalizePhone(n) === normalizePhone(fromPhone));
-  if (!matchedAdmin) return;
+  const senderBooks = entitiesForNumber(fromPhone);
+  if (senderBooks.length === 0) return;
 
   const match = /^EXPAPPR:([a-fA-F0-9]{24}):(APPROVE|REJECT)$/.exec(buttonId || "");
   if (!match) return;
@@ -45,12 +46,40 @@ async function handleApprovalButton(fromPhone, buttonId) {
   const [, transactionId, actionRaw] = match;
   const newStatus = actionRaw === "APPROVE" ? "APPROVED" : "REJECTED";
 
+  const pending = { _id: transactionId, transactionCategory: "EXPENSE", approvalStatus: "PENDING" };
+  const expense = await Transactions.findOne(pending);
+  if (!expense) {
+    await sendWhatsAppText(fromPhone, "This expense has already been actioned.");
+    return;
+  }
+
+  const books = entityOfRow(expense);
+  if (!senderBooks.includes(books)) {
+    await sendWhatsAppText(
+      fromPhone,
+      `This expense belongs to ${ENTITIES[books].label}'s books. Your number can't approve it.`,
+    );
+    return;
+  }
+
+  // Approving posts the expense, so its period must be open. Rejecting posts nothing.
+  if (newStatus === "APPROVED") {
+    const locked = await checkPeriodLock(expense);
+    if (locked) {
+      await sendWhatsAppText(fromPhone, locked);
+      return;
+    }
+  }
+
+  const approver = approverNumbersFor(books).find((n) => normalizePhone(n) === normalizePhone(fromPhone));
+
+  // Filters on PENDING again: two approvers can tap at the same moment.
   const transaction = await Transactions.findOneAndUpdate(
-    { _id: transactionId, transactionCategory: "EXPENSE", approvalStatus: "PENDING" },
+    pending,
     {
       $set: {
         approvalStatus: newStatus,
-        approvalActionBy: { phone: matchedAdmin, date: new Date() },
+        approvalActionBy: { phone: approver, date: new Date() },
       },
     },
     { returnDocument: 'after' },
@@ -83,6 +112,8 @@ async function handleApprovalButton(fromPhone, buttonId) {
     }
   }
 
+  await cacheInvalidate("finance", "owner");
+
   const payee = transaction.expenseGiver?.name || "N/A";
   const amountText = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(
     transaction.amount || 0,
@@ -93,7 +124,7 @@ async function handleApprovalButton(fromPhone, buttonId) {
       : `❌ Rejected: ${amountText} expense (${transaction.expense || "N/A"}) for ${payee}.`;
 
   await sendWhatsAppText(fromPhone, confirmText);
-  await notifyOtherAdmins(transaction, matchedAdmin, newStatus);
+  await notifyOtherAdmins(transaction, approver, newStatus);
 }
 
 export async function POST(req) {

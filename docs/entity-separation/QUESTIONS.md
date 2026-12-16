@@ -22,6 +22,8 @@ A La Dolce user must pick branch Mumbai, or they get 403. The contra form's "Com
 **Q5. WhatsApp expense approval (`whatsapp/webhook`) has no entity.**
 Approvers are the numbers in `ADMIN_WHATSAPP_NUMBERS`, with no user record. Any configured number can approve a pending expense of either books. If La Dolce's accounts team should approve only Mumbai expenses, the numbers need an entity mapping (e.g. `ADMIN_WHATSAPP_NUMBERS_LADOLCE`). Unchanged for now.
 
+**Resolved by fix pack Phase 4 (Dec 2026).** `ADMIN_WHATSAPP_NUMBERS` = Ryan Medihub, `ADMIN_WHATSAPP_NUMBERS_LADOLCE` (optional) = La Dolce, `ADMIN_WHATSAPP_NUMBERS_ALL` (optional) = both. A number can only approve or reject expenses of its own books (`src/lib/whatsapp.js`).
+
 **Q6. The pack says `payables/bulk/commit`, `advances/[id]` and `transactions/expense/create-with-settlement` go through `runGuards`. They don't.**
 They import `entryCore` modules directly, and `/api/entries/create` (the only `runGuards` caller) has no UI caller. The entity checks were put inside those `entryCore` modules and the routes themselves (see `COVERAGE.md`), so the effect is the same.
 

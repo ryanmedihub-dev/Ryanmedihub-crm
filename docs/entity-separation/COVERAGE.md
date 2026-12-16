@@ -76,7 +76,7 @@ Checks: `node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts
 | `reception/prp` DELETE | Removes a PRP session from the patient record only; no transaction write. |
 | `master-data/routing`, `master-data/routing/[id]` | super-admin / owner only (multi-entity). Account / method entity tags are Phase 4. |
 | `close-book/close`, `close-book/reopen`, `close-book/opening-balance` | Period lock / close book per entity is Phase 4. |
-| `whatsapp/webhook` | No user session: approval comes from the env-configured `ADMIN_WHATSAPP_NUMBERS`. It only flips `approvalStatus` on an existing pending expense. See Q5. |
+| `whatsapp/webhook` | No user session: the sender's books come from the env-configured number lists (`entitiesForNumber`) and must match `entityOfRow(expense)`. Approving also checks the period lock. It only flips `approvalStatus` on an existing pending expense. See Q5. |
 | `employees/[id]/incentives`, `stocks/audit`, `admin/reports` | Read-only (Phase 3). Phase 0 marked them "Both" by grep, but they don't write finance docs. |
 | `owner/marketing/campaign-leads/*` | `UploadBatch` here is a lead-import log, not finance. |
 | `lib/entryCore/createRevenue` | Reached through the `transactions/{transplant,service,medicine}/create` routes and `runGuards`, which both run `preflight.js` first. |
