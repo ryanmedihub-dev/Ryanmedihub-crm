@@ -170,12 +170,6 @@ export async function duesRows({ sort = "amount", skip = 0, limit, match, ...p }
   });
 }
 
-// Big dues not paid into for a while (overview attention): owe > minAmount, last payment over `days` ago or never.
-export async function staleDues({ branch, minAmount, days }, ctx) {
-  const rows = (await duesRows({ branch, minAmount, sort: "oldest" }, ctx)).filter((r) => r.daysSincePayment === null || r.daysSincePayment > days);
-  return { count: rows.length, amount: money(rows.reduce((s, r) => s + (r.pending || 0), 0)) };
-}
-
 const FILTER_PROPS = {
   status: { type: ["array", "string"], items: { type: "string", enum: Object.keys(STATUS_LABELS) }, description: `Any of: ${Object.entries(STATUS_LABELS).map(([k, v]) => `${k} (${v})`).join(", ")}` },
   agentId: { type: "string", description: 'Employee id, or "none"' },

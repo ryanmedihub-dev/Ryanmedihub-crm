@@ -76,12 +76,12 @@ const presetLabel = (id) => PRESETS.find((p) => p.id === id)?.label || "Custom r
 export function contextBlock(pc, mode = "ask") {
   if (!pc) return "";
   const { filters: f, record: r } = pc;
-  const recordTool = r && RECORD_TYPES[r.type]?.tool;
+  const recordTool = r && RECORD_TYPES[r.type]?.tool, recordArg = RECORD_TYPES[r?.type]?.arg || "id";
   const lines = [
     "## Where the owner is",
     `Page: ${pc.title} (${pc.route}). ${pc.summary}`,
     `Filters on the page: ${presetLabel(f.preset)}, ${f.from} to ${f.to}; branch ${f.branch}${f.compare ? "; comparing with the period before" : ""}.`,
-    r && `Open record: ${RECORD_TYPES[r.type].label} "${r.label || r.id}", id ${r.id}.${recordTool ? ` Read it with ${recordTool.replace(/\./g, "_")} (id: "${r.id}").` : " No tool reads this record by id yet: use the list tools or query_data filtered to it."}`,
+    r && `Open record: ${RECORD_TYPES[r.type].label} "${r.label || r.id}", id ${r.id}.${recordTool ? ` Read it with ${recordTool.replace(/\./g, "_")} (${recordArg}: "${r.id}").` : " No tool reads this record by id yet: use the list tools or query_data filtered to it."}`,
     pc.tools.length && `Tools that fit this page: ${pc.tools.map((t) => t.replace(/\./g, "_")).join(", ")}.`,
     pc.definitions.length && `Figures on this page:\n${pc.definitions.map((k) => `- ${DEFINITIONS[k].label}: ${DEFINITIONS[k].short}`).join("\n")}`,
     pc.visible.length && `Values on screen now (only to explain what the owner sees; answer with tool figures): ${pc.visible.map((v) => `${v.label} = ${v.value}`).join("; ")}.`,

@@ -714,3 +714,30 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 **Cross-check** (`scripts/owner/targets-crosscheck.mjs`, read-only, Nov 2026, Combined): for the 5 main branches, revenue, cash, converted and surgeries equal `sales.kpis` / `patients.funnel` / `surgery.kpis` for the same branch and month; company revenue = `sales.kpis`; 5 agents' revenue = `sales.byGroup` for that agent. 112 targets' actuals in 2.3 s.
 
 **Checks**: eslint 0 errors (7 old warnings); check:entity pass (499 files); tests 160/162 (the same 2 old HR failures; 6 new target tests pass, including pace day 17 / 31 = 54.8%); build ok; on the dev server all new routes returned 401 without a session. Not clicked through in a browser.
+
+## v2 — Part 05: Home + Branches (2026-12-17)
+
+**What's built**
+- **Home** (`/owner/dashboard`, one data call `/api/owner/overview` + the shell's alerts summary): pulse line and one-sentence summary; six business tiles with sparklines and, for This month, target bars; a card per department with its key numbers and alert count; top 8 open alerts; money per day with the day highlighted and, when a company / branch money target exists, a dashed "needed per day" line; a branches strip (5 main branches + all collab cities).
+- **`metrics/branches.js`**: `branches.list` and `branches.detail` (both AI tools) and a `branches.list` download. Figures come from `sales.byGroup`, `patients.funnel`, `surgery.byGroup`, `team.headcount`, targets, the `patients.pendingDues` match grouped by branch, and the Close Book P&L (`getPnl`, the function under `finance.kpis`), which does split by branch.
+- **`/owner/branches`**: All / Main / Collab, every column sortable, a money-share bar, download. Money and appointments with no known branch are stated under the table.
+- **`/owner/branches/[branch]`**: books and staff in the header; Overview, Sales, Clinic, Surgery, Finance, People tabs; links to the department pages with the branch filter; the branch's open alerts on the side. The assistant reads an open branch page with `branches.detail`.
+- `KpiCard` takes `spark` and a ready target row.
+
+**Changed from the spec**
+- Clinic card shows Appointments / Came / Did not come for the period. "Follow-ups due" has no metric yet; it comes with Follow-ups in part 07.
+- The strip lists Gurgaon too (it is a main branch). The collab row has no target %: targets are set per city.
+- `finance.branchProfit` is not used: it is money in − money out, not the books profit.
+- The salary figure on the HR card is last month's unpaid salary payables (this month's aren't raised yet).
+- Surgery tab lists surgeries done and patients waiting for a date; the dated schedule comes in part 08.
+- Removed with the v1 layout: the ask box (Ask AI is in the top bar), best day, Top people, and the old "needs attention" counts (`staleDues`, `ATTENTION_THRESHOLDS`), replaced by alerts.
+- Sales and Clinic cards open department pages that are still placeholders until parts 06 and 07.
+
+**Cross-check** (`scripts/owner/branches-crosscheck.mjs`, read-only, 1–17 Dec 2026; Combined, Ryan and La Dolce books each): Σ branches = the panel's total for money earned (₹1,50,96,882 Combined), appointments (538, incl. 2 with no known branch), surgeries, dues, books expenses and books profit. Delhi's daily trend adds up to its total.
+
+**Timing** (`scripts/owner/home-timing.mjs`, uncached, 10 runs, from the dev machine, ~28 ms per database round trip)
+- Home, Today (default): 0.6–1.8 s, median 1.0 s. **The 1.5 s p95 target is not met: 1 of 10 runs was over it.**
+- Home, This month: 1.3–2.5 s, median 2.0 s: **over the target.** Each block alone takes under about 0.5 s; the rest is many queries sharing 10 connections.
+- Branches list 1.4–1.7 s; one branch 1.2 s. Responses are cached for 60 s.
+
+**Checks**: eslint 0 errors (7 old warnings); check:entity pass (503 files); tests 162/164 (the same 2 old HR failures; 2 new tests pass); build ok; the three routes return 401 without a session. Not viewed in a browser.

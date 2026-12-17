@@ -120,13 +120,15 @@ export async function targetsWithProgress({ year, month, books, scope, scopeId, 
   const win = monthWindow(year, month, now);
   let targets = await targetRows({ year, month, books });
   if (scope) targets = targets.filter((t) => t.scope === scope && (scopeId === undefined || t.scopeId === scopeId));
+  const window = { from: win.from, to: win.to, state: win.state, days: win.days, elapsed: win.elapsed, pace: win.pace };
+  if (!targets.length) return { year, month, books, window, rows: [] };
   const [actuals, items] = await Promise.all([actualsFor(targets, win, books), scopeItems()]);
   const nameOf = new Map(TARGET_SCOPES.flatMap((s) => items[s].map((i) => [`${s}|${i.id}`, i.name])));
   const rows = targets.map((t) => ({
     ...t, name: nameOf.get(`${t.scope}|${t.scopeId}`) || t.scopeId || "Company", metricLabel: METRIC_LABELS[t.metric],
     ...progressOf(t.value, actuals.get(keyOf(t.scope, t.scopeId, t.metric)) || 0, win),
   }));
-  return { year, month, books, window: { from: win.from, to: win.to, state: win.state, days: win.days, elapsed: win.elapsed, pace: win.pace }, rows };
+  return { year, month, books, window, rows };
 }
 
 // ── Write ──
