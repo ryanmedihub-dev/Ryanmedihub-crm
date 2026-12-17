@@ -77,7 +77,7 @@ function Cases({ filters, clinic, compact }) {
   return (
     <OwnerTable id={compact ? "collab-city-cases" : "collab-cases"} title="Cases" description={scope === "open" ? "Every case open now" : "Cases created in the period"} path="/api/owner/collab/cases"
       filters={filters} extra={{ clinic, scope, q }} columns={CASE_COLUMNS} download={{ dataset: "collab.cases", extra: { clinic, scope } }} summary={(d) => `${formatCount(d.total)} cases`}
-      rowHref={(r) => (r.patientId ? `/owner/patients/${r.patientId}` : null)} pageSize={compact ? 10 : 25}
+      rowHref={(r) => (r.patientId ? `/owner/clinic/patients/${r.patientId}` : null)} pageSize={compact ? 10 : 25}
       controls={<>
         <OwnerTabs label="Cases" tabs={[{ value: "open", label: "Open now" }, { value: "period", label: "Created in period" }]} value={scope} onChange={setScope} />
         <FilterSearch value={q} onChange={setQ} placeholder="Patient name or phone" />

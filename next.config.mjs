@@ -116,7 +116,16 @@ const nextConfig = {
   },
 
   async redirects() {
+    // Owner panel v1 → v2 (the query string is kept). Plain /owner/sales is the Sales Dept now;
+    // v1 revenue links (tab / groupBy / category / method) still land on Revenue.
+    const ownerV1 = [
+      ...["tab", "groupBy", "category", "method"].map((key) => ({ source: "/owner/sales", has: [{ type: "query", key }], destination: "/owner/finance/revenue" })),
+      { source: "/owner/patients/:path*", destination: "/owner/clinic/patients/:path*" },
+      { source: "/owner/team/:path*", destination: "/owner/people/staff/:path*" },
+      { source: "/owner/hr", destination: "/owner/people" },
+    ].map((r) => ({ ...r, permanent: false }));
     return [
+      ...ownerV1,
       {
         source: "/admin/payables",
         destination: "/admin/liabilities?section=payables",

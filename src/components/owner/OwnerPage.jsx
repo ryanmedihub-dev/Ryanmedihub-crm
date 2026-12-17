@@ -16,7 +16,7 @@ export default function OwnerPage({ title, description, actions, defaultPreset =
   return (
     <Page>
       <PageHeader title={title} description={description} actions={typeof actions === "function" ? ready && actions(args) : actions} />
-      {filterBar !== false && <OwnerFilterBar filters={filters} setFilters={setFilters} {...filterBar}>{pageFilters?.(args)}</OwnerFilterBar>}
+      {filterBar !== false && <OwnerFilterBar filters={filters} setFilters={setFilters} onReset={() => setFilters({ preset: defaultPreset, branch: "All", compare: true })} {...filterBar}>{pageFilters?.(args)}</OwnerFilterBar>}
       {ready ? children(args) : <Skeleton className="h-40" />}
     </Page>
   );

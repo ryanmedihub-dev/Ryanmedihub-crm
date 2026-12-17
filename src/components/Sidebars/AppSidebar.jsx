@@ -14,6 +14,7 @@ import { sessionEntity } from "@/lib/entities";
 
 const COLLAPSE_KEY = "sidebar-collapsed";
 const GROUPS_KEY = "sidebar-groups-closed";
+const ITEMS_KEY = "sidebar-items-open";
 const RAIL_W = "3.5rem";
 const FULL_W = "15rem";
 
@@ -37,9 +38,11 @@ const sentence = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
  * sections: [{ title?, roles?, items: [{ label, href, icon, exact?, roles?, children?: [{ label, href }] }] }]
  * search (optional): { label, load(q) → Promise<[{ label, href, icon, group, hint? }]> } adds records to the page search.
  * Optional controlled mobile state via sidebarOpen / setSidebarOpen (pages that already pass them keep working).
+ * expandable: items with children open and close on their own (remembered); the active one is always open.
+ * detailLabel: the last breadcrumb on a record page (e.g. the patient's name) instead of "Details".
  * Layout contract (globals.css): the element right after <aside.app-sidebar> is the content column.
  */
-export default function AppSidebar({ panel, homeHref, sections, roleLabel, search, sidebarOpen, setSidebarOpen }) {
+export default function AppSidebar({ panel, homeHref, sections, roleLabel, search, sidebarOpen, setSidebarOpen, expandable, detailLabel }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
@@ -52,6 +55,7 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
 
   const [collapsed, setCollapsed] = useState(false);
   const [closedGroups, setClosedGroups] = useState([]);
+  const [openItems, setOpenItems] = useState([]);
   const [cookieName, setCookieName] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -59,9 +63,10 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
     try {
       setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
       setClosedGroups(JSON.parse(localStorage.getItem(GROUPS_KEY) || "[]"));
+      if (expandable) setOpenItems(JSON.parse(localStorage.getItem(ITEMS_KEY) || "[]"));
     } catch {}
     setCookieName(readCookie("userName"));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The header's left edge follows the sidebar width.
   useEffect(() => {
@@ -102,6 +107,14 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
     });
   };
 
+  const toggleItem = (href) => {
+    setOpenItems((o) => {
+      const next = o.includes(href) ? o.filter((h) => h !== href) : [...o, href];
+      try { localStorage.setItem(ITEMS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
   const isActive = (href, exact) =>
     exact ? pathname === href : pathname === href || pathname?.startsWith(href + "/");
   const allowed = (roles) => !roles || roles.includes(role);
@@ -135,9 +148,9 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
     if (best.section) list.push({ label: sentence(best.section) });
     list.push({ label: best.item.label, href: best.child || pathname !== best.item.href ? best.item.href : null });
     if (best.child) list.push({ label: best.child.label, href: pathname !== best.child.href ? best.child.href : null });
-    if (pathname !== best.href) list.push({ label: /\/(edit|update)\//.test(pathname) ? "Edit" : /\/(create|add|new)/.test(pathname) ? "New" : "Details" });
+    if (pathname !== best.href) list.push({ label: /\/(edit|update)\//.test(pathname) ? "Edit" : /\/(create|add|new)/.test(pathname) ? "New" : detailLabel || "Details" });
     return list;
-  }, [pathname, visibleSections]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pathname, visibleSections, detailLabel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const userName = session?.user?.name || cookieName || session?.user?.email || "User";
   // A panel's own label applies only when the signed-in role is that panel's role.
@@ -298,7 +311,7 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
                 <div className="expand" data-open={!closed || rail ? "true" : "false"}>
                   <ul className="space-y-0.5 p-[2px] -m-[2px]">
                     {section.items.map((item) => (
-                      <NavItem key={item.href} item={item} rail={rail} isActive={isActive} />
+                      <NavItem key={item.href} item={item} rail={rail} isActive={isActive} expanded={expandable ? openItems.includes(item.href) : undefined} onToggle={expandable ? () => toggleItem(item.href) : undefined} />
                     ))}
                   </ul>
                 </div>
@@ -325,11 +338,12 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
   );
 }
 
-function NavItem({ item, rail, isActive }) {
+function NavItem({ item, rail, isActive, expanded, onToggle }) {
   const active = isActive(item.href, item.exact);
   const Icon = item.icon;
+  const showChildren = item.children && (active || expanded);
   return (
-    <li>
+    <li className={onToggle && item.children ? "relative" : undefined}>
       <Link
         href={item.href}
         title={rail ? item.label : undefined}
@@ -349,10 +363,21 @@ function NavItem({ item, rail, isActive }) {
         )}
         <span className={`truncate ${rail ? "lg:hidden" : ""}`}>{item.label}</span>
       </Link>
-      {item.children && active && (
+      {onToggle && item.children && !active && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!!expanded}
+          aria-label={`${expanded ? "Hide" : "Show"} ${item.label} pages`}
+          className={`absolute right-1 top-1 grid place-items-center w-6 h-6 rounded-md text-gray-400 hover:bg-gray-900/5 hover:text-gray-700 ${rail ? "lg:hidden" : ""}`}
+        >
+          <ChevronDown aria-hidden className={`w-3.5 h-3.5 transition-transform duration-150 ${expanded ? "" : "-rotate-90"}`} />
+        </button>
+      )}
+      {showChildren && (
         <ul className={`mt-0.5 mb-1 ml-[1.0625rem] pl-3 border-l border-gray-200 space-y-0.5 ${rail ? "lg:hidden" : ""}`}>
           {item.children.map((c) => {
-            const ca = isActive(c.href);
+            const ca = isActive(c.href, c.exact);
             return (
               <li key={c.href}>
                 <Link

@@ -21,7 +21,7 @@ import { autoGroup, bucketPeriod } from "@/lib/owner/periods";
 const TABS = [{ value: "branch", label: "By branch" }, { value: "technique", label: "By technique" }, { value: "location", label: "By OT / location" }, { value: "doctor", label: "By doctor" }];
 const PRP_COLORS = { PRP: "var(--color-indigo-500)", GFC: "var(--color-teal-500)", Canacot: "var(--color-amber-500)", Biotin: "var(--color-rose-400)", Mesotherapy: "var(--color-gray-400)" };
 const KEYS = ["technique", "doctorId"];
-const patient = (r) => <Link href={`/owner/patients/${r.id || r.patientId}`} className="font-medium text-gray-900 hover:underline">{r.name || "—"}</Link>;
+const patient = (r) => <Link href={`/owner/clinic/patients/${r.id || r.patientId}`} className="font-medium text-gray-900 hover:underline">{r.name || "—"}</Link>;
 
 const SURGERY_COLUMNS = [
   { key: "date", label: "Date", format: "date", sort: true },

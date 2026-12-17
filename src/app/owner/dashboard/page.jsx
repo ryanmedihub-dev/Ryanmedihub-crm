@@ -47,7 +47,7 @@ function Leaders({ title, rows }) {
         <ol className="space-y-1.5">
           {rows.map((r, i) => (
             <li key={`${r.employeeId ?? r.key}-${i}`} className="flex items-baseline justify-between gap-3 text-[13px]">
-              <Link href={`/owner/team/${r.employeeId}`} className="min-w-0 truncate hover:underline"><span className="mr-1.5 text-gray-400">{i + 1}.</span>{r.name}</Link>
+              <Link href={`/owner/people/staff/${r.employeeId}`} className="min-w-0 truncate hover:underline"><span className="mr-1.5 text-gray-400">{i + 1}.</span>{r.name}</Link>
               <span className="shrink-0 tabular-nums text-gray-900">{formatMoney(Math.round(r.revenue))}</span>
             </li>
           ))}
@@ -95,8 +95,8 @@ function Overview({ filters }) {
 
       <h2 className="sr-only">Money</h2>
       <KpiGrid className="mb-3">
-        <KpiCard definitionId="revenue" format="money" value={sales?.revenue} previous={filters.compare ? sales?.previous.revenue : undefined} loading={isLoading} href={go("/owner/sales")} />
-        <KpiCard definitionId="cashCollected" format="money" value={sales?.cashCollected} previous={filters.compare ? sales?.previous.cashCollected : undefined} loading={isLoading} href={go("/owner/sales")}
+        <KpiCard definitionId="revenue" format="money" value={sales?.revenue} previous={filters.compare ? sales?.previous.revenue : undefined} loading={isLoading} href={go("/owner/finance/revenue")} />
+        <KpiCard definitionId="cashCollected" format="money" value={sales?.cashCollected} previous={filters.compare ? sales?.previous.cashCollected : undefined} loading={isLoading} href={go("/owner/finance/revenue")}
           note={sales?.throughFinance ? `+ ${formatMoney(Math.round(sales.throughFinance))} through Bajaj/Fibe` : undefined} />
         <KpiCard definitionId="expensesBooks" format="money" value={fin?.expenses} previous={filters.compare ? fin?.previous?.expenses : undefined} goodWhen="down" loading={isLoading} href={go("/owner/finance")}
           note={o?.finance.error} />
@@ -106,9 +106,9 @@ function Overview({ filters }) {
 
       <h2 className="sr-only">Patients</h2>
       <KpiGrid className="mb-3">
-        <KpiCard definitionId="appointments" value={pat?.appointments} previous={filters.compare ? pat?.previous.appointments : undefined} loading={isLoading} href={go("/owner/patients")} />
-        <KpiCard label="Came" info="Appointments who came in (consulted)." value={pat?.consulted} previous={filters.compare ? pat?.previous.consulted : undefined} loading={isLoading} href={go("/owner/patients")} note={pat ? `${pat.consultedRate ?? 0}% of appointments` : undefined} />
-        <KpiCard label="Converted" info="Of those patients, the ones now booked, surgery booked or closed." value={pat?.converted} previous={filters.compare ? pat?.previous.converted : undefined} loading={isLoading} href={go("/owner/patients")} note={pat ? `${pat.convertedRate ?? 0}% of those who came` : undefined} />
+        <KpiCard definitionId="appointments" value={pat?.appointments} previous={filters.compare ? pat?.previous.appointments : undefined} loading={isLoading} href={go("/owner/clinic/patients")} />
+        <KpiCard label="Came" info="Appointments who came in (consulted)." value={pat?.consulted} previous={filters.compare ? pat?.previous.consulted : undefined} loading={isLoading} href={go("/owner/clinic/patients")} note={pat ? `${pat.consultedRate ?? 0}% of appointments` : undefined} />
+        <KpiCard label="Converted" info="Of those patients, the ones now booked, surgery booked or closed." value={pat?.converted} previous={filters.compare ? pat?.previous.converted : undefined} loading={isLoading} href={go("/owner/clinic/patients")} note={pat ? `${pat.convertedRate ?? 0}% of those who came` : undefined} />
         <KpiCard label="Surgeries done" info="Surgeries with a surgery date in the period (up to now)." value={surg?.surgeries} previous={filters.compare ? surg?.previous.surgeries : undefined} loading={isLoading} href={go("/owner/surgery")} />
       </KpiGrid>
       {pat?.appointments > 0 && (
@@ -157,8 +157,8 @@ function Overview({ filters }) {
         {B("marketing", (m) => <Tile title="Marketing" href={go("/owner/marketing")} lines={[["Ad payments", formatMoney(Math.round(m.adPayments))], ["Leads", formatCount(m.leads)], ["₹ per ₹1", m.roas === null ? "—" : `₹${m.roas}`]]} />)}
         {B("inventory", (i) => <Tile title="Inventory" href="/owner/inventory" lines={[["Low / out", `${formatCount(i.low)} / ${formatCount(i.out)}`], ["Expired", formatCount(i.expired)], ["Expiring 30 days", formatCount(i.expiring30)]]} />)}
         {o?.collab.data !== null && B("collab", (c) => <Tile title="Collab clinics" href={go("/owner/collab")} lines={[["Money earned", formatMoney(Math.round(c.revenue))], ["Open cases", formatCount(c.openCases)], ["Balance", c.net >= 0 ? `+${formatMoney(Math.round(c.net))}` : `−${formatMoney(Math.round(-c.net))}`]]} />)}
-        {B("hr", (h) => <Tile title="HR" href={go("/owner/hr")} lines={[["Candidates", formatCount(h.candidates)], ["Selected", formatCount(h.selected)], ["Joined", formatCount(h.joined)]]} />)}
-        {B("team", (t) => <Tile title="Team" href="/owner/team" lines={[["Active staff", formatCount(t.active)], ["Joined this month", formatCount(t.joinedThisMonth)], ["Doctors", formatCount(t.byGroup.doctors || 0)]]} />)}
+        {B("hr", (h) => <Tile title="HR" href={go("/owner/people")} lines={[["Candidates", formatCount(h.candidates)], ["Selected", formatCount(h.selected)], ["Joined", formatCount(h.joined)]]} />)}
+        {B("team", (t) => <Tile title="Team" href="/owner/people/staff" lines={[["Active staff", formatCount(t.active)], ["Joined this month", formatCount(t.joinedThisMonth)], ["Doctors", formatCount(t.byGroup.doctors || 0)]]} />)}
       </div>
     </>
   );

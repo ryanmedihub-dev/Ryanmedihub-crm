@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Segmented } from "@/components/reports/FilterBar";
-import { Button, Modal, Select, inputClass } from "@/components/ui";
+import { Button, Modal, Select, buttonClass, inputClass } from "@/components/ui";
 import { COLLAB_BRANCHES, MAIN_BRANCHES } from "@/lib/branches";
 import { branchLabel } from "@/lib/owner/filters";
 import { shortBucket } from "@/lib/owner/format";
@@ -13,9 +13,9 @@ const PRESET_OPTIONS = PRESETS.map((p) => ({ value: p.id, label: p.label }));
 
 /*
  * Period, branch and comparison for every owner page. The books switcher is in the app header.
- * period / branch / compare = false hides a control a page doesn't use. children: page filters.
+ * period / branch / compare = false hides a control a page doesn't use. children: page filters. onReset: shows "Reset".
  */
-export default function OwnerFilterBar({ filters, setFilters, period = true, branch = true, compare = true, children }) {
+export default function OwnerFilterBar({ filters, setFilters, period = true, branch = true, compare = true, onReset, children }) {
   const [sheet, setSheet] = useState(false);
   const summary = [
     period && (filters.preset === "custom" ? `${shortBucket(filters.from)} – ${shortBucket(filters.to)}` : PRESETS.find((p) => p.id === filters.preset)?.label),
@@ -52,6 +52,7 @@ export default function OwnerFilterBar({ filters, setFilters, period = true, bra
           Compare with the period before
         </label>
       )}
+      {onReset && <button type="button" onClick={onReset} className={buttonClass("ghost", "sm")}>Reset</button>}
     </>
   );
 

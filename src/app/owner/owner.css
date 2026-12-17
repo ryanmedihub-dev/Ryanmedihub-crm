@@ -1,0 +1,111 @@
+/* ─────────────────────────────────────────────────────────────
+   Owner panel design system ("clean pro dashboard"). Everything is scoped to
+   .owner-ui (the owner layout root); globals.css and other panels are untouched.
+   Like globals.css, it re-points Tailwind's own names (gray-*, white, radius) inside
+   the scope, so v1 pages and shared components pick up the look with no markup change.
+   New owner components use the --o-* tokens directly.
+   ───────────────────────────────────────────────────────────── */
+.owner-ui {
+  --o-bg: #f7f8fa;
+  --o-surface: #ffffff;
+  --o-surface-2: #f2f4f7;
+  --o-border: #e4e7ec;
+  --o-border-strong: #d0d5dd;
+  --o-text: #0f172a;
+  --o-text-2: #475467;
+  --o-text-3: #98a2b3;
+  --o-accent: var(--accent-600);
+  --o-accent-soft: var(--accent-50);
+  --o-good: #067647;
+  --o-bad: #b42318;
+  --o-warn: #b54708;
+  --o-info: #175cd3;
+  /* Categorical: blue, amber, teal, violet, rose, slate (checked for contrast on both surfaces) */
+  --o-chart-1: #2563eb;
+  --o-chart-2: #d97706;
+  --o-chart-3: #0d9488;
+  --o-chart-4: #7c3aed;
+  --o-chart-5: #e11d48;
+  --o-chart-6: #64748b;
+
+  /* Shell layers (globals.css app shell): white frame, grey canvas, white cards */
+  --frame: var(--o-surface);
+  --canvas: var(--o-bg);
+  --surface: var(--o-surface);
+  --color-white: var(--o-surface);
+  --color-gray-50: #f9fafb;
+  --color-gray-100: var(--o-surface-2);
+  --color-gray-200: var(--o-border);
+  --color-gray-300: var(--o-border-strong);
+  --color-gray-400: var(--o-text-3);
+  --color-gray-500: #667085;
+  --color-gray-600: var(--o-text-2);
+  --color-gray-700: #344054;
+  --color-gray-800: #1d2939;
+  --color-gray-900: var(--o-text);
+  --color-gray-950: #0c111d;
+
+  /* 8px cards, 6px inputs and buttons; borders, not shadows */
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --shadow-xs: none;
+  --shadow-sm: none;
+
+  font-size: 14px;
+  color: var(--o-text);
+}
+
+html[data-mode="dark"] .owner-ui {
+  --o-bg: #0b0d12;
+  --o-surface: #12151c;
+  --o-surface-2: #171b24;
+  --o-border: #232836;
+  --o-border-strong: #313848;
+  --o-text: #e6e8ee;
+  --o-text-2: #a3abbd;
+  --o-text-3: #6b7385;
+  --o-accent-soft: color-mix(in oklab, var(--accent-500) 16%, transparent);
+  --o-good: #47cd89;
+  --o-bad: #f97066;
+  --o-warn: #fdb022;
+  --o-info: #84adff;
+  --o-chart-1: #3b82f6;
+  --o-chart-2: #f59e0b;
+  --o-chart-3: #2dd4bf;
+  --o-chart-4: #a78bfa;
+  --o-chart-5: #fb7185;
+  --o-chart-6: #94a3b8;
+
+  --frame: var(--o-bg);
+  --color-gray-50: #0f1218;
+  --color-gray-100: var(--o-surface-2);
+  --color-gray-200: var(--o-border);
+  --color-gray-300: var(--o-border-strong);
+  --color-gray-400: var(--o-text-3);
+  --color-gray-500: #858da0;
+  --color-gray-600: var(--o-text-2);
+  --color-gray-700: #c3c8d4;
+  --color-gray-800: #d8dce4;
+  --color-gray-900: var(--o-text);
+  --color-gray-950: #07080b;
+}
+
+/* Sidebar and header sit on the frame; a hairline separates them from the canvas */
+.owner-ui .app-sidebar { border-right: 1px solid var(--o-border); }
+.owner-ui .app-header { border-bottom: 1px solid var(--o-border); }
+@media (min-width: 1024px) {
+  /* Full-bleed canvas: no inset card around the page */
+  .owner-ui .app-sidebar + * { margin-right: 0; border: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* Numbers line up everywhere; tables are 13px */
+.owner-ui table, .owner-ui .tabular-nums { font-variant-numeric: tabular-nums; }
+.owner-ui :focus-visible { outline: 2px solid var(--o-accent); outline-offset: 2px; }
+
+/* Compact tables: 36px rows */
+.owner-ui table td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .owner-ui *, .owner-ui *::before, .owner-ui *::after { transition-duration: 0ms !important; }
+}

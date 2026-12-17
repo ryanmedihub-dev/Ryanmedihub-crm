@@ -68,13 +68,13 @@ async function attention({ branch, yesterday }, ctx) {
   const fin = Object.fromEntries((finance?.items || []).map((i) => [i.key, i]));
   const items = [
     surgery && { key: "waiting", label: "Patients waiting for a surgery date", count: surgery.waiting, href: "/owner/surgery" },
-    dues && { key: "dues", label: `Patients owing over ₹${(T.duesAmount / 1000).toLocaleString("en-IN")}k, no payment in ${T.duesDays}+ days`, count: dues.count, amount: dues.amount, href: "/owner/patients?status=dues#patients" },
+    dues && { key: "dues", label: `Patients owing over ₹${(T.duesAmount / 1000).toLocaleString("en-IN")}k, no payment in ${T.duesDays}+ days`, count: dues.count, amount: dues.amount, href: "/owner/clinic/patients?status=dues#patients" },
     fin.overduePayables && { key: "payables", label: "Payables overdue", count: fin.overduePayables.count, amount: fin.overduePayables.amount, href: "/owner/finance?tab=pay" },
     fin.oldReceivables && { key: "receivables", label: "Money to receive, over 90 days old", count: fin.oldReceivables.count, amount: fin.oldReceivables.amount, href: "/owner/finance?tab=receive" },
     stock && { key: "expired", label: "Stock items expired", count: stock.expired, href: "/owner/inventory?status=expired" },
     stock && { key: "expiring", label: `Stock expiring in ${T.expiringDays} days`, count: stock.expiring30, href: "/owner/inventory?status=expiring30" },
     fin.suspense && { key: "suspense", label: "Suspense entries not resolved", count: fin.suspense.count, amount: fin.suspense.amount, href: "/owner/finance?tab=advances" },
-    onboarding && { key: "onboarding", label: `Onboardings waiting for documents over ${T.onboardingStuckDays} days`, count: stuck, href: "/owner/hr?tab=onboarding&onboarding=DOCS_PENDING" },
+    onboarding && { key: "onboarding", label: `Onboardings waiting for documents over ${T.onboardingStuckDays} days`, count: stuck, href: "/owner/people?tab=onboarding&onboarding=DOCS_PENDING" },
     spend && active && !spend.spend && { key: "spend", label: "No ad spend entered for yesterday", count: active, note: `${active} active campaigns`, href: "/owner/marketing?tab=spend" },
   ];
   return { items: items.filter((i) => i && i.count > 0) };

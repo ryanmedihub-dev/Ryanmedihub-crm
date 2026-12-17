@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { roleHome } from "@/lib/roleRoutes";
-import OwnerSidebar from "@/components/owner/OwnerSidebar";
+import OwnerShell from "@/components/owner/OwnerNav";
+import "./owner.css";
 
 const OWNER_ROLES = ["owner", "super-admin"];
 
@@ -15,11 +16,8 @@ export default async function OwnerLayout({ children }) {
   if (!OWNER_ROLES.includes(session.user.role)) redirect(roleHome(session.user.role));
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <OwnerSidebar />
-      <div className="flex-1 min-w-0">
-        <Suspense>{children}</Suspense>
-      </div>
-    </div>
+    <OwnerShell>
+      <Suspense>{children}</Suspense>
+    </OwnerShell>
   );
 }

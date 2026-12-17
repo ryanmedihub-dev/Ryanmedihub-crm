@@ -51,7 +51,7 @@ function Movement({ id, filters, onClose }) {
                     {data.sales.map((t) => (
                       <tr key={t.id} className={table.tr}>
                         <td className={table.td}>{formatDate(t.date)}</td>
-                        <td className={table.td}>{t.patientId ? <Link href={`/owner/patients/${t.patientId}`} className="hover:underline">{t.patient}</Link> : t.patient}</td>
+                        <td className={table.td}>{t.patientId ? <Link href={`/owner/clinic/patients/${t.patientId}`} className="hover:underline">{t.patient}</Link> : t.patient}</td>
                         <td className={table.tdNum}>{t.qty ?? "—"}</td><td className={table.tdNum}>{formatMoney(t.amount)}</td><td className={table.td}>{t.branch}</td>
                       </tr>
                     ))}

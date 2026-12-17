@@ -560,3 +560,39 @@ All figures: live database, read-only, 1–17 Dec 2026 ("This month" on 17 Dec),
 4. With `OWNER_AI_VOICE=true`, send a voice note "is mahine ka sabse zyada kamai wala din": `🎙️ "…"` then the answer.
 5. Send from a non-owner number: no reply.
 Also: "books ladolce" then a question (La Dolce figures); "naya" starts fresh; each question appears in Assistant → Activity with channel WhatsApp.
+
+## v2 — Part 01 — Pro design system + department shell (17 Dec 2026)
+
+**Design (owner only).** `src/app/owner/owner.css`, imported once by `src/app/owner/layout.jsx`; the root is `.owner-ui`. It defines the `--o-*` tokens (surfaces, borders, 3 text levels, accent = brand blue, good/bad/warn/info, 6 chart colours), light and `html[data-mode="dark"] .owner-ui`. Inside the scope it also re-points Tailwind's `gray-*`, `white`, `--frame/--canvas/--surface` and radius (8px cards, 6px inputs) to those tokens, so every v1 page and shared `components/ui` piece takes the new look with no markup change. Also inside the scope: white frame with hairline borders, a full-bleed canvas (no inset card), compact 36px table rows, tabular numbers, a focus ring, and no motion under `prefers-reduced-motion`. `globals.css` was not touched.
+
+**Navigation.** `src/lib/owner/nav.js` is the one tree (id, label, href, icon, description, children, `part`, `hidden`; Calls hidden unless `NEXT_PUBLIC_OWNER_CALLS=true`; Collab `ryanOnly`). `findNav(pathname)` gives `{ dept, page }` for headers, placeholders and the part 02 page context. `src/components/owner/OwnerNav.jsx` (replaces `OwnerSidebar`, deleted) renders the shared `AppSidebar` from it.
+- `AppSidebar` got two **opt-in** props, used only by the owner panel: `expandable` (a department opens and closes with a chevron, remembered in localStorage `sidebar-items-open`; the active one is always open) and `detailLabel` (the record's name as the last breadcrumb instead of "Details"). Sub-items now honour `exact` (so "Overview" isn't lit on every sub-page). No other panel passes these props or sets `exact` on children, so they render as before.
+- Record pages name themselves in the breadcrumbs with `useOwnerCrumb(name)` (patient file, staff file).
+- Header search results go to `/owner/clinic/patients/[id]` and `/owner/people/staff/[id]`.
+
+**Routes.**
+- Moved (git mv): v1 Sales & Revenue → `/owner/finance/revenue`; Patients (+ `[id]`) → `/owner/clinic/patients`; Team → `/owner/people/staff`; HR → `/owner/people`; the staff file → `src/components/owner/StaffProfile.jsx`, rendered with a lens at `/people/staff/[id]` (Overview), `/sales/agents/[id]` (Sales tab), `/clinic/counsellors/[id]` (Counselling tab), `/surgery/team/[id]` (Surgeries tab). The lens sets the first tab and the back link; same API.
+- Dashboard, Marketing, Surgery, Finance, Collab, Inventory, Assistant and Downloads stay where they were (they are the department overviews until their part).
+- 61 placeholder routes (one line each, `components/owner/v2/Placeholder.jsx`): title and purpose from `nav.js`, the usual filter bar, "Coming in part NN", **no numbers**. Calls has no route.
+- Redirects in `next.config.mjs` (temporary, query kept): `/owner/patients/*` → `/owner/clinic/patients/*`, `/owner/team/*` → `/owner/people/staff/*`, `/owner/hr` → `/owner/people`, `/owner/sales` with `tab`/`groupBy`/`category`/`method` → `/owner/finance/revenue`. Checked with curl on the dev server: all 307 to the right place; plain `/owner/sales` is not redirected.
+- Every in-panel link and the overview "needs attention" links point to the new routes.
+
+**Filter bar.** "Reset" added (period back to the page default, all branches, compare on).
+
+**Not built yet, on purpose** (no consumer in this part; each is built in the first part that uses it, so its API fits real data):
+- `StatTile` (sparkline, target bar), `SectionCard`, `DeptOverview`, `DetailLayout`, `Pill`: part 05 (Home + Branch 360 are the first users).
+- `DataGrid` extras over `OwnerTable` (column order, per-column filters, saved views, preview drawer, row selection, density toggle, totals row): part 06 (first big list). `OwnerTable` already does server paging, sort, column chooser, mobile cards and the pager footer.
+- Branch multi-select: `filters.js` holds one branch value; changing it touches every metric's parsing, so I'd do it with part 05 if you want it.
+- Alert badges in the nav, bell, Ask AI button: parts 02/03.
+
+**Checks:** `eslint src scripts` 0 errors (7 old warnings; `npm run lint` also lints a stale `.claude/worktrees/agent-…` copy, which has 6 old errors: delete that worktree?); `check:entity` passes (470 files); build ok; tests 137/139 (the same 2 old HR failures); owner tests 63/63.
+
+**Manual checklist** (I couldn't sign in as owner from here, so no screenshots):
+1. `/owner/dashboard` light and dark: white sidebar/header with hairline borders, grey page, 8px cards, numbers aligned.
+2. Sidebar: Home / Departments / Tools; open Sales with its chevron, reload: it stays open. Visit `/owner/finance/revenue`: Finance opens, "Revenue" lit, "Overview" not.
+3. Collapse to the icon rail (tooltips), and on a phone the drawer.
+4. `/owner/sales/teams`: "Coming in part 06", filter bar works, Reset works.
+5. Open a patient from search: breadcrumb "Departments › Clinic & Counselling › Patients › <name>".
+6. `/owner/sales/agents/<id>` opens on the Sales tab with "← Agents"; `/owner/people/staff/<id>` on Overview.
+7. Old bookmarks: `/owner/team/<id>`, `/owner/patients`, `/owner/hr`, `/owner/sales?groupBy=agent`.
+8. `/admin/dashboard` and `/reception/dashboard` look exactly as before (only the owner layout imports `owner.css`).
