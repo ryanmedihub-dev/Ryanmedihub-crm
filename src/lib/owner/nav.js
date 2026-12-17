@@ -46,7 +46,7 @@ export const NAV = [
       {
         id: "home", label: "Home", href: "/owner/dashboard", icon: LayoutDashboard, exact: true, description: "Business pulse: money, patients, surgery and what needs attention.",
         assistant: ai("Home: the whole business at a glance: money earned, cash collected, profit (books), patients, surgeries, team and the things that need attention.",
-          ["sales.kpis", "finance.kpis", "patients.funnel", "surgery.kpis", "alerts.list"], ["revenue", "cashCollected", "profit", "converted"],
+          ["sales.kpis", "finance.kpis", "patients.funnel", "surgery.kpis", "alerts.list", "targets.progress"], ["revenue", "cashCollected", "profit", "converted"],
           ["Aaj ka business kaisa raha?", "Is mahine profit kitna hai?", "What needs my attention today?", "Kal se aaj kitni sales zyada hui?", "Which branch is doing best this month?"]),
       },
       {
@@ -69,7 +69,7 @@ export const NAV = [
       {
         id: "sales", label: "Sales", href: "/owner/sales", icon: TrendingUp, part: "06", description: "Sales teams, agents and the patients they bring in.",
         assistant: ai("Sales Department overview: patients brought by agents, conversions and revenue by team.",
-          ["sales.kpis", "sales.agentLeaderboard", "team.tlTeams", "patients.funnel"], ["revenue", "byAgent", "converted", "directClinic"],
+          ["sales.kpis", "sales.agentLeaderboard", "team.tlTeams", "patients.funnel", "targets.list"], ["revenue", "byAgent", "converted", "directClinic", "pace"],
           ["Is mahine kaunsa TL sabse aage hai?", "Top 5 agents by revenue this month", "Kal se aaj kitne patients zyada aaye?", "Which agents brought patients but no conversions?", "Direct clinic vs agent patients this month"]),
         children: [
           sub("/sales", "Overview", "Sales department at a glance.", { exact: true, part: "06" }),
@@ -515,8 +515,9 @@ export const NAV = [
           ["Is mahine ki saari sales ki Excel do", "Which downloads are available?", "Patient list with dues as Excel"]),
       },
       {
-        id: "settings", label: "Settings", href: "/owner/settings", icon: Settings, part: "04", description: "Targets and alert rules.",
-        assistant: ai("Settings: targets and alert rules.", [], [], ["What targets can I set?", "How do alerts work?", "Targets kaise set karun?"]),
+        id: "settings", label: "Settings", href: "/owner/settings", icon: Settings, description: "Targets and alert rules.",
+        assistant: ai("Settings: monthly targets (company, branches, team leaders, agents, counsellors) and the limits each alert rule uses.", ["targets.list", "alerts.list"], ["pace"],
+          ["Is mahine ke targets kitne poore hue?", "Which agents are behind target?", "What targets can I set?", "How do alerts work?"]),
       },
     ],
   },

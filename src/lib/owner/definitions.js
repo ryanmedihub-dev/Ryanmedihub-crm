@@ -36,6 +36,7 @@ export const DEFINITIONS = {
   fullyPaid: { label: "Fully paid", short: "Converted patients with nothing left to pay, or whose surgery is done." },
   pendingDues: { label: "Pending from patients", short: "Package amount minus discount minus money received, as recorded on each booked patient, as of now. Open receivables are a separate ledger, shown in Finance. Counts patients who visited on or after 1 Jan 2026." },
   waitingSurgery: { label: "Waiting for surgery date", short: "Paid patients (full payment or booking amount) with no surgery date yet, as of now. Counts patients who visited on or after 1 Jan 2026." },
+  pace: { label: "Pace", short: "The share of the month gone (IST days, today counted): on day 17 of a 31-day month, 54.8%. Achievement is compared with it: more than 20 points under pace = behind, 10 or more over = ahead. Projected month-end = done so far ÷ days gone × days in the month." },
   joined: { label: "Joined", short: "Staff whose date of joining is in the period, including anyone who has since left. Merged duplicates and the direct-clinic record aren't counted." },
   converted: { label: "Converted", short: "Patients with a visit date in the period who have paid something or had surgery (Booking done, Surgery booked or Closed)." },
   surgeries: { label: "Surgeries done", short: "Patients with a surgery date in the period." },

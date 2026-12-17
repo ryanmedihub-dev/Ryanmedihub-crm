@@ -690,3 +690,27 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 **Checks**: eslint 0 errors (7 old warnings); check:entity pass (491 files); tests 154/156 (the same 2 old HR failures; the 7 new alert tests pass); build ok. On the dev server, `/api/owner/alerts/run` returned 401 with no header and with a wrong bearer; POST run and summary returned 401 with no session.
 
 **To do on deploy**: set `CRON_SECRET` in Vercel (Vercel sends it to the cron). Until it is set the cron is refused, and alerts still refresh from page views (15-min staleness).
+
+## v2 — Part 04: settings, targets, alert rule settings (2026-12-17)
+
+**What's built**
+- `OwnerTarget` (scope company / branch / tl / agent / counsellor, scopeId, metric, year, month, value, books; unique on all six). Metrics per scope in `SCOPE_METRICS`: agents and TLs have no surgeries target, counsellors have no appointments / new-patient targets.
+- `src/lib/owner/targetsMath.js` (client + server): `monthWindow` (IST month; past = full month, current = month to date with today counted, future = no pace), `progressOf` (achievement %, pace %, projected month-end, status: behind = more than 20 points under pace, ahead = 10+ over, otherwise on track).
+- `metrics/targets.js`: actuals come from the registry's own metrics: company = `sales.kpis` / `patients.funnel` / `surgery.kpis` / `patients.newAdded`; branch = `sales.byGroup` + `patients.funnel` by branch (surgeries / new patients one call per branch that has such a target); agent = `sales.agentLeaderboard` + funnel by agent (+ patients added from `workStats`); TL = sum of the TL's active agents (`tlName`); counsellor = leaderboard + funnel by counsellor. AI tools `targets.list` and `targets.progress`; glossary entry `pace`.
+- API: `GET/PUT /api/owner/settings/targets` (PUT sends only the changed cells; empty = remove), `GET …/template` (the month's sheet, pre-filled), `POST …/import` (reads the sheet and returns rows + errors; nothing saved until Save), `GET /api/owner/targets` (progress, 60 s cache), `GET /api/owner/alerts/rules`.
+- `/owner/settings`:
+  - **Targets**: month and books pickers, sections Company / Branches / Team leaders / Agents / Counsellors, inline inputs (changed cells highlighted), sticky Save / Discard bar, leave-page and change-month warning, Copy from last month, Set by rule (one value for a section, optionally one branch or TL team), Excel download / upload with preview.
+  - **Alert rules**: every rule with severity, limits, last check's count and an on / off switch; the edit dialog has typed limits with defaults, a severity override and Reset to default. Saving re-runs that rule in the background.
+  - **WhatsApp**: a note that the allowed numbers are env-only.
+- KPI tiles show a thin progress bar with a pace tick and "68% of ₹2.1 Cr target · pace 55%" when the period is This month and a company target (branch All) or a branch target exists. Wired on Home, Revenue, Surgery and Patients; Sales / Clinic grids and Branches follow in parts 05–07.
+- Alert rule `sales.behindTarget` (from day 7): one alert per branch, TL, agent, counsellor or company that is behind on any target, per books.
+
+**Changed from the spec**
+- Rule overrides stay in the one `alerts:rules` document from part 03, not one key per rule; the last run log stays in `alerts:run`.
+- A muted rule now resolves its open alerts on the next run, so muting clears the bell.
+- The targets sheet's upload reuses `xlsx` on the server; part 07's upload component doesn't exist yet.
+- Targets are per books exactly: a target set for Combined doesn't show while Ryan books are active (its actual would be a different figure).
+
+**Cross-check** (`scripts/owner/targets-crosscheck.mjs`, read-only, Nov 2026, Combined): for the 5 main branches, revenue, cash, converted and surgeries equal `sales.kpis` / `patients.funnel` / `surgery.kpis` for the same branch and month; company revenue = `sales.kpis`; 5 agents' revenue = `sales.byGroup` for that agent. 112 targets' actuals in 2.3 s.
+
+**Checks**: eslint 0 errors (7 old warnings); check:entity pass (499 files); tests 160/162 (the same 2 old HR failures; 6 new target tests pass, including pace day 17 / 31 = 54.8%); build ok; on the dev server all new routes returned 401 without a session. Not clicked through in a browser.

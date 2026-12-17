@@ -7,11 +7,16 @@ import { DEFINITIONS } from "@/lib/owner/definitions";
 import { changePercent, compactMoney, formatValue, wholeRupees } from "@/lib/owner/format";
 import InfoTip from "./InfoTip";
 import { useRegisterVisible } from "./OwnerNav";
+import useTarget from "./useTarget";
 
 // One figure. previous: the same figure for the period before (omit to hide the change).
 // goodWhen "down" is for costs and dues: falling is green. small: a secondary figure (smaller number).
 // note: a line under the figure; an array gives one line each.
-export default function KpiCard({ label, value, format = "count", previous, goodWhen = "up", definitionId, info, href, loading, note, small }) {
+// target: { filters, metric }: when the page shows This month and a company / branch target exists for
+// the metric, a thin bar and "68% of ₹2.1 Cr target · pace 55%" (useTarget).
+const STATUS_BAR = { behind: "bg-rose-500", "on track": "bg-indigo-500", ahead: "bg-emerald-500" };
+export default function KpiCard({ label, value, format = "count", previous, goodWhen = "up", definitionId, info, href, loading, note, small, target: targetOf }) {
+  const target = useTarget(targetOf?.filters, targetOf?.metric);
   const name = label || DEFINITIONS[definitionId]?.label;
   const change = changePercent(value, previous);
   const good = change > 0 === (goodWhen === "up");
@@ -42,6 +47,15 @@ export default function KpiCard({ label, value, format = "count", previous, good
             {previous === 0 && value > 0 && <span>Nothing in the period before</span>}
             {[].concat(note || []).map((n, i) => <span key={i} className={i > 0 ? "basis-full" : undefined}>{n}</span>)}
           </p>
+          {target?.achievement != null && (
+            <div className="mt-2" title={`Status: ${target.status}. Projected month-end: ${formatValue(wholeRupees(target.projected, format), format)}`}>
+              <div className="relative h-1 rounded-full bg-gray-100" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, target.achievement)} aria-label={`${target.achievement}% of target`}>
+                <div className={`h-1 rounded-full ${STATUS_BAR[target.status] || "bg-indigo-500"}`} style={{ width: `${Math.min(100, target.achievement)}%` }} />
+                <div className="absolute -top-0.5 h-2 w-px bg-gray-500" style={{ left: `${Math.min(100, target.pace)}%` }} aria-hidden />
+              </div>
+              <p className="mt-1 text-xs text-gray-500 tabular-nums">{target.achievement}% of {format === "money" ? compactMoney(target.target) || formatValue(target.target, format) : formatValue(target.target, format)} target · pace {target.pace}%</p>
+            </div>
+          )}
         </>
       )}
     </div>

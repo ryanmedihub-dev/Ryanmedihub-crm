@@ -41,7 +41,9 @@ export async function runAlerts({ ruleIds, now = new Date(), deps = {} } = {}) {
   const started = Date.now();
   try {
     const overrides = await ruleOverrides();
-    const chosen = rules.filter((r) => !ruleIds || ruleIds.includes(r.id)).map((r) => effectiveRule(r, overrides[r.id])).filter((r) => !r.muted);
+    const picked = rules.filter((r) => !ruleIds || ruleIds.includes(r.id)).map((r) => effectiveRule(r, overrides[r.id]));
+    const chosen = picked.filter((r) => !r.muted);
+    const muted = picked.filter((r) => r.muted).map((r) => r.id); // their open alerts resolve, as if nothing was found
     const results = await Promise.allSettled(chosen.map(async (rule) => {
       const t = Date.now();
       const found = await withTimeout(rule.run(rule.settings, { entity: "ALL", now }), RULE_TIMEOUT_MS, rule.id);
@@ -53,7 +55,7 @@ export async function runAlerts({ ruleIds, now = new Date(), deps = {} } = {}) {
       return x.status === "fulfilled" ? { id: r.id, ok: true, ms: x.value.ms, findings: x.value.found.length } : { id: r.id, ok: false, error: String(x.reason?.message || x.reason).slice(0, 300) };
     });
     const findings = results.flatMap((x) => (x.status === "fulfilled" ? x.value.found : []));
-    const okRules = log.filter((l) => l.ok).map((l) => l.id);
+    const okRules = [...log.filter((l) => l.ok).map((l) => l.id), ...muted];
     const existing = await OwnerAlert.find({ $or: [{ ruleId: { $in: okRules } }, { key: { $in: findings.map((f) => f.key) } }] }).lean();
     const { inserts, updates } = reconcile(existing, findings, okRules, now);
     const ops = [
@@ -63,6 +65,11 @@ export async function runAlerts({ ruleIds, now = new Date(), deps = {} } = {}) {
     if (ops.length) await OwnerAlert.bulkWrite(ops, { ordered: false });
     const ms = Date.now() - started;
     if (!ruleIds) await OwnerSetting.updateOne({ key: "alerts:run" }, { $set: { value: { lastRunAt: now, ms, rules: log } } }, { upsert: true });
+    else {
+      // One rule re-run (its settings changed): update its line of the last full run's log.
+      const prev = await lastRun();
+      if (prev) await OwnerSetting.updateOne({ key: "alerts:run" }, { $set: { "value.rules": [...(prev.rules || []).filter((r) => !ruleIds.includes(r.id)), ...log] } });
+    }
     return { ran: true, rules: log, ms, inserts: inserts.length, updates: updates.length };
   } finally {
     await freeLock();

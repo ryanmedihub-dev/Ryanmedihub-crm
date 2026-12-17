@@ -172,8 +172,8 @@ function Patients({ filters, setFilters, params }) {
     <>
       <div className="mb-3 flex justify-end"><Updated meta={funnel.meta} onRefresh={funnel.refresh} busy={funnel.refreshing} /></div>
       <KpiGrid className="mb-4">
-        <KpiCard definitionId="newPatients" value={added.data?.total} previous={filters.compare ? added.data?.previous.total : undefined} loading={added.isLoading} />
-        <KpiCard definitionId="appointments" value={f?.appointments} previous={filters.compare ? f?.previous.appointments : undefined} loading={funnel.isLoading} href="#patients" />
+        <KpiCard definitionId="newPatients" value={added.data?.total} previous={filters.compare ? added.data?.previous.total : undefined} loading={added.isLoading} target={{ filters, metric: "newPatients" }} />
+        <KpiCard definitionId="appointments" value={f?.appointments} previous={filters.compare ? f?.previous.appointments : undefined} loading={funnel.isLoading} href="#patients" target={{ filters, metric: "appointments" }} />
         <KpiCard definitionId="conversionRate" format="percent" value={f?.convertedRate} loading={funnel.isLoading} note={filters.compare && f?.previous.convertedRate != null ? `${formatPercent(f.previous.convertedRate)} before` : undefined} />
         <KpiCard definitionId="pendingDues" format="money" value={owed.data?.totalAmount} loading={owed.isLoading} note={owed.data ? `${formatCount(owed.data.total)} patients · now` : undefined} href="?status=dues#patients" />
       </KpiGrid>

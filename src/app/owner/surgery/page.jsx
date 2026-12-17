@@ -119,7 +119,7 @@ function Surgery({ filters, setFilters, params }) {
       <div className="mb-3 flex justify-end"><Updated meta={meta} onRefresh={refresh} busy={refreshing} /></div>
       {error && <ErrorState className="mb-4" description={error.message} onRetry={refresh} />}
       <KpiGrid className="mb-4 xl:grid-cols-5">
-        <KpiCard label="Surgeries done" info="Surgery date in the period, up to now." value={k?.surgeries} previous={prev?.surgeries} loading={isLoading} href="#surgeries"
+        <KpiCard label="Surgeries done" info="Surgery date in the period, up to now." value={k?.surgeries} previous={prev?.surgeries} loading={isLoading} href="#surgeries" target={{ filters, metric: "surgeries" }}
           note={k?.noTeam ? `${formatCount(k.noTeam)} with no doctor recorded` : undefined} />
         <KpiCard label="Grafts implanted" info="Sum of grafts implanted, where recorded." value={k?.grafts} previous={prev?.grafts} loading={isLoading}
           note={k ? `recorded for ${formatCount(k.withGrafts)} of ${formatCount(k.surgeries)}` : undefined} />

@@ -95,8 +95,8 @@ function Overview({ filters }) {
 
       <h2 className="sr-only">Money</h2>
       <KpiGrid className="mb-3">
-        <KpiCard definitionId="revenue" format="money" value={sales?.revenue} previous={filters.compare ? sales?.previous.revenue : undefined} loading={isLoading} href={go("/owner/finance/revenue")} />
-        <KpiCard definitionId="cashCollected" format="money" value={sales?.cashCollected} previous={filters.compare ? sales?.previous.cashCollected : undefined} loading={isLoading} href={go("/owner/finance/revenue")}
+        <KpiCard definitionId="revenue" format="money" value={sales?.revenue} previous={filters.compare ? sales?.previous.revenue : undefined} loading={isLoading} target={{ filters, metric: "revenue" }} href={go("/owner/finance/revenue")} />
+        <KpiCard definitionId="cashCollected" format="money" value={sales?.cashCollected} previous={filters.compare ? sales?.previous.cashCollected : undefined} loading={isLoading} target={{ filters, metric: "cashCollected" }} href={go("/owner/finance/revenue")}
           note={sales?.throughFinance ? `+ ${formatMoney(Math.round(sales.throughFinance))} through Bajaj/Fibe` : undefined} />
         <KpiCard definitionId="expensesBooks" format="money" value={fin?.expenses} previous={filters.compare ? fin?.previous?.expenses : undefined} goodWhen="down" loading={isLoading} href={go("/owner/finance")}
           note={o?.finance.error} />
@@ -106,10 +106,10 @@ function Overview({ filters }) {
 
       <h2 className="sr-only">Patients</h2>
       <KpiGrid className="mb-3">
-        <KpiCard definitionId="appointments" value={pat?.appointments} previous={filters.compare ? pat?.previous.appointments : undefined} loading={isLoading} href={go("/owner/clinic/patients")} />
-        <KpiCard label="Came" info="Appointments who came in (consulted)." value={pat?.consulted} previous={filters.compare ? pat?.previous.consulted : undefined} loading={isLoading} href={go("/owner/clinic/patients")} note={pat ? `${pat.consultedRate ?? 0}% of appointments` : undefined} />
-        <KpiCard label="Converted" info="Of those patients, the ones now booked, surgery booked or closed." value={pat?.converted} previous={filters.compare ? pat?.previous.converted : undefined} loading={isLoading} href={go("/owner/clinic/patients")} note={pat ? `${pat.convertedRate ?? 0}% of those who came` : undefined} />
-        <KpiCard label="Surgeries done" info="Surgeries with a surgery date in the period (up to now)." value={surg?.surgeries} previous={filters.compare ? surg?.previous.surgeries : undefined} loading={isLoading} href={go("/owner/surgery")} />
+        <KpiCard definitionId="appointments" value={pat?.appointments} previous={filters.compare ? pat?.previous.appointments : undefined} loading={isLoading} target={{ filters, metric: "appointments" }} href={go("/owner/clinic/patients")} />
+        <KpiCard label="Came" info="Appointments who came in (consulted)." value={pat?.consulted} previous={filters.compare ? pat?.previous.consulted : undefined} loading={isLoading} target={{ filters, metric: "consulted" }} href={go("/owner/clinic/patients")} note={pat ? `${pat.consultedRate ?? 0}% of appointments` : undefined} />
+        <KpiCard label="Converted" info="Of those patients, the ones now booked, surgery booked or closed." value={pat?.converted} previous={filters.compare ? pat?.previous.converted : undefined} loading={isLoading} target={{ filters, metric: "converted" }} href={go("/owner/clinic/patients")} note={pat ? `${pat.convertedRate ?? 0}% of those who came` : undefined} />
+        <KpiCard label="Surgeries done" info="Surgeries with a surgery date in the period (up to now)." value={surg?.surgeries} previous={filters.compare ? surg?.previous.surgeries : undefined} loading={isLoading} target={{ filters, metric: "surgeries" }} href={go("/owner/surgery")} />
       </KpiGrid>
       {pat?.appointments > 0 && (
         <div className="mb-4 flex h-2 overflow-hidden rounded-full bg-gray-100" role="img" aria-label={`${pat.consulted} of ${pat.appointments} came, ${pat.converted} converted`}>

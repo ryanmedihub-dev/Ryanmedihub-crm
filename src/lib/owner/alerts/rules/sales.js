@@ -1,13 +1,19 @@
 // entity: exempt — alert rules read all books; each finding is tagged with its books (booksOf / entityOfRow) and the API filters by the active books.
-// Sales (CRM data): agents whose conversion fell, agents bringing nobody. Calls rules come with callby;
-// sales.behindTarget comes with targets (part 04).
+// Sales (CRM data): agents whose conversion fell, agents bringing nobody, targets falling behind.
+// Calls rules come with callby.
 import Employee from "@/models/Employee";
 import Patient from "@/models/Patient";
 import { DIRECT_CLINIC_EMPLOYEE_IDS, roleGroupOf } from "@/lib/owner/definitions";
 import { CONVERTED_STATUSES, NOT_CONSULTED_STATUSES } from "@/lib/owner/matches";
 import { booksOf, finding, groupBy, plural } from "@/lib/owner/alerts/findings";
-import { daysAgo } from "@/lib/owner/alerts/time";
-import { percentOf } from "@/lib/owner/format";
+import { daysAgo, istToday } from "@/lib/owner/alerts/time";
+import { formatMoney, percentOf } from "@/lib/owner/format";
+import { MONEY_METRICS, monthWindow, targetsWithProgress } from "@/lib/owner/metrics/targets";
+import OwnerTarget from "@/models/OwnerTarget";
+
+const TARGET_ENTITY = { ALL: "SHARED", RYAN: "RYAN", LADOLCE: "LADOLCE" };
+const TARGET_HREF = { company: () => "/owner/settings", branch: (id) => `/owner/branches/${encodeURIComponent(id)}`, tl: () => "/owner/sales/teams", agent: (id) => `/owner/sales/agents/${id}`, counsellor: (id) => `/owner/clinic/counsellors/${id}` };
+const fig = (m, v) => (MONEY_METRICS.includes(m) ? formatMoney(Math.round(v)) : Math.round(v).toLocaleString("en-IN"));
 
 const agentHref = (id) => `/owner/sales/agents/${id}`;
 const activeAgents = async () => (await Employee.find({ isactive: true, mergedInto: null, _id: { $nin: DIRECT_CLINIC_EMPLOYEE_IDS } }).select("name role branch dateOfJoining employeeId").lean())
@@ -74,3 +80,32 @@ export const SALES_RULES = [
     },
   },
 ];
+
+// From fromDay of the month: a branch, TL, agent, counsellor or the company more than 20 points behind
+// the month's pace on a target (targets.progress status "behind"). One alert per who + books.
+SALES_RULES.push({
+  id: "sales.behindTarget", department: "sales", title: "Behind target",
+  description: "From the fromDay of the month: targets where achievement is more than 20 points under the month's pace (Settings → Targets).",
+  defaultSeverity: "warning", settings: { fromDay: 7 },
+  run: async (s, { now }) => {
+    const [y, m] = istToday(now).split("-").map(Number);
+    const win = monthWindow(y, m, now);
+    if (win.state !== "current" || win.elapsed < s.fromDay) return [];
+    const books = await OwnerTarget.distinct("books", { year: win.year, month: win.month });
+    const out = [];
+    for (const b of books) {
+      const { rows } = await targetsWithProgress({ year: win.year, month: win.month, books: b, now });
+      for (const [who, list] of groupBy(rows.filter((r) => r.status === "behind"), (r) => `${r.scope}:${r.scopeId}`)) {
+        const r0 = list[0];
+        out.push(finding(SALES_RULE_BEHIND, {
+          scope: `target:${b}:${who}`, entity: TARGET_ENTITY[b],
+          title: `${r0.name} is behind target on ${plural(list.length, "metric")}`,
+          detail: list.map((r) => `${r.metricLabel}: ${fig(r.metric, r.actual)} of ${fig(r.metric, r.target)} (${r.achievement}%, pace ${r.pace}%)`).join("; "),
+          count: list.length, href: TARGET_HREF[r0.scope](r0.scopeId),
+        }));
+      }
+    }
+    return out;
+  },
+});
+const SALES_RULE_BEHIND = SALES_RULES.at(-1);

@@ -135,7 +135,7 @@ function Sales({ filters, setFilters, params }) {
   const days = only?.of === `${filters.from}|${filters.to}` ? only : null;
   const tableFilters = days ? { ...filters, preset: "custom", from: days.from, to: days.to } : filters;
   const card = (id, format, extra) => (
-    <KpiCard definitionId={id} format={format} value={k?.[id]} previous={before(id)} loading={kpis.isLoading} href="#payments" {...extra} />
+    <KpiCard definitionId={id} format={format} value={k?.[id]} previous={before(id)} loading={kpis.isLoading} href="#payments" target={{ filters, metric: id }} {...extra} />
   );
   const withDiscount = new URLSearchParams(params);
   withDiscount.set("discounted", "1");

@@ -111,3 +111,23 @@ export async function setRuleOverride(ruleId, patch, actor) {
   await OwnerSetting.updateOne({ key: "alerts:rules" }, { $set: { value: all, updatedBy: actor } }, { upsert: true });
   return { ruleId, ...cur };
 }
+
+// Settings → Alert rules: every rule with its defaults, the owner's overrides and the last run's line.
+export async function ruleList() {
+  const [doc, run] = await Promise.all([OwnerSetting.findOne({ key: "alerts:rules" }).lean(), lastRun()]);
+  const overrides = doc?.value || {};
+  const logOf = new Map((run?.rules || []).map((r) => [r.id, r]));
+  const { RULES } = await import("@/lib/owner/alerts/registry");
+  return {
+    lastRunAt: run?.lastRunAt || null,
+    rules: RULES.map((r) => {
+      const o = overrides[r.id] || {};
+      const l = logOf.get(r.id);
+      return {
+        id: r.id, department: r.department, title: r.title, description: r.description, defaultSeverity: r.defaultSeverity, defaults: r.settings,
+        muted: !!o.muted, severity: SEVERITIES.includes(o.severity) ? o.severity : null, settings: { ...r.settings, ...(o.settings || {}) }, overridden: o.settings || {},
+        lastRun: l ? { ok: l.ok, findings: l.findings ?? null, ms: l.ms ?? null, error: l.error || null } : null,
+      };
+    }),
+  };
+}
