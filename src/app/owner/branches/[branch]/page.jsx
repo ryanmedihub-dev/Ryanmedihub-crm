@@ -17,7 +17,9 @@ import useOwnerData, { ownerUrl } from "@/components/owner/useOwnerData";
 import useOwnerFilters from "@/components/owner/useOwnerFilters";
 import { Badge, EmptyState, ErrorState, Page, Panel, Skeleton } from "@/components/ui";
 import { ALL_BRANCHES } from "@/lib/branches";
+import { todayISTKey } from "@/lib/dates";
 import { formatCount, formatPercent } from "@/lib/owner/format";
+import { addDays } from "@/lib/owner/periods";
 
 const TABS = [["overview", "Overview"], ["sales", "Sales"], ["clinic", "Clinic"], ["surgery", "Surgery"], ["finance", "Finance"], ["people", "People"]].map(([value, label]) => ({ value, label }));
 const BOOKS = { LADOLCE: "La Dolce from 1 Dec 2026, Ryan before", RYAN: "Ryan" };
@@ -41,6 +43,8 @@ const SURGERIES = [
   { key: "doctor", label: "Doctor" }, { key: "location", label: "Location" }, { key: "pending", label: "Pending", format: "money", sort: true },
 ];
 const WAITING = [{ key: "name", label: "Patient", render: patient }, { key: "phone", label: "Phone" }, { key: "received", label: "Paid", format: "money" }, { key: "pending", label: "Pending", format: "money" }, { key: "counsellor", label: "Counsellor" }, { key: "daysSincePayment", label: "Days since payment", format: "count" }];
+
+const SCHEDULED = [{ key: "date", label: "Date", format: "date" }, { key: "name", label: "Patient", render: patient }, { key: "place", label: "Location" }, { key: "ot", label: "OT" }, { key: "technique", label: "Technique" }, { key: "graftsNeeded", label: "Grafts needed", format: "count" }, { key: "doctor", label: "Doctor", render: (r) => r.doctor || "No doctor recorded" }, { key: "pending", label: "Pending", format: "money" }];
 
 const More = ({ href, children }) => <Link href={href} className="text-[13px] font-medium text-indigo-700 hover:underline">{children}</Link>;
 const people = (rows) => rows.map((r) => ({ key: r.id, label: r.name, value: r.revenue, href: `/owner/people/staff/${r.id}` }));
@@ -102,6 +106,7 @@ function Section({ tab, d, F }) {
   if (tab === "surgery") return (
     <div className="space-y-4">
       <Panel title="Surgeries by technique" actions={<More href={ownerUrl("/owner/surgery", F)}>Surgery page</More>}><BreakdownBars format="count" rows={d.techniques.map((r) => ({ key: r.key, label: r.label, value: r.surgeries }))} /></Panel>
+      <OwnerTable id="branch-schedule" title="Surgery schedule" description="Surgeries dated today to 60 days ahead, whatever the period" path="/api/owner/surgery-dept/schedule" filters={{ preset: "custom", from: todayISTKey(), to: addDays(todayISTKey(), 60), branch: F.branch }} columns={SCHEDULED} pageSize={10} emptyTitle="No surgery dated in the next 60 days" toolbar={<More href={ownerUrl("/owner/surgery/schedule", { branch: F.branch })}>OT schedule</More>} />
       <OwnerTable id="branch-surgeries" title="Surgeries done" description="Surgery date in the period, up to now" path="/api/owner/surgery/list" filters={F} defaultSort={{ key: "date", dir: "desc" }} columns={SURGERIES} download={{ dataset: "surgery.list" }} summary={(x) => `${formatCount(x.total)} surgeries`} />
       <OwnerTable id="branch-waiting" title="Waiting for a surgery date" description="As of now, longest since last payment first" path="/api/owner/surgery/upcoming" filters={F} columns={WAITING} download={{ dataset: "surgery.upcoming" }} pageSize={10} summary={(x) => `${formatCount(x.total)} patients`} />
     </div>

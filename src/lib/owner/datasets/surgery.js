@@ -15,7 +15,7 @@ export const SURGERY_DATASETS = [
     department: "surgery",
     title: "Surgeries",
     description: "Surgeries done in the period with the OT team, grafts and payments.",
-    filters: ["period:surgery date", "branch", "technique", "doctorId"],
+    filters: ["period:surgery date", "branch", "technique", "location", "doctorId", "missing"],
     columns: [
       { key: "date", label: "Surgery date", type: "date" }, { key: "name", label: "Patient" }, { key: "phone", label: "Phone" }, { key: "branch", label: "Branch" },
       { key: "location", label: "Location" }, num("ot", "OT"), { key: "technique", label: "Technique" }, num("graftsNeeded", "Grafts needed"), num("graftsImplanted", "Grafts implanted"),
@@ -23,8 +23,8 @@ export const SURGERY_DATASETS = [
       money("package", "Package"), money("received", "Paid"), money("pending", "Pending"),
     ],
     maxRows: 50_000,
-    query: async function* ({ from, to, branch, technique, doctorId }, ctx) {
-      const cursor = Patient.find(await surgeryMatch({ from, to, branch, technique, doctorId }, ctx.entity))
+    query: async function* ({ from, to, branch, technique, location, doctorId, missing }, ctx) {
+      const cursor = Patient.find(await surgeryMatch({ from, to, branch, technique, location, doctorId, missing }, ctx.entity))
         .select("personal.name personal.phone personal.branch surgery payments.totalAmount payments.amountReceived payments.pendingAmount").sort({ "surgery.surgeryDate": 1, _id: 1 }).lean().cursor();
       yield* batched(cursor, 500, surgeryRows);
     },

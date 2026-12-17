@@ -23,14 +23,14 @@ const NONE = "none";
 const money = (n) => Math.round((n || 0) * 100) / 100;
 const sum = (rows, k) => rows.reduce((t, r) => t + (r[k] || 0), 0);
 const runner = async (ctx) => { const { runMetric } = await import("@/lib/owner/registry"); return (id, p) => runMetric(id, p, ctx); }; // registry lists this file's metrics
-const page = (rows, { page: n = 1, pageSize = 25 }) => rows.slice((n - 1) * pageSize, n * pageSize);
-const matchesText = (r, q) => { const t = String(q || "").trim().toLowerCase(); return !t || r.name.toLowerCase().includes(t) || r.phone.replace(/\D/g, "").includes(t.replace(/\D/g, "") || "\0"); };
-const counsellorOptions = (rows) => [...new Map(rows.filter((r) => r.counsellorId).map((r) => [r.counsellorId, r.counsellor]))].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+export const pageOf = (rows, { page: n = 1, pageSize = 25 }) => rows.slice((n - 1) * pageSize, n * pageSize);
+export const matchesText = (r, q) => { const t = String(q || "").trim().toLowerCase(); return !t || r.name.toLowerCase().includes(t) || r.phone.replace(/\D/g, "").includes(t.replace(/\D/g, "") || "\0"); };
+export const counsellorOptions = (rows) => [...new Map(rows.filter((r) => r.counsellorId).map((r) => [r.counsellorId, r.counsellor]))].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
 // "Other" is a name nobody entered: flagged, so a page keeps it below the ranking.
 const OTHER = "Other (name not recorded)";
 const flagOther = (rows) => rows.map((r) => (isPlaceholder(r.key) ? { ...r, label: OTHER, placeholder: true } : r));
-const isCounsellor = (id) => (r) => !id || (id === NONE ? !r.counsellorId : r.counsellorId === id);
-const sorted = (rows, key, dir) => {
+export const isCounsellor = (id) => (r) => !id || (id === NONE ? !r.counsellorId : r.counsellorId === id);
+export const sorted = (rows, key, dir) => {
   if (!key) return rows;
   const way = (dir || (["name", "branch"].includes(key) ? "asc" : "desc")) === "asc" ? 1 : -1;
   const val = (r) => (typeof r[key] === "string" ? r[key].toLowerCase() : r[key] instanceof Date ? r[key].getTime() : r[key] ?? null);
@@ -143,7 +143,7 @@ async function counsellorsList({ sort, dir, status, q, ...p }, ctx) {
   const rows = d.rows.filter((r) => (!status || r.active === (status === "active")) && (!text || r.name.toLowerCase().includes(text) || r.employeeId.toLowerCase().includes(text)));
   const t = { counselled: sum(rows, "counselled"), converted: sum(rows, "converted"), packageValue: money(sum(rows, "packageValue")), revenue: money(sum(rows, "revenue")) };
   const list = sorted(rows, sort, dir); // the "Other" placeholder stays last, whatever the sort
-  return { ...d, rows: page([...list.filter((r) => !r.placeholder), ...list.filter((r) => r.placeholder)], p), total: rows.length, totals: { ...t, conversionRate: percentOf(t.converted, t.counselled), avgPackage: t.converted ? money(t.packageValue / t.converted) : null } };
+  return { ...d, rows: pageOf([...list.filter((r) => !r.placeholder), ...list.filter((r) => r.placeholder)], p), total: rows.length, totals: { ...t, conversionRate: percentOf(t.converted, t.counselled), avgPackage: t.converted ? money(t.packageValue / t.converted) : null } };
 }
 
 // One counsellor: figures, journey by technique and by who brought the patient, packages, 12 months.
@@ -296,7 +296,7 @@ export const CLINIC_METRICS = [
     id: "clinic.followUps", department: "clinic", title: "Patients to call back",
     description: `As of now. notConverted: came ${FOLLOW_UP.minDays}–${FOLLOW_UP.maxDays} days ago (minDays, maxDays) and paid nothing. booking: part paid, still owes, last payment more than ${FOLLOW_UP.payDays} days ago (payDays). days = since the visit, or since the last payment. Longest wait first. counts = both sets before the other filters.`,
     params: schema({ ...BRANCH_PROP, ...COUNSELLOR, ...Q, reason: { type: "string", enum: Object.keys(FOLLOW_UP_LABELS) }, minDays: days("Since the visit, at least"), maxDays: days("Since the visit, at most"), payDays: days("Since the last payment, more than"), age: { type: "string", pattern: "^\\d{1,4}-\\d{1,4}$", description: 'Days range, e.g. "8-14"' }, ...LIST_PROPS, sort: { type: "string", enum: ["name", "branch", "days", "package", "pending"] } }),
-    ai: true, run: async ({ page: n, pageSize, ...p }, ctx) => { const d = await followUpRows(p, ctx); return { ...d, rows: page(d.rows, { page: n, pageSize }), total: d.rows.length }; },
+    ai: true, run: async ({ page: n, pageSize, ...p }, ctx) => { const d = await followUpRows(p, ctx); return { ...d, rows: pageOf(d.rows, { page: n, pageSize }), total: d.rows.length }; },
   },
   {
     id: "clinic.duesAgeing", department: "clinic", title: "Dues by age",
@@ -307,6 +307,6 @@ export const CLINIC_METRICS = [
     id: "clinic.dues", department: "clinic", title: "Patients who owe, with filters",
     description: "Booked patients who still owe money, as of now, with days since their last payment; by age bucket, counsellor, status or amount. amount = total of the filter.",
     params: schema({ ...BRANCH_PROP, ...COUNSELLOR, ...Q, bucket: { type: "string", enum: AGE_BUCKETS.map((b) => b.key) }, status: { type: "string", enum: CONVERTED_STATUSES }, noPaymentDays: days("Last payment more than this many days ago, or none"), minPending: { type: "number", minimum: 0 }, ...LIST_PROPS, sort: { type: "string", enum: ["name", "branch", "pending", "package", "daysSincePayment"] } }),
-    ai: true, run: async ({ page: n, pageSize, ...p }, ctx) => { const d = await duesList(p, ctx); return { ...d, rows: page(d.rows, { page: n, pageSize }), total: d.rows.length }; },
+    ai: true, run: async ({ page: n, pageSize, ...p }, ctx) => { const d = await duesList(p, ctx); return { ...d, rows: pageOf(d.rows, { page: n, pageSize }), total: d.rows.length }; },
   },
 ];

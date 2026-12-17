@@ -2,21 +2,22 @@
 // Surgery: paid patients without a date, tomorrow's OT without a doctor, surgeries not written up.
 import Patient from "@/models/Patient";
 import { DUES_SINCE } from "@/lib/owner/definitions";
-import { duesRows } from "@/lib/owner/metrics/patients";
-import { waitingMatch } from "@/lib/owner/metrics/surgery";
+import { missingDetails } from "@/lib/owner/metrics/surgery";
+import { isOlderThan, waitingAll } from "@/lib/owner/metrics/surgeryDept";
 import { booksOf, groupFindings, plural } from "@/lib/owner/alerts/findings";
-import { daysAgo, istDayRange } from "@/lib/owner/alerts/time";
+import { istDayRange, istStart } from "@/lib/owner/alerts/time";
 
 const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const patientItem = (p, sub) => ({ type: "patient", id: String(p._id ?? p.id), label: p.name || "Unnamed", sub, href: `/owner/clinic/patients/${p._id ?? p.id}` });
 
+// Branch and books follow the patient's branch, as on the Surgery pages: the location is free text ("VAISHALI", "MUMBAI ").
 export const SURGERY_RULES = [
   {
     id: "surgery.bookedNoDate", department: "surgery", title: "Booked, no surgery date",
     description: `Fully paid patients with no surgery date whose last payment was more than N days ago (visit since ${DUES_SINCE}). Critical when one has waited more than criticalDays.`,
     defaultSeverity: "warning", settings: { days: 14, criticalDays: 30 },
     run: async (s) => {
-      const rows = (await duesRows({ match: waitingMatch({ branch: "All" }, "ALL"), sort: "oldest" }, { entity: "ALL" })).filter((r) => r.daysSincePayment === null || r.daysSincePayment > s.days);
+      const rows = (await waitingAll({ branch: "All" }, { entity: "ALL" })).filter(isOlderThan(s.days)); // the same patients as Surgery → Waiting for date
       return groupFindings(SURGERY_RULES[0], rows, {
         scopeOf: (r) => `branch:${r.branch || "No branch"}`, booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
         build: (list, { label }) => ({
@@ -38,7 +39,7 @@ export const SURGERY_RULES = [
       const rows = await Patient.find({ "surgery.surgeryDate": { $gte: start, $lt: end }, $or: [{ "surgery.doctor": { $size: 0 } }, { "surgery.doctor": null }] })
         .select("personal.name personal.branch surgery.location surgery.surgeryDate").lean();
       return groupFindings(SURGERY_RULES[1], rows, {
-        scopeOf: (p) => `branch:${p.surgery?.location || p.personal?.branch || "No branch"}`, booksOf: (p) => booksOf(p.surgery?.location || p.personal?.branch, p.surgery?.surgeryDate),
+        scopeOf: (p) => `branch:${p.personal?.branch || "No branch"}`, booksOf: (p) => booksOf(p.personal?.branch, p.surgery?.surgeryDate),
         build: (list, { label }) => ({
           title: `${plural(list.length, "surgery", "surgeries")} tomorrow with no doctor · ${label}`,
           detail: `Surgery date ${day}; assign the OT team.`,
@@ -53,16 +54,14 @@ export const SURGERY_RULES = [
     description: "Surgeries in the last N days (date passed) with grafts implanted or technique not recorded.",
     defaultSeverity: "info", settings: { lookbackDays: 30 },
     run: async (s, { now }) => {
-      const rows = await Patient.find({
-        "surgery.surgeryDate": { $gte: daysAgo(now, s.lookbackDays), $lt: istDayRange(now, 0).start },
-        $or: [{ "surgery.graftsImplanted": { $in: [null, 0] } }, { "surgery.technique": { $in: [null, ""] } }],
-      }).select("personal.name personal.branch surgery.location surgery.surgeryDate surgery.graftsImplanted surgery.technique").sort({ "surgery.surgeryDate": 1 }).lean();
+      const from = istDayRange(now, -s.lookbackDays).day, to = istDayRange(now, -1).day;
+      const rows = await Patient.find({ "surgery.surgeryDate": { $gte: istStart(from), $lt: istDayRange(now, 0).start }, ...missingDetails() }).select("personal.name personal.branch surgery.location surgery.surgeryDate surgery.graftsImplanted surgery.technique").sort({ "surgery.surgeryDate": 1 }).lean();
       return groupFindings(SURGERY_RULES[2], rows, {
-        scopeOf: (p) => `branch:${p.surgery?.location || p.personal?.branch || "No branch"}`, booksOf: (p) => booksOf(p.surgery?.location || p.personal?.branch, p.surgery?.surgeryDate),
+        scopeOf: (p) => `branch:${p.personal?.branch || "No branch"}`, booksOf: (p) => booksOf(p.personal?.branch, p.surgery?.surgeryDate),
         build: (list, { label }) => ({
           title: `${plural(list.length, "surgery", "surgeries")} without grafts or technique · ${label}`,
           detail: `Surgery done in the last ${s.lookbackDays} days; the record is incomplete.`,
-          href: `/owner/surgery/done?branch=${encodeURIComponent(label)}&missing=details`,
+          href: `/owner/surgery/done?branch=${encodeURIComponent(label)}&missing=details&from=${from}&to=${to}`,
           items: list.map((p) => patientItem({ _id: p._id, name: p.personal?.name }, `${fmt(p.surgery.surgeryDate)} · missing ${[!p.surgery.graftsImplanted && "grafts", !p.surgery.technique && "technique"].filter(Boolean).join(" and ")}`)),
         }),
       });

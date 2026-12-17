@@ -19,11 +19,16 @@ const WAITING_STATUSES = ["BOOKING_DONE", "SURGERY_BOOKED"];
 // Free-text fields: "fue", "FUE " and "FUE" are one group.
 const clean = (field) => ({ $toUpper: { $trim: { input: { $ifNull: [field, ""] } } } });
 
+const NO_DOCTOR = { $or: [{ "surgery.doctor": { $size: 0 } }, { "surgery.doctor": null }] };
+// Grafts implanted or technique not recorded (also the alert rule surgery.doneNoDetails).
+export const missingDetails = () => ({ $or: [{ "surgery.graftsImplanted": { $in: [null, 0] } }, { "surgery.technique": { $in: [null, ""] } }] });
 // Surgeries done: surgery date in the period and not in the future (a future date is a booking).
 export async function surgeryMatch(p, entity) {
   const and = [periodMatch({ ...p, dateField: "surgeryDate" }, entity), { "surgery.surgeryDate": { $lte: new Date() } }];
-  if (p.technique) and.push({ $expr: { $eq: [clean("$surgery.technique"), p.technique.trim().toUpperCase()] } });
-  if (p.doctorId) {
+  for (const k of ["technique", "location"]) if (p[k]) and.push({ $expr: { $eq: [clean(`$surgery.${k}`), p[k] === "none" ? "" : p[k].trim().toUpperCase()] } });
+  if (p.missing) and.push(missingDetails());
+  if (p.doctorId === "none") and.push(NO_DOCTOR);
+  else if (p.doctorId) {
     if (!mongoose.isValidObjectId(p.doctorId)) throw new OwnerParamError("doctorId is not valid");
     and.push({ "surgery.doctor": { $in: await employeeIds(p.doctorId) } });
   }
@@ -103,7 +108,7 @@ async function groupRows({ groupBy, ...p }, ctx) {
 }
 
 // ── List ──
-const LIST_FIELDS = `personal.name personal.phone personal.branch surgery payments.totalAmount payments.amountReceived payments.pendingAmount`;
+export const LIST_FIELDS = `personal.name personal.phone personal.branch surgery payments.totalAmount payments.amountReceived payments.pendingAmount`;
 export async function surgeryRows(docs) {
   const map = await mergedMap();
   const people = await employeeLookup(docs.flatMap((d) => SLOTS.flatMap(([s]) => d.surgery?.[s] || [])));
@@ -113,6 +118,7 @@ export async function surgeryRows(docs) {
     date: d.surgery?.surgeryDate || null, location: (d.surgery?.location || "").trim(), ot: d.surgery?.OT ?? null, technique: (d.surgery?.technique || "").trim(),
     graftsNeeded: d.surgery?.graftsneed ?? null, graftsImplanted: d.surgery?.graftsImplanted ?? null, donorCondition: (d.surgery?.donorCondition || "").trim(),
     ...Object.fromEntries(SLOTS.map(([s]) => [s, names(d.surgery?.[s])])),
+    doctors: [...new Set((d.surgery?.doctor || []).map((id) => canonicalId(map, id)))].map((id) => ({ id, name: people.of(id)?.name || "Unknown" })),
     package: money(d.payments?.totalAmount), received: money(d.payments?.amountReceived), pending: money(d.payments?.pendingAmount),
   }));
 }
@@ -127,7 +133,7 @@ export async function surgeryList({ page = 1, pageSize = 25, sort = "date", dir 
 }
 
 const schema = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
-const FILTERS = { technique: { type: "string", description: "e.g. FUE, DHI INDIAN, DHI TURKEY, SAPPHIRE, HYBRID" }, doctorId: { type: "string", description: "Employee id of the doctor" } };
+const FILTERS = { technique: { type: "string", description: "e.g. FUE, DHI INDIAN, DHI TURKEY, SAPPHIRE, HYBRID" }, location: { type: "string" }, doctorId: { type: "string", description: 'Employee id of the doctor, or "none"' }, missing: { type: "string", enum: ["details"], description: "Only surgeries without grafts or technique" } };
 
 export const SURGERY_METRICS = [
   {
@@ -160,7 +166,6 @@ export const SURGERY_METRICS = [
     description: "Surgeries done in the period, one row each: patient, branch, location/OT, technique, grafts, donor condition, the OT team by slot, package, paid, pending.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...FILTERS, ...LIST_PROPS, sort: { type: "string", enum: ["date", "grafts", "name", "pending"] } }, ["from", "to"]),
     ai: true,
-    maxRows: 50,
     run: (p, ctx) => surgeryList(p, ctx),
   },
   {
@@ -170,7 +175,6 @@ export const SURGERY_METRICS = [
     description: "Paid patients (full payment or booking amount) with no surgery date yet, who visited on or after 1 Jan 2026: name, phone, branch, status, package, received, pending, counsellor, days since last payment. Oldest last payment first.",
     params: schema({ ...BRANCH_PROP, ...LIST_PROPS, sort: { type: "string", enum: ["oldest", "amount"] } }),
     ai: true,
-    maxRows: 50,
     run: async ({ branch, page = 1, pageSize = 25, sort = "oldest" }, ctx) => {
       const match = waitingMatch({ branch }, ctx.entity);
       const [rows, total] = await Promise.all([duesRows({ match, sort, skip: (page - 1) * pageSize, limit: pageSize }, ctx), Patient.countDocuments(match)]);
@@ -184,7 +188,6 @@ export const SURGERY_METRICS = [
     description: "PRP / GFC / Canacot / Biotin / Mesotherapy sessions in the period: paid (a payment) or unpaid (scheduled on the patient with no payment), per day and type, and the session rows.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, type: { type: "string", enum: [...PRP_PROCEDURES, "all"] }, status: { type: "string", enum: ["paid", "unpaid", "all"] }, ...LIST_PROPS }, ["from", "to"]),
     ai: true,
-    maxRows: 50,
     run: async ({ type = "all", status = "all", page = 1, pageSize = 25, ...p }, ctx) => {
       const { paid, unpaid, summary } = await prp(p, ctx);
       const rows = prpRows({ paid, unpaid }, { type, status });

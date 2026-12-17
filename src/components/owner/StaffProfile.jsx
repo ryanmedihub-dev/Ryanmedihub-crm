@@ -16,6 +16,7 @@ import useOwnerFilters from "@/components/owner/useOwnerFilters";
 import { useRegisterRecord } from "@/components/owner/OwnerNav";
 import RecordAlerts from "@/components/owner/alerts/RecordAlerts";
 import { AgentRail, AgentTab, AgentTargets } from "@/components/owner/sales/AgentTabs";
+import MemberTab, { MemberTiles } from "@/components/owner/surgery/MemberTabs";
 import CounsellorTab, { CounsellorTiles } from "@/components/owner/clinic/CounsellorTabs";
 import { Badge, EmptyState, ErrorState, Page, Panel, Skeleton, table } from "@/components/ui";
 import { ROLE_GROUPS } from "@/lib/owner/definitions";
@@ -103,6 +104,7 @@ const LENSES = {
 const DESKS = {
   sales: { path: "/api/owner/sales-dept/agents", tabs: [["overview", "Overview"], ["patients", "Patients"], ["funnel", "Funnel"], ["trend", "Trend"], ["earnings", "Earnings"]] },
   counselling: { path: "/api/owner/clinic/counsellors", tabs: [["overview", "Overview"], ["consultations", "Consultations"], ["conversion", "Conversion"], ["packages", "Packages"], ["trend", "Trend"]] },
+  surgeries: { path: "/api/owner/surgery-dept/team", tabs: [["overview", "Overview"], ["surgeries", "Surgeries"], ["workload", "Workload"], ["coworkers", "Co-workers"], ["pay", "Pay"]] },
 };
 
 /* One staff member's file, the same data under every department route; lens picks the first tab. */
@@ -130,7 +132,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
   ].filter(Boolean);
   const salesTab = lens === "sales" ? "patients" : "sales";
   const tabHref = (t) => { const n = new URLSearchParams(q); n.set("tab", t); return `?${n}`; };
-  const first = tabs.some((t) => t.value === lens) ? lens : "overview";
+  const first = !desk && tabs.some((t) => t.value === lens) ? lens : "overview";
   const tab = tabs.some((t) => t.value === q.get("tab")) ? q.get("tab") : first;
   const facts = [
     ["Employee ID", p.employeeId], ["Role", `${p.role}${p.role ? ` (${GROUP_LABEL[p.roleGroup]})` : ""}`], ["Branch", p.branch], ["Email", p.email],
@@ -168,17 +170,19 @@ export default function StaffProfile({ params, lens = "overview" }) {
             </dl>
           </Panel>
           {lens === "counselling" && <CounsellorTiles agent={agent} />}
-          {lens !== "counselling" && <KpiGrid>
+          {lens === "surgeries" && <MemberTiles agent={agent} />}
+          {!["counselling", "surgeries"].includes(lens) && <KpiGrid>
             {(d.has.sales || s.appointments > 0) && <KpiCard label="Patients brought in" value={s.appointments} href={tabHref(salesTab)} note={`${formatCount(s.converted)} converted`} />}
             {(d.has.sales || s.revenue > 0) && <KpiCard label="Money earned" info="Paid in the period by patients they brought in." format="money" value={s.revenue} href={tabHref(salesTab)} />}
             {d.has.counselling && lens !== "sales" && <KpiCard label="Counselled" value={s.counselled} href={tabHref("counselling")} note={`${formatCount(s.counselConverted)} converted`} />}
             {d.has.surgeries && lens !== "sales" && <KpiCard label="Surgeries" value={s.surgeries} href={tabHref("surgeries")} />}
           </KpiGrid>}
-          {desk && <AgentTargets agent={agent} />}
+          {desk && lens !== "surgeries" && <AgentTargets agent={agent} />}
         </div>
       )}
       {lens === "sales" && ["patients", "funnel", "trend"].includes(tab) && <AgentTab tab={tab} id={p.id} agent={agent} filters={filters} />}
       {lens === "counselling" && tab !== "overview" && <CounsellorTab tab={tab} id={p.id} agent={agent} filters={filters} />}
+      {["workload", "coworkers"].includes(tab) && <MemberTab tab={tab} agent={agent} />}
       {tab === "sales" && <SalesTab id={p.id} filters={filters} s={s} />}
       {tab === "counselling" && <CounsellingTab id={p.id} filters={filters} s={s} />}
       {tab === "surgeries" && (

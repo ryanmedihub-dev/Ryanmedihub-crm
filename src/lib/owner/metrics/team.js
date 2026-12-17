@@ -30,6 +30,14 @@ const ifTrue = (cond, v = 1) => ({ $sum: { $cond: [cond, v, 0] } });
 // What a counsellor did with the patients who came: one $group for staff figures and the Clinic pages.
 export const COUNSELLING_SUMS = { counselled: ifTrue(isConsulted), counselConverted: ifTrue(isConverted), packageValue: ifTrue(isConverted, { $ifNull: ["$counselling.finlpackage", 0] }) };
 
+// Surgeries → one row per person: each surgery once (two slots don't count its grafts twice), with the slots filled.
+export const TEAM_STAGES = [
+  { $project: { g: { $ifNull: ["$surgery.graftsImplanted", 0] }, d: "$surgery.surgeryDate", pair: { $concatArrays: SLOTS.map(([s]) => ({ $map: { input: { $ifNull: [`$surgery.${s}`, []] }, as: "e", in: { slot: s, emp: "$$e" } } })) } } },
+  { $unwind: "$pair" },
+  { $group: { _id: { emp: "$pair.emp", p: "$_id" }, slots: { $addToSet: "$pair.slot" }, g: { $first: "$g" }, d: { $first: "$d" } } },
+  { $group: { _id: "$_id.emp", surgeries: { $sum: 1 }, grafts: { $sum: "$g" }, slots: { $push: "$slots" }, last: { $max: "$d" } } },
+];
+
 // ── Work in a period, per employee id ──
 export async function workStats({ from, to }, ctx) {
   const P = { from, to, branch: "All" };
@@ -40,14 +48,7 @@ export async function workStats({ from, to }, ctx) {
     Patient.aggregate([{ $match: visits }, {
       $group: { _id: "$counselling.counsellor", ...COUNSELLING_SUMS },
     }]),
-    Patient.aggregate([
-      { $match: periodMatch({ ...P, dateField: "surgeryDate" }, ctx.entity) },
-      { $project: { g: { $ifNull: ["$surgery.graftsImplanted", 0] }, pair: { $concatArrays: SLOTS.map(([s]) => ({ $map: { input: { $ifNull: [`$surgery.${s}`, []] }, as: "e", in: { slot: s, emp: "$$e" } } })) } } },
-      { $unwind: "$pair" },
-      // One row per person per surgery, so two slots on one surgery don't count its grafts twice.
-      { $group: { _id: { emp: "$pair.emp", p: "$_id" }, slots: { $addToSet: "$pair.slot" }, g: { $first: "$g" } } },
-      { $group: { _id: "$_id.emp", surgeries: { $sum: 1 }, grafts: { $sum: "$g" }, slots: { $push: "$slots" } } },
-    ]),
+    Patient.aggregate([{ $match: periodMatch({ ...P, dateField: "surgeryDate" }, ctx.entity) }, ...TEAM_STAGES]),
     leaderboard({ ...P, role: "agent" }, ctx),
     mergedMap(),
   ]);

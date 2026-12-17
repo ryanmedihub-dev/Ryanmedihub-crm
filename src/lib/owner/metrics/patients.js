@@ -155,9 +155,9 @@ const lastPayment = (entity) => [
   { $set: { lastPaymentDate: { $ifNull: [{ $first: "$_last.date" }, null] } } },
   { $unset: "_last" },
 ];
-// match: another set of patients listed the same way (part 05: waiting for a surgery date).
-export async function duesRows({ sort = "amount", skip = 0, limit, match, ...p }, ctx) {
-  const project = { $project: Object.fromEntries(PATIENT_FIELDS.split(" ").map((f) => [f, 1])) };
+// match: another set of patients listed the same way (waiting for a surgery date). fields + extend(doc): more columns.
+export async function duesRows({ sort = "amount", skip = 0, limit, match, fields = "", extend, ...p }, ctx) {
+  const project = { $project: Object.fromEntries(`${PATIENT_FIELDS} ${fields}`.trim().split(" ").map((f) => [f, 1])) };
   const page = [{ $skip: skip }, ...(limit ? [{ $limit: limit }] : [])];
   const docs = await Patient.aggregate([
     { $match: match || duesMatch(p, ctx.entity) },
@@ -170,7 +170,7 @@ export async function duesRows({ sort = "amount", skip = 0, limit, match, ...p }
   const rows = await patientRows(docs);
   return rows.map((r, i) => {
     const last = docs[i].lastPaymentDate;
-    return { ...r, lastPaymentDate: last, daysSincePayment: last ? Math.max(0, Math.floor((Date.now() - new Date(last).getTime()) / 86_400_000)) : null };
+    return { ...r, ...extend?.(docs[i]), lastPaymentDate: last, daysSincePayment: last ? Math.max(0, Math.floor((Date.now() - new Date(last).getTime()) / 86_400_000)) : null };
   });
 }
 

@@ -802,3 +802,39 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 **Timing** (one run each, uncached, from the dev machine): most pages 0.1–0.9 s; Follow-ups 1.2 s; Dues 1.7–2.0 s (it reads the last payment of every patient who owes). Home's new figure takes 0.16 s by itself; Home (10 runs) takes 0.7–1.4 s for Today and 1.1–2.4 s for This month, where the slower runs are still over the 1.5 s target.
 
 **Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (528 files); tests 170/172 (the same 2 old HR failures; 2 new pass); build ok; all nine routes return 401 without a session. Not viewed in a browser, and the assistant was not run.
+
+## v2 — Part 08: Surgery department (2026-12-17)
+
+**What's built** (`/owner/surgery/...`, API `/api/owner/surgery-dept/*`, figures in `metrics/surgeryDept.js`)
+- **Overview**: six tiles, surgeries per day with grafts, today's and tomorrow's OT, who waits longest, top team members.
+- **OT schedule**: Day, Week (default) and Month on CSS grid, by location and OT, plus a List with every team column. Colours for scheduled / today / done; a dashed amber outline when no doctor is recorded. A click opens the surgery.
+- **Waiting for date**: ages since the last payment, and why someone may have no date (below).
+- **Surgeries done**: by doctor, technique, location and grafts, with a "details missing" filter.
+- **Surgical team**: surgeries by role; a person's page has Overview, Surgeries, Workload (12 weeks), Co-workers and Pay tabs.
+- **Aftercare** and **Photo quality**.
+- The branch page has the surgery schedule for the next 60 days (owed from part 05). Six downloads; seven assistant tools.
+
+**Rules used**
+- "Likely operated" = a head wash, bandage removal, OT team or grafts are recorded, or PRP / GFC sessions **when a transplant was suggested**. The spec counted any PRP session, but PRP / GFC patients have sessions and never a surgery; they are marked "PRP / GFC only" instead. The total still equals the panel's "Waiting for surgery date".
+- The alert `surgery.bookedNoDate` reads the same function as the page; `surgery.doneNoDetails` uses the same condition as "details missing", and its link carries its dates.
+- Surgery alerts are now grouped by the patient's branch. They used the typed location ("VAISHALI", "VAISAHLI", "MUMBAI "), which split one branch into several alerts, opened the page for all branches, and filed "MUMBAI " under Ryan's books. Open alerts under the old names close at the next run and new ones open.
+- A surgery counts once per person and once in each role. "Other" staff records are never ranked.
+
+**Aftercare: no planned dates exist.** `afterSurgery` holds PRP sessions, head wash and bandage removal; none of the session dates is in the future. So nothing is called due or overdue. The page lists surgeries 30–120 days ago with no session since (recorded on the patient or paid), and head wash / bandage removal recorded or not for surgeries 1–14 days ago.
+
+**Data gaps found (17 Dec 2026)**
+- **Only one real future surgery date exists** (22 Dec), so the schedule shows almost only past surgeries. One Delhi patient (`695e4a8c28a04ba776a7a48c`) has a surgery date in the **year 20206**.
+- Waiting for a date, 3,647: 492 likely operated, 676 PRP / GFC only, 2,479 with nothing to explain it.
+- Nov 2026: 216 of 272 surgeries lack grafts or technique (all 142 of Delhi's); 133 have no doctor.
+- Head wash and bandage removal are recorded for 17 of 188 recent surgeries. 430 of 856 patients operated 30–120 days ago have no session since.
+- Photo reviews: 5 finished, 8 failed, 7 in progress. The two latest failures (17 Dec) are OpenAI rejecting the API key.
+
+**Not built from the spec**: verdict distribution (verdicts are free sentences; ratings are shown instead). Issues are grouped only when the wording is the same. A click opens a dialog, not a side drawer. Locations and techniques are shown as typed, so spellings are separate bars.
+
+**Fixed on the way**: a row limit meant for the assistant also cut list pages, so some lists showed 50 rows when 100 were asked for (surgeries, stock, collab, HR, finance and marketing lists). `runMetric` now never returns fewer rows than the page size.
+
+**Cross-check** (`scripts/owner/surgery-crosscheck.mjs`, read-only, Nov 2026; Combined, Ryan, La Dolce, and Combined with branch Delhi): 79 checks, all equal. Done = `surgery.kpis`; calendar week = list = surgeries done; waiting = its tiles = the alert; team = staff pages; downloads = lists. The part 07 cross-check still passes.
+
+**Timing** (uncached, from the dev machine): most pages 0.1–2 s. **Waiting for date takes 2–6 s here**: the database answers in under a second, the rest is downloading about 1.7 MB over this machine's connection. Not measured on Vercel.
+
+**Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (541 files); tests 172/174 (the same 2 old HR failures; 2 new pass); build ok; all ten routes return 401 without a session. The calendar, dialog and workload components were rendered with sample rows and their date steps checked; no page was viewed in a browser, and the assistant was not run.
