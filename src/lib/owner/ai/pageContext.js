@@ -9,7 +9,7 @@ import { PRESETS } from "@/lib/owner/periods";
 
 const FIELDS = ["route", "filters", "record", "visible"];
 const ALERT_DEPARTMENTS = ["clinic", "surgery", "sales", "marketing", "finance", "collab", "people", "inventory"];
-const ID = /^[\w.@:-]{1,64}$/;
+const ID = /^[\w.@:-][\w.@: -]{0,63}$/; // spaces: a team leader's name
 const text = (v, max) => String(v ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, max);
 const bad = (msg) => { throw new OwnerParamError(`pageContext: ${msg}`); };
 const only = (obj, keys, what) => {

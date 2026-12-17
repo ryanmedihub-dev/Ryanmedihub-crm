@@ -264,7 +264,7 @@ export async function performance({ as = "agent", sort, dir, limit, ...p }, ctx)
 }
 
 export async function tlTeams(p, ctx) {
-  const [{ all }, maps] = await Promise.all([teamRows({ ...p, active: "active" }, ctx), TlManagerMap.find({ isActive: true }).lean()]);
+  const [{ all }, maps] = await Promise.all([teamRows({ ...p, active: "worked" }, ctx), TlManagerMap.find({ isActive: true }).lean()]);
   const managers = new Map(maps.map((m) => [m.tlNameKey, m.managerName]));
   const teams = new Map();
   for (const r of all) {
@@ -278,7 +278,7 @@ export async function tlTeams(p, ctx) {
   }
   return {
     rows: [...teams.values()].map(({ managers: m, members, ...t }) => ({
-      ...t, revenue: money(t.revenue), size: members.length, conversionRate: percentOf(t.converted, t.consulted),
+      ...t, revenue: money(t.revenue), size: members.filter((m) => m.active).length, conversionRate: percentOf(t.converted, t.consulted),
       manager: managers.get(t.key) || Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] || "",
       members: sortRows(members, "revenue").map(({ id, name, employeeId, branch, role, patientsAdded, appointments, consulted, converted, conversionRate, revenue }) => ({ id, name, employeeId, branch, role, patientsAdded, appointments, consulted, converted, conversionRate, revenue })),
     })).sort((a, b) => b.revenue - a.revenue || a.tl.localeCompare(b.tl)),
@@ -361,9 +361,9 @@ export const TEAM_METRICS = [
     id: "team.tlTeams",
     department: "team",
     title: "Team leaders' teams",
-    description: "Each team leader's team (active staff with that TL): size, manager, appointments, came, converted, conversion % and money earned in the period, with members.",
+    description: "Each team leader's team (staff with that TL; those who left count if they worked in the period): active size, manager, appointments, came, converted, conversion % and money earned in the period, with members. The assistant uses salesOrg.tree.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP }, ["from", "to"]),
-    ai: true,
+    ai: false,
     run: (p, ctx) => tlTeams(p, ctx),
   },
   {

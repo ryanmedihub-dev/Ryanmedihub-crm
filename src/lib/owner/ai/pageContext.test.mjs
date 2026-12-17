@@ -28,7 +28,7 @@ test("known pages and record pages are accepted", () => {
   const list = P({ route: "/owner/sales/agents" });
   assert.equal(list.department, "sales");
   assert.equal(list.page, "agents");
-  assert.ok(list.tools.includes("sales.agentLeaderboard"));
+  assert.ok(list.tools.includes("salesOrg.agents"));
   const detail = P({ route: `/owner/sales/agents/${ID}`, record: { type: "employee", id: ID, label: "Ashu (732)" } });
   assert.equal(detail.pattern, "/owner/sales/agents/[id]");
   assert.equal(detail.page, "agents-detail");

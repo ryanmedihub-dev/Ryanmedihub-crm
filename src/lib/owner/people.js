@@ -1,6 +1,6 @@
 // Employees as the owner sees them: a merged duplicate counts as the employee who was kept.
 import Employee from "@/models/Employee";
-import { DIRECT_CLINIC_EMPLOYEE_IDS, DIRECT_KEY } from "@/lib/owner/definitions";
+import { DIRECT_CLINIC_EMPLOYEE_IDS, DIRECT_KEY, roleGroupOf } from "@/lib/owner/definitions";
 import { canonicalId } from "@/lib/owner/merged";
 
 const TTL_MS = 5 * 60_000;
@@ -28,13 +28,25 @@ export async function employeeIds(id) {
 export async function employeeLookup(ids) {
   const map = await mergedMap();
   const wanted = [...new Set(ids.filter(Boolean).map((id) => canonicalId(map, id)))];
-  const rows = wanted.length ? await Employee.find({ _id: { $in: wanted } }).select("name employeeId role branch isactive").lean() : [];
-  const byId = new Map(rows.map((e) => [String(e._id), { id: String(e._id), name: e.name, code: e.employeeId || "", role: e.role || "", branch: e.branch || "", active: !!e.isactive }]));
+  const rows = wanted.length ? await Employee.find({ _id: { $in: wanted } }).select("name employeeId role branch isactive tlName").lean() : [];
+  const byId = new Map(rows.map((e) => [String(e._id), { id: String(e._id), name: e.name, code: e.employeeId || "", role: e.role || "", branch: e.branch || "", tl: (e.tlName || "").trim(), active: !!e.isactive }]));
   return {
     of(id) {
       if (!id) return null;
       const main = canonicalId(map, id);
-      return byId.get(main) || { id: main, name: "Deleted employee", code: "", role: "", branch: "", active: false };
+      return byId.get(main) || { id: main, name: "Deleted employee", code: "", role: "", branch: "", tl: "", active: false };
     },
   };
+}
+
+// ── Sales teams ──
+// TLs are typed in as names on each employee: the key ignores case and extra spaces. NO_TL: no team leader recorded.
+export const NO_TL = "none";
+export const tlKey = (name) => String(name || "").trim().replace(/\s+/g, " ").toLowerCase() || NO_TL;
+// Every employee id (merged duplicates included) of one team's agents, left or not.
+export async function teamIds(tl) {
+  const key = tlKey(tl), map = await mergedMap();
+  const staff = await Employee.find({ mergedInto: null, _id: { $nin: DIRECT_CLINIC_EMPLOYEE_IDS } }).select("role tlName").lean();
+  const main = new Set(staff.filter((e) => ["agents", "management"].includes(roleGroupOf(e.role)) && tlKey(e.tlName) === key).map((e) => String(e._id)));
+  return [...main, ...[...map.keys()].filter((d) => main.has(canonicalId(map, d)))].map((x) => Employee.schema.path("_id").cast(x));
 }

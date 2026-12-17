@@ -9,6 +9,7 @@ import { METRIC_LABELS, SCOPE_METRICS, TARGET_METRICS, TARGET_SCOPES, TARGET_BOO
 import { DIRECT_CLINIC_EMPLOYEE_IDS, roleGroupOf } from "@/lib/owner/definitions";
 import { OwnerParamError } from "@/lib/owner/params";
 import { workStats } from "@/lib/owner/metrics/team";
+import { tlKey } from "@/lib/owner/people";
 
 export * from "@/lib/owner/targetsMath";
 
@@ -76,13 +77,13 @@ export async function actualsFor(targets, win, entity) {
     }));
   })());
 
-  // Agents and TLs (a TL's figures = the sum of their active agents').
+  // Agents and TLs (a TL's figures = the sum of their agents', those who left included, as on Sales → Teams).
   if (wants("agent") || wants("tl")) jobs.push((async () => {
-    const [board, funnel, added, items] = await Promise.all([
+    const [board, funnel, added, led] = await Promise.all([
       runMetric("sales.agentLeaderboard", { ...P, branch: "All", role: "agent" }, ctx),
       runMetric("patients.funnel", { ...P, branch: "All", groupBy: "agent" }, ctx),
       wants("agent", ["newPatients"]) || wants("tl", ["newPatients"]) ? workStats(P, ctx) : new Map(),
-      wants("tl") ? scopeItems() : null,
+      wants("tl") ? Employee.find({ mergedInto: null, _id: { $nin: DIRECT_CLINIC_EMPLOYEE_IDS }, tlName: { $nin: ["", null] } }).select("role tlName").lean() : [],
     ]);
     const per = new Map();
     const add = (id, values) => per.set(id, { ...per.get(id), ...values });
@@ -90,9 +91,9 @@ export async function actualsFor(targets, win, entity) {
     for (const r of funnel.rows) if (!r.bucket) add(r.key, { appointments: r.appointments, consulted: r.consulted, converted: r.converted });
     for (const [id, s] of added) add(id, { newPatients: s.patientsAdded || 0 });
     for (const [id, v] of per) put("agent", id, v);
-    for (const tl of items?.tl || []) {
-      const members = items.agent.filter((a) => a.tl === tl.id);
-      put("tl", tl.id, Object.fromEntries(SCOPE_METRICS.tl.map((m) => [m, members.reduce((t, a) => t + (per.get(a.id)?.[m] || 0), 0)])));
+    for (const id of new Set(targets.filter((t) => t.scope === "tl").map((t) => t.scopeId))) {
+      const members = led.filter((e) => tlKey(e.tlName) === tlKey(id) && ["agents", "management"].includes(roleGroupOf(e.role)));
+      put("tl", id, Object.fromEntries(SCOPE_METRICS.tl.map((m) => [m, members.reduce((t, e) => t + (per.get(String(e._id))?.[m] || 0), 0)])));
     }
   })());
 

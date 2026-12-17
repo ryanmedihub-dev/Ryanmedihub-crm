@@ -741,3 +741,33 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 - Branches list 1.4–1.7 s; one branch 1.2 s. Responses are cached for 60 s.
 
 **Checks**: eslint 0 errors (7 old warnings); check:entity pass (503 files); tests 162/164 (the same 2 old HR failures; 2 new tests pass); build ok; the three routes return 401 without a session. Not viewed in a browser.
+
+## v2 — Part 06: Sales department (2026-12-17)
+
+**What's built** (`/owner/sales/...`, API `/api/owner/sales-dept/*`, figures in `metrics/salesOrg.js`)
+- **Overview**: 7 tiles with the period before, converted per day with conversion %, sales alerts, top teams, top agents, and agents below target (or lowest conversion with 10+ appointments when no agent targets exist).
+- **Teams**: managers → team leaders, as a list or a tree down to agents. A team page has Team, Performance, Patients and Targets tabs.
+- **Agents**: grid with filters, a total row, saved views and download. An agent page is the staff file with sales tabs: Overview (+ targets), Patients, Funnel, Trend (12 months), Earnings, and rank in the company and team.
+- **Patients brought**, **Performance** (leaderboards, targets board, 6-month table, spread of conversion), **Leads** (enquiries matched to patients by phone), **Incentives** (per month).
+- Six `salesDept.*` downloads; six assistant tools (`salesOrg.*`). Saved views are kept per login (`OwnerSetting` `views:<email>`).
+
+**Rules used**
+- The branch filter is the **patient's** branch, so agents + direct clinic + nobody recorded + other staff always equals the panel's totals. (The staff pages filter by the staff member's own branch.)
+- An agent is role group Agents, or Management with patients referenced to them. Agents who left count in their team when they have figures in the period. Team targets and `team.tlTeams` (Home's top team, People) now count them too, so every page agrees.
+- Leads use Marketing's credit rule; "came" and "converted" count only patients added after the enquiry.
+- Incentives earned and payables raised overlap, so they are never added together.
+
+**Data gaps found**
+- **No employee has a manager recorded** and `TlManagerMap` is empty, so all teams sit under "No manager recorded" (0 mismatches to report).
+- **155 active agents have no team leader** (48 do). That group brought ₹53.0 L of agents' ₹104.6 L on 1–17 Dec. They are shown as "No team leader".
+- ₹29.0 L of money in the period is from patients with nobody recorded (or walk-ins); ₹17.4 L is direct clinic.
+
+**Not built from the spec**: grid density, column order, per-column filters, row selection and the preview drawer (a row opens the full page instead). Calls stay hidden. `salesDept` patients use the existing `/api/owner/patients/list`.
+
+**Cross-check** (`scripts/owner/sales-crosscheck.mjs`, read-only, 1–17 Dec 2026; Combined, Ryan, La Dolce, and Combined with branch Delhi): all equal: money, appointments, came, converted and patients added against `sales.kpis`, `patients.funnel` and `patients.newAdded`; teams = agents = overview = trend; no agent twice; team patients lists = team appointments; team target actuals = team rows; leads = `marketing.crmLeads`.
+
+**Timing** (one run each, uncached, from the dev machine): most pages 0.2–0.6 s, overview 0.3–1.0 s, leads 1.1 s, performance 1.9 s.
+
+**Checks**: eslint 0 errors, 2 old `<img>` warnings; check:entity pass (516 files); tests 168/170 (the same 2 old HR failures; 6 new pass); build ok; every new route returns 401 without a session. Not viewed in a browser, and the assistant was not run.
+
+**Correction to parts 01–05**: the project's eslint config skips `.jsx`, so their "0 errors" covered only `.js`/`.mjs`. All owner pages and components were linted now with `--ext .jsx`: one error (an apostrophe on the Settings page), fixed. The config itself is unchanged.

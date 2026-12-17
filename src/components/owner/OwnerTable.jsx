@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, Modal, Pagination, Panel, Skeleton, buttonClass
 import { toSearchParams } from "@/lib/owner/filters";
 import { formatValue } from "@/lib/owner/format";
 import DownloadButton from "./DownloadButton";
+import SavedViews from "./SavedViews";
 import useOwnerData from "./useOwnerData";
 
 const NUMERIC = ["money", "count", "percent", "days"];
@@ -17,9 +18,10 @@ const NUMERIC = ["money", "count", "percent", "days"];
  * columns: [{ key, label, format?, sort?, render?(row), hidden? }]; the first 4 visible make the phone card.
  * id: remembers the chosen columns. rowHref(row) (null: that row opens nothing) | onRow(row). download: { dataset, extra? } gets
  * the same filters as the table. controls: the table's own filters, shown above the rows.
- * summary(data): a line of text above the rows.
+ * summary(data): a line of text above the rows. totals(data): { <column key>: value }, a total row for every row of the filter.
+ * views: saved views (filters in the URL + columns + sort), per person.
  */
-export default function OwnerTable({ id, path, filters, extra, title, description, controls, summary, columns, defaultSort, rowHref, onRow, download, toolbar, emptyTitle = "Nothing matches these filters", pageSize: initialSize = 25 }) {
+export default function OwnerTable({ id, path, filters, extra, title, description, controls, summary, totals, views, columns, defaultSort, rowHref, onRow, download, toolbar, emptyTitle = "Nothing matches these filters", pageSize: initialSize = 25 }) {
   const router = useRouter();
   // The page belongs to one set of filters: any change starts again on page 1.
   const scope = `${toSearchParams(filters)}|${JSON.stringify(extra || {})}`;
@@ -42,6 +44,7 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
   const { data, error, isLoading, refresh } = useOwnerData(path, filters, { ...extra, page, pageSize, sort: sort.key ?? extra?.sort, dir: sort.dir });
   const rows = data?.rows || [];
   const shown = columns.filter((c) => !hidden.includes(c.key));
+  const sums = totals && data ? totals(data) : null;
 
   const toggleColumn = (key) => {
     const next = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];
@@ -67,6 +70,7 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
       actions={
         <>
           {toolbar}
+          {views && <SavedViews table={id} hidden={hidden} sort={sort} onApply={(v) => { setHidden(v.hidden); setSort(v.sort.key ? v.sort : defaultSort || {}); setPage(1); }} />}
           <button type="button" onClick={() => setChoosing(true)} className={buttonClass("secondary", "icon-sm", "hidden md:inline-flex")} aria-label="Choose columns" title="Choose columns"><Columns3 className="w-4 h-4" aria-hidden /></button>
           {download && <DownloadButton dataset={download.dataset} filters={filters} extra={{ ...extra, ...download.extra }} />}
         </>
@@ -116,6 +120,11 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
                   </tr>
                 ))}
               </tbody>
+              {sums && (
+                <tfoot className="sticky bottom-0 border-t border-gray-200 bg-gray-50 font-semibold text-gray-900">
+                  <tr>{shown.map((c, n) => <td key={c.key} className={NUMERIC.includes(c.format) ? table.tdNum : table.td}>{n === 0 ? "All rows" : sums[c.key] === undefined ? "" : formatValue(sums[c.key], c.format)}</td>)}</tr>
+                </tfoot>
+              )}
             </table>
           </div>
 

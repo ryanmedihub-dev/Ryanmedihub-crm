@@ -9,7 +9,7 @@ import { formatBucket, percentOf } from "@/lib/owner/format";
 import { CONVERTED_STATUSES, NOT_CONSULTED_STATUSES, branchMatch, revenueTxnMatch, withBooks } from "@/lib/owner/matches";
 import { foldMerged } from "@/lib/owner/merged";
 import { BRANCH_PROP, LIST_PROPS, PERIOD_PROPS } from "@/lib/owner/params";
-import { employeeIds, employeeLookup, mergedMap } from "@/lib/owner/people";
+import { employeeIds, employeeLookup, mergedMap, teamIds } from "@/lib/owner/people";
 import { bucketsOf, dateMatch, previousPeriod } from "@/lib/owner/periods";
 
 const money = (n) => Math.round((n || 0) * 100) / 100;
@@ -30,7 +30,7 @@ export const periodMatch = ({ from, to, branch, dateField = "visitDate" }, entit
 export const isConsulted = { $not: [{ $in: ["$ops.status", NOT_CONSULTED_STATUSES] }] };
 export const isConverted = { $in: ["$ops.status", CONVERTED_STATUSES] };
 const countIf = (statuses) => ({ $sum: { $cond: [{ $in: ["$ops.status", statuses] }, 1, 0] } });
-const steps = () => ({
+export const steps = () => ({
   appointments: { $sum: 1 },
   upcoming: countIf(["NEW"]),
   notVisited: countIf(["NOT_VISITED"]),
@@ -40,8 +40,8 @@ const steps = () => ({
   fullyPaid: countIf(["SURGERY_BOOKED", "CLOSED"]),
   surgeryDone: countIf(["CLOSED"]),
 });
-const STEP_KEYS = Object.keys(steps());
-const funnelRow = (r = {}) => {
+export const STEP_KEYS = Object.keys(steps());
+export const funnelRow = (r = {}) => {
   const s = Object.fromEntries(STEP_KEYS.map((k) => [k, r[k] || 0]));
   return { ...s, consultedRate: percentOf(s.consulted, s.appointments), convertedRate: percentOf(s.converted, s.consulted), overallRate: percentOf(s.converted, s.appointments) };
 };
@@ -82,8 +82,9 @@ export async function patientMatch(p, entity) {
   if (status.length) and.push({ "ops.status": { $in: status } });
   if (p.minPending) and.push({ "payments.pendingAmount": { $gt: p.minPending } });
   for (const [key, field] of [["agentId", PEOPLE.agent], ["counsellorId", PEOPLE.counsellor]]) {
-    if (p[key]) and.push({ [field]: p[key] === NONE ? null : { $in: await employeeIds(p[key]) } });
+    if (p[key]) and.push({ [field]: p[key] === NONE ? null : p[key] === "any" ? { $ne: null } : { $in: await employeeIds(p[key]) } });
   }
+  if (p.tl) and.push({ [PEOPLE.agent]: { $in: await teamIds(p.tl) } });
   const q = String(p.q || "").trim().slice(0, 60);
   if (q) {
     const digits = /^[\d\s+()-]+$/.test(q) ? q.replace(/\D/g, "").slice(-10) : "";
@@ -114,7 +115,9 @@ export async function patientRows(docs) {
     visitDate: p.personal?.visitDate || null,
     status: p.ops?.status || "",
     statusLabel: STATUS_LABELS[p.ops?.status] || p.ops?.status || "",
-    agent: people.of(p.personal?.reference)?.name || "",
+    agent: isDirectClinic(p.personal?.reference) ? "Direct clinic" : people.of(p.personal?.reference)?.name || "",
+    agentId: isDirectClinic(p.personal?.reference) ? null : people.of(p.personal?.reference)?.id || null,
+    tl: people.of(p.personal?.reference)?.tl || "",
     counsellor: people.of(p.counselling?.counsellor)?.name || "",
     technique: p.surgery?.technique || p.counselling?.techniqueSuggested || "",
     techniqueSuggested: p.counselling?.techniqueSuggested || "",
@@ -172,7 +175,8 @@ export async function duesRows({ sort = "amount", skip = 0, limit, match, ...p }
 
 const FILTER_PROPS = {
   status: { type: ["array", "string"], items: { type: "string", enum: Object.keys(STATUS_LABELS) }, description: `Any of: ${Object.entries(STATUS_LABELS).map(([k, v]) => `${k} (${v})`).join(", ")}` },
-  agentId: { type: "string", description: 'Employee id, or "none"' },
+  agentId: { type: "string", description: 'Employee id, "direct" (direct clinic), "any" (someone recorded) or "none"' },
+  tl: { type: "string", description: "Patients brought by this team leader's agents (the leader's name)" },
   counsellorId: { type: "string", description: 'Employee id, or "none"' },
   q: { type: "string", description: "Name or phone. Searches all dates" },
   minPending: { type: "number", minimum: 0, description: "Only patients who owe more than this" },

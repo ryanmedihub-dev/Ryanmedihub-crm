@@ -15,6 +15,7 @@ import useOwnerData from "@/components/owner/useOwnerData";
 import useOwnerFilters from "@/components/owner/useOwnerFilters";
 import { useRegisterRecord } from "@/components/owner/OwnerNav";
 import RecordAlerts from "@/components/owner/alerts/RecordAlerts";
+import { AgentRail, AgentTab, AgentTargets } from "@/components/owner/sales/AgentTabs";
 import { Badge, EmptyState, ErrorState, Page, Panel, Skeleton, table } from "@/components/ui";
 import { ROLE_GROUPS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent, formatTenure } from "@/lib/owner/format";
@@ -102,15 +103,17 @@ export default function StaffProfile({ params, lens = "overview" }) {
   const { id } = use(params);
   const way = LENSES[lens] || LENSES.overview;
   const { data: session } = useSession();
-  const [filters, setFilters, { ready, params: q }] = useOwnerFilters("today");
+  const [filters, setFilters, { ready, params: q }] = useOwnerFilters(lens === "sales" ? "thisMonth" : "today");
   const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData(ready ? `/api/owner/team/${id}` : null, filters);
+  // The sales lens has its own tabs, over the same file.
+  const agent = useOwnerData(ready && lens === "sales" ? `/api/owner/sales-dept/agents/${id}` : null, filters);
   useRegisterRecord(d?.profile && { type: "employee", id: d.profile.id, label: d.profile.employeeId ? `${d.profile.name} (${d.profile.employeeId})` : d.profile.name });
   const back = <Link href={way.href} className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900"><ArrowLeft className="h-4 w-4" aria-hidden />{way.label}</Link>;
 
   if (error) return <Page>{back}{error.status === 404 ? <EmptyState title="Staff member not found" /> : <ErrorState description={error.message} onRetry={refresh} />}</Page>;
   if (!d || isLoading) return <Page>{back}<Skeleton className="mb-4 h-24" /><Skeleton className="h-96" /></Page>;
   const p = d.profile, s = d.stats;
-  const tabs = [
+  const tabs = lens === "sales" ? [["overview", "Overview"], ["patients", "Patients"], ["funnel", "Funnel"], ["trend", "Trend"], ["earnings", "Earnings"]].map(([value, label]) => ({ value, label })) : [
     { value: "overview", label: "Overview" },
     d.has.sales && { value: "sales", label: "Sales" },
     d.has.counselling && { value: "counselling", label: "Counselling" },
@@ -118,6 +121,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
     d.has.pay && { value: "pay", label: "Pay" },
     { value: "incentives", label: "Incentives" },
   ].filter(Boolean);
+  const salesTab = lens === "sales" ? "patients" : "sales";
   const tabHref = (t) => { const n = new URLSearchParams(q); n.set("tab", t); return `?${n}`; };
   const first = tabs.some((t) => t.value === lens) ? lens : "overview";
   const tab = tabs.some((t) => t.value === q.get("tab")) ? q.get("tab") : first;
@@ -145,7 +149,8 @@ export default function StaffProfile({ params, lens = "overview" }) {
         <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
       </header>
       <RecordAlerts id={p.id} />
-      <OwnerFilterBar filters={filters} setFilters={setFilters} compare={false} />
+      <OwnerFilterBar filters={filters} setFilters={setFilters} compare={false} branch={lens !== "sales"} />
+      {lens === "sales" && <AgentRail agent={agent} />}
       <OwnerTabs label="Section" tabs={tabs} value={tab} onChange={(t) => setFilters({ tab: t === first ? "" : t })} className="mb-4" />
 
       {tab === "overview" && (
@@ -156,13 +161,15 @@ export default function StaffProfile({ params, lens = "overview" }) {
             </dl>
           </Panel>
           <KpiGrid>
-            {(d.has.sales || s.appointments > 0) && <KpiCard label="Patients brought in" value={s.appointments} href={tabHref("sales")} note={`${formatCount(s.converted)} converted`} />}
-            {(d.has.sales || s.revenue > 0) && <KpiCard label="Money earned" info="Paid in the period by patients they brought in." format="money" value={s.revenue} href={tabHref("sales")} />}
-            {d.has.counselling && <KpiCard label="Counselled" value={s.counselled} href={tabHref("counselling")} note={`${formatCount(s.counselConverted)} converted`} />}
-            {d.has.surgeries && <KpiCard label="Surgeries" value={s.surgeries} href={tabHref("surgeries")} />}
+            {(d.has.sales || s.appointments > 0) && <KpiCard label="Patients brought in" value={s.appointments} href={tabHref(salesTab)} note={`${formatCount(s.converted)} converted`} />}
+            {(d.has.sales || s.revenue > 0) && <KpiCard label="Money earned" info="Paid in the period by patients they brought in." format="money" value={s.revenue} href={tabHref(salesTab)} />}
+            {d.has.counselling && lens !== "sales" && <KpiCard label="Counselled" value={s.counselled} href={tabHref("counselling")} note={`${formatCount(s.counselConverted)} converted`} />}
+            {d.has.surgeries && lens !== "sales" && <KpiCard label="Surgeries" value={s.surgeries} href={tabHref("surgeries")} />}
           </KpiGrid>
+          {lens === "sales" && <AgentTargets agent={agent} />}
         </div>
       )}
+      {lens === "sales" && ["patients", "funnel", "trend"].includes(tab) && <AgentTab tab={tab} id={p.id} agent={agent} filters={filters} />}
       {tab === "sales" && <SalesTab id={p.id} filters={filters} s={s} />}
       {tab === "counselling" && <CounsellingTab id={p.id} filters={filters} s={s} />}
       {tab === "surgeries" && (
@@ -170,7 +177,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
           <Simple head={[["Date"], ["Patient"], ["Branch"], ["As"], ["Technique"], ["Grafts", 1]]} rows={d.surgeries.map((r) => [formatDate(r.date), patientLink(r), r.branch, r.slots, r.technique || "—", r.grafts ? formatCount(r.grafts) : "—"])} />
         </Panel>
       )}
-      {tab === "pay" && (
+      {(tab === "pay" || tab === "earnings") && (
         <div className="space-y-4">
           <Panel flush title="Salary and incentives" description="Last 12 months, in the active books">
             <Simple head={[["Month"], ["Type"], ["Raised", 1], ["Paid", 1], ["Pending", 1], ["Status"]]} rows={d.pay.map((r) => [monthName(r.month, r.year), PURPOSE[r.purpose], formatMoney(r.raised), formatMoney(r.paid), r.pending ? formatMoney(r.pending) : "—", r.status])} empty="Nothing raised" />
@@ -180,6 +187,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
           </Panel>
         </div>
       )}
+      {tab === "earnings" && <div className="mt-4"><IncentivesTab id={p.id} filters={filters} /></div>}
       {tab === "incentives" && <IncentivesTab id={p.id} filters={filters} />}
     </Page>
   );

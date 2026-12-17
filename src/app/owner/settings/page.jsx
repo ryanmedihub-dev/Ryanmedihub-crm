@@ -20,7 +20,7 @@ export default function SettingsPage() {
             {tab === "whatsapp" && (
               <div className="max-w-xl rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-700">
                 <p className="font-medium text-gray-900">WhatsApp assistant</p>
-                <p className="mt-1">The numbers allowed to ask the assistant on WhatsApp are set on the server (environment settings), not here, so a lost login can't add a number. Ask your developer to change them.</p>
+                <p className="mt-1">The numbers allowed to ask the assistant on WhatsApp are set on the server (environment settings), not here, so a lost login can&apos;t add a number. Ask your developer to change them.</p>
               </div>
             )}
           </>
