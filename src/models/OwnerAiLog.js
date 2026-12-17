@@ -15,6 +15,8 @@ const ownerAiLogSchema = new mongoose.Schema({
   rounds: Number,
   files: [{ _id: false, fileId: String, fileName: String, rows: Number }],
   books: String,
+  // Page assistant: where it was asked (route, record type / id, mode). Never the values on screen.
+  pageContext: { type: mongoose.Schema.Types.Mixed, default: null },
   error: String,
   feedback: { type: String, enum: ["up", "down", null], default: null },
   at: { type: Date, default: Date.now },

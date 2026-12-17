@@ -4,6 +4,7 @@ import OwnerAiConversation from "@/models/OwnerAiConversation";
 import OwnerAiFile from "@/models/OwnerAiFile";
 import OwnerAiLog from "@/models/OwnerAiLog";
 import { runAssistant } from "@/lib/owner/ai/engine";
+import { logPageContext } from "@/lib/owner/ai/pageContext";
 import { KEEP_MESSAGES } from "@/lib/owner/ai/limits";
 import { OwnerParamError } from "@/lib/owner/params";
 
@@ -16,9 +17,10 @@ export async function tokensToday() {
 
 /*
  * channel web: conversationId picks the chat (none = new). channel whatsapp: one rolling chat per
- * userKey (the phone). → { answer, files, trace, logId, conversationId, error? }
+ * userKey (the phone). pageContext (parsePageContext output) / mode: the page assistant.
+ * → { answer, files, trace, logId, conversationId, error? }
  */
-export async function ask({ question, channel, userKey, ctx: baseCtx, conversationId, totalMs }) {
+export async function ask({ question, channel, userKey, ctx: baseCtx, conversationId, totalMs, pageContext = null, mode = "ask" }) {
   const q = String(question || "").trim().slice(0, 2000);
   if (!q) throw new OwnerParamError("Type a question");
   let convo = null;
@@ -37,7 +39,7 @@ export async function ask({ question, channel, userKey, ctx: baseCtx, conversati
   let result, error = null;
   try {
     result = await runAssistant({
-      question: q, history: convo.messages.map((m) => ({ role: m.role, content: m.content })), channel, ctx,
+      question: q, history: convo.messages.map((m) => ({ role: m.role, content: m.content })), channel, ctx, pageContext, mode,
       deps: { ...(totalMs && { totalMs }), usedToday: tokensToday, saveFile: async (doc) => (await OwnerAiFile.create({ ...doc, userKey }))._id },
     });
   } catch (e) {
@@ -47,7 +49,7 @@ export async function ask({ question, channel, userKey, ctx: baseCtx, conversati
   }
   const log = await OwnerAiLog.create({
     channel, userKey, conversationId: convo._id, question: q, answer: result.answer, trace: result.trace, model: result.model,
-    tokensIn: result.usage.input, tokensOut: result.usage.output, ms: Date.now() - started, rounds: result.rounds, files: result.files, books: ctx.entity, error,
+    tokensIn: result.usage.input, tokensOut: result.usage.output, ms: Date.now() - started, rounds: result.rounds, files: result.files, books: ctx.entity, error, pageContext: logPageContext(pageContext, mode),
   });
   convo.messages.push({ role: "user", content: q }, { role: "assistant", content: result.answer, logId: log._id, files: result.files });
   if (convo.messages.length > KEEP_MESSAGES) convo.messages = convo.messages.slice(-KEEP_MESSAGES);

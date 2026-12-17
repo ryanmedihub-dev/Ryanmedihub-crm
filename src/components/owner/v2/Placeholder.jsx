@@ -15,7 +15,7 @@ export default function Placeholder() {
   const pathname = usePathname();
   const hit = findNav(pathname);
   const page = hit?.page.href === pathname || !hit ? hit?.page : null;
-  const title = page?.label === "Overview" ? hit.dept.label : page?.label || "Details";
+  const title = page?.label === "Overview" ? hit.dept.label : page?.label || hit?.detail?.title || "Details";
   const part = page?.part || hit?.page.part || hit?.dept.part;
   return (
     <OwnerPage title={title} description={page?.description || hit?.dept.description}>

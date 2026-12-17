@@ -13,7 +13,7 @@ import TrendChart from "@/components/owner/TrendChart";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import useOwnerFilters from "@/components/owner/useOwnerFilters";
-import { useOwnerCrumb } from "@/components/owner/OwnerNav";
+import { useRegisterRecord } from "@/components/owner/OwnerNav";
 import { Badge, EmptyState, ErrorState, Page, Panel, Skeleton, table } from "@/components/ui";
 import { ROLE_GROUPS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent, formatTenure } from "@/lib/owner/format";
@@ -103,7 +103,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
   const { data: session } = useSession();
   const [filters, setFilters, { ready, params: q }] = useOwnerFilters("today");
   const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData(ready ? `/api/owner/team/${id}` : null, filters);
-  useOwnerCrumb(d?.profile?.name);
+  useRegisterRecord(d?.profile && { type: "employee", id: d.profile.id, label: d.profile.employeeId ? `${d.profile.name} (${d.profile.employeeId})` : d.profile.name });
   const back = <Link href={way.href} className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900"><ArrowLeft className="h-4 w-4" aria-hidden />{way.label}</Link>;
 
   if (error) return <Page>{back}{error.status === 404 ? <EmptyState title="Staff member not found" /> : <ErrorState description={error.message} onRetry={refresh} />}</Page>;

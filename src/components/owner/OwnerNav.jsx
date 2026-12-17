@@ -1,8 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { IdCard, UserRound } from "lucide-react";
+import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { IdCard, Sparkles, UserRound } from "lucide-react";
 import AppSidebar from "@/components/Sidebars/AppSidebar";
+import AssistantDock from "@/components/owner/AssistantDock";
+import { sessionEntity } from "@/lib/entities";
+import { parseOwnerFilters } from "@/lib/owner/filters";
 import { navSections } from "@/lib/owner/nav";
 
 const SECTIONS = navSections();
@@ -19,26 +24,87 @@ async function load(q) {
 }
 const SEARCH = { label: "Search patients, staff, pages", load };
 
-const Crumb = createContext(() => {});
+const Shell = createContext(null);
 
-// A record page names itself in the breadcrumbs: useOwnerCrumb(patient.name).
-export function useOwnerCrumb(label) {
-  const set = useContext(Crumb);
+/*
+ * A record page registers its record: the breadcrumb shows the label and the page assistant knows
+ * what is open. record: { type (RECORD_TYPES in nav.js), id, label } or null while loading.
+ */
+export function useRegisterRecord(record) {
+  const { setRecord } = useContext(Shell) || {};
+  const { type, id, label } = record || {};
   useEffect(() => {
-    set(label || "");
-    return () => set("");
-  }, [label, set]);
+    if (!setRecord || !id) return;
+    setRecord({ type, id: String(id), label: label || "" });
+    return () => setRecord(null);
+  }, [setRecord, type, id, label]);
 }
 
-/* The owner panel's frame: department nav + header, then the page. Scoped design root: .owner-ui (owner.css). */
+// A figure on screen, so the assistant can explain "the 62% you see". Only for explanation: answers use tools.
+export function useRegisterVisible(label, value) {
+  const visible = useContext(Shell)?.visible;
+  useEffect(() => {
+    if (!visible || !label || value == null || value === "") return;
+    visible.set(label, String(value));
+    return () => { visible.delete(label); };
+  }, [visible, label, value]);
+}
+
+// The live page context sent with a page-assistant question (checked again by the server).
+export function usePageContext() {
+  const { record, visible } = useContext(Shell) || {};
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { data: session } = useSession();
+  return useCallback(() => {
+    const { preset, from, to, branch, compare } = parseOwnerFilters(params);
+    return {
+      route: pathname,
+      filters: preset === "custom" ? { from, to, branch, compare } : { preset, branch, compare },
+      record: record || null,
+      visible: [...(visible?.entries() || [])].slice(0, 12).map(([label, value]) => ({ label, value })),
+      books: session?.user ? sessionEntity(session) : "ALL",
+    };
+  }, [pathname, params, record, visible, session]);
+}
+
+// Opens the page assistant from anywhere in the panel.
+export const useOpenAssistant = () => useContext(Shell)?.openDock || (() => {});
+
+/* The owner panel's frame: department nav + header, then the page, plus the page assistant. Design root: .owner-ui (owner.css). */
 export default function OwnerShell({ children }) {
-  const [crumb, setCrumb] = useState("");
+  const [record, setRecord] = useState(null);
+  const [dock, setDock] = useState(false);
+  const visible = useRef(new Map()).current;
+  const openDock = useCallback(() => setDock(true), []);
+  const value = useMemo(() => ({ record, setRecord, visible, openDock }), [record, visible, openDock]);
+
+  // Ctrl/⌘ + J toggles the page assistant.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setDock((d) => !d);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const ask = (
+    <button type="button" onClick={() => setDock((d) => !d)} aria-expanded={dock} title="Ask about this page (Ctrl J)"
+      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900">
+      <Sparkles className="w-3.5 h-3.5 text-indigo-600" aria-hidden /><span className="hidden md:inline">Ask AI</span>
+    </button>
+  );
+
   return (
-    <Crumb.Provider value={setCrumb}>
+    <Shell.Provider value={value}>
       <div className="owner-ui flex min-h-screen">
-        <AppSidebar panel="Owner" homeHref="/owner/dashboard" roleLabel="Owner" sections={SECTIONS} search={SEARCH} expandable detailLabel={crumb} />
+        <AppSidebar panel="Owner" homeHref="/owner/dashboard" roleLabel="Owner" sections={SECTIONS} search={SEARCH} expandable detailLabel={record?.label} actions={ask} />
         <div className="flex-1 min-w-0">{children}</div>
+        {dock && <Suspense><AssistantDock onClose={() => setDock(false)} /></Suspense>}
       </div>
-    </Crumb.Provider>
+    </Shell.Provider>
   );
 }

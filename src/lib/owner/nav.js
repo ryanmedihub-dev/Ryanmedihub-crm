@@ -4,18 +4,63 @@ import {
 
 /*
  * The owner panel's one navigation tree: sidebar, breadcrumbs, page headers, placeholders and the
- * page assistant's context (part 02) all read it. part: the v2 part that builds a page still shown
- * as a placeholder. hidden: not in the nav (the route isn't built either).
+ * page assistant's context all read it.
+ * - part: the v2 part that builds a page still shown as a placeholder. hidden: not in the nav (no route).
+ * - assistant: what the page assistant knows about the page: summary, preferred tools (registry metric
+ *   ids), DEFINITIONS keys to explain, suggested questions.
+ * - detail: the record page under a list (…/[id]): record type, title, its own assistant block.
  */
 const CALLS = process.env.NEXT_PUBLIC_OWNER_CALLS === "true";
 const sub = (href, label, description, extra) => ({ href: `/owner${href}`, label, description, ...extra });
+const ai = (summary, metrics, definitions, suggestions) => ({ summary, metrics, definitions, suggestions });
+
+// Record types a page can register (the API accepts only these) and the tool that reads one by id.
+export const RECORD_TYPES = {
+  patient: { label: "patient", tool: "patients.details" },
+  employee: { label: "staff member", tool: "team.details" },
+  teamLeader: { label: "team leader", tool: "team.details" },
+  branch: { label: "branch" },
+  campaign: { label: "campaign" },
+  lead: { label: "lead" },
+  transaction: { label: "finance entry" },
+  account: { label: "account" },
+  receivable: { label: "receivable" },
+  payable: { label: "payable" },
+  vendor: { label: "vendor" },
+  collabClinic: { label: "collab clinic" },
+  stock: { label: "stock item" },
+  candidate: { label: "candidate" },
+};
+
+const EMPLOYEE_DETAIL = (lens, extra) => ({
+  record: "employee", title: "Staff file",
+  assistant: ai(`One staff member's file (${lens} view): profile, patients brought or counselled, surgeries, pay and incentives in the period.`,
+    ["team.details", "team.incentives", "sales.agentLeaderboard", "team.performance"], ["converted", "revenue", "byAgent"],
+    ["Is mahine inka kaam kaisa raha?", "Which of their patients did not convert?", "Inka incentive kitna bana?", "Compare with the team average", ...(extra || [])]),
+});
 
 export const NAV = [
   {
     title: "Home",
     items: [
-      { id: "home", label: "Home", href: "/owner/dashboard", icon: LayoutDashboard, exact: true, description: "Business pulse: money, patients, surgery and what needs attention." },
-      { id: "branches", label: "Branches", href: "/owner/branches", icon: MapPin, part: "05", description: "Every branch side by side, and each branch's 360." },
+      {
+        id: "home", label: "Home", href: "/owner/dashboard", icon: LayoutDashboard, exact: true, description: "Business pulse: money, patients, surgery and what needs attention.",
+        assistant: ai("Home: the whole business at a glance: money earned, cash collected, profit (books), patients, surgeries, team and the things that need attention.",
+          ["sales.kpis", "finance.kpis", "patients.funnel", "surgery.kpis", "finance.attention"], ["revenue", "cashCollected", "profit", "converted"],
+          ["Aaj ka business kaisa raha?", "Is mahine profit kitna hai?", "What needs my attention today?", "Kal se aaj kitni sales zyada hui?", "Which branch is doing best this month?"]),
+      },
+      {
+        id: "branches", label: "Branches", href: "/owner/branches", icon: MapPin, part: "05", description: "Every branch side by side, and each branch's 360.",
+        assistant: ai("Branches: every branch side by side: money earned, patients, surgeries and profit.",
+          ["sales.byGroup", "finance.branchProfit", "patients.funnel", "surgery.byGroup"], ["revenue", "profit", "conversionRate"],
+          ["Kaunsi branch sabse aage hai is mahine?", "Which branch has the lowest conversion?", "Branch-wise profit this month", "Delhi vs Noida sales comparison"]),
+        detail: {
+          record: "branch", title: "Branch 360",
+          assistant: ai("One branch's 360: its money, patients, surgeries, team and dues.",
+            ["sales.kpis", "patients.funnel", "surgery.kpis", "finance.kpis", "team.headcount"], ["revenue", "converted", "pendingDues"],
+            ["Is branch ka mahina kaisa gaya?", "Top agents of this branch", "Is branch mein kitna paisa pending hai?", "Compare this branch with last month"]),
+        },
+      },
     ],
   },
   {
@@ -23,98 +68,430 @@ export const NAV = [
     items: [
       {
         id: "sales", label: "Sales", href: "/owner/sales", icon: TrendingUp, part: "06", description: "Sales teams, agents and the patients they bring in.",
+        assistant: ai("Sales Department overview: patients brought by agents, conversions and revenue by team.",
+          ["sales.kpis", "sales.agentLeaderboard", "team.tlTeams", "patients.funnel"], ["revenue", "byAgent", "converted", "directClinic"],
+          ["Is mahine kaunsa TL sabse aage hai?", "Top 5 agents by revenue this month", "Kal se aaj kitne patients zyada aaye?", "Which agents brought patients but no conversions?", "Direct clinic vs agent patients this month"]),
         children: [
           sub("/sales", "Overview", "Sales department at a glance.", { exact: true, part: "06" }),
-          sub("/sales/teams", "Teams", "Team leaders and their agents.", { part: "06" }),
-          sub("/sales/agents", "Agents", "Every sales agent's numbers.", { part: "06" }),
-          sub("/sales/patients", "Patients brought", "Patients brought in by sales.", { part: "06" }),
-          sub("/sales/performance", "Performance", "Agent and team performance over time.", { part: "06" }),
-          sub("/sales/leads", "Leads", "Leads handled by sales.", { part: "06" }),
-          sub("/sales/incentives", "Incentives", "Incentives earned by sales staff.", { part: "06" }),
+          sub("/sales/teams", "Teams", "Team leaders and their agents.", {
+            part: "06",
+            assistant: ai("Sales teams: each team leader with their agents, patients brought, conversions and revenue.",
+              ["team.tlTeams", "sales.agentLeaderboard"], ["byAgent", "converted"],
+              ["Kaunsi team sabse aage hai?", "Which TL's team has the best conversion?", "Har team ka revenue batao", "Which team improved most vs last month?"]),
+            detail: {
+              record: "teamLeader", title: "Team",
+              assistant: ai("One team leader's team: their agents and each agent's patients, conversions and revenue.",
+                ["team.tlTeams", "team.details", "sales.agentLeaderboard"], ["byAgent", "converted", "revenue"],
+                ["Is team ka sabse accha agent kaun hai?", "Which agents in this team are lagging?", "Team ka total revenue is mahine", "Compare this team with the others"]),
+            },
+          }),
+          sub("/sales/agents", "Agents", "Every sales agent's numbers.", {
+            part: "06",
+            assistant: ai("Sales agents: each agent's patients brought, conversions and revenue in the period.",
+              ["sales.agentLeaderboard", "team.performance"], ["byAgent", "converted", "revenue"],
+              ["Top 10 agents is mahine", "Kaunse agents ne ek bhi patient convert nahi kiya?", "Which agent has the best conversion rate?", "Agent-wise revenue last 7 days"]),
+            detail: EMPLOYEE_DETAIL("sales", ["Iske kitne patients convert hue is mahine?"]),
+          }),
+          sub("/sales/patients", "Patients brought", "Patients brought in by sales.", {
+            part: "06",
+            assistant: ai("Patients brought in by sales agents in the period, with their status and payments.",
+              ["patients.list", "patients.funnel", "sales.agentLeaderboard"], ["appointments", "consulted", "converted", "directClinic"],
+              ["Is mahine sales ne kitne patients laaye?", "How many of them came for consultation?", "Kaunse patients aaye par convert nahi hue?", "Patients brought by each agent this week"]),
+          }),
+          sub("/sales/performance", "Performance", "Agent and team performance over time.", {
+            part: "06",
+            assistant: ai("Sales performance over time: agents and teams by patients, conversions and revenue.",
+              ["team.performance", "sales.agentLeaderboard", "team.tlTeams"], ["conversionRate", "byAgent"],
+              ["Pichle mahine se kaun behtar hua?", "Which agents dropped this month?", "Best conversion rate in the team", "Weekly trend of agent revenue"]),
+          }),
+          sub("/sales/leads", "Leads", "Leads handled by sales.", {
+            part: "06",
+            assistant: ai("Leads handled by sales: where they came from and what happened to them.",
+              ["marketing.crmLeads", "marketing.campaignLeads"], ["appointments", "converted"],
+              ["Is mahine kitni leads aayi?", "Leads by source this month", "Kitni leads appointment tak pahunchi?", "Which source gives the best leads?"]),
+          }),
+          sub("/sales/incentives", "Incentives", "Incentives earned by sales staff.", {
+            part: "06",
+            assistant: ai("Incentives earned by sales staff: per patient and target based, raised and paid.",
+              ["team.incentives", "team.payroll"], ["byAgent"],
+              ["Is mahine kitna incentive bana?", "Which agent earned the most incentive?", "Kitna incentive abhi pay hona baaki hai?", "Incentive vs revenue per agent"]),
+          }),
           sub("/sales/calls", "Calls", "Calls made by agents.", { hidden: !CALLS }),
         ],
       },
       {
         id: "clinic", label: "Clinic & Counselling", href: "/owner/clinic", icon: Stethoscope, part: "07", description: "Appointments, consultations, counsellors and patients.",
+        assistant: ai("Clinic & Counselling overview: appointments, who came, counselling conversions, follow-ups and dues.",
+          ["patients.funnel", "patients.statusCounts", "team.performance", "patients.pendingDues"], ["appointments", "consulted", "conversionRate", "pendingDues"],
+          ["Aaj kitne patients aaye?", "Is mahine conversion rate kya hai?", "Which counsellor converts best?", "Kitne patients ka paisa pending hai?", "How many appointments did not show up?"]),
         children: [
           sub("/clinic", "Overview", "Clinic and counselling at a glance.", { exact: true, part: "07" }),
-          sub("/clinic/appointments", "Appointments", "Appointments booked and who came.", { part: "07" }),
-          sub("/clinic/consultations", "Consultations", "Consultations and their outcome.", { part: "07" }),
-          sub("/clinic/counsellors", "Counsellors", "Each counsellor's conversions.", { part: "07" }),
-          sub("/clinic/patients", "Patients", "Every patient, with status, package and dues."),
-          sub("/clinic/follow-ups", "Follow-ups", "Patients due for a follow-up.", { part: "07" }),
-          sub("/clinic/dues", "Dues", "Patients who still owe money.", { part: "07" }),
+          sub("/clinic/appointments", "Appointments", "Appointments booked and who came.", {
+            part: "07",
+            assistant: ai("Appointments booked in the period and whether the patient came.",
+              ["patients.funnel", "patients.list"], ["appointments", "consulted", "notVisited"],
+              ["Aaj kitne appointments hain?", "How many did not come this week?", "Branch-wise appointments this month", "Kal kitne log aaye the?"]),
+          }),
+          sub("/clinic/consultations", "Consultations", "Consultations and their outcome.", {
+            part: "07",
+            assistant: ai("Consultations in the period and their outcome (converted or not).",
+              ["patients.funnel", "patients.statusCounts", "patients.list"], ["consulted", "converted", "conversionRate"],
+              ["Is mahine kitne consultations hue?", "Kitne consult ke baad convert hue?", "Conversion rate by branch", "Which consultations are still undecided?"]),
+          }),
+          sub("/clinic/counsellors", "Counsellors", "Each counsellor's conversions.", {
+            part: "07",
+            assistant: ai("Counsellors: patients counselled, conversions and revenue per counsellor.",
+              ["team.performance", "sales.byGroup"], ["byCounsellor", "conversionRate"],
+              ["Best counsellor this month?", "Kis counsellor ka conversion sabse kam hai?", "Counsellor-wise revenue", "Compare counsellors with last month"]),
+            detail: EMPLOYEE_DETAIL("counselling", ["Iske counselled patients mein se kitne convert hue?"]),
+          }),
+          sub("/clinic/patients", "Patients", "Every patient, with status, package and dues.", {
+            assistant: ai("Every patient: status, package, payments and dues, filtered by visit or added date.",
+              ["patients.list", "patients.statusCounts", "patients.pendingDues"], ["newPatients", "converted", "pendingDues", "fullyPaid"],
+              ["Is mahine kitne naye patients aaye?", "Patients with dues over ₹50,000", "Kitne patients surgery ke liye wait kar rahe hain?", "Status-wise patient count"]),
+            detail: {
+              record: "patient", title: "Patient file",
+              assistant: ai("One patient's file: details, counselling, payments, surgery and timeline. Medical details and documents are not available to the assistant.",
+                ["patients.details", "sales.patientRevenue"], ["pendingDues", "fullyPaid"],
+                ["Is patient ne kitna pay kiya hai?", "Kitna paisa baaki hai?", "Summarise this patient's journey", "Who brought this patient and who counselled them?"]),
+            },
+          }),
+          sub("/clinic/follow-ups", "Follow-ups", "Patients due for a follow-up.", {
+            part: "07",
+            assistant: ai("Patients due for a follow-up visit or call.",
+              ["patients.list", "patients.statusCounts"], ["notVisited"],
+              ["Aaj kis kis ka follow-up hai?", "Overdue follow-ups", "Kitne patients follow-up mein miss hue?", "Follow-ups by branch"]),
+          }),
+          sub("/clinic/dues", "Dues", "Patients who still owe money.", {
+            part: "07",
+            assistant: ai("Patients who still owe money (dues since 1 Jan 2026), largest and oldest first.",
+              ["patients.pendingDues", "finance.receivables"], ["pendingDues"],
+              ["Top 10 patients jinka paisa pending hai", "Total dues kitne hain?", "Dues by branch", "Which dues have had no payment for 30+ days?"]),
+          }),
         ],
       },
       {
         id: "surgery", label: "Surgery", href: "/owner/surgery", icon: Syringe, description: "OT schedule, surgeries done and the surgical team.",
+        assistant: ai("Surgery Department overview: surgeries done, grafts, upcoming OT, patients waiting for a date and PRP sessions.",
+          ["surgery.kpis", "surgery.byGroup", "surgery.upcoming", "surgery.prpSessions"], ["surgeries", "waitingSurgery"],
+          ["Is mahine kitni surgery hui?", "Kal ke OT mein kaun kaun hai?", "How many patients are waiting for a surgery date?", "Surgeries by doctor this month", "PRP sessions this month"]),
         children: [
           sub("/surgery", "Overview", "Surgery department at a glance.", { exact: true }),
-          sub("/surgery/schedule", "OT schedule", "Upcoming surgeries by date.", { part: "08" }),
-          sub("/surgery/waiting", "Waiting for date", "Booked patients without a surgery date.", { part: "08" }),
-          sub("/surgery/done", "Surgeries done", "Surgeries done in the period.", { part: "08" }),
-          sub("/surgery/team", "Surgical team", "Doctors and technicians.", { part: "08" }),
-          sub("/surgery/aftercare", "Aftercare", "Post-surgery follow-ups.", { part: "08" }),
-          sub("/surgery/quality", "Photo quality", "AI photo review of closed cases.", { part: "08" }),
+          sub("/surgery/schedule", "OT schedule", "Upcoming surgeries by date.", {
+            part: "08",
+            assistant: ai("Upcoming surgeries by date and branch.",
+              ["surgery.upcoming"], ["surgeries"],
+              ["Is hafte kitni surgery scheduled hain?", "Tomorrow's OT list", "Which days are fully booked?", "Upcoming surgeries in Delhi"]),
+          }),
+          sub("/surgery/waiting", "Waiting for date", "Booked patients without a surgery date.", {
+            part: "08",
+            assistant: ai("Patients who booked surgery but have no date yet (since 1 Jan 2026).",
+              ["patients.statusCounts", "patients.list"], ["waitingSurgery"],
+              ["Kitne patients date ka wait kar rahe hain?", "Who has been waiting the longest?", "Waiting patients by branch", "Kitno ne poora paisa de diya hai?"]),
+          }),
+          sub("/surgery/done", "Surgeries done", "Surgeries done in the period.", {
+            part: "08",
+            assistant: ai("Surgeries done in the period: technique, grafts, doctor and branch.",
+              ["surgery.list", "surgery.kpis", "surgery.byGroup"], ["surgeries"],
+              ["Is mahine kitni surgery hui?", "Average grafts per surgery", "Technique-wise surgeries", "Branch-wise surgeries vs last month"]),
+          }),
+          sub("/surgery/team", "Surgical team", "Doctors and technicians.", {
+            part: "08",
+            assistant: ai("Doctors and technicians with the surgeries they did.",
+              ["surgery.byGroup", "team.performance"], ["surgeries"],
+              ["Kis doctor ne sabse zyada surgery ki?", "Technician-wise surgeries", "Doctor-wise grafts this month", "Who is free this week?"]),
+            detail: EMPLOYEE_DETAIL("surgery", ["Inhone is mahine kitni surgery ki?"]),
+          }),
+          sub("/surgery/aftercare", "Aftercare", "Post-surgery follow-ups.", {
+            part: "08",
+            assistant: ai("Post-surgery aftercare: PRP sessions and follow-ups after surgery.",
+              ["surgery.prpSessions", "patients.list"], ["surgeries"],
+              ["Kitne PRP sessions pending hain?", "Patients who missed their aftercare", "PRP sessions this month by branch", "Paid vs free PRP sessions"]),
+          }),
+          sub("/surgery/quality", "Photo quality", "AI photo review of closed cases.", {
+            part: "08",
+            assistant: ai("AI photo review of closed cases (surgery from 1 Dec 2026): ratings by doctor and branch.",
+              ["surgery.list"], ["surgeries"],
+              ["Average rating this month", "Kis doctor ki rating sabse acchi hai?", "Low-rated cases", "Ratings by branch"]),
+          }),
         ],
       },
       {
         id: "marketing", label: "Marketing", href: "/owner/marketing", icon: Megaphone, description: "Campaigns, leads, ad spend and enquiries.",
+        assistant: ai("Marketing overview: ad spend, leads, cost per lead, patients and revenue from campaigns (ROAS), Meta vs Google.",
+          ["marketing.kpis", "marketing.campaigns", "marketing.byGroup"], ["revenue", "appointments"],
+          ["Is mahine ad spend kitna hua?", "ROAS kitna hai is period ka?", "Meta vs Google this month", "Best campaign by revenue", "Cost per lead this week"]),
         children: [
           sub("/marketing", "Overview", "Marketing at a glance.", { exact: true }),
-          sub("/marketing/campaigns", "Campaigns", "Every campaign and its return.", { part: "09" }),
-          sub("/marketing/leads", "Leads", "Leads from ads and the website.", { part: "09" }),
-          sub("/marketing/spend", "Ad spend", "Money spent on ads.", { part: "09" }),
-          sub("/marketing/uploads", "Uploads", "Ad spend and lead uploads.", { part: "09" }),
-          sub("/marketing/platforms", "Meta vs Google", "Platforms compared.", { part: "09" }),
-          sub("/marketing/enquiries", "Website enquiries", "Enquiries from the website.", { part: "09" }),
+          sub("/marketing/campaigns", "Campaigns", "Every campaign and its return.", {
+            part: "09",
+            assistant: ai("Every campaign: spend, leads, patients, revenue and ROAS.",
+              ["marketing.campaigns", "marketing.kpis"], ["revenue"],
+              ["Top 5 campaigns by ROAS", "Kaunse campaign mein paisa waste ho raha hai?", "Campaigns with spend but no patients", "Campaign-wise leads this month"]),
+            detail: {
+              record: "campaign", title: "Campaign",
+              assistant: ai("One campaign's 360: spend, leads, patients, revenue and ROAS over time.",
+                ["marketing.kpis", "marketing.campaignLeads", "marketing.byGroup"], ["revenue"],
+                ["Is campaign ka ROAS kya hai?", "Is campaign se kitne patients aaye?", "Leads of this campaign that converted", "Should I keep running this campaign?"]),
+            },
+          }),
+          sub("/marketing/leads", "Leads", "Leads from ads and the website.", {
+            part: "09",
+            assistant: ai("Leads from ads and the website, and what happened to each.",
+              ["marketing.campaignLeads", "marketing.crmLeads"], ["appointments", "converted"],
+              ["Aaj kitni leads aayi?", "Leads that became patients this month", "Kitni leads pe abhi tak call nahi hua?", "Leads by platform"]),
+            detail: {
+              record: "lead", title: "Lead",
+              assistant: ai("One lead: source, campaign and what happened to it.",
+                ["marketing.campaignLeads"], ["appointments"],
+                ["Yeh lead kahan se aayi?", "Did this lead become a patient?", "Is lead ka status kya hai?"]),
+            },
+          }),
+          sub("/marketing/spend", "Ad spend", "Money spent on ads.", {
+            part: "09",
+            assistant: ai("Money spent on ads by day, platform and campaign.",
+              ["marketing.kpis", "marketing.byGroup"], [],
+              ["Is mahine kitna kharch hua ads pe?", "Daily spend last 7 days", "Spend by platform", "Spend vs last month"]),
+          }),
+          sub("/marketing/uploads", "Uploads", "Ad spend and lead uploads.", {
+            part: "09",
+            assistant: ai("Ad spend and lead files uploaded, and when.",
+              ["marketing.kpis"], [],
+              ["Last upload kab hua tha?", "Which days are missing spend data?", "Uploads this month"]),
+          }),
+          sub("/marketing/platforms", "Meta vs Google", "Platforms compared.", {
+            part: "09",
+            assistant: ai("Meta and Google side by side: spend, leads, patients, revenue and ROAS.",
+              ["marketing.byGroup", "marketing.kpis"], ["revenue"],
+              ["Meta ya Google, kaunsa better hai?", "Cost per lead on each platform", "ROAS by platform this month", "Platform trend vs last month"]),
+          }),
+          sub("/marketing/enquiries", "Website enquiries", "Enquiries from the website.", {
+            part: "09",
+            assistant: ai("Enquiries from the website and what happened to them.",
+              ["marketing.crmLeads"], ["appointments"],
+              ["Is hafte website se kitni enquiries aayi?", "Enquiries that became appointments", "Enquiries by page or source", "Unanswered enquiries"]),
+          }),
         ],
       },
       {
         id: "finance", label: "Finance", href: "/owner/finance", icon: Wallet, description: "Revenue, books, accounts, dues and expenses.",
+        assistant: ai("Finance overview: money earned, cash collected, profit from the books, cash and bank, receivables, payables and expenses.",
+          ["finance.kpis", "finance.pnl", "finance.cashBank", "finance.trend", "finance.attention"], ["revenue", "cashCollected", "profit", "expensesBooks"],
+          ["Is mahine profit kitna hai?", "Cash aur bank mein abhi kitna hai?", "Biggest expenses this month", "Kitna paisa lena baaki hai?", "Payables due this week"]),
         children: [
           sub("/finance", "Overview", "Finance at a glance.", { exact: true }),
-          sub("/finance/revenue", "Revenue", "Money earned, by branch, agent, category and method."),
-          sub("/finance/transactions", "Transactions", "Every finance entry.", { part: "10" }),
-          sub("/finance/close-book", "Close book", "Profit and loss from the books.", { part: "10" }),
-          sub("/finance/accounts", "Accounts", "Account balances and ledgers.", { part: "10" }),
-          sub("/finance/receivables", "Receivables", "Money owed to the business.", { part: "10" }),
-          sub("/finance/payables", "Payables", "Money the business owes.", { part: "10" }),
-          sub("/finance/expenses", "Expenses", "Expenses by head and branch.", { part: "10" }),
-          sub("/finance/loans", "Loans & advances", "Loans taken and advances given.", { part: "10" }),
-          sub("/finance/suspense", "Suspense", "Entries waiting to be sorted.", { part: "10" }),
-          sub("/finance/vendors", "Vendors", "Vendors and what is owed to them.", { part: "10" }),
-          sub("/finance/books", "Ryan vs La Dolce", "The two books side by side.", { part: "10" }),
-          sub("/finance/audit", "Audit", "Who changed what in the books.", { part: "10" }),
+          sub("/finance/revenue", "Revenue", "Money earned, by branch, agent, category and method.", {
+            assistant: ai("Revenue: money earned in the period, split by branch, agent, counsellor, category, procedure and payment method, with every payment listed.",
+              ["sales.kpis", "sales.byGroup", "sales.topDays", "sales.agentLeaderboard"], ["revenue", "cashCollected", "throughFinance", "directClinic", "unattributed"],
+              ["Yeh total kitna hai?", "Best day this month", "Category-wise revenue", "Kitna paisa Bajaj/Fibe se aaya?", "Payment method split"]),
+          }),
+          sub("/finance/transactions", "Transactions", "Every finance entry.", {
+            part: "10",
+            assistant: ai("Every finance entry in the books: payments in, expenses, transfers, with who entered it.",
+              ["finance.expenseList", "sales.byGroup"], ["moneyIn", "moneyOut"],
+              ["Aaj kitni entries hui?", "Biggest transactions this week", "Entries with no account", "Kis ne sabse zyada entries ki?"]),
+            detail: {
+              record: "transaction", title: "Entry",
+              assistant: ai("One finance entry: amount, account, method, patient or vendor, and its history.",
+                ["finance.expenseList"], ["moneyIn", "moneyOut"],
+                ["Yeh entry kis ne ki?", "Is this entry settled?", "Related entries for the same patient"]),
+            },
+          }),
+          sub("/finance/close-book", "Close book", "Profit and loss from the books.", {
+            part: "10",
+            assistant: ai("Close book: profit and loss from the books for the period (income, expenses by head, profit and margin).",
+              ["finance.pnl", "finance.kpis", "finance.expenses"], ["income", "expensesBooks", "profit", "margin"],
+              ["Is mahine ka P&L batao", "Margin kitna hai?", "Which expense head grew most?", "Profit vs last month"]),
+          }),
+          sub("/finance/accounts", "Accounts", "Account balances and ledgers.", {
+            part: "10",
+            assistant: ai("Account balances (cash, banks, Bajaj/Fibe) and their movement.",
+              ["finance.cashBank", "finance.trend"], ["moneyIn", "moneyOut"],
+              ["Har account mein kitna balance hai?", "Cash in hand right now", "Which account moved most this week?", "Bajaj/Fibe balance"]),
+            detail: {
+              record: "account", title: "Ledger",
+              assistant: ai("One account's ledger: opening balance, every entry in and out, closing balance.",
+                ["finance.cashBank", "finance.expenseList"], ["moneyIn", "moneyOut"],
+                ["Is account mein kya aaya gaya?", "Biggest entries this month", "Why did the balance drop?"]),
+            },
+          }),
+          sub("/finance/receivables", "Receivables", "Money owed to the business.", {
+            part: "10",
+            assistant: ai("Receivables: money owed to the business, by purpose and age.",
+              ["finance.receivables", "patients.pendingDues"], ["pendingDues"],
+              ["Kitna paisa lena baaki hai?", "Oldest receivables", "Receivables by purpose", "Who owes the most?"]),
+            detail: {
+              record: "receivable", title: "Receivable",
+              assistant: ai("One receivable: amount, received so far, what is left and its history.",
+                ["finance.receivables"], ["pendingDues"],
+                ["Kitna aaya, kitna baaki?", "When was the last payment?", "Summarise this receivable"]),
+            },
+          }),
+          sub("/finance/payables", "Payables", "Money the business owes.", {
+            part: "10",
+            assistant: ai("Payables: money the business owes (salary, incentives, vendors, commissions), with due dates.",
+              ["finance.payables", "team.payroll"], [],
+              ["Sabse purana overdue kaunsa hai?", "Payables due this week", "Kitni salary pending hai?", "Payables by group"]),
+            detail: {
+              record: "payable", title: "Payable",
+              assistant: ai("One payable: amount, paid so far, advances settled against it, and its history.",
+                ["finance.payables"], [],
+                ["Kitna pay hua, kitna baaki?", "Is it overdue?", "Summarise this payable"]),
+            },
+          }),
+          sub("/finance/expenses", "Expenses", "Expenses by head and branch.", {
+            part: "10",
+            assistant: ai("Expenses by head, sub-type, branch and method, with every entry.",
+              ["finance.expenses", "finance.expenseList"], ["expensesBooks", "expenses"],
+              ["Is mahine sabse bada kharcha kya tha?", "Expenses by head", "Kharcha last month se zyada kyun hai?", "Branch-wise expenses"]),
+          }),
+          sub("/finance/loans", "Loans & advances", "Loans taken and advances given.", {
+            part: "10",
+            assistant: ai("Loans taken and advances given (staff and vendors), and what is still open.",
+              ["finance.advancesLoans"], [],
+              ["Kitne loans chal rahe hain?", "Open staff advances", "Who has the biggest advance?", "EMI due this month"]),
+          }),
+          sub("/finance/suspense", "Suspense", "Entries waiting to be sorted.", {
+            part: "10",
+            assistant: ai("Suspense: entries waiting to be matched to a patient, vendor or head.",
+              ["finance.attention"], [],
+              ["Suspense mein kitna paisa pada hai?", "Oldest suspense entries", "Who needs to clear them?"]),
+          }),
+          sub("/finance/vendors", "Vendors", "Vendors and what is owed to them.", {
+            part: "10",
+            assistant: ai("Vendors: purchases, payments and what is still owed to each.",
+              ["finance.payables", "finance.expenses"], [],
+              ["Kis vendor ka sabse zyada dena hai?", "Payments to vendors this month", "Top vendors by spend"]),
+            detail: {
+              record: "vendor", title: "Vendor",
+              assistant: ai("One vendor: purchases, payments, what is owed and history.",
+                ["finance.payables", "finance.expenseList"], [],
+                ["Is vendor ka kitna dena hai?", "Last payment to this vendor", "Spend with this vendor this year"]),
+            },
+          }),
+          sub("/finance/books", "Ryan vs La Dolce", "The two books side by side.", {
+            part: "10",
+            assistant: ai("Ryan Medihub and La Dolce books side by side: income, expenses, profit; inter-company dues.",
+              ["finance.booksCompare", "finance.pnl"], ["income", "profit"],
+              ["Dono books ka profit compare karo", "La Dolce ka is mahine revenue", "Inter-company due kitna hai?"]),
+          }),
+          sub("/finance/audit", "Audit", "Who changed what in the books.", {
+            part: "10",
+            assistant: ai("Audit: who created, changed or deleted finance entries, and when.",
+              ["finance.attention"], [],
+              ["Aaj kis ne kya change kiya?", "Deleted entries this week", "Back-dated entries this month"]),
+          }),
         ],
       },
       {
         id: "collab", label: "Collab", href: "/owner/collab", icon: Handshake, ryanOnly: true, description: "Collab clinics, their cases and settlements.",
+        assistant: ai("Collab overview: partner clinics in other cities, their cases, money and settlements.",
+          ["collab.kpis", "collab.byClinic", "collab.cases", "collab.settlements"], [],
+          ["Sabse zyada cases kis clinic se aaye?", "Collab revenue this month", "Kitna settlement baaki hai?", "Open cases by clinic"]),
         children: [
           sub("/collab", "Overview", "Collab clinics at a glance.", { exact: true }),
-          sub("/collab/clinics", "Clinics", "Every collab city.", { part: "11" }),
-          sub("/collab/cases", "Cases", "Cases from collab clinics.", { part: "11" }),
-          sub("/collab/settlements", "Settlements", "What is settled with each clinic.", { part: "11" }),
+          sub("/collab/clinics", "Clinics", "Every collab city.", {
+            part: "11",
+            assistant: ai("Every collab city: cases, money and what is settled.",
+              ["collab.byClinic"], [],
+              ["Best collab clinic this month", "Kis clinic ka settlement pending hai?", "Clinic-wise cases"]),
+            detail: {
+              record: "collabClinic", title: "Clinic",
+              assistant: ai("One collab clinic: its cases, money and settlements.",
+                ["collab.kpis", "collab.cases", "collab.settlements"], [],
+                ["Is clinic se kitne cases aaye?", "Is clinic ka kitna settle hona baaki hai?", "Open cases of this clinic"]),
+            },
+          }),
+          sub("/collab/cases", "Cases", "Cases from collab clinics.", {
+            part: "11",
+            assistant: ai("Cases from collab clinics with status and amounts.",
+              ["collab.cases"], [],
+              ["Kitne cases open hain?", "Cases this month by clinic", "Oldest open cases"]),
+          }),
+          sub("/collab/settlements", "Settlements", "What is settled with each clinic.", {
+            part: "11",
+            assistant: ai("Settlements with collab clinics: amounts and dates.",
+              ["collab.settlements"], [],
+              ["Is mahine kitna settle hua?", "Last settlement per clinic", "Pending settlements"]),
+          }),
         ],
       },
       {
         id: "people", label: "HR & People", href: "/owner/people", icon: IdCard, description: "Staff, hiring, onboarding and payroll.",
+        assistant: ai("HR & People overview: candidates, selections, onboarding, joiners and exits, and staff now.",
+          ["hr.kpis", "hr.byGroup", "hr.onboarding", "team.headcount"], ["joined"],
+          ["Is mahine kitne log join hue?", "Kitne candidates select hue?", "Onboardings stuck on documents", "Staff count by department"]),
         children: [
           sub("/people", "Overview", "Hiring, onboarding and joiners.", { exact: true }),
-          sub("/people/staff", "Staff directory", "Every staff member and their numbers."),
-          sub("/people/hiring", "Hiring", "Candidates and selections.", { part: "11" }),
-          sub("/people/onboarding", "Onboarding", "Onboardings and pending documents.", { part: "11" }),
-          sub("/people/joiners", "Joiners & exits", "Who joined and who left.", { part: "11" }),
-          sub("/people/payroll", "Payroll", "Salary raised and paid.", { part: "11" }),
+          sub("/people/staff", "Staff directory", "Every staff member and their numbers.", {
+            assistant: ai("Every staff member with role, branch, joining date and their numbers.",
+              ["team.list", "team.headcount", "team.performance"], ["joined"],
+              ["Total active staff kitne hain?", "Staff by branch", "Who joined this month?", "Kaun sabse purana employee hai?"]),
+            detail: EMPLOYEE_DETAIL("overview"),
+          }),
+          sub("/people/hiring", "Hiring", "Candidates and selections.", {
+            part: "11",
+            assistant: ai("Hiring: candidates by position and status.",
+              ["hr.candidates", "hr.byGroup"], [],
+              ["Is mahine kitne candidates aaye?", "Selected but not joined", "Candidates by position"]),
+            detail: {
+              record: "candidate", title: "Candidate",
+              assistant: ai("One candidate: position, interview status and onboarding.",
+                ["hr.candidates"], [],
+                ["Is candidate ka status kya hai?", "When did they interview?", "Documents pending?"]),
+            },
+          }),
+          sub("/people/onboarding", "Onboarding", "Onboardings and pending documents.", {
+            part: "11",
+            assistant: ai("Onboardings: documents pending, under review and done.",
+              ["hr.onboarding"], [],
+              ["Kitne onboardings documents pe ruke hain?", "Oldest pending onboarding", "Onboardings done this month"]),
+          }),
+          sub("/people/joiners", "Joiners & exits", "Who joined and who left.", {
+            part: "11",
+            assistant: ai("Joiners and exits in the period.",
+              ["hr.joiners", "hr.kpis"], ["joined"],
+              ["Is mahine kitne join hue aur kitne gaye?", "Joiners by branch", "Exits this quarter"]),
+          }),
+          sub("/people/payroll", "Payroll", "Salary raised and paid.", {
+            part: "11",
+            assistant: ai("Payroll: salary and incentives raised and paid per month.",
+              ["team.payroll", "team.incentives"], [],
+              ["Is mahine ki salary kitni pending hai?", "Total salary bill", "Kis ki salary abhi tak nahi gayi?"]),
+          }),
         ],
       },
       {
         id: "inventory", label: "Inventory", href: "/owner/inventory", icon: Boxes, description: "Stock, expiry and medicine sales.",
+        assistant: ai("Inventory overview: stock value, low and out-of-stock items, expiry and medicine sales.",
+          ["inventory.kpis", "inventory.list", "inventory.medicineSales"], [],
+          ["Kya expire hone wala hai?", "Out of stock items", "Medicine sales this month", "Stock value by location"]),
         children: [
           sub("/inventory", "Overview", "Inventory at a glance.", { exact: true }),
-          sub("/inventory/stock", "Stock", "Every item in stock.", { part: "11" }),
-          sub("/inventory/expiry", "Expiry", "Items close to expiry.", { part: "11" }),
-          sub("/inventory/sales", "Medicine sales", "Medicines sold to patients.", { part: "11" }),
+          sub("/inventory/stock", "Stock", "Every item in stock.", {
+            part: "11",
+            assistant: ai("Every item in stock with quantity, value and location.",
+              ["inventory.list", "inventory.kpis"], [],
+              ["Kaunse items kam hain?", "Highest value items", "Stock by location"]),
+            detail: {
+              record: "stock", title: "Stock item",
+              assistant: ai("One stock item: quantity, batches, expiry and movement.",
+                ["inventory.list"], [],
+                ["Iska kitna stock bacha hai?", "When does it expire?", "How fast is it used?"]),
+            },
+          }),
+          sub("/inventory/expiry", "Expiry", "Items close to expiry.", {
+            part: "11",
+            assistant: ai("Items close to expiry or expired.",
+              ["inventory.list"], [],
+              ["30 din mein kya expire hoga?", "Already expired items", "Value at risk from expiry"]),
+          }),
+          sub("/inventory/sales", "Medicine sales", "Medicines sold to patients.", {
+            part: "11",
+            assistant: ai("Medicines sold to patients by item and branch.",
+              ["inventory.medicineSales"], ["revenue"],
+              ["Is mahine sabse zyada kya bika?", "Medicine sales by branch", "Medicine revenue vs last month"]),
+          }),
         ],
       },
     ],
@@ -122,10 +499,25 @@ export const NAV = [
   {
     title: "Tools",
     items: [
-      { id: "alerts", label: "Alerts", href: "/owner/alerts", icon: Bell, part: "03", description: "Everything that needs attention." },
-      { id: "assistant", label: "AI Assistant", href: "/owner/assistant", icon: Sparkles, description: "Ask about the business in plain words." },
-      { id: "downloads", label: "Downloads", href: "/owner/downloads", icon: FileDown, description: "Excel files of every list." },
-      { id: "settings", label: "Settings", href: "/owner/settings", icon: Settings, part: "04", description: "Targets and alert rules." },
+      {
+        id: "alerts", label: "Alerts", href: "/owner/alerts", icon: Bell, part: "03", description: "Everything that needs attention.",
+        assistant: ai("Alerts: everything that needs attention across departments.",
+          ["finance.attention", "patients.pendingDues"], [],
+          ["Aaj kya dekhna zaroori hai?", "Most urgent issues", "Which department has the most problems?"]),
+      },
+      {
+        id: "assistant", label: "AI Assistant", href: "/owner/assistant", icon: Sparkles, description: "Ask about the business in plain words.",
+        assistant: ai("The full AI assistant page.", [], [], ["What can you answer?", "Aaj ki sales kitni hai?", "Last 7 days agent-wise sales"]),
+      },
+      {
+        id: "downloads", label: "Downloads", href: "/owner/downloads", icon: FileDown, description: "Excel files of every list.",
+        assistant: ai("Downloads: Excel files of every list in the panel.", [], [],
+          ["Is mahine ki saari sales ki Excel do", "Which downloads are available?", "Patient list with dues as Excel"]),
+      },
+      {
+        id: "settings", label: "Settings", href: "/owner/settings", icon: Settings, part: "04", description: "Targets and alert rules.",
+        assistant: ai("Settings: targets and alert rules.", [], [], ["What targets can I set?", "How do alerts work?", "Targets kaise set karun?"]),
+      },
     ],
   },
 ];
@@ -137,7 +529,13 @@ export const navSections = () => NAV.map((s) => ({ ...s, items: visible(s.items)
 
 const within = (pathname, href) => pathname === href || pathname.startsWith(href + "/");
 
-// { dept, page } owning pathname: the deepest match. page is the sub-page (or the item itself).
+// Every entry (items and their children), hidden ones included.
+export const allNavEntries = () => NAV.flatMap((s) => s.items.flatMap((i) => [i, ...(i.children || [])]));
+
+/*
+ * { dept, page, detail } owning pathname: the deepest match. page is the sub-page (or the item itself);
+ * detail is page.detail when the path is one segment below a page that has record pages.
+ */
 export function findNav(pathname = "") {
   let best = null;
   for (const s of NAV) {
@@ -147,5 +545,9 @@ export function findNav(pathname = "") {
       }
     }
   }
-  return best;
+  if (!best) return null;
+  const rest = pathname.slice(best.page.href.length).split("/").filter(Boolean);
+  // "Overview" children share the department's href; their assistant block is the department's.
+  const assistant = best.page.assistant || (best.page.href === best.dept.href ? best.dept.assistant : null);
+  return { ...best, assistant, detail: rest.length === 1 && best.page.detail ? best.page.detail : null, extra: rest };
 }

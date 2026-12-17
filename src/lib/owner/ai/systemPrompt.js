@@ -4,12 +4,14 @@ import { ENTITIES } from "@/lib/entities";
 import { DEFINITIONS, ROLE_GROUPS, STATUS_LABELS } from "@/lib/owner/definitions";
 import { addDays, resolvePreset } from "@/lib/owner/periods";
 import { toISTDateKey } from "@/lib/dates";
+import { contextBlock } from "@/lib/owner/ai/pageContext";
 
 const utcStart = (day) => new Date(`${day}T00:00:00+05:30`).toISOString();
 const utcEnd = (day) => new Date(new Date(`${addDays(day, 1)}T00:00:00+05:30`).getTime() - 1).toISOString();
 const span = (label, { from, to }) => `- ${label}: ${from} to ${to} (query_data bounds ${utcStart(from)} … ${utcEnd(to)})`;
 
-export function buildSystemPrompt({ channel = "web", entity = "ALL", now = new Date() } = {}) {
+// pageContext: parsePageContext() output (the page assistant), mode "explain" for the guided tour.
+export function buildSystemPrompt({ channel = "web", entity = "ALL", now = new Date(), pageContext = null, mode = "ask" } = {}) {
   const today = toISTDateKey(now);
   const time = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
   const weekday = now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" });
@@ -54,5 +56,5 @@ ${glossary}
 - Lead with the direct answer, then a short breakdown.
 - Money as ₹ with Indian grouping (₹12,34,567); dates like "Tue, 16 Dec".
 - ${style}
-- End with one short line giving the period and books, e.g. "_1–16 Dec · ${books.split(" (")[0]} books_".`;
+- End with one short line giving the period and books, e.g. "_1–16 Dec · ${books.split(" (")[0]} books_".${pageContext ? `\n\n${contextBlock(pageContext, mode)}` : ""}`;
 }

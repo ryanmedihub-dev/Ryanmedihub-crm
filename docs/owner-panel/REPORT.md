@@ -596,3 +596,41 @@ Also: "books ladolce" then a question (La Dolce figures); "naya" starts fresh; e
 6. `/owner/sales/agents/<id>` opens on the Sales tab with "← Agents"; `/owner/people/staff/<id>` on Overview.
 7. Old bookmarks: `/owner/team/<id>`, `/owner/patients`, `/owner/hr`, `/owner/sales?groupBy=agent`.
 8. `/admin/dashboard` and `/reception/dashboard` look exactly as before (only the owner layout imports `owner.css`).
+
+## v2 — Part 02 — Page assistant (17 Dec 2026)
+
+**What it does.** On any owner page, "Ask AI" in the top bar (or `Ctrl/⌘ + J`) opens a 420px drawer (full screen on a phone). It knows the department and page, the filters in the address, the books, the open record (patient or staff file) and the KPI values on screen. Empty state: "Explain this page", the open record's chips, then the page's suggestions. Same message renderer as `/owner/assistant` (tables, file chips, "How I got this", 👍/👎). The context line ("Sales › Agents › Ashu (732) · 1 Dec – 17 Dec · Combined") can be switched to "the whole business" and back.
+
+**Files.**
+- `src/lib/owner/nav.js`: an `assistant` block (summary, preferred tools, definition keys, 3–6 Hinglish/English suggestions) on **every** page, and a `detail` block (record type, title, its own assistant block) on the 14 lists that have record pages. `RECORD_TYPES` (the allowlist, with the tool that reads one by id: patient → `patients.details`, employee/team leader → `team.details`; the others get theirs in parts 05–11). `findNav` now also returns `assistant`, `detail` and the extra path segments.
+- `src/lib/owner/ai/pageContext.js`: `parsePageContext` (route must be an owner page in `nav.js`, or one segment under a page with records; record type in the allowlist, id `[\w.@:-]{1,64}`, label ≤ 80; filters through `parseOwnerFilters`; ≤ 12 visible values; unknown fields rejected), `contextBlock` (the "Where the owner is" prompt block + the explain-mode block), `logPageContext`.
+- `systemPrompt.js` / `engine.js` / `ask.js`: `pageContext` and `mode` passed through. No second engine; same tools, budget, rounds and limits.
+- `POST /api/owner/assistant/ask`: accepts `pageContext` and `mode` (`ask` | `explain`), rejects any other field. `maxDuration` unchanged (120).
+- `OwnerAiLog.pageContext`: `{ route, pattern, recordType, recordId, mode }`. The values on screen are never logged.
+- `components/owner/AssistantDock.jsx` (drawer), `AssistantMessage.jsx` (moved out of the Assistant page, shared), `OwnerNav.jsx`: `useRegisterRecord`, `useRegisterVisible` (every `KpiCard` registers its label + shown value + change), `usePageContext`, `useOpenAssistant`. `useOwnerCrumb` from part 01 is replaced by `useRegisterRecord` (one call gives the breadcrumb and the assistant's record).
+- `AppSidebar`: one more opt-in prop, `actions` (header controls before the theme picker). Other panels don't pass it.
+- `/owner/assistant?c=<id>` opens that chat ("Open in full Assistant" from the drawer).
+
+**Threads.** One per page path (the record id is in the path), the last 10 kept in localStorage (`owner:dock-threads`); a deleted chat is dropped. They are normal web chats, so they also appear in the full Assistant's list.
+
+**Off state.** With `OWNER_AI_ENABLED` not `true`, the drawer says the assistant is off and what the developer sets. No error.
+
+**Explain mode.** Same tools, plus an instruction: what the page shows, each figure (from `DEFINITIONS`), filters and drill-downs, 3 things to check; ≤ ~250 words; Hinglish by default; tools only if a number is needed.
+
+**Not done.** `alerts.list` as a tool (after part 03). The record tools for campaigns, leads, entries, payables, receivables, vendors, clinics, stock and candidates come with parts 06–11; until then the prompt tells the model no tool reads that record by id and to use the list tools or `query_data`. No per-page "Ask AI" header button yet (the top bar button and shortcut work everywhere); it comes with the v2 `PageHeader` in part 05.
+
+**Tests.** `pageContext.test.mjs` (7): unknown routes rejected, list + record pages accepted, filters normalised (defaults, swapped dates, unknown branch → All), record allowlist / id / label, unknown fields, 12-value cap, log keeps no values, every nav assistant block names real metrics and definitions with 3–6 suggestions. `systemPrompt.test.mjs` (3): no block without context; block content (page, filters, `team_details (id: …)`, visible value, "yeh / is page" rule, explain block only in explain mode); the longest page (explain mode, 80-char record label, 12 maximal visible values) stays under 12,000 characters (v1 prompt: ~6,600).
+
+**Eval.** `scripts/owner/ai-eval.mjs` has 10 page-context questions (26–35): agent file "iske kitne patients convert hue", payables "sabse purana overdue", patient dues, Revenue last 7 days "yeh total" (number check), Surgery Delhi this month (number), Finance last month profit (number), Marketing ROAS, Inventory expiry, Collab top clinic, and "Explain this page" on Sales (≤ 320 words). **Not run**: it calls OpenAI with the real key. To run only the new ones: `OWNER_AI_EVAL=1 node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/ai-eval.mjs only=26,27,28,29,30,31,32,33,34,35`.
+
+**Checks:** `eslint src scripts` 0 errors (7 old warnings); `check:entity` passes (473 files); build ok; tests 147/149 (the same 2 old HR failures; +10 new).
+
+**Manual test**
+1. `/owner/dashboard`, press `Ctrl J`: drawer with "Home · 1 Dec – 17 Dec · Combined", Explain button and 5 suggestions.
+2. "Explain this page": a short Hinglish tour of the tiles.
+3. `/owner/finance/revenue`, period Last 7 days, ask "yeh total kitna hai?": the last 7 days' money earned (same as the tile).
+4. Open a staff file from `/owner/people/staff`: breadcrumb and drawer show the name; chips "Summarise this person's month"…; ask "iske kitne patients convert hue?".
+5. Close and reopen on the same page: the thread is still there; "Open in full Assistant" continues it on `/owner/assistant`.
+6. "Ask about the whole business instead": the context line says so; questions no longer use the page filters.
+7. With `OWNER_AI_ENABLED=false`: the drawer shows the off message.
+8. Assistant → Activity: the new questions are logged (the page is stored in the log row, no screen values).

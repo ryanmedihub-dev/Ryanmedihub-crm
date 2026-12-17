@@ -16,11 +16,12 @@ export function answerText(res) {
 
 /*
  * question, history: [{ role: "user" | "assistant", content }], channel: "web" | "whatsapp",
+ * pageContext: parsePageContext() output or null, mode: "ask" | "explain",
  * ctx: { entity, actor }. deps (tests): fetch, usedToday() → tokens used today, saveFile(doc) → id,
  * now() → Date, apiKey, model, limit, freeform, totalMs (overall budget; WhatsApp sends files after it).
  * → { answer, files, trace, usage: { input, output }, model, rounds, limited? }
  */
-export async function runAssistant({ question, history = [], channel = "web", ctx, deps = {} }) {
+export async function runAssistant({ question, history = [], channel = "web", ctx, pageContext = null, mode = "ask", deps = {} }) {
   const {
     fetch: post = globalThis.fetch, usedToday, saveFile, now = () => new Date(),
     apiKey = process.env.OPENAI_API_KEY, model = aiModel(), limit = dailyTokenLimit(), freeform = freeformEnabled(), totalMs = TOTAL_TIMEOUT_MS,
@@ -31,7 +32,7 @@ export async function runAssistant({ question, history = [], channel = "web", ct
   if (usedToday && (await usedToday()) >= limit) return done(LIMIT_REACHED, { limited: true, rounds: 0 });
   if (!apiKey) throw new Error("OPENAI_API_KEY is not set on the server");
 
-  const instructions = buildSystemPrompt({ channel, entity: ctx.entity, now: now() });
+  const instructions = buildSystemPrompt({ channel, entity: ctx.entity, now: now(), pageContext, mode });
   const tools = buildTools({ freeform });
   const dispatch = makeDispatcher(ctx, { saveFile, trace, files, now, freeform });
   const input = [

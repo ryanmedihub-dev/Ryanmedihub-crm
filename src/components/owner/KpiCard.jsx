@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui";
 import { DEFINITIONS } from "@/lib/owner/definitions";
 import { changePercent, compactMoney, formatValue, wholeRupees } from "@/lib/owner/format";
 import InfoTip from "./InfoTip";
+import { useRegisterVisible } from "./OwnerNav";
 
 // One figure. previous: the same figure for the period before (omit to hide the change).
 // goodWhen "down" is for costs and dues: falling is green. small: a secondary figure (smaller number).
@@ -16,6 +17,7 @@ export default function KpiCard({ label, value, format = "count", previous, good
   const good = change > 0 === (goodWhen === "up");
   const compact = format === "money" ? compactMoney(value) : null;
   const Arrow = change > 0 ? ArrowUpRight : ArrowDownRight;
+  useRegisterVisible(name, loading || value == null ? null : `${formatValue(wholeRupees(value, format), format)}${change ? ` (${change > 0 ? "+" : ""}${change}% vs before)` : ""}`);
 
   return (
     <div className={`relative min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4 ${href ? "transition-[border-color,background-color] duration-150 hover:border-gray-300 hover:bg-gray-50/50" : ""}`}>

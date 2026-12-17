@@ -40,9 +40,10 @@ const sentence = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
  * Optional controlled mobile state via sidebarOpen / setSidebarOpen (pages that already pass them keep working).
  * expandable: items with children open and close on their own (remembered); the active one is always open.
  * detailLabel: the last breadcrumb on a record page (e.g. the patient's name) instead of "Details".
+ * actions: extra header controls, before the theme picker (owner panel: Ask AI).
  * Layout contract (globals.css): the element right after <aside.app-sidebar> is the content column.
  */
-export default function AppSidebar({ panel, homeHref, sections, roleLabel, search, sidebarOpen, setSidebarOpen, expandable, detailLabel }) {
+export default function AppSidebar({ panel, homeHref, sections, roleLabel, search, sidebarOpen, setSidebarOpen, expandable, detailLabel, actions }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
@@ -236,6 +237,7 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
           <Search className="w-[18px] h-[18px]" />
         </button>
 
+        {actions}
         <ThemePicker />
         <UserMenu name={userName} subline={subline} email={session?.user?.email} initials={initials} onLogout={logout} />
       </header>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { use, useState } from "react";
 import { ArrowLeft, FileText, Phone, Star } from "lucide-react";
-import { useOwnerCrumb } from "@/components/owner/OwnerNav";
+import { useRegisterRecord } from "@/components/owner/OwnerNav";
 import StatusBadge from "@/components/owner/StatusBadge";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
@@ -142,7 +142,7 @@ function Documents({ docs }) {
 export default function PatientFile({ params }) {
   const { id } = use(params);
   const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData(`/api/owner/patients/${id}`);
-  useOwnerCrumb(d?.patient?.name);
+  useRegisterRecord(d?.patient && { type: "patient", id, label: d.patient.name || "Unnamed patient" });
   const back = <Link href="/owner/clinic/patients" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900"><ArrowLeft className="h-4 w-4" aria-hidden />Patients</Link>;
 
   if (error) return <Page>{back}{error.status === 404 ? <EmptyState title="Patient not found" description="This patient doesn't exist or was deleted." /> : <ErrorState description={error.message} onRetry={refresh} />}</Page>;
