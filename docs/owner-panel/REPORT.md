@@ -525,3 +525,38 @@ All figures: live database, read-only, 1–17 Dec 2026 ("This month" on 17 Dec),
 **Questions**
 21. Close Book's `getPnl` treats `to` as the start of the last day, so payables / receivables raised on the last day are left out (all of them for a single day; also on the admin dashboard). Fix it there (use the end of the IST day)? It would change Close Book figures for every period; the owner panel would follow automatically.
 22. Dues and waiting are almost all 2026 records (see Fix 5). Is ₹6.37 Cr pending right, or are many patients' `pendingAmount` values stale (for example closed cases never settled)? If there's a rule to tell those apart, I'll apply it.
+
+## Part 11 — WhatsApp assistant channel (17 Dec 2026)
+
+**What it does.** The owner messages the clinic's WhatsApp Business number (text or voice note) and gets the same answers as `/owner/assistant`; Excel files come as WhatsApp documents. Only numbers in `OWNER_WHATSAPP_NUMBERS` (compared on the last 10 digits) are served; anyone else gets no reply.
+
+**Files.**
+- `src/app/api/whatsapp/webhook/route.js`: now reads every message of every entry / change (`routeMessages`), not just `[0]`; status events are ignored. Approval buttons go to the unchanged `handleApprovalButton`. Owner messages are answered in `after()` so Meta gets its `200` at once; `maxDuration = 120`.
+- `src/lib/owner/ai/whatsappAgent.js` (pure; everything outside comes in `deps`): routing, commands, chunking, `handleOwnerMessage`. `whatsappDeps.js` wires the real models, WhatsApp, OpenAI transcription and `ask()`.
+- `src/models/OwnerAiInbound.js`: one row per message (`waMessageId` unique). Create first; a duplicate key (Meta retry) is skipped silently; status `processing → done | failed`.
+- `src/lib/whatsapp.js`: `markReadTyping` (retries without `typing_indicator` if refused), `downloadMedia` (≤ 16 MB), `uploadMedia`, `sendDocument`, all on the existing `WA_API_VERSION`.
+- `src/lib/owner/ai/files.js`: the Excel build moved out of the files route (`buildAiFile`), so the panel download and WhatsApp make the same file, in the books it was made in.
+- `ask.js`: WhatsApp uses one rolling chat per number; its books come from that chat (`books ryan` sets them, default `ALL`); `resetChat`, `setBooks`, `booksOf`. `engine.js`: optional `totalMs` budget (WhatsApp 75 s, so a voice note before and file uploads after still fit in 120 s).
+
+**Flow.** Dedupe → read receipt + typing → assistant off? "Assistant abhi band hai." → rate limit `owner-wa:<last10>` 20 per 10 min (over: the spec's Hinglish reply; Upstash missing → fails open) → `help`/`madad`/`menu`, `new`/`reset`/`naya`, `books ryan|ladolce|all` → otherwise a question. Voice note: only if `OWNER_AI_VOICE=true` (else "Voice notes abhi band hain…"): download, transcribe (`OWNER_AI_TRANSCRIBE_MODEL`, default `gpt-4o-mini-transcribe`, no language set), reply `🎙️ "<transcript>"`, then answer it. Other types: "Abhi main sirf text aur voice note samajhta hoon." The answer is sent in ≤ 3,800-character pieces cut at line ends, in order, then each file (upload → document); files over 50,000 rows get the "panel ke Downloads se nikaliye" note. Errors: logged in `OwnerAiLog` (the engine's own log, or a `whatsapp` error row) and `OwnerAiInbound.error`; the owner gets only "Maaf kijiye, abhi jawab nahi nikal paya…".
+
+**No session.** Checked: no metric, dataset or export reads `ctx.session` (or anything from NextAuth); only `ownerRoute` does. Nothing needed fixing. WhatsApp's ctx is `{ entity: <the number's books>, actor: { name: "Owner (WhatsApp)", phone } }`.
+
+**Notes for you**
+- **Vercel plan:** the route asks for 120 s. That needs Pro (Hobby caps at 60 s). If the project is on Hobby, tell me: I'll set 60 and the engine budget to 40 s.
+- **Meta's 24-hour rule:** the owner writes first, so free-form replies are allowed for 24 h after each owner message. Messages the owner didn't start (e.g. an automatic morning summary) need an approved message template; not built, a possible next step.
+- **Data:** answers contain clinic business data and go to OpenAI (tool results) and WhatsApp; voice notes go to OpenAI for transcription. Medical data and documents are redacted by the engine (part 10).
+- **Env to set** (I didn't touch `.env`): `OWNER_WHATSAPP_NUMBERS` (with country code, comma-separated), `OWNER_AI_ENABLED=true`, optional `OWNER_AI_VOICE=true`, optional `OWNER_AI_TRANSCRIBE_MODEL`. The existing `WA_PHONE_ID`, `WA_ACCESS_TOKEN`, `WA_APP_SECRET`, `OPENAI_API_KEY` are reused.
+- The webhook subscription must include the `messages` field. It already does if approval buttons work; confirm in the Meta app dashboard.
+
+**Tests** `whatsappAgent.test.mjs` (8, mocked, no network / DB): 2-message payload; duplicate id skipped; unknown number ignored + approval button still routed to the approval handler; commands (`books ladolce`, `naya`, `madad`, bad books word); chunking keeps order, never cuts a line, ≤ limit; voice off / unsupported type / voice on with transcript echo / rate limit / failure without details; files after the text + "too big" note; `sendDocument` = upload to `/media`, then a `document` message with that id.
+
+**Checks:** eslint src+scripts 0 errors; check:entity passes (469 files); build ok; tests 137/139 (the same 2 old HR failures). Not tested against the real WhatsApp API (needs the env and your phone).
+
+**Manual test**
+1. From the owner phone, send "help": the guide with 6 examples and the commands.
+2. Send "aaj ki sales": today's sales.
+3. Send "last 7 days sales agent wise excel bhejo": a text summary, then an `.xlsx` document.
+4. With `OWNER_AI_VOICE=true`, send a voice note "is mahine ka sabse zyada kamai wala din": `🎙️ "…"` then the answer.
+5. Send from a non-owner number: no reply.
+Also: "books ladolce" then a question (La Dolce figures); "naya" starts fresh; each question appears in Assistant → Activity with channel WhatsApp.

@@ -17,13 +17,13 @@ export function answerText(res) {
 /*
  * question, history: [{ role: "user" | "assistant", content }], channel: "web" | "whatsapp",
  * ctx: { entity, actor }. deps (tests): fetch, usedToday() → tokens used today, saveFile(doc) → id,
- * now() → Date, apiKey, model, limit, freeform.
+ * now() → Date, apiKey, model, limit, freeform, totalMs (overall budget; WhatsApp sends files after it).
  * → { answer, files, trace, usage: { input, output }, model, rounds, limited? }
  */
 export async function runAssistant({ question, history = [], channel = "web", ctx, deps = {} }) {
   const {
     fetch: post = globalThis.fetch, usedToday, saveFile, now = () => new Date(),
-    apiKey = process.env.OPENAI_API_KEY, model = aiModel(), limit = dailyTokenLimit(), freeform = freeformEnabled(),
+    apiKey = process.env.OPENAI_API_KEY, model = aiModel(), limit = dailyTokenLimit(), freeform = freeformEnabled(), totalMs = TOTAL_TIMEOUT_MS,
   } = deps;
   const trace = [], files = [], usage = { input: 0, output: 0 };
   const done = (answer, extra = {}) => ({ answer, files, trace, usage, model, ...extra });
@@ -38,7 +38,7 @@ export async function runAssistant({ question, history = [], channel = "web", ct
     ...history.slice(-HISTORY_TURNS).filter((m) => m.content).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content) })),
     { role: "user", content: String(question) },
   ];
-  const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+  const deadline = Date.now() + totalMs;
 
   const call = async (extra = {}) => {
     const left = deadline - Date.now();

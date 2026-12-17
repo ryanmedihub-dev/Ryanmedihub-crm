@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 // entity: exempt — no user session — the sender's books come from the approver number lists (entitiesForNumber), checked against entityOfRow(expense)
 import crypto from "crypto";
 import connectDB from "@/lib/db";
@@ -9,6 +9,11 @@ import { ENTITIES, entityOfRow } from "@/lib/entities";
 import { checkPeriodLock } from "@/lib/periodLock";
 import { normalizePhone } from "@/lib/phone";
 import { approverNumbersFor, entitiesForNumber, notifyOtherAdmins, sendWhatsAppText } from "@/lib/whatsapp";
+import { handleOwnerMessage, routeMessages } from "@/lib/owner/ai/whatsappAgent";
+import { whatsappDeps } from "@/lib/owner/ai/whatsappDeps";
+
+// Owner assistant answers run after the 200 (after()), within this budget.
+export const maxDuration = 120;
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -142,15 +147,25 @@ export async function POST(req) {
     return NextResponse.json({ received: true });
   }
 
-  try {
-    const message = payload?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-
-    if (message?.type === "interactive" && message.interactive?.type === "button_reply") {
+  // Every message of the payload: approval buttons as before; owner numbers' messages go to the
+  // owner assistant after the response (Meta retries slow webhooks); anything else is ignored.
+  const routed = routeMessages(payload);
+  for (const { kind, message } of routed) {
+    if (kind !== "approval") continue;
+    try {
       await connectDB();
       await handleApprovalButton(message.from, message.interactive.button_reply.id);
+    } catch (error) {
+      console.error("WhatsApp webhook processing error:", error);
     }
-  } catch (error) {
-    console.error("WhatsApp webhook processing error:", error);
+  }
+  const owner = routed.filter((r) => r.kind === "owner").map((r) => r.message);
+  if (owner.length) {
+    after(async () => {
+      await connectDB();
+      const deps = whatsappDeps();
+      for (const message of owner) await handleOwnerMessage(message, deps); // in order
+    });
   }
 
   return NextResponse.json({ received: true });

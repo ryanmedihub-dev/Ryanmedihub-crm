@@ -18,7 +18,7 @@ export async function tokensToday() {
  * channel web: conversationId picks the chat (none = new). channel whatsapp: one rolling chat per
  * userKey (the phone). → { answer, files, trace, logId, conversationId, error? }
  */
-export async function ask({ question, channel, userKey, ctx, conversationId }) {
+export async function ask({ question, channel, userKey, ctx: baseCtx, conversationId, totalMs }) {
   const q = String(question || "").trim().slice(0, 2000);
   if (!q) throw new OwnerParamError("Type a question");
   let convo = null;
@@ -29,14 +29,16 @@ export async function ask({ question, channel, userKey, ctx, conversationId }) {
   } else if (channel === "whatsapp") {
     convo = await OwnerAiConversation.findOne({ userKey, channel, deleted: false }).sort({ updatedAt: -1 });
   }
-  if (!convo) convo = new OwnerAiConversation({ channel, userKey, title: q.slice(0, 60), messages: [], books: ctx.entity });
+  if (!convo) convo = new OwnerAiConversation({ channel, userKey, title: q.slice(0, 60), messages: [], books: baseCtx.entity });
+  // WhatsApp has no session: its books are the ones set on the number's chat ("books ryan").
+  const ctx = channel === "whatsapp" ? { ...baseCtx, entity: convo.books || "ALL" } : baseCtx;
 
   const started = Date.now();
   let result, error = null;
   try {
     result = await runAssistant({
       question: q, history: convo.messages.map((m) => ({ role: m.role, content: m.content })), channel, ctx,
-      deps: { usedToday: tokensToday, saveFile: async (doc) => (await OwnerAiFile.create({ ...doc, userKey }))._id },
+      deps: { ...(totalMs && { totalMs }), usedToday: tokensToday, saveFile: async (doc) => (await OwnerAiFile.create({ ...doc, userKey }))._id },
     });
   } catch (e) {
     console.error("[owner-ai] ask", e);
@@ -51,4 +53,22 @@ export async function ask({ question, channel, userKey, ctx, conversationId }) {
   if (convo.messages.length > KEEP_MESSAGES) convo.messages = convo.messages.slice(-KEEP_MESSAGES);
   await convo.save();
   return { answer: result.answer, files: result.files, trace: result.trace, logId: String(log._id), conversationId: String(convo._id), error: error ? "failed" : undefined, limited: result.limited };
+}
+
+// ── WhatsApp: one rolling chat per number ──
+const waChat = (userKey) => OwnerAiConversation.findOne({ userKey, channel: "whatsapp", deleted: false }).sort({ updatedAt: -1 });
+
+export async function booksOf(userKey) {
+  return (await waChat(userKey))?.books || "ALL";
+}
+// "naya" / "reset": the old chat is hidden (kept for the activity log); the new one keeps the books.
+export async function resetChat(userKey) {
+  const old = await waChat(userKey);
+  if (old) await OwnerAiConversation.updateOne({ _id: old._id }, { $set: { deleted: true } });
+  await OwnerAiConversation.create({ channel: "whatsapp", userKey, title: "WhatsApp", messages: [], books: old?.books || "ALL" });
+}
+export async function setBooks(userKey, books) {
+  const chat = await waChat(userKey);
+  if (chat) await OwnerAiConversation.updateOne({ _id: chat._id }, { $set: { books } });
+  else await OwnerAiConversation.create({ channel: "whatsapp", userKey, title: "WhatsApp", messages: [], books });
 }

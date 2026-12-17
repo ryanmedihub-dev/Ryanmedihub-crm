@@ -150,3 +150,46 @@ export async function notifyOtherAdmins(transaction, actingPhone, action) {
 
   await Promise.allSettled(others.map((phone) => sendWhatsAppText(phone, text)));
 }
+
+// ── Owner assistant (owner panel part 11) ──
+const graphUrl = (path) => `https://graph.facebook.com/${WA_API_VERSION}/${path}`;
+const bearer = () => ({ Authorization: `Bearer ${process.env.WA_ACCESS_TOKEN}` });
+
+// Blue ticks + "typing…" while the answer is worked out. Failures don't matter.
+export async function markReadTyping(messageId) {
+  const read = { status: "read", message_id: messageId };
+  const ok = await callWhatsAppAPI({ ...read, typing_indicator: { type: "text" } });
+  if (!ok) await callWhatsAppAPI(read); // older API versions refuse typing_indicator
+}
+
+// A voice note's bytes: media id → URL → download (with the token). null when over maxBytes or failing.
+export async function downloadMedia(mediaId, maxBytes = 16 * 1024 * 1024) {
+  const meta = await fetch(graphUrl(mediaId), { headers: bearer() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!meta?.url || meta.file_size > maxBytes) return null;
+  const res = await fetch(meta.url, { headers: bearer() }).catch(() => null);
+  if (!res?.ok) return null;
+  const buffer = Buffer.from(await res.arrayBuffer());
+  return buffer.length > maxBytes ? null : { buffer, mimeType: meta.mime_type || "audio/ogg" };
+}
+
+// Uploads a file for sending → media id (null on failure).
+export async function uploadMedia(buffer, fileName, mimeType) {
+  const form = new FormData();
+  form.append("messaging_product", "whatsapp");
+  form.append("type", mimeType);
+  form.append("file", new Blob([buffer], { type: mimeType }), fileName);
+  const res = await fetch(graphUrl(`${process.env.WA_PHONE_ID}/media`), { method: "POST", headers: bearer(), body: form }).catch(() => null);
+  const data = await res?.json().catch(() => null);
+  if (!res?.ok || !data?.id) {
+    console.error("WhatsApp media upload failed:", res?.status, data);
+    return null;
+  }
+  return data.id;
+}
+
+// A file as a WhatsApp document: upload, then send. → the send result, or null.
+export async function sendDocument(to, { buffer, fileName, mimeType, caption }) {
+  const id = await uploadMedia(buffer, fileName, mimeType);
+  if (!id) return null;
+  return callWhatsAppAPI({ to, type: "document", document: { id, filename: fileName, ...(caption && { caption }) } });
+}
