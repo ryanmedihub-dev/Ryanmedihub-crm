@@ -119,6 +119,7 @@ export async function patientRows(docs) {
     agentId: isDirectClinic(p.personal?.reference) ? null : people.of(p.personal?.reference)?.id || null,
     tl: people.of(p.personal?.reference)?.tl || "",
     counsellor: people.of(p.counselling?.counsellor)?.name || "",
+    counsellorId: people.of(p.counselling?.counsellor)?.id || null,
     technique: p.surgery?.technique || p.counselling?.techniqueSuggested || "",
     techniqueSuggested: p.counselling?.techniqueSuggested || "",
     graftsSuggested: p.counselling?.graftsSuggested ?? null,

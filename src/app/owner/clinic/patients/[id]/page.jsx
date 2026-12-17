@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { use, useState } from "react";
-import { ArrowLeft, FileText, Phone, Star } from "lucide-react";
-import { useRegisterRecord } from "@/components/owner/OwnerNav";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, FileText, Sparkles, Star } from "lucide-react";
+import { useOpenAssistant, useRegisterRecord } from "@/components/owner/OwnerNav";
+import OwnerTabs from "@/components/owner/OwnerTabs";
+import { Contact } from "@/components/owner/clinic/clinicUi";
 import RecordAlerts from "@/components/owner/alerts/RecordAlerts";
 import StatusBadge from "@/components/owner/StatusBadge";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
-import { EmptyState, ErrorState, Modal, Page, Panel, Skeleton, table } from "@/components/ui";
+import { EmptyState, ErrorState, Modal, Page, Panel, Skeleton, buttonClass, table } from "@/components/ui";
 import { formatCount, formatDate, formatDateTime, formatMoney } from "@/lib/owner/format";
 import { fileNameFromUrl, normalizeFileUrl } from "@/utils/fileUrl";
 
@@ -20,7 +23,7 @@ function Facts({ items, cols = 2 }) {
   const shown = items.filter(([, v]) => has(v));
   if (!shown.length) return <p className="text-sm text-gray-500">Nothing recorded.</p>;
   return (
-    <dl className={`grid grid-cols-1 gap-x-6 gap-y-3 text-sm ${cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+    <dl className={`grid grid-cols-1 gap-x-6 gap-y-3 text-sm ${cols === 2 ? "sm:grid-cols-2" : ""}`}>
       {shown.map(([label, value]) => (
         <div key={label} className="min-w-0">
           <dt className="text-xs text-gray-500">{label}</dt>
@@ -140,15 +143,70 @@ function Documents({ docs }) {
   );
 }
 
+const money = (v) => (v ? formatMoney(v) : "");
+const TABS = [["journey", "Journey"], ["money", "Money"], ["counselling", "Counselling"], ["surgery", "Surgery & aftercare"], ["medical", "Medical"], ["documents", "Documents"], ["review", "AI photo review"], ["history", "History"]].map(([value, label]) => ({ value, label }));
+
+function Content({ tab, d }) {
+  const { patient: p, counselling: c, surgery: s, aftercare: a, medical: m, review } = d;
+  if (tab === "money") return <Money m={d.money} />;
+  if (tab === "counselling") return (
+    <Panel title="Counselling">
+      <Facts items={[
+        ["Technique suggested", c.technique], ["Grafts suggested", c.grafts && formatCount(c.grafts)], ["Package quoted", money(p.packageQuoted)], ["Final package", money(c.finalPackage)], ["Ready for surgery", c.readyForSurgery ? "Yes" : ""],
+        ["Hair loss type", c.hairLossType], ["Area of concern", c.area], ["Reason", c.reason], ["Duration", c.duration], ["Medicines", c.medicines], ["Additional benefits", c.benefits], ["Notes", c.notes],
+      ]} />
+    </Panel>
+  );
+  if (tab === "surgery") return (
+    <div className="space-y-4">
+      <Panel title="Surgery">
+        <Facts items={[
+          ["Date", s.date && formatDate(s.date)], ["Location", s.location], ["OT", s.ot], ["Technique", s.technique], ["Grafts needed", s.graftsNeeded && formatCount(s.graftsNeeded)],
+          ["Grafts implanted", s.graftsImplanted && formatCount(s.graftsImplanted)], ["Donor condition", s.donorCondition],
+          ...s.team.map((t) => [t.role, <span key={t.role}>{t.people.map((x, n) => <span key={x.id}>{n > 0 && ", "}<Person p={x} /></span>)}</span>]),
+        ]} />
+      </Panel>
+      <Panel title="Aftercare">
+        <Facts items={[["Bandage removal", a.bandageRemoval && formatDate(a.bandageRemoval)], ["Head wash", a.headwash && formatDate(a.headwash)], ...a.sessions.map((x, n) => [`${x.type} session ${x.number ?? n + 1}`, x.date ? formatDate(x.date) : "No date recorded"])]} />
+      </Panel>
+    </div>
+  );
+  if (tab === "medical") return <Panel title="Medical"><Facts items={[["Allergies", m.allergies], ["History", m.history], ["Blood group", m.bloodGroup], ["Sugar", m.sugar], ["BP", m.bp], ["Pulse", m.pulse], ["Weight", m.weight], ["HIV", m.hiv], ["HCV", m.hcv]]} /></Panel>;
+  if (tab === "documents") return <Panel title="Documents"><Documents docs={d.documents} /></Panel>;
+  if (tab === "review") return (
+    <Panel title="AI photo review" description={review ? `Reviewed ${formatDate(review.reviewedAt)}` : undefined}>
+      {!review ? <p className="text-sm text-gray-500">The photos have not been reviewed yet.</p> : (
+        <>
+          <p className="flex items-center gap-0.5" aria-label={`${review.rating} of 5`}>
+            {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`h-4 w-4 ${n <= review.rating ? "fill-amber-400 text-amber-400" : "text-gray-300"}`} aria-hidden />)}
+            <span className="ml-2 text-sm font-medium text-gray-900">{review.verdict}</span>
+          </p>
+          {review.summary && <p className="mt-2 text-sm text-gray-700">{review.summary}</p>}
+          {review.issues.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-gray-700">{review.issues.map((x, n) => <li key={n}><span className="font-medium">{x.title}</span>{x.detail ? `: ${x.detail}` : ""}</li>)}</ul>}
+        </>
+      )}
+    </Panel>
+  );
+  if (tab === "history") return (
+    <Panel title="Edit history" description="Newest first">
+      {d.editors.length ? <ul className="space-y-1 text-[13px] text-gray-700">{d.editors.map((e, n) => <li key={n} className="flex justify-between gap-2"><span>{e.name || "—"}</span><span className="tabular-nums text-gray-500">{formatDateTime(e.date)}</span></li>)}</ul> : <p className="text-sm text-gray-500">No edits recorded.</p>}
+    </Panel>
+  );
+  return <Panel title="Journey"><Timeline items={d.timeline} /></Panel>;
+}
+
 export default function PatientFile({ params }) {
   const { id } = use(params);
+  const router = useRouter(), pathname = usePathname(), asked = useSearchParams().get("tab");
+  const tab = TABS.some((t) => t.value === asked) ? asked : "journey";
+  const openAssistant = useOpenAssistant();
   const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData(`/api/owner/patients/${id}`);
   useRegisterRecord(d?.patient && { type: "patient", id, label: d.patient.name || "Unnamed patient" });
   const back = <Link href="/owner/clinic/patients" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900"><ArrowLeft className="h-4 w-4" aria-hidden />Patients</Link>;
 
   if (error) return <Page>{back}{error.status === 404 ? <EmptyState title="Patient not found" description="This patient doesn't exist or was deleted." /> : <ErrorState description={error.message} onRetry={refresh} />}</Page>;
   if (isLoading) return <Page>{back}<Skeleton className="mb-4 h-24" /><Skeleton className="h-96" /></Page>;
-  const p = d.patient, c = d.counselling, s = d.surgery;
+  const p = d.patient;
 
   return (
     <Page>
@@ -160,68 +218,37 @@ export default function PatientFile({ params }) {
             <StatusBadge status={p.status} />
           </div>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
-            {p.phone && <a href={`tel:${p.phone}`} className="inline-flex items-center gap-1 text-indigo-700 hover:underline"><Phone className="h-3.5 w-3.5" aria-hidden />{p.phone}</a>}
+            <Contact phone={p.phone} />
             {p.branch && <span>{p.branch}</span>}
             {p.visitDate && <span>Visit {formatDate(p.visitDate)}</span>}
+            <span>Agent <Person p={p.agent} /></span>
+            <span>Counsellor <Person p={p.counsellor} /></span>
+          </p>
+          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums text-gray-600">
+            {[["Package", d.money.package], ["Received", d.money.received], ["Pending", d.money.pending]].map(([l, v]) => <span key={l}>{l} <span className={`font-semibold ${l === "Pending" && v > 0 ? "text-rose-700" : "text-gray-900"}`}>{formatMoney(v)}</span></span>)}
           </p>
         </div>
         <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
       </header>
-      <RecordAlerts id={id} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <OwnerTabs label="Patient file" tabs={TABS} value={tab} onChange={(t) => router.replace(t === "journey" ? pathname : `${pathname}?tab=${t}`, { scroll: false })} className="mb-4" />
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2"><Content tab={tab} d={d} /></div>
+        <aside className="space-y-4">
+          <RecordAlerts id={id} />
+          <button type="button" onClick={openAssistant} className={buttonClass("secondary", undefined, "w-full justify-center")}><Sparkles className="h-4 w-4" aria-hidden />Ask AI about this patient</button>
           <Panel title="About">
-            <Facts items={[
-              ["Agent", p.agent && <Person p={p.agent} />], ["Counsellor", p.counsellor && <Person p={p.counsellor} />],
-              ["Email", p.email], ["Age", p.age], ["Gender", p.gender], ["Profession", p.profession], ["Address", p.address], ["Purpose", p.purpose],
-              ["Package quoted", p.packageQuoted && formatMoney(p.packageQuoted)], ["Added", p.createdAt && `${formatDateTime(p.createdAt)}${p.createdBy ? ` by ${p.createdBy}` : ""}`], ["Remarks", p.remarks],
+            <Facts cols={1} items={[
+              ["Age", p.age], ["Gender", p.gender], ["Profession", p.profession], ["Email", p.email], ["Address", p.address], ["Purpose", p.purpose],
+              ["Added", p.createdAt && `${formatDateTime(p.createdAt)}${p.createdBy ? ` by ${p.createdBy}` : ""}`], ["Remarks", p.remarks],
             ]} />
           </Panel>
-          <Money m={d.money} />
-          <Panel title="Counselling">
-            <Facts items={[
-              ["Technique suggested", c.technique], ["Grafts suggested", c.grafts && formatCount(c.grafts)], ["Final package", c.finalPackage && formatMoney(c.finalPackage)], ["Ready for surgery", c.readyForSurgery ? "Yes" : ""],
-              ["Hair loss type", c.hairLossType], ["Area of concern", c.area], ["Reason", c.reason], ["Duration", c.duration], ["Medicines", c.medicines], ["Additional benefits", c.benefits], ["Notes", c.notes],
-            ]} />
-          </Panel>
-          <Panel title="Surgery">
-            <Facts items={[
-              ["Date", s.date && formatDate(s.date)], ["Location", s.location], ["OT", s.ot], ["Technique", s.technique], ["Grafts needed", s.graftsNeeded && formatCount(s.graftsNeeded)],
-              ["Grafts implanted", s.graftsImplanted && formatCount(s.graftsImplanted)], ["Donor condition", s.donorCondition],
-              ...s.team.map((t) => [t.role, <span key={t.role}>{t.people.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Person p={x} /></span>)}</span>]),
-            ]} />
-          </Panel>
-          <Panel title="Documents"><Documents docs={d.documents} /></Panel>
-        </div>
-
-        <div className="space-y-4">
-          <Panel title="Journey"><Timeline items={d.timeline} /></Panel>
-          {d.review && (
-            <Panel title="AI photo review" description={`Reviewed ${formatDate(d.review.reviewedAt)}`}>
-              <p className="flex items-center gap-0.5" aria-label={`${d.review.rating} of 5`}>
-                {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`h-4 w-4 ${n <= d.review.rating ? "fill-amber-400 text-amber-400" : "text-gray-300"}`} aria-hidden />)}
-                <span className="ml-2 text-sm font-medium text-gray-900">{d.review.verdict}</span>
-              </p>
-              {d.review.summary && <p className="mt-2 text-sm text-gray-700">{d.review.summary}</p>}
-              {d.review.issues.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-gray-700">{d.review.issues.map((x, i) => <li key={i}><span className="font-medium">{x.title}</span>{x.detail ? `: ${x.detail}` : ""}</li>)}</ul>}
-            </Panel>
-          )}
           {d.collab && (
             <Panel title="Collab case">
-              <Facts cols={1} items={[["Clinic", d.collab.clinic], ["Procedure", d.collab.procedure], ["Package", formatMoney(d.collab.package)], ["Clinic share", formatMoney(d.collab.clinicShare)], ["Collected", formatMoney(d.collab.collected)], ["Discount", d.collab.discount ? formatMoney(d.collab.discount) : ""], ["Status", d.collab.status.charAt(0) + d.collab.status.slice(1).toLowerCase()]]} />
+              <Facts cols={1} items={[["Clinic", d.collab.clinic], ["Procedure", d.collab.procedure], ["Package", formatMoney(d.collab.package)], ["Clinic share", formatMoney(d.collab.clinicShare)], ["Collected", formatMoney(d.collab.collected)], ["Discount", money(d.collab.discount)], ["Status", d.collab.status.charAt(0) + d.collab.status.slice(1).toLowerCase()]]} />
             </Panel>
           )}
-          <Panel title="Medical">
-            <Facts items={[["Allergies", d.medical.allergies], ["History", d.medical.history], ["Blood group", d.medical.bloodGroup], ["Sugar", d.medical.sugar], ["BP", d.medical.bp], ["Pulse", d.medical.pulse], ["Weight", d.medical.weight], ["HIV", d.medical.hiv], ["HCV", d.medical.hcv]]} />
-          </Panel>
-          {d.editors.length > 0 && (
-            <Panel title="Edit history">
-              <ul className="space-y-1 text-[13px] text-gray-700">{d.editors.slice(0, 20).map((e, i) => <li key={i} className="flex justify-between gap-2"><span>{e.name || "—"}</span><span className="tabular-nums text-gray-500">{formatDateTime(e.date)}</span></li>)}</ul>
-              {d.editors.length > 20 && <p className="mt-2 text-xs text-gray-500">and {d.editors.length - 20} earlier edits</p>}
-            </Panel>
-          )}
-        </div>
+        </aside>
       </div>
     </Page>
   );

@@ -83,6 +83,10 @@ async function load(id, ctx) {
       date: s.surgeryDate || null, location: s.location || "", ot: s.OT ?? null, technique: s.technique || "", graftsNeeded: s.graftsneed ?? null, graftsImplanted: s.graftsImplanted ?? null, donorCondition: s.donorCondition || "",
       team: TEAM.map(([k, label]) => ({ role: label, people: (s[k] || []).map(person).filter(Boolean) })).filter((t) => t.people.length),
     },
+    aftercare: {
+      headwash: p.afterSurgery?.headwashDate || null, bandageRemoval: p.afterSurgery?.bandageRemovalDate || null,
+      sessions: (p.afterSurgery?.prp || []).map((x) => ({ number: x.prpNumber ?? null, type: PRP_LABELS[x.type] || x.type || "PRP", date: x.date || null })),
+    },
     collab: collab && {
       clinic: collab.clinic, procedure: collab.procedure, package: collab.packageAmount, clinicShare: collab.clinicShare, status: collab.status,
       collected: balance.totalCollected, discount: balance.totalDiscount,

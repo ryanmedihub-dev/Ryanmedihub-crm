@@ -12,11 +12,12 @@ import useOwnerFilters from "./useOwnerFilters";
  * Frame of every department page: title, one-line purpose, filter bar, content.
  * children: ({ filters, setFilters, params }) => content. Rendered once the remembered filters
  * are in place, so nothing is loaded for the wrong period. filterBar: OwnerFilterBar props, or
- * false for none; pageFilters: (same args) => extra controls in the bar.
+ * false for none, or (same args) => either; pageFilters: (same args) => extra controls in the bar.
  */
-export default function OwnerPage({ title, description, actions, defaultPreset = "thisMonth", filterBar = {}, pageFilters, children }) {
+export default function OwnerPage({ title, description, actions, defaultPreset = "thisMonth", filterBar: bar = {}, pageFilters, children }) {
   const [filters, setFilters, { ready, params }] = useOwnerFilters(defaultPreset);
   const args = { filters, setFilters, params };
+  const filterBar = typeof bar === "function" ? bar(args) : bar;
   const department = findNav(usePathname())?.dept.id;
   return (
     <Page>

@@ -18,6 +18,8 @@ import { ALERT_DATASETS, ALERT_METRICS } from "@/lib/owner/metrics/alerts";
 import { TARGET_METRICS_LIST } from "@/lib/owner/metrics/targets";
 import { BRANCH_DATASETS, BRANCH_METRICS } from "@/lib/owner/metrics/branches";
 import { SALES_ORG_METRICS } from "@/lib/owner/metrics/salesOrg";
+import { CLINIC_METRICS } from "@/lib/owner/metrics/clinic";
+import { CLINIC_DATASETS } from "@/lib/owner/datasets/clinic";
 import { SALES_DEPT_DATASETS } from "@/lib/owner/datasets/salesDept";
 import { SALES_DATASETS } from "@/lib/owner/datasets/sales";
 import { PATIENT_DATASETS } from "@/lib/owner/datasets/patients";
@@ -32,8 +34,8 @@ import { AI_DATASETS } from "@/lib/owner/datasets/ai";
 
 export { OwnerParamError };
 
-const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS, ...SURGERY_METRICS, ...INVENTORY_METRICS, ...FINANCE_METRICS, ...MARKETING_METRICS, ...COLLAB_METRICS, ...HR_METRICS, ...ALERT_METRICS, ...TARGET_METRICS_LIST, ...BRANCH_METRICS, ...SALES_ORG_METRICS];
-const DATASETS = [...SALES_DATASETS, ...SALES_DEPT_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...FINANCE_DATASETS, ...MARKETING_DATASETS, ...COLLAB_DATASETS, ...HR_DATASETS, ...RAW_DATASETS, ...AI_DATASETS, ...BRANCH_DATASETS, ...ALERT_DATASETS, ...DEBUG_DATASETS];
+const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS, ...SURGERY_METRICS, ...INVENTORY_METRICS, ...FINANCE_METRICS, ...MARKETING_METRICS, ...COLLAB_METRICS, ...HR_METRICS, ...ALERT_METRICS, ...TARGET_METRICS_LIST, ...BRANCH_METRICS, ...SALES_ORG_METRICS, ...CLINIC_METRICS];
+const DATASETS = [...SALES_DATASETS, ...SALES_DEPT_DATASETS, ...CLINIC_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...FINANCE_DATASETS, ...MARKETING_DATASETS, ...COLLAB_DATASETS, ...HR_DATASETS, ...RAW_DATASETS, ...AI_DATASETS, ...BRANCH_DATASETS, ...ALERT_DATASETS, ...DEBUG_DATASETS];
 
 const byId = (list, what) => {
   const map = new Map(list.map((x) => [x.id, x]));

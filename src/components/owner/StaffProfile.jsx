@@ -16,6 +16,7 @@ import useOwnerFilters from "@/components/owner/useOwnerFilters";
 import { useRegisterRecord } from "@/components/owner/OwnerNav";
 import RecordAlerts from "@/components/owner/alerts/RecordAlerts";
 import { AgentRail, AgentTab, AgentTargets } from "@/components/owner/sales/AgentTabs";
+import CounsellorTab, { CounsellorTiles } from "@/components/owner/clinic/CounsellorTabs";
 import { Badge, EmptyState, ErrorState, Page, Panel, Skeleton, table } from "@/components/ui";
 import { ROLE_GROUPS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent, formatTenure } from "@/lib/owner/format";
@@ -98,22 +99,28 @@ const LENSES = {
   surgeries: { href: "/owner/surgery/team", label: "Surgical team" },
 };
 
+// Lenses with their own tabs, and the route that fills them.
+const DESKS = {
+  sales: { path: "/api/owner/sales-dept/agents", tabs: [["overview", "Overview"], ["patients", "Patients"], ["funnel", "Funnel"], ["trend", "Trend"], ["earnings", "Earnings"]] },
+  counselling: { path: "/api/owner/clinic/counsellors", tabs: [["overview", "Overview"], ["consultations", "Consultations"], ["conversion", "Conversion"], ["packages", "Packages"], ["trend", "Trend"]] },
+};
+
 /* One staff member's file, the same data under every department route; lens picks the first tab. */
 export default function StaffProfile({ params, lens = "overview" }) {
   const { id } = use(params);
   const way = LENSES[lens] || LENSES.overview;
   const { data: session } = useSession();
-  const [filters, setFilters, { ready, params: q }] = useOwnerFilters(lens === "sales" ? "thisMonth" : "today");
+  const [filters, setFilters, { ready, params: q }] = useOwnerFilters(DESKS[lens] ? "thisMonth" : "today");
   const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData(ready ? `/api/owner/team/${id}` : null, filters);
-  // The sales lens has its own tabs, over the same file.
-  const agent = useOwnerData(ready && lens === "sales" ? `/api/owner/sales-dept/agents/${id}` : null, filters);
+  const desk = DESKS[lens];
+  const agent = useOwnerData(ready && desk ? `${desk.path}/${id}` : null, { ...filters, branch: "All" }); // the person's whole work, as in the file
   useRegisterRecord(d?.profile && { type: "employee", id: d.profile.id, label: d.profile.employeeId ? `${d.profile.name} (${d.profile.employeeId})` : d.profile.name });
   const back = <Link href={way.href} className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900"><ArrowLeft className="h-4 w-4" aria-hidden />{way.label}</Link>;
 
   if (error) return <Page>{back}{error.status === 404 ? <EmptyState title="Staff member not found" /> : <ErrorState description={error.message} onRetry={refresh} />}</Page>;
   if (!d || isLoading) return <Page>{back}<Skeleton className="mb-4 h-24" /><Skeleton className="h-96" /></Page>;
   const p = d.profile, s = d.stats;
-  const tabs = lens === "sales" ? [["overview", "Overview"], ["patients", "Patients"], ["funnel", "Funnel"], ["trend", "Trend"], ["earnings", "Earnings"]].map(([value, label]) => ({ value, label })) : [
+  const tabs = desk ? desk.tabs.map(([value, label]) => ({ value, label })) : [
     { value: "overview", label: "Overview" },
     d.has.sales && { value: "sales", label: "Sales" },
     d.has.counselling && { value: "counselling", label: "Counselling" },
@@ -149,7 +156,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
         <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
       </header>
       <RecordAlerts id={p.id} />
-      <OwnerFilterBar filters={filters} setFilters={setFilters} compare={false} branch={lens !== "sales"} />
+      <OwnerFilterBar filters={filters} setFilters={setFilters} compare={false} branch={!desk} />
       {lens === "sales" && <AgentRail agent={agent} />}
       <OwnerTabs label="Section" tabs={tabs} value={tab} onChange={(t) => setFilters({ tab: t === first ? "" : t })} className="mb-4" />
 
@@ -160,16 +167,18 @@ export default function StaffProfile({ params, lens = "overview" }) {
               {facts.map(([l, v]) => <div key={l}><dt className="text-xs text-gray-500">{l}</dt><dd className="mt-0.5 text-gray-900">{v}</dd></div>)}
             </dl>
           </Panel>
-          <KpiGrid>
+          {lens === "counselling" && <CounsellorTiles agent={agent} />}
+          {lens !== "counselling" && <KpiGrid>
             {(d.has.sales || s.appointments > 0) && <KpiCard label="Patients brought in" value={s.appointments} href={tabHref(salesTab)} note={`${formatCount(s.converted)} converted`} />}
             {(d.has.sales || s.revenue > 0) && <KpiCard label="Money earned" info="Paid in the period by patients they brought in." format="money" value={s.revenue} href={tabHref(salesTab)} />}
             {d.has.counselling && lens !== "sales" && <KpiCard label="Counselled" value={s.counselled} href={tabHref("counselling")} note={`${formatCount(s.counselConverted)} converted`} />}
             {d.has.surgeries && lens !== "sales" && <KpiCard label="Surgeries" value={s.surgeries} href={tabHref("surgeries")} />}
-          </KpiGrid>
-          {lens === "sales" && <AgentTargets agent={agent} />}
+          </KpiGrid>}
+          {desk && <AgentTargets agent={agent} />}
         </div>
       )}
       {lens === "sales" && ["patients", "funnel", "trend"].includes(tab) && <AgentTab tab={tab} id={p.id} agent={agent} filters={filters} />}
+      {lens === "counselling" && tab !== "overview" && <CounsellorTab tab={tab} id={p.id} agent={agent} filters={filters} />}
       {tab === "sales" && <SalesTab id={p.id} filters={filters} s={s} />}
       {tab === "counselling" && <CounsellingTab id={p.id} filters={filters} s={s} />}
       {tab === "surgeries" && (

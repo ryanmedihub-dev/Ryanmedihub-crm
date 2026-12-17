@@ -12,10 +12,10 @@ import OwnerTable from "@/components/owner/OwnerTable";
 import OwnerTabs from "@/components/owner/OwnerTabs";
 import { FilterChip, FilterSearch, FilterSelect, employeeOptions } from "@/components/owner/TableFilters";
 import Updated from "@/components/owner/Updated";
-import useOwnerData from "@/components/owner/useOwnerData";
+import useOwnerData, { ownerUrl } from "@/components/owner/useOwnerData";
 import { ErrorState, Input, Panel, Skeleton, table } from "@/components/ui";
 import { DEFINITIONS, STATUS_LABELS } from "@/lib/owner/definitions";
-import { changePercent, formatCount, formatMoney, formatPercent } from "@/lib/owner/format";
+import { changePercent, formatCount, formatPercent } from "@/lib/owner/format";
 
 const DATE_BASIS = [{ value: "visitDate", label: "Visit date" }, { value: "createdAt", label: "Added on" }, { value: "surgeryDate", label: "Surgery date" }];
 const KEYS = ["dateField", "status", "agentId", "counsellorId", "q", "minPending"];
@@ -50,19 +50,6 @@ const COLUMNS = [
   { key: "pending", label: "Pending", format: "money", sort: true },
   { key: "surgeryDate", label: "Surgery date", format: "date", sort: true, hidden: true },
   { key: "createdAt", label: "Added on", format: "date", sort: true, hidden: true },
-];
-const DUES_COLUMNS = [
-  { key: "name", label: "Name", render: nameCell },
-  { key: "pending", label: "Pending", format: "money" },
-  { key: "branch", label: "Branch" },
-  { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
-  { key: "phone", label: "Phone", hidden: true },
-  { key: "package", label: "Package", format: "money" },
-  { key: "received", label: "Received", format: "money", hidden: true },
-  { key: "discount", label: "Discount", format: "money", hidden: true },
-  { key: "lastPaymentDate", label: "Last payment", render: (r) => (r.lastPaymentDate ? `${r.daysSincePayment} days ago` : "No payment recorded") },
-  { key: "agent", label: "Agent", hidden: true },
-  { key: "counsellor", label: "Counsellor", hidden: true },
 ];
 const toList = () => document.getElementById("patients")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -151,7 +138,6 @@ function Breakdown({ filters, onPick }) {
 
 function Patients({ filters, setFilters, params }) {
   const own = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || ""]));
-  const dues = own.status === "dues";
   const funnel = useOwnerData("/api/owner/patients/funnel", filters);
   const added = useOwnerData("/api/owner/patients/added", filters);
   const owed = useOwnerData("/api/owner/patients/dues", filters, { pageSize: 1 });
@@ -164,7 +150,6 @@ function Patients({ filters, setFilters, params }) {
   const tabs = [
     { value: "", label: `All${counts.data ? ` ${formatCount(counts.data.total)}` : ""}` },
     ...TAB_STATUSES.map((s) => ({ value: s, label: `${STATUS_LABELS[s]}${counts.data ? ` ${formatCount(counts.data.counts[s])}` : ""}` })),
-    { value: "dues", label: "Dues" },
   ];
   const tabValue = tabs.some((t) => t.value === own.status) ? own.status : "custom";
 
@@ -175,7 +160,7 @@ function Patients({ filters, setFilters, params }) {
         <KpiCard definitionId="newPatients" value={added.data?.total} previous={filters.compare ? added.data?.previous.total : undefined} loading={added.isLoading} target={{ filters, metric: "newPatients" }} />
         <KpiCard definitionId="appointments" value={f?.appointments} previous={filters.compare ? f?.previous.appointments : undefined} loading={funnel.isLoading} href="#patients" target={{ filters, metric: "appointments" }} />
         <KpiCard definitionId="conversionRate" format="percent" value={f?.convertedRate} loading={funnel.isLoading} note={filters.compare && f?.previous.convertedRate != null ? `${formatPercent(f.previous.convertedRate)} before` : undefined} />
-        <KpiCard definitionId="pendingDues" format="money" value={owed.data?.totalAmount} loading={owed.isLoading} note={owed.data ? `${formatCount(owed.data.total)} patients · now` : undefined} href="?status=dues#patients" />
+        <KpiCard definitionId="pendingDues" format="money" value={owed.data?.totalAmount} loading={owed.isLoading} note={owed.data ? `${formatCount(owed.data.total)} patients · now` : undefined} href={ownerUrl("/owner/clinic/dues", filters)} />
       </KpiGrid>
 
       <Panel className="relative mb-4" title="Patient journey" description="Patients with a visit date in the period, by where they are today. Click a step to see them." actions={<InfoTip text={`${DEFINITIONS.consulted.short} ${DEFINITIONS.converted.short}`} label="the journey" />}>
@@ -187,19 +172,19 @@ function Patients({ filters, setFilters, params }) {
       <div id="patients" className="scroll-mt-20">
         <OwnerTabs label="Status" tabs={tabs} value={tabValue} onChange={(status) => setFilters({ status })} className="mb-3 overflow-x-auto" />
         <OwnerTable
-          key={dues ? "dues" : "list"}
-          id={dues ? "patients-dues" : "patients"}
-          title={dues ? "Patients who owe money" : "Patients"}
-          description={dues ? "Booked patients with part of their package unpaid, as of now (not limited to the period)" : own.q ? "Search covers all dates" : undefined}
-          path={dues ? "/api/owner/patients/dues" : "/api/owner/patients/list"}
+          id="patients"
+          views
+          title="Patients"
+          description={own.q ? "Search covers all dates" : undefined}
+          path="/api/owner/patients/list"
           filters={filters}
-          extra={dues ? {} : own}
-          defaultSort={dues ? undefined : { key: own.dateField || "visitDate", dir: "desc" }}
-          columns={dues ? DUES_COLUMNS : COLUMNS}
-          download={{ dataset: dues ? "patients.dues" : "patients" }}
-          emptyTitle={dues ? "Nobody owes money" : "No patients match these filters"}
-          summary={(d) => (dues ? `${formatCount(d.total)} patients · ${formatMoney(d.totalAmount)} pending` : `${formatCount(d.total)} patients`)}
-          controls={!dues && (
+          extra={own}
+          defaultSort={{ key: own.dateField || "visitDate", dir: "desc" }}
+          columns={COLUMNS}
+          download={{ dataset: "patients" }}
+          emptyTitle="No patients match these filters"
+          summary={(d) => `${formatCount(d.total)} patients`}
+          controls={(
             <>
               {tabValue === "custom" && <FilterChip onClear={() => setFilters({ status: "" })}>{SET_NAMES[own.status] || own.status.split(",").map((s) => STATUS_LABELS[s] || s).join(", ")}</FilterChip>}
               <FilterSearch value={own.q} onChange={(q) => setFilters({ q })} />

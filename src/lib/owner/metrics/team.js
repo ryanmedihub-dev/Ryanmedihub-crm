@@ -27,6 +27,9 @@ export const SLOTS = [["doctor", "Doctor"], ["seniorTech", "Senior technician"],
 const COUNT_KEYS = ["patientsAdded", "appointments", "consulted", "converted", "revenue", "counselled", "counselConverted", "packageValue", "surgeries", "grafts"];
 const ifTrue = (cond, v = 1) => ({ $sum: { $cond: [cond, v, 0] } });
 
+// What a counsellor did with the patients who came: one $group for staff figures and the Clinic pages.
+export const COUNSELLING_SUMS = { counselled: ifTrue(isConsulted), counselConverted: ifTrue(isConverted), packageValue: ifTrue(isConverted, { $ifNull: ["$counselling.finlpackage", 0] }) };
+
 // ── Work in a period, per employee id ──
 export async function workStats({ from, to }, ctx) {
   const P = { from, to, branch: "All" };
@@ -35,7 +38,7 @@ export async function workStats({ from, to }, ctx) {
     Patient.aggregate([{ $match: periodMatch({ ...P, dateField: "createdAt" }, ctx.entity) }, { $group: { _id: "$personal.reference", patientsAdded: { $sum: 1 } } }]),
     Patient.aggregate([{ $match: visits }, { $group: { _id: "$personal.reference", appointments: { $sum: 1 }, consulted: ifTrue(isConsulted), converted: ifTrue(isConverted) } }]),
     Patient.aggregate([{ $match: visits }, {
-      $group: { _id: "$counselling.counsellor", counselled: ifTrue(isConsulted), counselConverted: ifTrue(isConverted), packageValue: ifTrue(isConverted, { $ifNull: ["$counselling.finlpackage", 0] }) },
+      $group: { _id: "$counselling.counsellor", ...COUNSELLING_SUMS },
     }]),
     Patient.aggregate([
       { $match: periodMatch({ ...P, dateField: "surgeryDate" }, ctx.entity) },

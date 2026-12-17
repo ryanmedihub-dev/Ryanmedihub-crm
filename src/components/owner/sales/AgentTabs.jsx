@@ -15,7 +15,7 @@ const STATUSES = Object.entries(STATUS_LABELS).map(([value, label]) => ({ value,
 const place = (r) => (r.place ? `${r.place} of ${r.of}` : "—");
 const monthLabel = (t) => new Date(Date.UTC(t.year, t.month - 1, 1)).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 
-function Ready({ agent, children }) {
+export function Ready({ agent, children }) {
   if (agent.error) return <ErrorState description={agent.error.message} onRetry={agent.refresh} />;
   return agent.isLoading || !agent.data ? <Skeleton className="h-40" /> : children(agent.data);
 }
@@ -37,7 +37,7 @@ export function AgentRail({ agent }) {
 export function AgentTargets({ agent }) {
   return (
     <Panel flush title={agent.data ? `Targets, ${monthLabel(agent.data.targetMonth)}` : "Targets"} actions={<Link href="/owner/settings" className={moreClass}>Set targets</Link>}>
-      <Ready agent={agent}>{(d) => <TargetTable rows={d.targets} empty="No target set for this agent" />}</Ready>
+      <Ready agent={agent}>{(d) => <TargetTable rows={d.targets} empty="No target set" />}</Ready>
     </Panel>
   );
 }

@@ -771,3 +771,34 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 **Checks**: eslint 0 errors, 2 old `<img>` warnings; check:entity pass (516 files); tests 168/170 (the same 2 old HR failures; 6 new pass); build ok; every new route returns 401 without a session. Not viewed in a browser, and the assistant was not run.
 
 **Correction to parts 01–05**: the project's eslint config skips `.jsx`, so their "0 errors" covered only `.js`/`.mjs`. All owner pages and components were linted now with `--ext .jsx`: one error (an apostrophe on the Settings page), fixed. The config itself is unchanged.
+
+## v2 — Part 07: Clinic & Counselling (2026-12-17)
+
+**What's built** (`/owner/clinic/...`, API `/api/owner/clinic/*`, figures in `metrics/clinic.js`)
+- **Overview**: six tiles, appointments / came / converted per day, today's board by branch, top counsellors, follow-ups with the longest wait.
+- **Appointments**: a board for one day (◀ ▶ and a date box) with a column per branch and one for collab cities; a click opens the patient's summary. The List view has the period and filters.
+- **Consultations**: split by counsellor, technique and size of the final package, then the list.
+- **Counsellors**: grid with targets; a counsellor page with Overview, Consultations, Conversion, Packages and Trend tabs.
+- **Follow-ups** and **Dues** (by days since the last payment, by branch, by counsellor).
+- **Patients**: saved views. The patient file is now in tabs, with call and WhatsApp links, aftercare (PRP sessions, head wash, bandage removal) and "Ask AI about this patient". The old "Dues" tab is replaced by the Dues page.
+- Home's Clinic card now shows **Follow-ups due** (owed from part 05) in place of "Did not come".
+- Four `clinic.*` downloads; eight assistant tools.
+
+**Rules used**
+- The alert rules `clinic.consultedNotConverted` and `clinic.bookingNotCompleted` call the same functions as Follow-ups, and their links now open that page with the rule's own days. The page's usual range is 3–60 days; the alert's is 7–60, so the page shows more until it is opened from the alert. The alert also leaves out branches under its minimum count (3).
+- Patients not seen yet today are "Waiting" on the board. The CRM stores them as "not visited" until they are counselled.
+- "Package sold vs suggested" compares the final package with the **quoted** package: no suggested package is recorded.
+- `definitions.js` lists the "Other" staff records (names nobody entered). They count in every total, and on the Clinic pages they sit last and are never ranked. Other pages still show them as "Other".
+
+**Data gaps found (1–17 Dec 2026)**
+- **207 of 534 consultations have the counsellor "Other"**, and 6 have none: 40% of consultations belong to no named counsellor.
+- No appointment times are recorded, and no visit dates after today exist, so the board has nothing for future days.
+- 63 consultations have no technique suggested.
+
+**Not built from the spec**: the board's card opens a dialog, not a side drawer. An alert for patients with no branch opens the page for all branches.
+
+**Cross-check** (`scripts/owner/clinic-crosscheck.mjs`, read-only, 1–17 Dec 2026; Combined, Ryan, La Dolce, and Combined with branch Delhi): 96 checks, all equal. Follow-ups = both alert rules run with their own settings (640 and 1,367); today's board = Home's figures; Σ counsellors + none recorded = `patients.funnel` and `sales.kpis`; dues by age, branch and counsellor = `patients.pendingDues` (₹6.40 Cr, 2,072 patients); downloads = lists.
+
+**Timing** (one run each, uncached, from the dev machine): most pages 0.1–0.9 s; Follow-ups 1.2 s; Dues 1.7–2.0 s (it reads the last payment of every patient who owes). Home's new figure takes 0.16 s by itself; Home (10 runs) takes 0.7–1.4 s for Today and 1.1–2.4 s for This month, where the slower runs are still over the 1.5 s target.
+
+**Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (528 files); tests 170/172 (the same 2 old HR failures; 2 new pass); build ok; all nine routes return 401 without a session. Not viewed in a browser, and the assistant was not run.

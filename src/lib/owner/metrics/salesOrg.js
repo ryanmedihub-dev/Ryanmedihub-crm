@@ -28,7 +28,7 @@ const NONE = "none";
 const SUMS = ["patientsAdded", ...STEP_KEYS, "revenue"];
 const SHOWN = ["patientsAdded", "appointments", "consulted", "converted", "fullyPaid", "surgeryDone", "revenue"];
 export const MIN_APPOINTMENTS = 10; // a conversion % on fewer appointments isn't ranked
-const inBranch = (branch, own) => { const m = branchMatch(branch, "b").b; return m === undefined || (m.$in ? m.$in.includes(own) : m === own); };
+export const inBranch = (branch, own) => { const m = branchMatch(branch, "b").b; return m === undefined || (m.$in ? m.$in.includes(own) : m === own); };
 const zero = () => Object.fromEntries(SUMS.map((k) => [k, 0]));
 const addTo = (t, r) => { for (const k of SUMS) t[k] += r[k] || 0; return t; };
 export const sumOf = (rows) => rows.reduce(addTo, zero());
@@ -58,7 +58,7 @@ async function journey(p, ctx, { split, ids } = {}) {
 // One target stands for a person in a list: converted first, then money, then whatever is set.
 const TARGET_ORDER = ["converted", "revenue", "appointments", "cashCollected", "consulted", "newPatients"];
 export const mainTarget = (rows = []) => TARGET_ORDER.map((m) => rows.find((r) => r.metric === m)).find(Boolean) || null;
-async function periodTargets(p, ctx) {
+export async function periodTargets(p, ctx) {
   const tm = targetMonth(p); // only "this month so far" or a whole month has targets
   const rows = tm ? (await targetsWithProgress({ ...tm, books: parseBooks(undefined, ctx.entity) })).rows : [];
   const of = (scope) => {
@@ -66,9 +66,9 @@ async function periodTargets(p, ctx) {
     for (const r of rows.filter((x) => x.scope === scope)) { const k = scope === "tl" ? tlKey(r.scopeId) : r.scopeId; by.set(k, [...(by.get(k) || []), r]); }
     return by;
   };
-  return { month: tm, any: rows.length > 0, company: rows.filter((r) => r.scope === "company"), agent: of("agent"), tl: of("tl") };
+  return { month: tm, any: rows.length > 0, company: rows.filter((r) => r.scope === "company"), agent: of("agent"), tl: of("tl"), counsellor: of("counsellor") };
 }
-const targetView = (rows) => {
+export const targetView = (rows) => {
   const t = mainTarget(rows);
   return { target: t?.target ?? null, targetMetric: t?.metric || "", targetLabel: t?.metricLabel || "", achievement: t?.achievement ?? null, pace: t?.pace ?? null, targetStatus: t?.status || "" };
 };
@@ -208,7 +208,7 @@ export async function team({ tl, ...p }, ctx) {
 }
 
 // ── One agent ──
-const monthsBack = (to, n) => { const d = new Date(`${to.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
+export const monthsBack = (to, n) => { const d = new Date(`${to.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
 export async function agent({ id, ...p }, ctx) {
   const { employee: e } = await findEmployee({ id });
   const ids = await employeeIds(e.id), today = todayISTKey();

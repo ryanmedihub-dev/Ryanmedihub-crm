@@ -65,7 +65,7 @@ function Home({ filters }) {
   const { data: alertsJson } = useCrmData("/api/owner/alerts/summary"); // the shell's request, shared
   const go = (path) => ownerUrl(path, filters);
   const D = (name) => o?.[name]?.data;
-  const sales = D("sales"), fin = D("finance"), pat = D("patients"), surg = D("surgery"), agents = D("agents"), mkt = D("marketing"), collab = D("collab"), team = D("team"), pay = D("payroll"), inv = D("inventory"), targets = D("targets"), ot = D("surgeryToday");
+  const sales = D("sales"), fin = D("finance"), pat = D("patients"), surg = D("surgery"), agents = D("agents"), mkt = D("marketing"), collab = D("collab"), team = D("team"), pay = D("payroll"), inv = D("inventory"), targets = D("targets"), ot = D("surgeryToday"), calls = D("followUps");
   const single = filters.from === filters.to;
   const books = meta?.entity && meta.entity !== "ALL" ? `${ENTITIES[meta.entity]?.label} books` : "Combined books";
   const before = (d, key) => (filters.compare ? d?.previous?.[key] : undefined);
@@ -104,7 +104,7 @@ function Home({ filters }) {
       {isLoading ? <Skeleton className="mb-5 h-64" /> : o && (
         <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Department title="Sales" href={go("/owner/sales")} alerts={alertsIn("sales")} lines={[["Patients brought by agents", agents && formatCount(agents.brought)], ["Conversion", agents && formatPercent(agents.conversionRate)], ["Top team leader", agents && (agents.topTl?.name || "None yet")]]} />
-          <Department title="Clinic" href={go("/owner/clinic")} alerts={alertsIn("clinic")} lines={[["Appointments", pat && formatCount(pat.appointments)], ["Came", pat && formatCount(pat.consulted)], ["Did not come", pat && formatCount(pat.notVisited)]]} />
+          <Department title="Clinic" href={go("/owner/clinic")} alerts={alertsIn("clinic")} lines={[["Appointments", pat && formatCount(pat.appointments)], ["Came", pat && formatCount(pat.consulted)], ["Follow-ups due", calls && formatCount(calls.count)]]} />
           <Department title="Surgery" href={go("/owner/surgery")} alerts={alertsIn("surgery")} lines={[["In OT today", ot && formatCount(ot.count)], ["Waiting for a date", surg && formatCount(surg.waiting)]]} />
           <Department title="Marketing" href={go("/owner/marketing")} alerts={alertsIn("marketing")} lines={[["Ad spend", mkt && rupees(mkt.spend)], ["Leads", mkt && formatCount(mkt.leads)], ["Earned per ₹1 spent", mkt && (mkt.roas === null ? "—" : `₹${mkt.roas}`)]]} />
           <Department title="Finance" href={go("/owner/finance")} alerts={alertsIn("finance")} lines={[["Cash & bank now", fin && rupees(fin.cashBank)], ["We owe", fin && rupees(fin.payablesPending)], ["Owed to us", fin && rupees(fin.receivablesPending)]]} />

@@ -4,6 +4,7 @@ import { COLLAB_BRANCHES, MAIN_BRANCHES } from "@/lib/branches";
 import { previousMonth } from "@/lib/owner/alerts/rules/people";
 import { list as alertList } from "@/lib/owner/alerts/store";
 import { percentOf } from "@/lib/owner/format";
+import { notConvertedCount } from "@/lib/owner/metrics/clinic";
 import { branchList } from "@/lib/owner/metrics/branches";
 import { targetsWithProgress } from "@/lib/owner/metrics/targets";
 import { OwnerParamError } from "@/lib/owner/params";
@@ -27,6 +28,7 @@ export async function overview({ from, to, branch }, ctx, { today }) {
     patientDays: async () => (await run("patients.funnel", { ...days, groupBy: "day" })).rows.map((r) => ({ key: r.key, appointments: r.appointments, converted: r.converted })),
     surgeryDays: async () => (await run("surgery.byGroup", { ...days, groupBy: "day" })).rows.map((r) => ({ key: r.key, surgeries: r.surgeries })),
     patients: () => run("patients.funnel", P),
+    followUps: async () => ({ count: await notConvertedCount({ branch }, ctx) }),
     surgery: () => surgery,
     surgeryToday: async () => { const s = await ot; return { count: s.surgeries + s.scheduled }; },
     finance: () => run("finance.kpis", P),

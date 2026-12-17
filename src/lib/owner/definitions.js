@@ -111,6 +111,11 @@ export const FINANCED_METHODS = ["bajaj_loan", "fibe_loan"];
 // record, "Ryan" (inactive, 1,775 patients); nothing is merged into it. Ids, never matched by name.
 export const DIRECT_CLINIC_EMPLOYEE_IDS = ["691e9d24164751f6ae6a313b"];
 export const DIRECT_KEY = "direct";
+// "Other" in the CRM's staff dropdowns: inactive records that stand for a name nobody entered. Counted in
+// totals, never ranked as a person. Counsellor (207 of 534 consultations on 1–17 Dec 2026), then HR, Doctor,
+// Technician, Implanter, Agent, Others. Ids, never matched by name.
+export const PLACEHOLDER_EMPLOYEE_IDS = ["691e9d24164751f6ae6a313d", "69bd3e186706eb9cf318ffc9", "6b23807c244aad1867d45363", "6b23807c244aad1867d45364", "6b23807c244aad1867d45365", "6b23807c244aad1867d45366", "6b23807c244aad1867d45367"];
+export const isPlaceholder = (id) => PLACEHOLDER_EMPLOYEE_IDS.includes(String(id || ""));
 export const isDirectClinic = (id) => DIRECT_CLINIC_EMPLOYEE_IDS.includes(String(id || ""));
 
 // Patient dues and "waiting for a surgery date" count only patients who visited on or after this
