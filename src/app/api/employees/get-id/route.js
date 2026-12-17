@@ -23,8 +23,17 @@ const handler = async (req) => {
     const employeesByRole = {};
     for (const r of [...EMPLOYEE_ROLE_OPTIONS, OTHER_EMPLOYEE_ROLE]) employeesByRole[r] = [];
 
+    // "Other" placeholder employees (fallback when the real name isn't listed) are
+    // for the collab panel only; reception keeps just the original Counsellor one.
+    const hideOtherPlaceholders = session.user.role === "reception";
+
     for (const employee of data) {
       const role = canonicalEmployeeRole(employee.role);
+      if (
+        hideOtherPlaceholders &&
+        role !== "Counsellor" &&
+        String(employee.name || "").trim().toLowerCase() === "other"
+      ) continue;
       if (employeesByRole[role]) {
         employeesByRole[role].push({
           name: employee.name,
