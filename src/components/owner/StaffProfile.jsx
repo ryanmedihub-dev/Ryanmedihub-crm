@@ -14,6 +14,7 @@ import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import useOwnerFilters from "@/components/owner/useOwnerFilters";
 import { useRegisterRecord } from "@/components/owner/OwnerNav";
+import RecordAlerts from "@/components/owner/alerts/RecordAlerts";
 import { Badge, EmptyState, ErrorState, Page, Panel, Skeleton, table } from "@/components/ui";
 import { ROLE_GROUPS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent, formatTenure } from "@/lib/owner/format";
@@ -143,6 +144,7 @@ export default function StaffProfile({ params, lens = "overview" }) {
         </div>
         <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
       </header>
+      <RecordAlerts id={p.id} />
       <OwnerFilterBar filters={filters} setFilters={setFilters} compare={false} />
       <OwnerTabs label="Section" tabs={tabs} value={tab} onChange={(t) => setFilters({ tab: t === first ? "" : t })} className="mb-4" />
 

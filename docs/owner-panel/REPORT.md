@@ -634,3 +634,59 @@ Also: "books ladolce" then a question (La Dolce figures); "naya" starts fresh; e
 6. "Ask about the whole business instead": the context line says so; questions no longer use the page filters.
 7. With `OWNER_AI_ENABLED=false`: the drawer shows the off message.
 8. Assistant → Activity: the new questions are logged (the page is stored in the log row, no screen values).
+
+## v2 — Part 03: alerts engine, bell, alerts center (2026-12-17)
+
+**What's built**
+- `OwnerAlert` (one doc per rule + scope + books; `key` unique) and `OwnerSetting` (key/value: `alerts:run`, `alerts:lock`, `alerts:rules`).
+- 30 rules in `src/lib/owner/alerts/rules/*` (clinic 4, surgery 3, sales 2, marketing 4, finance 10, collab 1, HR 3, inventory 3), listed in `alerts/registry.js`. Each returns findings grouped by scope (branch, agent, campaign, clinic, head, company), with ≤ 50 record items, count, amount and a link to the filtered list.
+- `alerts/findings.js` `reconcile()`: new → open; still there → refreshed; snooze over → open; resolved by a person and still happening after 24 h → reopened ("Still happening"); gone → resolved automatically. Rules that fail leave their alerts untouched.
+- `alerts/run.js` `runAlerts()`: one run at a time, each rule ≤ 20 s, `Promise.allSettled`, overrides (mute / severity / settings) applied, bulk write, run log.
+- API `/api/owner/alerts/`: `summary` (starts a background run via `after()` when the last run is over 15 min old), `list`, `[id]` GET/PATCH (resolve, snooze 1/3/7 days, reopen, note), `run` (GET = Vercel Cron with `Authorization: Bearer $CRON_SECRET`; POST = owner "Refresh alerts"), `rules/[ruleId]` PATCH (for Settings, part 04).
+- `vercel.json`: daily cron `30 1 * * *` (07:00 IST).
+- UI: bell with critical + warning count and newest 8 (top bar); department badges in the sidebar (opt-in `item.badge` on AppSidebar); `AlertStrip` under the filter bar on every department page (3 rows + "N more", collapse remembered); `/owner/alerts` center (Open / Snoozed / Resolved tabs, department, severity, search, Excel, drawer with records, history, note, resolve / snooze / reopen); `RecordAlerts` on the patient and staff pages (alerts whose items list that record).
+- `alerts.list` metric (AI tool) and dataset; tool added to Home and Alerts; the page assistant is told to call it for "what needs attention here?".
+
+**Changed from the spec**
+- The lock is a Mongo document (`alerts:lock`, frees itself after 2 min), not Redis `SET NX`.
+- Alert routes don't use the Redis response cache (`cacheTtl: 0`): the collection is small and the bell must change right after a resolve.
+- `sales.behindTarget` waits for targets (part 04).
+- Rule files are entity-exempt: they read all books and tag each finding with its books (`booksOf` = `entityOfRow`); the API filters by the active books.
+
+**Dry run on the database** (`scripts/owner/alerts-dry-run.mjs`, read-only, 2026-12-17 20:52 IST)
+
+| Rule | Findings | ms | Sample |
+|---|---|---|---|
+| clinic.consultedNotConverted | 18 | 420 | 163 patients consulted 7+ days ago, not converted · Delhi |
+| clinic.bookingNotCompleted | 17 | 1227 | 800 bookings not completed in 30+ days · Delhi |
+| clinic.missedAppointments | 0 | 50 | |
+| clinic.highDuesAging | 1 | 358 | 365 patients owe ₹2,57,85,521, no payment in 45+ days |
+| surgery.bookedNoDate | 21 | 3777 | 2,022 paid patients waiting 14+ days for a surgery date · Delhi |
+| surgery.tomorrowNoTeam | 0 | 32 | |
+| surgery.doneNoDetails | 24 | 101 | 85 surgeries without grafts or technique · VAISHALI |
+| sales.agentConversionDrop | 2 | 176 | one agent's conversion fell to 30% (was 80%) |
+| sales.agentNoPatients | 2 | 173 | 77 agents added no patient in 7 days · Delhi |
+| marketing.* (4 rules) | 0 | 32–48 | no ad spend / leads recorded yet |
+| finance.bigDiscount | 2 | 158 | 19 big discounts in 2 days · Delhi |
+| finance.deletedEntries | 1 | 57 | 27 finance entries deleted in 2 days |
+| finance.backDated | 0 | 58 | |
+| finance.payablesOverdue | 3 | 337 | 450 payables overdue · Employees |
+| finance.receivablesOld | 1 | 64 | 73 receivables over 90 days old |
+| finance.suspenseOpen | 1 | 134 | 299 suspense entries older than 7 days |
+| finance.periodNotClosed | 1 | 190 | 10 accounts not closed for last month |
+| finance.negativeBalance | 1 | 179 | 2 accounts below zero |
+| finance.expenseSpike | 5 | 62 | Salary: ₹14,52,727 in 7 days (usual week ₹6,73,444) |
+| finance.noEntriesToday | 0 | 38 | |
+| collab.unsettledBalance | 1 | 54 | Bhopal: ₹75,000 we owe, not settled |
+| hr.onboardingStuck | 0 | 31 | |
+| hr.salaryNotRaised | 2 | 119 | 107 staff without a November 2026 salary payable · Delhi |
+| hr.docsIncomplete | 4 | 131 | 305 staff with incomplete documents · Delhi |
+| inventory.expired | 1 | 35 | 11 stock items expired with quantity left |
+| inventory.expiringSoon | 0 | 32 | |
+| inventory.lowStock | 1 | 103 | 231 stock items running low |
+
+Every rule finished under 5 s, so no new indexes are proposed. Several counts are large because old data was never cleaned up (e.g. bookings and surgery dates from earlier years, staff document flags). The owner can raise the thresholds in Settings (part 04) or mute a rule.
+
+**Checks**: eslint 0 errors (7 old warnings); check:entity pass (491 files); tests 154/156 (the same 2 old HR failures; the 7 new alert tests pass); build ok. On the dev server, `/api/owner/alerts/run` returned 401 with no header and with a wrong bearer; POST run and summary returned 401 with no session.
+
+**To do on deploy**: set `CRON_SECRET` in Vercel (Vercel sends it to the cron). Until it is set the cron is refused, and alerts still refresh from page views (15-min staleness).

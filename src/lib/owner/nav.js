@@ -46,7 +46,7 @@ export const NAV = [
       {
         id: "home", label: "Home", href: "/owner/dashboard", icon: LayoutDashboard, exact: true, description: "Business pulse: money, patients, surgery and what needs attention.",
         assistant: ai("Home: the whole business at a glance: money earned, cash collected, profit (books), patients, surgeries, team and the things that need attention.",
-          ["sales.kpis", "finance.kpis", "patients.funnel", "surgery.kpis", "finance.attention"], ["revenue", "cashCollected", "profit", "converted"],
+          ["sales.kpis", "finance.kpis", "patients.funnel", "surgery.kpis", "alerts.list"], ["revenue", "cashCollected", "profit", "converted"],
           ["Aaj ka business kaisa raha?", "Is mahine profit kitna hai?", "What needs my attention today?", "Kal se aaj kitni sales zyada hui?", "Which branch is doing best this month?"]),
       },
       {
@@ -500,9 +500,9 @@ export const NAV = [
     title: "Tools",
     items: [
       {
-        id: "alerts", label: "Alerts", href: "/owner/alerts", icon: Bell, part: "03", description: "Everything that needs attention.",
-        assistant: ai("Alerts: everything that needs attention across departments.",
-          ["finance.attention", "patients.pendingDues"], [],
+        id: "alerts", label: "Alerts", href: "/owner/alerts", icon: Bell, description: "Everything that needs attention.",
+        assistant: ai("Alerts: everything that needs attention across departments (patients stuck, money leaking, data not entered, people falling behind), with open / snoozed / resolved state.",
+          ["alerts.list", "finance.attention"], [],
           ["Aaj kya dekhna zaroori hai?", "Most urgent issues", "Which department has the most problems?"]),
       },
       {

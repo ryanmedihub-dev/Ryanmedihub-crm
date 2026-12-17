@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { IdCard, Sparkles, UserRound } from "lucide-react";
 import AppSidebar from "@/components/Sidebars/AppSidebar";
 import AssistantDock from "@/components/owner/AssistantDock";
+import AlertBell from "@/components/owner/alerts/AlertBell";
+import useCrmData from "@/lib/useCrmData";
 import { sessionEntity } from "@/lib/entities";
 import { parseOwnerFilters } from "@/lib/owner/filters";
 import { navSections } from "@/lib/owner/nav";
@@ -78,6 +80,13 @@ export default function OwnerShell({ children }) {
   const visible = useRef(new Map()).current;
   const openDock = useCallback(() => setDock(true), []);
   const value = useMemo(() => ({ record, setRecord, visible, openDock }), [record, visible, openDock]);
+  // Open alerts: the bell and the department badges (critical + warning). Re-checked every 2 minutes.
+  const { data: alertsJson } = useCrmData("/api/owner/alerts/summary", { refreshInterval: 120_000 });
+  const alerts = alertsJson?.data;
+  const sections = useMemo(() => SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => {
+    const d = alerts?.byDepartment?.[i.id];
+    return d ? { ...i, badge: d.critical + d.warning } : i;
+  }) })), [alerts]);
 
   // Ctrl/⌘ + J toggles the page assistant.
   useEffect(() => {
@@ -92,16 +101,19 @@ export default function OwnerShell({ children }) {
   }, []);
 
   const ask = (
+    <>
+    <AlertBell summary={alerts} />
     <button type="button" onClick={() => setDock((d) => !d)} aria-expanded={dock} title="Ask about this page (Ctrl J)"
       className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900">
       <Sparkles className="w-3.5 h-3.5 text-indigo-600" aria-hidden /><span className="hidden md:inline">Ask AI</span>
     </button>
+    </>
   );
 
   return (
     <Shell.Provider value={value}>
       <div className="owner-ui flex min-h-screen">
-        <AppSidebar panel="Owner" homeHref="/owner/dashboard" roleLabel="Owner" sections={SECTIONS} search={SEARCH} expandable detailLabel={record?.label} actions={ask} />
+        <AppSidebar panel="Owner" homeHref="/owner/dashboard" roleLabel="Owner" sections={sections} search={SEARCH} expandable detailLabel={record?.label} actions={ask} />
         <div className="flex-1 min-w-0">{children}</div>
         {dock && <Suspense><AssistantDock onClose={() => setDock(false)} /></Suspense>}
       </div>

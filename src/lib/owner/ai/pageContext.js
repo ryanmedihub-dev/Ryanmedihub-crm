@@ -8,6 +8,7 @@ import { OwnerParamError } from "@/lib/owner/params";
 import { PRESETS } from "@/lib/owner/periods";
 
 const FIELDS = ["route", "filters", "record", "visible"];
+const ALERT_DEPARTMENTS = ["clinic", "surgery", "sales", "marketing", "finance", "collab", "people", "inventory"];
 const ID = /^[\w.@:-]{1,64}$/;
 const text = (v, max) => String(v ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, max);
 const bad = (msg) => { throw new OwnerParamError(`pageContext: ${msg}`); };
@@ -86,6 +87,7 @@ export function contextBlock(pc, mode = "ask") {
     pc.visible.length && `Values on screen now (only to explain what the owner sees; answer with tool figures): ${pc.visible.map((v) => `${v.label} = ${v.value}`).join("; ")}.`,
     "- \"this\", \"yeh\", \"is page\", \"iska\", \"inke\" refer to this page or record.",
     "- Use the page's filters (period and branch) unless the owner names another period or branch.",
+    ALERT_DEPARTMENTS.includes(pc.department) && `- "What needs attention here?": call alerts_list with department "${pc.department}".`,
   ];
   if (mode === "explain") {
     lines.push(

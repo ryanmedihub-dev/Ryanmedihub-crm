@@ -14,6 +14,7 @@ import { FINANCE_METRICS } from "@/lib/owner/metrics/finance";
 import { MARKETING_METRICS } from "@/lib/owner/metrics/marketing";
 import { COLLAB_METRICS } from "@/lib/owner/metrics/collab";
 import { HR_METRICS } from "@/lib/owner/metrics/hr";
+import { ALERT_DATASETS, ALERT_METRICS } from "@/lib/owner/metrics/alerts";
 import { SALES_DATASETS } from "@/lib/owner/datasets/sales";
 import { PATIENT_DATASETS } from "@/lib/owner/datasets/patients";
 import { TEAM_DATASETS } from "@/lib/owner/datasets/team";
@@ -27,8 +28,8 @@ import { AI_DATASETS } from "@/lib/owner/datasets/ai";
 
 export { OwnerParamError };
 
-const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS, ...SURGERY_METRICS, ...INVENTORY_METRICS, ...FINANCE_METRICS, ...MARKETING_METRICS, ...COLLAB_METRICS, ...HR_METRICS];
-const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...FINANCE_DATASETS, ...MARKETING_DATASETS, ...COLLAB_DATASETS, ...HR_DATASETS, ...RAW_DATASETS, ...AI_DATASETS, ...DEBUG_DATASETS];
+const METRICS = [...SALES_METRICS, ...PATIENT_METRICS, ...PATIENT_DETAIL_METRICS, ...TEAM_METRICS, ...SURGERY_METRICS, ...INVENTORY_METRICS, ...FINANCE_METRICS, ...MARKETING_METRICS, ...COLLAB_METRICS, ...HR_METRICS, ...ALERT_METRICS];
+const DATASETS = [...SALES_DATASETS, ...PATIENT_DATASETS, ...TEAM_DATASETS, ...SURGERY_DATASETS, ...FINANCE_DATASETS, ...MARKETING_DATASETS, ...COLLAB_DATASETS, ...HR_DATASETS, ...RAW_DATASETS, ...AI_DATASETS, ...ALERT_DATASETS, ...DEBUG_DATASETS];
 
 const byId = (list, what) => {
   const map = new Map(list.map((x) => [x.id, x]));

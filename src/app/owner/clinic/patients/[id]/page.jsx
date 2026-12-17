@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useState } from "react";
 import { ArrowLeft, FileText, Phone, Star } from "lucide-react";
 import { useRegisterRecord } from "@/components/owner/OwnerNav";
+import RecordAlerts from "@/components/owner/alerts/RecordAlerts";
 import StatusBadge from "@/components/owner/StatusBadge";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
@@ -166,6 +167,7 @@ export default function PatientFile({ params }) {
         </div>
         <Updated meta={meta} onRefresh={refresh} busy={refreshing} />
       </header>
+      <RecordAlerts id={id} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">

@@ -41,6 +41,7 @@ const sentence = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
  * expandable: items with children open and close on their own (remembered); the active one is always open.
  * detailLabel: the last breadcrumb on a record page (e.g. the patient's name) instead of "Details".
  * actions: extra header controls, before the theme picker (owner panel: Ask AI).
+ * item.badge (number, optional): a count pill on the nav row (owner panel: open alerts).
  * Layout contract (globals.css): the element right after <aside.app-sidebar> is the content column.
  */
 export default function AppSidebar({ panel, homeHref, sections, roleLabel, search, sidebarOpen, setSidebarOpen, expandable, detailLabel, actions }) {
@@ -364,6 +365,9 @@ function NavItem({ item, rail, isActive, expanded, onToggle }) {
           />
         )}
         <span className={`truncate ${rail ? "lg:hidden" : ""}`}>{item.label}</span>
+        {item.badge > 0 && (
+          <span aria-label={`${item.badge} alerts`} className={`ml-auto shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold leading-5 text-center tabular-nums ${onToggle && item.children && !active ? "mr-6" : ""} ${rail ? "lg:absolute lg:top-0.5 lg:right-0.5 lg:min-w-0 lg:w-2 lg:h-2 lg:p-0 lg:text-[0px] lg:bg-amber-500" : ""}`}>{item.badge}</span>
+        )}
       </Link>
       {onToggle && item.children && !active && (
         <button
