@@ -73,11 +73,14 @@ export function usePageContext() {
 // Opens the page assistant from anywhere in the panel.
 // The assistant's code loads when it is first opened (Fixes 02, 5.7).
 const AssistantDock = dynamic(() => import("@/components/owner/AssistantDock"), { ssr: false });
+// The floating agent: client-only, after first paint.
+const FloatingAgent = dynamic(() => import("@/components/owner/mascot/FloatingAgent"), { ssr: false });
 
 export const useOpenAssistant = () => useContext(Shell)?.openDock || (() => {});
 
 /* The owner panel's frame: department nav + header, then the page, plus the page assistant. Design root: .owner-ui (owner.css). */
-export default function OwnerShell({ children }) {
+// aiEnabled: OWNER_AI_ENABLED (read on the server by the layout).
+export default function OwnerShell({ children, aiEnabled = true }) {
   const [record, setRecord] = useState(null);
   const [dock, setDock] = useState(false);
   const visible = useRef(new Map()).current;
@@ -117,8 +120,10 @@ export default function OwnerShell({ children }) {
     <Shell.Provider value={value}>
       <div className="owner-ui flex min-h-screen">
         <AppSidebar panel="Owner" homeHref="/owner/dashboard" roleLabel="Owner" sections={sections} search={SEARCH} expandable detailLabel={record?.label} actions={ask} />
-        <div className="flex-1 min-w-0">{children}</div>
+        {/* --o-agent-pad: room for the floating agent under the last row (set by FloatingAgent). */}
+        <div className="flex-1 min-w-0" style={{ paddingBottom: "var(--o-agent-pad, 0px)" }}>{children}</div>
         {dock && <Suspense><AssistantDock onClose={() => setDock(false)} /></Suspense>}
+        <FloatingAgent summary={alerts} dockOpen={dock} openDock={openDock} aiEnabled={aiEnabled} />
       </div>
     </Shell.Provider>
   );

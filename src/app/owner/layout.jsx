@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { roleHome } from "@/lib/roleRoutes";
 import OwnerShell from "@/components/owner/OwnerNav";
+import { aiEnabled } from "@/lib/owner/ai/limits";
 import "./owner.css";
 import "@/components/owner/mascot/mascot.css";
 
@@ -17,7 +18,7 @@ export default async function OwnerLayout({ children }) {
   if (!OWNER_ROLES.includes(session.user.role)) redirect(roleHome(session.user.role));
 
   return (
-    <OwnerShell>
+    <OwnerShell aiEnabled={aiEnabled()}>
       <Suspense>{children}</Suspense>
     </OwnerShell>
   );

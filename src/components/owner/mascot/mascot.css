@@ -29,9 +29,13 @@
 .owner-ui .mz .sq { transform-box: fill-box; transform-origin: 50% 100%; animation: mz-squish 2.4s ease-in-out infinite; }
 .owner-ui .mz .gb { animation: mz-glowb 1.8s ease-in-out infinite; }
 
+/* The floating agent: one quick bounce when the warning count goes up (FloatingAgent.jsx). */
+@keyframes mz-nudge { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(-14px) scale(1.06); } 70% { transform: translateY(0) scale(.96); } }
+.owner-ui .agent-nudge { animation: mz-nudge .6s ease-out; }
+
 /* A hidden tab: stop (Mascot.jsx adds .paused on visibilitychange). */
 .owner-ui .mz.paused, .owner-ui .mz.paused * { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .owner-ui .mz, .owner-ui .mz * { animation: none !important; transition: none !important; }
+  .owner-ui .mz, .owner-ui .mz *, .owner-ui .agent-nudge { animation: none !important; transition: none !important; }
 }

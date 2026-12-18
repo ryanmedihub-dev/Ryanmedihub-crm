@@ -6,6 +6,9 @@
    New owner components use the --o-* tokens directly.
    ───────────────────────────────────────────────────────────── */
 .owner-ui {
+  /* Floating agent: above the page, the header (30) and the alert strip; below the mobile nav
+     overlay (40), sidebar (50), assistant dock (55), menus (60-80), toasts (100) and <dialog>s. */
+  --o-z-agent: 35;
   --o-bg: #f7f8fa;
   --o-surface: #ffffff;
   --o-surface-2: #f2f4f7;

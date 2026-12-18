@@ -39,7 +39,7 @@ export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPrese
       const filters = parseOwnerFilters(url.searchParams, { defaultPreset });
       const query = Object.fromEntries([...url.searchParams].filter(([k]) => !FILTER_KEYS.includes(k) && k !== "fresh"));
       const entity = sessionEntity(session);
-      const ctx = createMetricContext({ entity, actor: { name: session.user.name, email: session.user.email } }); // ctx.memo: per request
+      const ctx = createMetricContext({ entity, actor: { id: session.user.id, name: session.user.name, email: session.user.email } }); // ctx.memo: per request
       const params = (await routeCtx?.params) || {};
       const run = producer({ filters, query, ctx, req, params });
 
