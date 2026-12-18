@@ -1248,3 +1248,68 @@ an old agent worktree copy that eslint also scans.
 
 Live counts (read-only, 18 Dec) of records with no branch: patients 51, transactions 143, payables 120, receivables 0,
 suspense 70, staff 39, ad campaigns 0.
+
+### Phase 5 — Performance
+
+Commits: `owner perf: timing + explain`, `owner perf: region`, `owner perf: indexes`, `owner perf: request memo + facet merges`, `owner perf: SWR cache + warmup`, `owner perf: critical/secondary split + prefetch`, `owner perf: connection pool 20`.
+
+**5.1 Measure.** `OWNER_TIMING=1` logs each metric (`[owner-timing] metric <id> <ms>`) and each owner route (`[owner-timing] GET <path> HIT|STALE|MISS <ms>`). `scripts/owner/qa-timing.mjs` (p50/p95 and DB commands per endpoint, `only=` filter) and `scripts/owner/explain-slow.mjs` (read-only: runs the slow metrics, takes the slowest commands, `explain("executionStats")` on each).
+
+Each metric alone (warm, this month, all branches, Combined; local machine → Atlas Mumbai, ~28 ms ping):
+
+| Metric | ms | DB commands | Where the time goes |
+|---|---|---|---|
+| finance.overview | 1606 | 69 | payables aggregate run 6× (same open-payables summary from several cards), balance rollups over all transactions |
+| branches.list | 1259 | 104 | one Close Book P&L per branch: 24 × 4 queries |
+| finance.closeBookOverview | 816 | 69 | balance rollups since the start of the books |
+| surgery.kpis | 621 | 16 | PRP/GFC session lookup (below) |
+| team.tlTeams | 430 | 10 | employee lookups |
+| team.headcount | 404 | 3 | reads every Employee (~1,300 docs, one getMore) |
+
+Explain of the slowest commands:
+
+| Command | Docs examined | Returned | Plan | Verdict |
+|---|---|---|---|---|
+| transactions find, PRP/GFC by `procedure $in` + date (surgery.kpis) | 3,929 | 141 | IXSCAN `date_-1_method_1` | **missing index** → added `{procedure:1, date:-1}`; after: 141 examined, 141 returned, 1 ms |
+| payables aggregate `{isCancelled:false}` + 4 lookups (open payables summary) | 5,650 | 2,740 | IXSCAN `isCancelled_1_createdAt_-1` | needs every open payable; it was run 6× per request → request memo (5.4) |
+| transactions balance rollup (cash & bank, close-book) | 45,360–46,836 | 12–18 | IXSCAN `furtherMode_1_date_1` / OR of two | a balance is a sum of the whole history: no index makes it read less. Cache (5.5) is the fix; a stored running balance would be a books-model change (not done) |
+| patients `afterSurgery.prp $elemMatch` | 725 | 725 | IXSCAN `afterSurgery.prp.date_1` | fine |
+
+**5.2 Region.** Atlas is **AWS ap-south-1 (Mumbai)** (3-node replica set). `vercel.json` has no `regions` and there is no Vercel CLI / project link here, so the functions most likely run in Vercel's default **iad1 (Washington)**: ~200 ms per database round trip, and Home does ~100 of them in waves. Every `/api/owner/*` route now has `export const preferredRegion = "bom1"` (139 routes). Other CRM routes are unchanged (a project-wide `"regions": ["bom1"]` in `vercel.json` would also move the staff pages; worth doing, but it touches every panel: the owner's call). **Upstash region: unknown** (its keys are not in the local `.env`): check Upstash → database → Region; if it is not Mumbai, the cache adds a round trip per request. **To check after deploy:** Vercel → Deployments → the deployment → Functions → region of `/api/owner/overview` should say bom1.
+
+**5.3 Indexes.** One, from explain: `transactions {procedure:1, date:-1}` (declared in `src/models/Transactions.js`). `scripts/owner/create-indexes.mjs` (dry run by default, `--apply` creates, never drops). **Applied on the live DB**: built in 477 ms. No other slow command was an index problem (table above). Shared tier: builds are small; run the script off-hours if more are added.
+
+**5.4 Request memo + merges.**
+- `ctx.memo` (`src/lib/owner/memo.js`), created per request by `ownerRoute`: `runMetric` and the shared finance library calls (payables / receivables summaries, cash rollups, P&L, cash flow, assets / liabilities) run once per request however many cards ask. Failures aren't remembered. Finance overview 69 → 54 commands.
+- `getPnlByBranch` (`src/lib/finance/reports/pnl.js`): the Close Book P&L's four sums grouped by branch in one pass, built from the **same match builders** as `getPnl` (one formula). Checked equal to per-branch `getPnl` on the live DB for 3 books × 3 periods (this month, November, FY to date) × 24 branches: 0 differences. Branches 104 → 12 commands. (`$facet` wasn't needed: grouping did it.)
+
+**5.5 SWR cache** (`swrCached` in `src/lib/cache.js`; decision in `src/lib/swrState.js`, tested):
+- fresh for the route's `cacheTtl` (60 s; finance 120 s) → served;
+- then **stale** up to 15 min (finance 30 min) → served at once and recomputed after the response (`after()`), one instance at a time (Redis lock `…:lock`, 60 s);
+- every CRM finance / patient write already bumps the `owner` version (86 call sites) → owner entries become stale, not gone;
+- the panel's own writes (marketing, targets + import, alert actions, Start fresh, Refresh alerts) also bump `owner-panel` → recomputed on the next read, so the owner sees their change;
+- keys are per books (Combined / Ryan / La Dolce), not per user: owner and super-admin share entries;
+- `meta.generatedAt` (shown as "Updated … ago") and new `meta.stale`.
+- Not testable locally (no Upstash keys here): the decision logic has a unit test; live check after deploy: second load of Home shows `"cached": true` in the response meta.
+
+**5.6 Warm-up.** The daily cron (`/api/owner/alerts/run`, 01:30 UTC = 07:00 IST), after the alerts run, computes Home and Finance overview (both halves) for Combined, Ryan and La Dolce. Honest limit: with a 15-min hard window this only helps a visit within 15 min of 07:00; a business-hours warm cron (`*/10 4-16 * * *`) would keep them warm all day but needs Vercel Pro (Hobby allows daily crons only), so not added. Home also preloads the Finance overview once it has loaded.
+
+**5.7 Split + lazy loading.** Home and Finance overview load in two calls, `part=critical` (the figures at the top) then `part=secondary` (charts, lists, departments). No `part` = the full answer (AI, older callers). recharts (`TrendChart` → `TrendChartView`) and the assistant dock load with `next/dynamic`. Sidebar: `next/link` already prefetches page code; no data prefetch on hover (pages restore their own saved filters, so a guessed URL would often miss).
+
+**5.8 Pool.** `src/lib/db.js` maxPoolSize 10 → 20 (a Home half fires ~50 queries at once). Atlas allows ~500 connections on this tier; 24 in use when checked.
+
+**5.9 Re-measure (local, cold cache, p50 / p95 ms, DB commands):**
+
+| Endpoint | Before | After | Commands before → after |
+|---|---|---|---|
+| Home (whole) | 977 / 1627 | 1026 / 1831 | 103 → 103 |
+| Home, top figures (critical half) | — | **486 / 671** | 56 |
+| Finance overview (whole) | 1524 / 1715 | 927 / 1157 | 69 → 54 |
+| Finance, top figures (critical half) | — | **296 / 371** | 21 |
+| Branches | 818 / 1183 | **174 / 263** | 104 → 12 |
+| Finance close-book | 830 / 1046 | 764 / 802 | 69 → 69 |
+| Surgery overview | 893 / 918 | 917 / 1000 | 26 |
+| Clinic overview | 721 / 3679 | 576 / 614 | 18 |
+| Lists (patients / transactions / payables) | 80 / 92 / 268 | 84 / 90 / 277 | unchanged |
+
+Local numbers are database time from a machine 28 ms from Atlas; the production gain is mostly 5.2 (region: ~200 → ~2 ms per round trip) and 5.5 (cache hits skip the database). **Production re-measure needs a logged-in owner** (the routes need a session; I have no browser). How: open Home, DevTools → Network → `overview?part=critical` → Timing, load twice (second is a cache hit); or Vercel → Logs with `OWNER_TIMING=1` set in the env for a day.
