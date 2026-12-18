@@ -36,7 +36,7 @@ export const COLLAB_RULES = [
       ]);
       const lastBy = new Map(last.map((r) => [r._id, r.date]));
       return balances.filter((b) => Math.abs(b.netPosition) > s.minAmount && (!lastBy.get(b.clinic) || wholeDaysSince(lastBy.get(b.clinic), now) > s.days)).map((b) => finding(COLLAB_RULES[0], {
-        scope: `clinic:${b.clinic}`, entity: "RYAN",
+        scope: `clinic:${b.clinic}`, entity: "RYAN", itemKey: `clinic:${b.clinic}`,
         title: `${b.clinic}: ${rupees(Math.abs(b.netPosition))} ${b.netPosition > 0 ? "owed to us" : "we owe"}, not settled`,
         detail: lastBy.get(b.clinic) ? `Last settlement ${fmt(lastBy.get(b.clinic))}.` : "No settlement recorded.",
         amount: Math.abs(b.netPosition), count: b.openCaseCount || 0, href: `/owner/collab/clinics/${encodeURIComponent(b.clinic)}`,
@@ -53,7 +53,7 @@ export const HR_RULES = [
     run: async (s, { now }) => {
       const rows = await Onboarding.find({ status: { $in: ["DOCS_PENDING", "DOCS_SUBMITTED"] }, createdAt: { $lt: daysAgo(now, s.days) } }).select("details status createdAt").sort({ createdAt: 1 }).lean();
       return groupFindings(HR_RULES[0], rows, {
-        scopeOf: () => "company", booksOf: (o) => booksOf(o.details?.branch, now),
+        scopeOf: () => "company", keyOf: (o) => `onboarding:${o._id}`, booksOf: (o) => booksOf(o.details?.branch, now),
         build: (list) => ({
           title: `${plural(list.length, "onboarding")} stuck for ${s.days}+ days`, detail: "Documents pending or waiting for review.",
           href: "/owner/people/onboarding?stuck=1",
@@ -75,7 +75,7 @@ export const HR_RULES = [
       const missing = staff.filter((e) => !raised.has(String(e._id)));
       const label = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
       return groupFindings(HR_RULES[1], missing, {
-        scopeOf: (e) => `branch:${e.branch || "No branch"}`, booksOf: (e) => booksOf(e.branch, now),
+        scopeOf: (e) => `branch:${e.branch || "No branch"}`, keyOf: (e) => `employee:${e._id}:${year}-${month}`, booksOf: (e) => booksOf(e.branch, now),
         build: (list, { label: branch }) => ({
           title: `${plural(list.length, "staff member")} without a ${label} salary payable · ${branch}`,
           detail: "Raise the salary payables for last month.",
@@ -87,16 +87,16 @@ export const HR_RULES = [
   },
   {
     id: "hr.docsIncomplete", department: "people", title: "Staff documents incomplete",
-    description: "Active staff who joined more than N days ago and whose documents aren't complete.",
-    defaultSeverity: "info", settings: { days: 15 },
+    description: "Active staff who joined between joinedWithinDays and N days ago and whose documents aren't complete.",
+    defaultSeverity: "info", settings: { days: 15, joinedWithinDays: 60 },
     run: async (s, { now }) => {
       const cutoff = toISTDateKey(daysAgo(now, s.days)); // joined before this IST day (the staff list's joinedBefore)
-      const rows = await Employee.find({ ...ACTIVE_STAFF, documentsComplete: { $ne: true }, dateOfJoining: { $lt: new Date(`${cutoff}T00:00:00+05:30`) } }).select("name role branch dateOfJoining").sort({ dateOfJoining: 1 }).lean();
+      const rows = await Employee.find({ ...ACTIVE_STAFF, documentsComplete: { $ne: true }, dateOfJoining: { $lt: new Date(`${cutoff}T00:00:00+05:30`), $gte: daysAgo(now, s.joinedWithinDays) } }).select("name role branch dateOfJoining").sort({ dateOfJoining: 1 }).lean();
       return groupFindings(HR_RULES[2], rows, {
-        scopeOf: (e) => `branch:${e.branch || "No branch"}`, booksOf: (e) => booksOf(e.branch, now),
+        scopeOf: (e) => `branch:${e.branch || "No branch"}`, keyOf: (e) => `employee:${e._id}`, booksOf: (e) => booksOf(e.branch, now),
         build: (list, { label }) => ({
           title: `${plural(list.length, "staff member")} with incomplete documents · ${label}`,
-          detail: `Joined more than ${s.days} days ago.`,
+          detail: `Joined in the last ${s.joinedWithinDays} days, more than ${s.days} days ago.`,
           href: `/owner/people/staff?branch=${encodeURIComponent(label)}&documents=incomplete&active=active&joinedBefore=${cutoff}`,
           items: list.map((e) => staffItem(e, `${e.role} · joined ${fmt(e.dateOfJoining)}`)),
         }),
@@ -109,11 +109,13 @@ const stockRule = (id, title, description, defaultSeverity, settings, filterOf, 
   id, department: "inventory", title, description, defaultSeverity, settings,
   run: async (s, { now }) => {
     const rows = await Stock.find(filterOf(s, now)).select("name location totalQuantity expiry").sort({ expiry: 1 }).lean();
-    if (!rows.length) return [];
-    return [finding(INVENTORY_RULES.find((r) => r.id === id), {
-      title: titleOf(rows.length, s), href: `/owner/inventory/stock?status=${hrefStatus}${hrefStatus === "low" ? "" : "&inStock=1"}`, count: rows.length,
-      items: rows.map((r) => stockItem(r, `${r.location || ""} · ${r.totalQuantity} left${r.expiry ? ` · expiry ${fmt(r.expiry)}` : ""}`)),
-    })];
+    return groupFindings(INVENTORY_RULES.find((r) => r.id === id), rows, {
+      scopeOf: () => "company", keyOf: (r) => `stock:${r._id}`,
+      build: (list) => ({
+        title: titleOf(list.length, s), href: `/owner/inventory/stock?status=${hrefStatus}${hrefStatus === "low" ? "" : "&inStock=1"}`,
+        items: list.map((r) => stockItem(r, `${r.location || ""} · ${r.totalQuantity} left${r.expiry ? ` · expiry ${fmt(r.expiry)}` : ""}`)),
+      }),
+    });
   },
 });
 

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 // One owner-panel alert: the latest state of a rule's finding for one scope (key = ruleId:scope).
-const itemSchema = new mongoose.Schema({ type: String, id: String, label: String, sub: String, href: String }, { _id: false });
+const itemSchema = new mongoose.Schema({ type: String, id: String, label: String, sub: String, href: String, books: String }, { _id: false });
 const ownerAlertSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true },
   ruleId: { type: String, required: true },
@@ -13,7 +13,9 @@ const ownerAlertSchema = new mongoose.Schema({
   count: Number,
   amount: Number,
   href: String,
-  items: { type: [itemSchema], default: [] }, // first 50
+  items: { type: [itemSchema], default: [] }, // first 50, each tagged with its books
+  itemKeys: { type: [String], default: [] }, // every item (uncapped): resolve acks these (OwnerAlertAck)
+  booksCount: { type: mongoose.Schema.Types.Mixed, default: null }, // { RYAN: n, LADOLCE: m } when a scope mixes books
   status: { type: String, enum: ["open", "snoozed", "resolved"], default: "open" },
   autoResolved: { type: Boolean, default: false },
   firstSeenAt: Date,

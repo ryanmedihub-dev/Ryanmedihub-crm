@@ -8,11 +8,12 @@ import OwnerPage from "@/components/owner/OwnerPage";
 import OwnerTable from "@/components/owner/OwnerTable";
 import OwnerTabs from "@/components/owner/OwnerTabs";
 import { useToast } from "@/components/Toast";
-import { Button, ErrorState, Input, Select, Skeleton, Textarea, buttonClass } from "@/components/ui";
+import { Button, ConfirmDialog, ErrorState, Input, Select, Skeleton, Textarea, buttonClass } from "@/components/ui";
 import { formatDateTime } from "@/lib/owner/format";
 import useCrmData from "@/lib/useCrmData";
 
-const TABS = [{ value: "open", label: "Open" }, { value: "snoozed", label: "Snoozed" }, { value: "resolved", label: "Resolved" }];
+// Open = critical + warning (what the bell counts); Info = open info alerts, shown only here.
+const TABS = [{ value: "open", label: "Open" }, { value: "info", label: "Info" }, { value: "snoozed", label: "Snoozed" }, { value: "resolved", label: "Resolved" }];
 const BOOKS = { RYAN: "Ryan", LADOLCE: "La Dolce", SHARED: "Both" };
 const Pill = ({ s }) => <span className={`inline-flex h-5 items-center rounded-full px-2 text-xs font-medium ${SEVERITY[s].pill}`}>{SEVERITY[s].label}</span>;
 
@@ -52,6 +53,7 @@ function AlertDrawer({ id, onClose }) {
         {error ? <ErrorState description={error.message} onRetry={() => mutate()} /> : !a ? <Skeleton className="h-40" /> : (
           <>
             {a.detail && <p className="text-gray-700">{a.detail}</p>}
+            {a.booksCount && <p className="text-xs text-gray-500">Books: {Object.entries(a.booksCount).map(([b, n]) => `${BOOKS[b] || b} ${n}`).join(" · ")} (the list shows the books selected at the top)</p>}
             {a.rule && <p className="text-xs text-gray-500"><span className="font-medium text-gray-700">{a.rule.title}:</span> {a.rule.description}</p>}
             {a.href && <Link href={a.href} className="inline-block font-medium text-indigo-700 hover:underline">Open the list →</Link>}
             {a.items.length > 0 && (
@@ -99,7 +101,17 @@ function Refresh() {
   const toast = useToast();
   const { data } = useCrmData("/api/owner/alerts/summary");
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const s = data?.data;
+  const startFresh = async () => {
+    setBusy(true);
+    try {
+      const r = await alertRequest("/api/owner/alerts/baseline", null, "POST");
+      toast.success(`Marked ${r.acksWritten.toLocaleString("en-IN")} items as seen; ${r.openAfter} open alerts`);
+      setConfirm(false);
+    } catch (e) { toast.error(e.message); }
+    finally { setBusy(false); }
+  };
   const run = async () => {
     setBusy(true);
     try {
@@ -111,8 +123,13 @@ function Refresh() {
   };
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden text-xs text-gray-500 sm:inline">{s?.lastRunAt ? `Checked ${timeAgo(s.lastRunAt)}` : "Not checked yet"}{s?.failedRules?.length ? ` · ${s.failedRules.length} rules failed` : ""}</span>
+      <span className="hidden text-xs text-gray-500 sm:inline">
+        {s?.baselineAt && <>Alerts counting from {formatDateTime(s.baselineAt)} · </>}
+        {s?.lastRunAt ? `Checked ${timeAgo(s.lastRunAt)}` : "Not checked yet"}{s?.failedRules?.length ? ` · ${s.failedRules.length} rules failed` : ""}
+      </span>
+      <Button size="sm" disabled={busy} onClick={() => setConfirm(true)}>Start fresh</Button>
       <Button size="sm" loading={busy} icon={RefreshCw} onClick={run}>Refresh alerts</Button>
+      {confirm && <ConfirmDialog title="Start fresh?" message="Mark all current alerts as seen? Only new problems will alert from now on." confirmLabel="Start fresh" tone="primary" busy={busy} onConfirm={startFresh} onClose={() => setConfirm(false)} />}
     </div>
   );
 }
@@ -121,21 +138,23 @@ export default function AlertsPage() {
   return (
     <OwnerPage title="Alerts" description="Everything that needs attention: patients stuck, money leaking, data not entered, people falling behind." filterBar={false} actions={<Refresh />}>
       {({ filters, setFilters, params }) => {
-        const status = TABS.some((t) => t.value === params.get("status")) ? params.get("status") : "open";
-        const extra = { status, department: params.get("department") || "", severity: params.get("severity") || "", q: params.get("q") || "" };
+        const tab = TABS.some((t) => t.value === params.get("status")) ? params.get("status") : "open";
+        const status = tab === "info" ? "open" : tab;
+        const severity = tab === "info" ? "info" : params.get("severity") || (tab === "open" ? "attention" : "");
+        const extra = { status, department: params.get("department") || "", severity, q: params.get("q") || "" };
         const open = params.get("id");
         return (
           <>
-            <OwnerTabs label="Status" tabs={TABS} value={status} onChange={(v) => setFilters({ status: v === "open" ? "" : v })} className="mb-4" />
+            <OwnerTabs label="Status" tabs={TABS} value={tab} onChange={(v) => setFilters({ status: v === "open" ? "" : v, severity: "" })} className="mb-4" />
             <OwnerTable id="owner-alerts" path="/api/owner/alerts/list" filters={filters} extra={extra} columns={COLUMNS} onRow={(a) => setFilters({ id: a.id })}
-              download={{ dataset: "alerts.list" }} emptyTitle={status === "open" ? "Nothing needs attention" : `No ${status} alerts`}
+              download={{ dataset: "alerts.list" }} emptyTitle={tab === "open" ? "Nothing needs attention" : tab === "info" ? "No info alerts" : `No ${status} alerts`}
               controls={<>
                 <Select aria-label="Department" value={extra.department} onChange={(e) => setFilters({ department: e.target.value })} className="md:w-44">
                   <option value="">All departments</option>
                   {Object.entries(DEPARTMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </Select>
-                <Select aria-label="Severity" value={extra.severity} onChange={(e) => setFilters({ severity: e.target.value })} className="md:w-36">
-                  <option value="">Any severity</option>
+                <Select aria-label="Severity" value={extra.severity === "attention" ? "" : extra.severity} disabled={tab === "info"} onChange={(e) => setFilters({ severity: e.target.value })} className="md:w-36">
+                  <option value="">{tab === "open" ? "Critical + warning" : "Any severity"}</option>
                   {Object.entries(SEVERITY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                 </Select>
                 <Input type="search" aria-label="Search alerts" placeholder="Search alerts or names" defaultValue={extra.q} className="col-span-2 md:w-64"

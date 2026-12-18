@@ -1,3 +1,4 @@
+// entity: exempt — books filtered by periodEntityMatch(entity) from the AccountPeriod model (same as the close-book routes).
 // One answer to "is this account closed?" for every owner view (accounts list, ledger header,
 // close-book period status, the periodNotClosed alert, AI tools). An opening-balance seed
 // (periodStart === periodEnd) is NOT a close: it only says when the opening was set.

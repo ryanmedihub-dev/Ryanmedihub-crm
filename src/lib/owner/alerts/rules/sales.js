@@ -5,7 +5,7 @@ import Employee from "@/models/Employee";
 import Patient from "@/models/Patient";
 import { DIRECT_CLINIC_EMPLOYEE_IDS, roleGroupOf } from "@/lib/owner/definitions";
 import { CONVERTED_STATUSES, NOT_CONSULTED_STATUSES } from "@/lib/owner/matches";
-import { booksOf, finding, groupBy, plural } from "@/lib/owner/alerts/findings";
+import { booksOf, groupFindings, plural } from "@/lib/owner/alerts/findings";
 import { daysAgo, istToday } from "@/lib/owner/alerts/time";
 import { formatMoney, percentOf } from "@/lib/owner/format";
 import { MONEY_METRICS, monthWindow, targetsWithProgress } from "@/lib/owner/metrics/targets";
@@ -30,7 +30,7 @@ export function conversionDropped({ recent, earlier }, { minAppointments, ratio 
 export const SALES_RULES = [
   {
     id: "sales.agentConversionDrop", department: "sales", title: "Agent conversion dropped",
-    description: "Active agents with at least minAppointments appointments in the last 30 days whose conversion rate is below ratio × their rate in the 90 days before.",
+    description: "Active agents with at least minAppointments appointments in the last 30 days whose conversion rate is below ratio × their rate in the 90 days before. One alert per branch; the agents are listed inside.",
     defaultSeverity: "warning", settings: { minAppointments: 10, ratio: 0.5 },
     run: async (s, { now }) => {
       const agents = await activeAgents();
@@ -46,43 +46,48 @@ export const SALES_RULES = [
         { $group: { _id: "$personal.reference", ...Object.fromEntries(Object.entries(win(recentW)).map(([k, v]) => [`r_${k}`, v])), ...Object.fromEntries(Object.entries(win(earlierW)).map(([k, v]) => [`e_${k}`, v])) } },
       ]);
       const byId = new Map(agents.map((a) => [String(a._id), a]));
-      return stats.flatMap((r) => {
+      const dropped = stats.flatMap((r) => {
         const recent = { appointments: r.r_appointments, consulted: r.r_consulted, converted: r.r_converted };
         const earlier = { appointments: r.e_appointments, consulted: r.e_consulted, converted: r.e_converted };
-        if (!conversionDropped({ recent, earlier }, s)) return [];
         const a = byId.get(String(r._id));
-        return [finding(SALES_RULES[0], {
-          scope: `employee:${r._id}`, entity: booksOf(a.branch, now),
-          title: `${a.name}'s conversion fell to ${percentOf(recent.converted, recent.consulted) ?? 0}% (was ${percentOf(earlier.converted, earlier.consulted)}%)`,
-          detail: `Last 30 days: ${recent.appointments} appointments, ${recent.consulted} came, ${recent.converted} converted. The 90 days before: ${earlier.consulted} came, ${earlier.converted} converted.`,
-          count: recent.appointments, href: agentHref(r._id),
-          items: [{ type: "employee", id: String(r._id), label: a.name, sub: [a.role, a.branch].filter(Boolean).join(" · "), href: agentHref(r._id) }],
-        })];
+        return a && conversionDropped({ recent, earlier }, s) ? [{ id: String(r._id), a, recent, earlier }] : [];
+      });
+      return groupFindings(SALES_RULES[0], dropped, {
+        scopeOf: (d) => `branch:${d.a.branch || "No branch"}`, keyOf: (d) => `employee:${d.id}`, booksOf: (d) => booksOf(d.a.branch, now),
+        build: (list, { label }) => ({
+          title: `${plural(list.length, "agent")}' conversion dropped · ${label}`,
+          detail: "Conversion (converted ÷ came) in the last 30 days against the 90 days before. Each agent below.",
+          href: `/owner/sales/agents?branch=${encodeURIComponent(label)}`,
+          items: list.map(({ id, a, recent, earlier }) => ({ type: "employee", id, label: a.name, href: agentHref(id),
+            sub: `${percentOf(recent.converted, recent.consulted) ?? 0}% now (was ${percentOf(earlier.converted, earlier.consulted)}%) · ${recent.appointments} appointments, ${recent.consulted} came, ${recent.converted} converted` })),
+        }),
       });
     },
   },
   {
     id: "sales.agentNoPatients", department: "sales", title: "Agents with no new patients",
-    description: "Active agents who joined more than joinedDays ago and added no patient in the last N days. One alert per branch.",
-    defaultSeverity: "info", settings: { days: 7, joinedDays: 14 },
+    description: "Active agents who joined more than joinedDays ago and added no patient in the last N days. One alert per branch, only when at least minAgents agents are idle there.",
+    defaultSeverity: "info", settings: { days: 7, joinedDays: 14, minAgents: 10 },
     run: async (s, { now }) => {
       const agents = (await activeAgents()).filter((a) => a.dateOfJoining && new Date(a.dateOfJoining) < daysAgo(now, s.joinedDays));
       const busy = new Set((await Patient.distinct("personal.reference", { "personal.reference": { $in: agents.map((a) => a._id) }, createdAt: { $gte: daysAgo(now, s.days) } })).map(String));
       const idle = agents.filter((a) => !busy.has(String(a._id)));
-      const byBranch = groupBy(idle, (a) => a.branch || "No branch");
-      return [...byBranch].map(([branch, list]) => finding(SALES_RULES[1], {
-        scope: `branch:${branch}`, entity: booksOf(branch, now),
-        title: `${plural(list.length, "agent")} added no patient in ${s.days} days · ${branch}`,
-        detail: `Active agents, joined more than ${s.joinedDays} days ago.`,
-        count: list.length, href: `/owner/sales/agents?branch=${encodeURIComponent(branch)}&noPatientsDays=${s.days}`,
-        items: list.map((a) => ({ type: "employee", id: String(a._id), label: a.name, sub: a.role, href: agentHref(a._id) })),
-      }));
+      return groupFindings(SALES_RULES[1], idle, {
+        scopeOf: (a) => `branch:${a.branch || "No branch"}`, keyOf: (a) => `employee:${a._id}`, booksOf: (a) => booksOf(a.branch, now),
+        build: (list, { label: branch }) => list.length < s.minAgents ? null : ({
+          title: `${plural(list.length, "agent")} added no patient in ${s.days} days · ${branch}`,
+          detail: `Active agents, joined more than ${s.joinedDays} days ago.`,
+          href: `/owner/sales/agents?branch=${encodeURIComponent(branch)}&noPatientsDays=${s.days}`,
+          items: list.map((a) => ({ type: "employee", id: String(a._id), label: a.name, sub: a.role, href: agentHref(a._id) })),
+        }),
+      });
     },
   },
 ];
 
 // From fromDay of the month: a branch, TL, agent, counsellor or the company more than 20 points behind
-// the month's pace on a target (targets.progress status "behind"). One alert per who + books.
+// the month's pace on a target (targets.progress status "behind"). One alert per branch target and one
+// for the people (company, TLs, agents, counsellors) per books; each target behind is an item.
 SALES_RULES.push({
   id: "sales.behindTarget", department: "sales", title: "Behind target",
   description: "From the fromDay of the month: targets where achievement is more than 20 points under the month's pace (Settings → Targets).",
@@ -95,15 +100,21 @@ SALES_RULES.push({
     const out = [];
     for (const b of books) {
       const { rows } = await targetsWithProgress({ year: win.year, month: win.month, books: b, now });
-      for (const [who, list] of groupBy(rows.filter((r) => r.status === "behind"), (r) => `${r.scope}:${r.scopeId}`)) {
-        const r0 = list[0];
-        out.push(finding(SALES_RULE_BEHIND, {
-          scope: `target:${b}:${who}`, entity: TARGET_ENTITY[b],
-          title: `${r0.name} is behind target on ${plural(list.length, "metric")}`,
-          detail: list.map((r) => `${r.metricLabel}: ${fig(r.metric, r.actual)} of ${fig(r.metric, r.target)} (${r.achievement}%, pace ${r.pace}%)`).join("; "),
-          count: list.length, href: TARGET_HREF[r0.scope](r0.scopeId),
-        }));
-      }
+      out.push(...groupFindings(SALES_RULE_BEHIND, rows.filter((r) => r.status === "behind"), {
+        scopeOf: (r) => (r.scope === "branch" ? `target:${b}:branch:${r.scopeId}` : `target:${b}:people`),
+        keyOf: (r) => `${r.scope}:${r.scopeId || "company"}:${r.metric}:${win.year}-${win.month}:${b}`,
+        booksOf: () => TARGET_ENTITY[b],
+        build: (list) => {
+          const r0 = list[0];
+          const who = new Set(list.map((r) => `${r.scope}:${r.scopeId}`));
+          return {
+            title: r0.scope === "branch" ? `${r0.name} is behind target on ${plural(list.length, "metric")}` : `${plural(who.size, "person", "people")} behind target on ${plural(list.length, "metric")}`,
+            detail: "Achievement more than 20 points under the month's pace. Each target below.",
+            href: r0.scope === "branch" ? TARGET_HREF.branch(r0.scopeId) : "/owner/settings",
+            items: list.map((r) => ({ type: r.scope, id: r.scopeId || "company", label: `${r.name} · ${r.metricLabel}`, sub: `${fig(r.metric, r.actual)} of ${fig(r.metric, r.target)} (${r.achievement}%, pace ${r.pace}%)`, href: TARGET_HREF[r.scope](r.scopeId) })),
+          };
+        },
+      }));
     }
     return out;
   },

@@ -1145,3 +1145,79 @@ Other panels use the same `AppSidebar`: they get the same layout fix and the dup
 
 To verify on the live site: open Home, `/owner/sales`, `/owner/sales/agents/<id>`, `/owner/finance/transactions/<id>`
 at each width; no crumb may render as a single letter.
+
+### Phase 3 — Alerts: start from zero, then only new problems
+
+**Item-level acks** (`src/models/OwnerAlertAck.js`, unique `{ ruleId, itemKey }`, reason baseline / resolved / snoozed).
+
+**Every rule has stable item keys.** Rows go through `groupFindings(rule, rows, { scopeOf, keyOf, booksOf, build })`;
+acked rows are dropped **before** `build`, so a finding's title, count and amount cover new items only (filtering
+afterwards would leave "12 patients…" titles wrong). Every matching key (not only the first 50 shown) is recorded for
+the runner and stored on the alert as `itemKeys`. Keys:
+
+| Rule | Item key |
+|---|---|
+| clinic.consultedNotConverted / bookingNotCompleted / highDuesAging, surgery.bookedNoDate / doneNoDetails | `patient:<id>` |
+| clinic.missedAppointments | `missed:<branch>:<day>` |
+| surgery.tomorrowNoTeam | `patient:<id>:<day>` |
+| finance.bigDiscount / backDated | `transaction:<id>` |
+| finance.deletedEntries | `<type>:<entityId>:<deleteLogId>` (the event) |
+| finance.payablesOverdue / receivablesOld / suspenseOpen | `payable:` / `receivable:` / `suspense:<id>` |
+| finance.periodNotClosed | `account:<name>:<last month>` (a new month not closed alerts again) |
+| finance.negativeBalance | `account:<name>` |
+| finance.expenseSpike | `head:<head>:<ISO week>` e.g. `head:Marketing:2026-W51` |
+| finance.noEntriesToday | `noEntries:<branch>:<day>` |
+| marketing.spendMissing | `spend:<day>` |
+| marketing.cplSpike / spendNoLeads | `campaign:<id>` |
+| marketing.leadsNotUploaded | `leads:<last upload day or never>` |
+| sales.agentConversionDrop / agentNoPatients, hr.docsIncomplete | `employee:<id>` |
+| hr.salaryNotRaised | `employee:<id>:<year>-<month>` |
+| hr.onboardingStuck | `onboarding:<id>` |
+| sales.behindTarget | `<scope>:<id>:<metric>:<year>-<month>:<books>` |
+| collab.unsettledBalance | `clinic:<city>` |
+| inventory.* | `stock:<id>` |
+
+`finance.periodNotClosed`, `negativeBalance` and the three stock rules now go through `groupFindings` too (one
+company-wide finding, items keyed).
+
+**Runner** (`run.js`): loads the acks per rule, runs each rule inside its ack scope (`AsyncLocalStorage`, so the 31 rule
+functions didn't need a new parameter), drops direct findings whose keys are all acked, then deletes acks whose item no
+longer matches (`staleAcks`) — fixed-then-broken-again alerts again. Upsert / auto-resolve / snooze unchanged. A
+resolved alert that gets a finding again now reopens straight away ("New items since it was resolved"): its old items
+are acked, so a finding can only hold new ones (the old 24 h hold is gone).
+
+**Resolve** writes acks (`resolved`) for the alert's current `itemKeys`; **reopen** deletes them (`ackOps`).
+
+**Start fresh:** `POST /api/owner/alerts/baseline` (owner / super-admin via `ownerRoute`) + button with confirm dialog
+in the Alerts center; header shows "Alerts counting from <date, time>" (`alerts:baseline` in `OwnerSetting`).
+`baselineAlerts()` runs every rule (muted too) with no acks, acks every key (`baseline`), runs the alerts, resolves
+anything still open or snoozed ("Start fresh: marked as seen"). Script: `scripts/owner/alerts-baseline.mjs` (dry run
+by default, `--apply` writes). Undo: delete `OwnerAlertAck` docs with `reason: "baseline"`.
+
+**Less noise:**
+- `sales.agentConversionDrop`: one alert per branch (was one per agent); each agent is an item with now / before rates.
+- `sales.behindTarget`: one alert per branch target and one "people" alert per books (was one per person); each target
+  behind is an item.
+- Mumbai (known gap 8): one alert per scope, no `@LADOLCE` split. Each item is tagged with its books; the alert is
+  RYAN / LADOLCE when its items agree, else SHARED (shows under both); `booksCount` gives the split (shown in the
+  drawer); the drawer lists only the active books' items.
+- Bell, its newest list, sidebar badges and department strips: critical + warning only. Alerts center: Open tab =
+  critical + warning, new **Info** tab = open info alerts.
+- `sales.agentNoPatients`: new setting `minAgents` = 10 (per branch). `hr.docsIncomplete`: new `joinedWithinDays` = 60.
+  Both editable in Settings → Alert rules (the editor lists every setting).
+
+**Tests** (`alerts.test.mjs`, 11 pass): acked items excluded before build; ack cleared when the item stops matching;
+matching again raises the alert; direct findings drop when acked; resolve writes acks / reopen removes them; Mumbai one
+scope with books-tagged items and SHARED entity; ISO week.
+
+**Dry run on production (18 Dec 2026, read-only):** before — 27 critical, 46 warning, 23 info open (bell **73**);
+96 open or snoozed alert docs. All 31 rules ran; **7,457 items** match now (biggest: surgery.bookedNoDate 3,348,
+clinic.bookingNotCompleted 1,374, clinic.consultedNotConverted 640, finance.payablesOverdue 625). The baseline is
+applied after the deploy (Phase 7): the code live now ignores acks and would raise the alerts again within 15 minutes.
+
+Other suites: 188 / 190 pass. The 2 failures are HR tests outside the owner panel and untouched here
+(`src/lib/hrPagination.test.mjs` "13. API errors…" expects a `fetchError` state in the candidates page;
+`src/lib/hrValidation.test.mjs` expects HR reference "Farhin Gul" to be eligible).
+
+`npm run lint`: 0 errors in the repo. The 6 errors reported are inside `.claude/worktrees/agent-a2e8a9ae1491a9452/`,
+an old agent worktree copy that eslint also scans.

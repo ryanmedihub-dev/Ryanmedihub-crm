@@ -9,6 +9,7 @@ import { istDayRange } from "@/lib/owner/alerts/time";
 
 const patientItem = (p, sub) => ({ type: "patient", id: String(p.id ?? p._id), label: p.name || p.personal?.name || "Unnamed", sub, href: `/owner/clinic/patients/${p.id ?? p._id}` });
 const byBranch = (r) => `branch:${r.branch || r.personal?.branch || "No branch"}`;
+const patientKey = (p) => `patient:${p.id ?? p._id}`;
 const q = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null && v !== "")).toString();
 
 // Pure: is a branch's day of missed appointments worth an alert?
@@ -22,7 +23,7 @@ export const CLINIC_RULES = [
     run: async (s, { now }) => {
       const rows = await notConvertedRows({ minDays: s.days, maxDays: s.lookbackDays, now }, { entity: "ALL" }); // the same patients as Clinic → Follow-ups
       return groupFindings(CLINIC_RULES[0], rows, {
-        scopeOf: byBranch, booksOf: (r) => booksOf(r.branch, r.visitDate),
+        scopeOf: byBranch, keyOf: patientKey, booksOf: (r) => booksOf(r.branch, r.visitDate),
         build: (list, { label }) => list.length < s.minCount ? null : ({
           title: `${plural(list.length, "patient")} consulted ${s.days}+ days ago, not converted · ${label}`,
           detail: `Came between ${s.lookbackDays} and ${s.days} days ago and have paid nothing yet.`,
@@ -39,7 +40,7 @@ export const CLINIC_RULES = [
     run: async (s) => {
       const rows = await bookingRows({ payDays: s.days }, { entity: "ALL" }); // the same patients as Clinic → Follow-ups
       return groupFindings(CLINIC_RULES[1], rows, {
-        scopeOf: byBranch, booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
+        scopeOf: byBranch, keyOf: patientKey, booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
         build: (list, { label }) => ({
           title: `${plural(list.length, "booking")} not completed in ${s.days}+ days · ${label}`,
           detail: `Booked, still owe ${rupees(list.reduce((t, r) => t + r.pending, 0))}; no payment in ${s.days}+ days.`,
@@ -62,7 +63,7 @@ export const CLINIC_RULES = [
         { $project: { branch: "$_id", total: 1, missed: 1 } },
       ]);
       return groupFindings(CLINIC_RULES[2], rows, {
-        scopeOf: byBranch, booksOf: (r) => booksOf(r.branch, start),
+        scopeOf: byBranch, keyOf: (r) => `missed:${r.branch || "No branch"}:${day}`, booksOf: (r) => booksOf(r.branch, start),
         build: ([r], { label }) => !missedWorthAlert({ total: r.total, missed: r.missed.length }, s) ? null : ({
           title: `${r.missed.length} of ${r.total} appointments didn't come yesterday · ${label}`,
           detail: `Patients booked for ${day} marked "not visited".`,
@@ -80,7 +81,7 @@ export const CLINIC_RULES = [
     run: async (s) => {
       const rows = (await duesRows({ minAmount: s.minAmount, sort: "oldest", branch: "All" }, { entity: "ALL" })).filter((r) => r.daysSincePayment === null || r.daysSincePayment > s.days);
       return groupFindings(CLINIC_RULES[3], rows, {
-        scopeOf: () => "company", booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
+        scopeOf: () => "company", keyOf: patientKey, booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
         build: (list) => {
           const amount = list.reduce((t, r) => t + r.pending, 0);
           return {

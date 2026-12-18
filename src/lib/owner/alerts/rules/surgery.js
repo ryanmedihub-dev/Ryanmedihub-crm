@@ -19,7 +19,7 @@ export const SURGERY_RULES = [
     run: async (s) => {
       const rows = (await waitingAll({ branch: "All" }, { entity: "ALL" })).filter(isOlderThan(s.days)); // the same patients as Surgery → Waiting for date
       return groupFindings(SURGERY_RULES[0], rows, {
-        scopeOf: (r) => `branch:${r.branch || "No branch"}`, booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
+        scopeOf: (r) => `branch:${r.branch || "No branch"}`, keyOf: (r) => `patient:${r._id ?? r.id}`, booksOf: (r) => booksOf(r.branch, r.visitDate || r.createdAt),
         build: (list, { label }) => ({
           severity: list.some((r) => r.daysSincePayment === null || r.daysSincePayment > s.criticalDays) ? "critical" : "warning",
           title: `${plural(list.length, "paid patient")} waiting ${s.days}+ days for a surgery date · ${label}`,
@@ -39,7 +39,7 @@ export const SURGERY_RULES = [
       const rows = await Patient.find({ "surgery.surgeryDate": { $gte: start, $lt: end }, $or: [{ "surgery.doctor": { $size: 0 } }, { "surgery.doctor": null }] })
         .select("personal.name personal.branch surgery.location surgery.surgeryDate").lean();
       return groupFindings(SURGERY_RULES[1], rows, {
-        scopeOf: (p) => `branch:${p.personal?.branch || "No branch"}`, booksOf: (p) => booksOf(p.personal?.branch, p.surgery?.surgeryDate),
+        scopeOf: (p) => `branch:${p.personal?.branch || "No branch"}`, keyOf: (p) => `patient:${p._id}:${day}`, booksOf: (p) => booksOf(p.personal?.branch, p.surgery?.surgeryDate),
         build: (list, { label }) => ({
           title: `${plural(list.length, "surgery", "surgeries")} tomorrow with no doctor · ${label}`,
           detail: `Surgery date ${day}; assign the OT team.`,
@@ -57,7 +57,7 @@ export const SURGERY_RULES = [
       const from = istDayRange(now, -s.lookbackDays).day, to = istDayRange(now, -1).day;
       const rows = await Patient.find({ "surgery.surgeryDate": { $gte: istStart(from), $lt: istDayRange(now, 0).start }, ...missingDetails() }).select("personal.name personal.branch surgery.location surgery.surgeryDate surgery.graftsImplanted surgery.technique").sort({ "surgery.surgeryDate": 1 }).lean();
       return groupFindings(SURGERY_RULES[2], rows, {
-        scopeOf: (p) => `branch:${p.personal?.branch || "No branch"}`, booksOf: (p) => booksOf(p.personal?.branch, p.surgery?.surgeryDate),
+        scopeOf: (p) => `branch:${p.personal?.branch || "No branch"}`, keyOf: (p) => `patient:${p._id}`, booksOf: (p) => booksOf(p.personal?.branch, p.surgery?.surgeryDate),
         build: (list, { label }) => ({
           title: `${plural(list.length, "surgery", "surgeries")} without grafts or technique · ${label}`,
           detail: `Surgery done in the last ${s.lookbackDays} days; the record is incomplete.`,

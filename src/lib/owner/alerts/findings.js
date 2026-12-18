@@ -1,11 +1,29 @@
 // Pure parts of the alerts engine: rows → findings, and stored alerts + new findings → writes.
 // No database here, so every rule's aggregation and the open / snooze / resolve logic are unit-tested.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { entityOfRow } from "@/lib/entities";
 
 export const SEVERITIES = ["info", "warning", "critical"];
 export const ITEM_CAP = 50;
 export const DAY = 86_400_000;
-export const REOPEN_AFTER_MS = DAY; // a person's "resolve" holds 24 h; still true after that → reopened
+
+/*
+ * Item-level acknowledgement. The runner runs each rule inside ackContext.run({ acked, seen }):
+ * groupFindings records every row's item key in seen (all matches, not only the first 50) and drops
+ * acked rows BEFORE build, so titles, counts and amounts cover new items only. Direct findings carry
+ * itemKey(s); the runner drops one whose keys are all acked (dropAcked).
+ */
+export const ackContext = new AsyncLocalStorage();
+export const dropAcked = (found, acked) => found.filter((f) => !f.itemKeys?.length || !f.itemKeys.every((k) => acked.has(k)));
+// Acks whose item no longer matches: deleted, so the problem alerts again if it comes back.
+export const staleAcks = (ackedKeys, seen) => [...ackedKeys].filter((k) => !seen.has(k));
+// Resolve: ack the alert's current items. Reopen: remove those acks.
+export function ackOps(action, alert, by, now = new Date()) {
+  const keys = alert.itemKeys || [];
+  if (action === "resolve") return { upsert: keys.map((itemKey) => ({ ruleId: alert.ruleId, itemKey, ackedAt: now, reason: "resolved", by })), remove: [] };
+  if (action === "reopen") return { upsert: [], remove: keys };
+  return { upsert: [], remove: [] };
+}
 
 const money = (n) => Math.round((n || 0) * 100) / 100;
 export const rupees = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
@@ -16,44 +34,59 @@ export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")
 export const booksOf = (branch, date) => entityOfRow({ branch: branch || null, date: date || null });
 
 /*
- * Rows → one finding per (scope, books). rows: anything; scopeOf(row) → "branch:Delhi" | "company" | …
- * (null drops the row); booksOf(row) → RYAN | LADOLCE | SHARED; build(rows, { scope, entity, label })
- * → { title, detail, count?, amount?, href, items, severity? } or null (no finding for this group).
- * key = ruleId:scope, with "@LADOLCE" when a scope's rows are La Dolce's (a Mumbai finding can be split
- * into Ryan's pre-cutover rows and La Dolce's).
+ * Rows → one finding per scope. rows: anything; scopeOf(row) → "branch:Delhi" | "company" | … (null
+ * drops the row); keyOf(row) → the item's stable key ("patient:<id>"); booksOf(row) → RYAN | LADOLCE |
+ * SHARED; build(rows, { scope, entity, label }) → { title, detail, count?, amount?, href, items,
+ * severity? } or null (no finding for this group). One finding per scope (Mumbai is one alert, not one
+ * per books): its entity is the rows' books when they agree, else SHARED; each item is tagged with its
+ * books (matched on "type:id"), and booksCount gives the split.
  */
-export function groupFindings(rule, rows, { scopeOf, booksOf: books = () => "SHARED", build }) {
+const itemRef = (key) => key.split(":").slice(0, 2).join(":");
+export function groupFindings(rule, rows, { scopeOf, keyOf, booksOf: books = () => "SHARED", build }) {
+  const run = ackContext.getStore();
   const groups = new Map();
   for (const row of rows) {
     const scope = scopeOf(row);
     if (!scope) continue;
+    const key = keyOf ? String(keyOf(row)) : null;
+    if (key) {
+      run?.seen.add(key);
+      if (run?.acked.has(key)) continue;
+    }
     const entity = books(row) || "SHARED";
-    const k = `${scope}|${entity}`;
-    if (!groups.has(k)) groups.set(k, { scope, entity, rows: [] });
-    groups.get(k).rows.push(row);
+    if (!groups.has(scope)) groups.set(scope, { rows: [], keys: [], booksOfItem: new Map(), booksCount: {} });
+    const g = groups.get(scope);
+    g.rows.push(row);
+    g.booksCount[entity] = (g.booksCount[entity] || 0) + 1;
+    if (key) { g.keys.push(key); g.booksOfItem.set(itemRef(key), entity); }
   }
   const out = [];
-  for (const { scope, entity, rows: list } of groups.values()) {
+  for (const [scope, g] of groups) {
     const label = scope.includes(":") ? scope.slice(scope.indexOf(":") + 1) : "";
-    const f = build(list, { scope, entity, label });
+    const kinds = Object.keys(g.booksCount);
+    const entity = kinds.length === 1 ? kinds[0] : "SHARED";
+    const f = build(g.rows, { scope, entity, label });
     if (!f) continue;
-    out.push(finding(rule, { ...f, scope, entity, count: f.count ?? list.length }));
+    const items = (f.items || []).map((it) => ({ ...it, books: g.booksOfItem.get(`${it.type}:${it.id}`) || entity }));
+    out.push(finding(rule, { ...f, items, scope, entity, count: f.count ?? g.rows.length, itemKeys: g.keys, booksCount: kinds.length > 1 ? g.booksCount : null }));
   }
   return out;
 }
 
-// A finding in its stored shape.
-export function finding(rule, { scope = "company", entity = "SHARED", severity, title, detail = "", count = 0, amount = null, href = "", items = [] }) {
+// A finding in its stored shape. itemKey (one) / itemKeys (all, uncapped): the items it stands for.
+export function finding(rule, { scope = "company", entity = "SHARED", severity, title, detail = "", count = 0, amount = null, href = "", items = [], itemKey, itemKeys, booksCount = null }) {
   return {
-    key: `${rule.id}:${scope}${entity === "LADOLCE" ? "@LADOLCE" : ""}`,
+    key: `${rule.id}:${scope}`,
     ruleId: rule.id, department: rule.department, scope, entity,
     severity: SEVERITIES.includes(severity) ? severity : rule.defaultSeverity,
     title, detail, count, amount: amount == null ? null : money(amount), href,
     items: items.slice(0, ITEM_CAP),
+    itemKeys: itemKeys || (itemKey ? [String(itemKey)] : []),
+    booksCount,
   };
 }
 
-const CONTENT = ["ruleId", "department", "scope", "entity", "severity", "title", "detail", "count", "amount", "href", "items"];
+const CONTENT = ["ruleId", "department", "scope", "entity", "severity", "title", "detail", "count", "amount", "href", "items", "itemKeys", "booksCount"];
 const content = (f) => Object.fromEntries(CONTENT.map((k) => [k, f[k]]));
 
 /*
@@ -74,10 +107,8 @@ export function reconcile(existing, findings, okRules, now = new Date()) {
       continue;
     }
     if (a.status === "snoozed" && a.snoozedUntil && new Date(a.snoozedUntil) <= now) Object.assign(set, { status: "open", snoozedUntil: null });
-    if (a.status === "resolved") {
-      if (a.autoResolved) Object.assign(set, { status: "open", autoResolved: false, resolvedAt: null, firstSeenAt: now, note: "" }); // it came back
-      else if (!a.resolvedAt || now - new Date(a.resolvedAt) >= REOPEN_AFTER_MS) Object.assign(set, { status: "open", resolvedAt: null, note: "Still happening" });
-    }
+    // Resolved items are acked and never reach a finding, so a finding here is a new problem (or one that came back).
+    if (a.status === "resolved") Object.assign(set, { status: "open", autoResolved: false, resolvedAt: null, firstSeenAt: now, note: a.autoResolved ? "" : "New items since it was resolved" });
     updates.push({ id: a._id, set });
   }
   const ok = new Set(okRules);

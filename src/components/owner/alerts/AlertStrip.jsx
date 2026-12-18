@@ -9,10 +9,10 @@ import { DEPARTMENT_LABEL, SEVERITY, alertAction, figure } from "./alertUi";
 
 const KEY = "owner:alert-strip-closed";
 
-/* A department's open alerts under the filter bar: 3 rows + "N more", collapsible (remembered). */
+/* A department's open critical + warning alerts (info only in the Alerts center) under the filter bar: 3 rows + "N more", collapsible (remembered). */
 export default function AlertStrip({ department }) {
   const toast = useToast();
-  const { data } = useCrmData(`/api/owner/alerts/list?department=${department}&status=open&pageSize=3`, { keepPreviousData: false });
+  const { data } = useCrmData(`/api/owner/alerts/list?department=${department}&status=open&severity=attention&pageSize=3`, { keepPreviousData: false });
   const [closed, setClosed] = useState(false);
   const [busy, setBusy] = useState(null);
   useEffect(() => { try { setClosed(localStorage.getItem(KEY) === "1"); } catch {} }, []);

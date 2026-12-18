@@ -7,7 +7,7 @@ import { booksOf, finding, plural, rupees } from "@/lib/owner/alerts/findings";
 import { istDayRange, istStart, wholeDaysSince } from "@/lib/owner/alerts/time";
 import { lastLeadUpload } from "@/lib/owner/metrics/marketingDept";
 import { addDays } from "@/lib/owner/periods";
-import { istDayBucket } from "@/lib/dates";
+import { istDayBucket, toISTDateKey } from "@/lib/dates";
 
 const campaignHref = (id) => `/owner/marketing/campaigns/${id}`;
 const campaignItem = (c, sub) => ({ type: "campaign", id: String(c._id), label: c.name, sub, href: campaignHref(c._id) });
@@ -44,7 +44,7 @@ export const MARKETING_RULES = [
       const { day, start, end } = istDayRange(now, -1);
       const [active, spent] = await Promise.all([AdCampaign.countDocuments({ status: "Active" }), AdSpend.countDocuments({ date: { $gte: start, $lt: end } })]);
       if (!active || spent) return [];
-      return [finding(MARKETING_RULES[0], { title: `No ad spend entered for yesterday (${day})`, detail: `${plural(active, "active campaign")}; spend for ${day} is missing.`, count: active, href: `/owner/marketing/spend?day=${day}` })];
+      return [finding(MARKETING_RULES[0], { itemKey: `spend:${day}`, title: `No ad spend entered for yesterday (${day})`, detail: `${plural(active, "active campaign")}; spend for ${day} is missing.`, count: active, href: `/owner/marketing/spend?day=${day}` })];
     },
   },
   {
@@ -60,7 +60,7 @@ export const MARKETING_RULES = [
       return hits.filter((h) => camps.has(h.id)).map((h) => {
         const c = camps.get(h.id), now3 = h.recent.spend / h.recent.leads, avg = h.month.spend / h.month.leads;
         return finding(MARKETING_RULES[1], {
-          scope: `campaign:${h.id}`, entity: booksOf(c.branch, now),
+          scope: `campaign:${h.id}`, entity: booksOf(c.branch, now), itemKey: `campaign:${h.id}`,
           title: `${c.name}: cost per lead ${rupees(now3)} (30-day ${rupees(avg)})`,
           detail: `Last 3 days: ${rupees(h.recent.spend)} for ${plural(h.recent.leads, "lead")}.`,
           count: h.recent.leads, amount: h.recent.spend, href: campaignHref(h.id), items: [campaignItem(c, `${c.platform} · ${c.branch}`)],
@@ -80,7 +80,7 @@ export const MARKETING_RULES = [
       return hits.filter(([id]) => camps.has(id)).map(([id, m]) => {
         const c = camps.get(id), spent = sum(m, days, "spend");
         return finding(MARKETING_RULES[2], {
-          scope: `campaign:${id}`, entity: booksOf(c.branch, now),
+          scope: `campaign:${id}`, entity: booksOf(c.branch, now), itemKey: `campaign:${id}`,
           title: `${c.name}: ${rupees(spent)} spent in ${s.days} days, no leads`,
           detail: `Spend every day from ${days[0]} to ${days.at(-1)}, no leads uploaded for those days.`,
           count: 0, amount: spent, href: campaignHref(id), items: [campaignItem(c, `${c.platform} · ${c.branch}`)],
@@ -96,7 +96,7 @@ export const MARKETING_RULES = [
       const [active, last] = await Promise.all([AdCampaign.countDocuments({ status: "Active" }), lastLeadUpload()]);
       const age = last ? wholeDaysSince(last, now) : null;
       if (!active || (age !== null && age < s.days)) return [];
-      return [finding(MARKETING_RULES[3], { title: age === null ? "No campaign leads ever uploaded" : `No campaign leads uploaded in ${age} days`, detail: `${plural(active, "active campaign")}.`, count: active, href: "/owner/marketing/uploads" })];
+      return [finding(MARKETING_RULES[3], { itemKey: `leads:${last ? toISTDateKey(last) : "never"}`, title: age === null ? "No campaign leads ever uploaded" : `No campaign leads uploaded in ${age} days`, detail: `${plural(active, "active campaign")}.`, count: active, href: "/owner/marketing/uploads" })];
     },
   },
 ];

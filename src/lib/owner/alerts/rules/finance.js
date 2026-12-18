@@ -15,7 +15,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { expenseTxnMatch, revenueTxnMatch } from "@/lib/owner/matches";
 import { booksOf, finding, groupBy, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
-import { daysAgo, istDayOfMonth, istDayRange, istHour, istStart } from "@/lib/owner/alerts/time";
+import { daysAgo, istDayOfMonth, istDayRange, istHour, istStart, isoWeek } from "@/lib/owner/alerts/time";
 import { addDays } from "@/lib/owner/periods";
 
 const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -42,7 +42,7 @@ export const FINANCE_RULES = [
       const rows = (await Transactions.find({ ...revenueTxnMatch(), date: { $gte: istStart(addDays(istDayRange(now, 0).day, 1 - s.days)) }, discount: { $gt: 0 } })
         .select("date branch amount discount patientName procedure createdBy.name").sort({ discount: -1 }).lean()).filter((t) => bigDiscount(t, s));
       return groupFindings(FINANCE_RULES[0], rows, {
-        scopeOf: (t) => `branch:${t.branch || "No branch"}`, booksOf: (t) => booksOf(t.branch, t.date),
+        scopeOf: (t) => `branch:${t.branch || "No branch"}`, keyOf: (t) => `transaction:${t._id}`, booksOf: (t) => booksOf(t.branch, t.date),
         build: (list, { label }) => ({
           title: `${plural(list.length, "big discount")} in ${s.days} days · ${label}`,
           detail: `${rupees(list.reduce((t, x) => t + x.discount, 0))} given in discounts.`,
@@ -60,7 +60,7 @@ export const FINANCE_RULES = [
     run: async (s, { now }) => {
       const rows = await DeleteLog.find({ entityType: { $in: ["Transaction", "Payable", "Receivable"] }, deletedAt: { $gte: daysAgo(now, s.days) } }).sort({ deletedAt: -1 }).lean();
       return groupFindings(FINANCE_RULES[1], rows, {
-        scopeOf: () => "company", booksOf: (d) => booksOf(d.branch, d.entityDetails?.date || d.deletedAt),
+        scopeOf: () => "company", keyOf: (d) => `${d.entityType.toLowerCase()}:${d.entityId}:${d._id}`, booksOf: (d) => booksOf(d.branch, d.entityDetails?.date || d.deletedAt),
         build: (list) => ({
           title: `${plural(list.length, "finance entry", "finance entries")} deleted in ${s.days} days`,
           detail: `By ${[...new Set(list.map((d) => d.deletedBy?.name).filter(Boolean))].join(", ") || "unknown"}.`,
@@ -82,7 +82,7 @@ export const FINANCE_RULES = [
         { $project: { date: 1, createdAt: 1, branch: 1, amount: 1, patientName: 1, expense: 1, procedure: 1, "createdBy.name": 1 } },
       ]);
       return groupFindings(FINANCE_RULES[2], rows, {
-        scopeOf: (t) => `branch:${t.branch || "No branch"}`, booksOf: (t) => booksOf(t.branch, t.date),
+        scopeOf: (t) => `branch:${t.branch || "No branch"}`, keyOf: (t) => `transaction:${t._id}`, booksOf: (t) => booksOf(t.branch, t.date),
         build: (list, { label }) => ({
           title: `${plural(list.length, "back-dated entry", "back-dated entries")} · ${label}`,
           detail: `Entered in the last ${s.days} days with a date more than ${s.lagDays} days earlier.`,
@@ -105,7 +105,7 @@ export const FINANCE_RULES = [
         { $project: { payee: 1, purpose: 1, branch: 1, createdAt: 1, dueDate: 1, pending: 1, daysOverdue: 1 } },
       ]);
       return groupFindings(FINANCE_RULES[3], rows, {
-        scopeOf: (p) => `payables:${PAYABLE_GROUP(p.purpose)}`, booksOf: (p) => booksOf(p.branch, p.createdAt),
+        scopeOf: (p) => `payables:${PAYABLE_GROUP(p.purpose)}`, keyOf: (p) => `payable:${p._id}`, booksOf: (p) => booksOf(p.branch, p.createdAt),
         build: (list, { label }) => {
           const amount = list.reduce((t, p) => t + p.pending, 0);
           return {
@@ -132,7 +132,7 @@ export const FINANCE_RULES = [
         { $project: { payer: 1, purpose: 1, branch: 1, createdAt: 1, pending: 1, daysOverdue: 1 } },
       ]);
       return groupFindings(FINANCE_RULES[4], rows, {
-        scopeOf: () => "company", booksOf: (r) => booksOf(r.branch, r.createdAt),
+        scopeOf: () => "company", keyOf: (r) => `receivable:${r._id}`, booksOf: (r) => booksOf(r.branch, r.createdAt),
         build: (list) => {
           const amount = list.reduce((t, r) => t + r.pending, 0);
           return {
@@ -151,7 +151,7 @@ export const FINANCE_RULES = [
     run: async (s, { now }) => {
       const rows = await SuspenseEntry.find({ isResolved: false, isCancelled: { $ne: true }, date: { $lt: daysAgo(now, s.days) } }).select("account direction amount date branch reference").sort({ date: 1 }).lean();
       return groupFindings(FINANCE_RULES[5], rows, {
-        scopeOf: () => "company", booksOf: (e) => booksOf(e.branch, e.date),
+        scopeOf: () => "company", keyOf: (e) => `suspense:${e._id}`, booksOf: (e) => booksOf(e.branch, e.date),
         build: (list) => {
           const amount = list.reduce((t, e) => t + e.amount, 0);
           return {
@@ -172,13 +172,16 @@ export const FINANCE_RULES = [
       const accounts = await getAccountRollup({ filter: "cash", entity: "ALL" });
       const status = await getAccountsCloseStatus(accounts.map((a) => a.key), "ALL");
       const open = accounts.filter((a) => Math.abs(a.closing) > 0.005 && notClosedSince(status.get(a.key).lastClosedPeriod?.to, now));
-      if (!open.length) return [];
-      return [finding(FINANCE_RULES[6], {
-        title: `${plural(open.length, "account")} not closed for last month`,
-        detail: "Close the previous month in Close Book so the balances are locked.",
-        href: "/owner/finance/close-book",
-        items: open.map((a) => ({ type: "account", id: a.key, label: a.key, sub: status.get(a.key).label, href: `/owner/finance/accounts/${encodeURIComponent(a.key)}` })),
-      })];
+      const month = addDays(`${istDayRange(now, 0).day.slice(0, 8)}01`, -1).slice(0, 7); // a new month not closed alerts again
+      return groupFindings(FINANCE_RULES[6], open, {
+        scopeOf: () => "company", keyOf: (a) => `account:${a.key}:${month}`,
+        build: (list) => ({
+          title: `${plural(list.length, "account")} not closed for last month`,
+          detail: "Close the previous month in Close Book so the balances are locked.",
+          href: "/owner/finance/close-book",
+          items: list.map((a) => ({ type: "account", id: a.key, label: a.key, sub: status.get(a.key).label, href: `/owner/finance/accounts/${encodeURIComponent(a.key)}` })),
+        }),
+      });
     },
   },
   {
@@ -187,12 +190,14 @@ export const FINANCE_RULES = [
     defaultSeverity: "critical", settings: {},
     run: async () => {
       const neg = (await getAccountRollup({ filter: "cash", entity: "ALL" })).filter((a) => a.closing < -0.5);
-      if (!neg.length) return [];
-      return [finding(FINANCE_RULES[7], {
-        title: `${plural(neg.length, "account")} below zero`, detail: "A cash or bank balance can't be negative: an entry is missing or wrong.",
-        amount: neg.reduce((t, a) => t + a.closing, 0), href: "/owner/finance/accounts",
-        items: neg.map((a) => ({ type: "account", id: a.key, label: a.key, sub: rupees(a.closing), href: `/owner/finance/accounts/${encodeURIComponent(a.key)}` })),
-      })];
+      return groupFindings(FINANCE_RULES[7], neg, {
+        scopeOf: () => "company", keyOf: (a) => `account:${a.key}`,
+        build: (list) => ({
+          title: `${plural(list.length, "account")} below zero`, detail: "A cash or bank balance can't be negative: an entry is missing or wrong.",
+          amount: list.reduce((t, a) => t + a.closing, 0), href: "/owner/finance/accounts",
+          items: list.map((a) => ({ type: "account", id: a.key, label: a.key, sub: rupees(a.closing), href: `/owner/finance/accounts/${encodeURIComponent(a.key)}` })),
+        }),
+      });
     },
   },
   {
@@ -207,7 +212,7 @@ export const FINANCE_RULES = [
         { $group: { _id: { $ifNull: ["$expense", "Other"] }, last7: { $sum: { $cond: [{ $gte: ["$date", cut] }, "$amount", 0] } }, before: { $sum: { $cond: [{ $lt: ["$date", cut] }, "$amount", 0] } } } },
       ]);
       return heads.filter((h) => expenseSpiked(h, s)).map((h) => finding(FINANCE_RULES[8], {
-        scope: `head:${h._id}`,
+        scope: `head:${h._id}`, itemKey: `head:${h._id}:${isoWeek(today)}`,
         title: `${h._id}: ${rupees(h.last7)} in 7 days (usual week ${rupees(h.before / s.weeks)})`,
         detail: `Over ${s.ratio}× the average week of the previous ${s.weeks} weeks.`,
         amount: h.last7, href: `/owner/finance/expenses?head=${encodeURIComponent(h._id)}&preset=last7`,
@@ -227,7 +232,7 @@ export const FINANCE_RULES = [
       ]);
       const quiet = appts.filter((a) => a.n > 0 && !paid.includes(a._id));
       return Array.from(groupBy(quiet, (a) => a._id), ([branch, [a]]) => finding(FINANCE_RULES[9], {
-        scope: `branch:${branch}`, entity: booksOf(branch, start),
+        scope: `branch:${branch}`, entity: booksOf(branch, start), itemKey: `noEntries:${branch}:${day}`,
         title: `No payments entered today · ${branch}`, detail: `${plural(a.n, "appointment")} today (${day}) and no payment entered yet.`,
         count: a.n, href: `/owner/finance/revenue?branch=${encodeURIComponent(branch)}&preset=today`,
       }));
