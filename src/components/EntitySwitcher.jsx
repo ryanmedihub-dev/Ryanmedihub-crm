@@ -49,7 +49,16 @@ export default function EntitySwitcher() {
     window.location.reload();
   };
 
-  return <Segmented label="Books" options={OPTIONS} value={value} onChange={choose} />;
+  // Segmented from 1100px; a compact dropdown below, so the breadcrumb keeps its room.
+  return (
+    <>
+      <div className="hidden min-[1100px]:block"><Segmented label="Books" options={OPTIONS} value={value} onChange={choose} /></div>
+      <select aria-label="Books" value={value} onChange={(e) => choose(e.target.value)}
+        className="min-[1100px]:hidden h-8 pl-2 pr-6 rounded-lg border border-gray-200 bg-white text-[13px] font-medium text-gray-700">
+        <option value="RYAN">Ryan</option><option value="LADOLCE">LDC</option><option value="ALL">All</option>
+      </select>
+    </>
+  );
 }
 
 /** Quiet badge naming a fixed-entity user's books (super-admin / owner see the switcher instead). */

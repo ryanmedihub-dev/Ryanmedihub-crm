@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import {
-  ChevronDown, ChevronRight, CornerDownLeft, LogOut, Menu, Monitor, Moon,
+  ArrowLeft, ChevronDown, ChevronRight, CornerDownLeft, Ellipsis, LogOut, Menu, Monitor, Moon,
   PanelLeftClose, PanelLeftOpen, Search, Sun, X,
 } from "lucide-react";
 import { readTheme, saveTheme } from "@/lib/theme";
@@ -35,7 +35,7 @@ const sentence = (s = "") => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(
 /**
  * Shared shell for every role panel: the sidebar plus the fixed app header.
  *
- * sections: [{ title?, roles?, items: [{ label, href, icon, exact?, roles?, children?: [{ label, href }] }] }]
+ * sections: [{ title?, crumb? (false: no breadcrumb for the section), roles?, items: [{ label, href, icon, exact?, roles?, children?: [{ label, href }] }] }]
  * search (optional): { label, load(q) → Promise<[{ label, href, icon, group, hint? }]> } adds records to the page search.
  * Optional controlled mobile state via sidebarOpen / setSidebarOpen (pages that already pass them keep working).
  * expandable: items with children open and close on their own (remembered); the active one is always open.
@@ -140,19 +140,22 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
         for (const c of cands) {
           const href = (c.child || c.item).href;
           if (pathname === href || pathname?.startsWith(href + "/")) {
-            if (!best || href.length > best.href.length) best = { href, section: s.title, ...c };
+            if (!best || href.length > best.href.length) best = { href, section: s.crumb === false ? null : s.title, ...c };
           }
         }
       }
     }
     if (!best) return [];
     const list = [];
-    if (best.section) list.push({ label: sentence(best.section) });
-    list.push({ label: best.item.label, href: best.child || pathname !== best.item.href ? best.item.href : null });
-    if (best.child) list.push({ label: best.child.label, href: pathname !== best.child.href ? best.child.href : null });
+    // No duplicates: a section named like its item (Home › Home) and an "Overview" child at the item's own href.
+    if (best.section && sentence(best.section) !== best.item.label) list.push({ label: sentence(best.section) });
+    const child = best.child && best.child.href !== best.item.href ? best.child : null;
+    list.push({ label: best.item.label, href: child || pathname !== best.item.href ? best.item.href : null });
+    if (child) list.push({ label: child.label, href: pathname !== child.href ? child.href : null });
     if (pathname !== best.href) list.push({ label: /\/(edit|update)\//.test(pathname) ? "Edit" : /\/(create|add|new)/.test(pathname) ? "New" : detailLabel || "Details" });
     return list;
   }, [pathname, visibleSections, detailLabel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const parentCrumb = crumbs.slice(0, -1).reverse().find((c) => c.href);
 
   const userName = session?.user?.name || cookieName || session?.user?.email || "User";
   // A panel's own label applies only when the signed-in role is that panel's role.
@@ -195,19 +198,41 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
           <Menu className="w-[18px] h-[18px]" />
         </button>
 
-        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        {/* Breadcrumb gets the space first: crumbs before the last never shrink, the last truncates
+            past ~40 characters; middle crumbs fold into "…" below xl; below md only the last + a back arrow. */}
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-[1_1_auto]">
           <ol className="flex items-center gap-1 text-[13px] min-w-0">
             {crumbs.length === 0 && <li className="font-medium text-gray-900 truncate">{panel}</li>}
+            {parentCrumb && (
+              <li className="md:hidden shrink-0">
+                <Link href={parentCrumb.href} aria-label={`Back to ${parentCrumb.label}`} className="grid place-items-center w-7 h-7 -ml-1 rounded-md text-gray-500 hover:bg-gray-900/5 hover:text-gray-900"><ArrowLeft className="w-4 h-4" /></Link>
+              </li>
+            )}
             {crumbs.map((c, i) => {
               const last = i === crumbs.length - 1;
+              const middle = i > 0 && !last;
+              const sep = i > 0 && <ChevronRight aria-hidden className="w-3.5 h-3.5 text-gray-300 shrink-0" />;
               return (
                 <Fragment key={i}>
-                  {i > 0 && <li aria-hidden className={`text-gray-300 shrink-0 ${i === 1 && crumbs.length > 2 ? "hidden md:block" : "hidden sm:block"}`}><ChevronRight className="w-3.5 h-3.5" /></li>}
-                  <li className={`min-w-0 ${last ? "" : "hidden sm:block"} ${i === 0 && crumbs.length > 2 ? "hidden md:block" : ""}`}>
+                  {i === 1 && middle && (
+                    <li className="hidden md:flex xl:hidden items-center gap-1 shrink-0">
+                      {sep}
+                      <details className="relative">
+                        <summary aria-label="More breadcrumbs" className="list-none cursor-pointer grid place-items-center w-6 h-6 rounded text-gray-500 hover:bg-gray-900/5 hover:text-gray-900 [&::-webkit-details-marker]:hidden"><Ellipsis className="w-4 h-4" /></summary>
+                        <ul className="absolute left-0 top-full mt-1 z-40 min-w-40 p-1 rounded-lg border border-gray-200 bg-white shadow-lg">
+                          {crumbs.slice(1, -1).map((m, k) => (
+                            <li key={k}>{m.href ? <Link href={m.href} className="block px-2.5 py-1.5 rounded-md text-[13px] text-gray-700 hover:bg-gray-50 whitespace-nowrap">{m.label}</Link> : <span className="block px-2.5 py-1.5 text-[13px] text-gray-500 whitespace-nowrap">{m.label}</span>}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  )}
+                  <li className={`items-center gap-1 ${last ? "flex min-w-0" : `shrink-0 hidden ${middle ? "xl:flex" : "md:flex"}`}`}>
+                    {last ? <span className="hidden md:contents">{sep}</span> : sep}
                     {c.href && !last ? (
-                      <Link href={c.href} className="block truncate rounded px-1 -mx-1 text-gray-500 hover:text-gray-900 transition-colors duration-150">{c.label}</Link>
+                      <Link href={c.href} className="block whitespace-nowrap rounded px-1 -mx-1 text-gray-500 hover:text-gray-900 transition-colors duration-150">{c.label}</Link>
                     ) : (
-                      <span aria-current={last ? "page" : undefined} className={`block truncate ${last ? "font-medium text-gray-900" : "text-gray-500"}`}>{c.label}</span>
+                      <span aria-current={last ? "page" : undefined} title={last ? c.label : undefined} className={`block truncate ${last ? "max-w-[40ch] font-medium text-gray-900" : "whitespace-nowrap text-gray-500"}`}>{c.label}</span>
                     )}
                   </li>
                 </Fragment>
@@ -216,14 +241,16 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
           </ol>
         </nav>
 
+        <div className="flex flex-[0_0_auto] items-center gap-1 sm:gap-2">
         <EntityBadge className="hidden sm:inline-flex" />
         <EntitySwitcher />
 
+        {/* Full search box from 1100px; below, an icon that opens the same Ctrl K palette. */}
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
           aria-label={search?.label || "Search pages"}
-          className="group hidden sm:flex items-center gap-2 h-8 w-56 lg:w-64 pl-2.5 pr-1.5 rounded-lg bg-white border border-gray-200 text-[13px] text-gray-400 hover:border-gray-300 hover:text-gray-600 transition-colors duration-150"
+          className="group hidden min-[1100px]:flex items-center gap-2 h-8 w-56 2xl:w-64 pl-2.5 pr-1.5 rounded-lg bg-white border border-gray-200 text-[13px] text-gray-400 hover:border-gray-300 hover:text-gray-600 transition-colors duration-150"
         >
           <Search className="w-3.5 h-3.5 shrink-0" aria-hidden />
           <span className="flex-1 text-left truncate">{search?.label || "Search pages"}…</span>
@@ -233,14 +260,16 @@ export default function AppSidebar({ panel, homeHref, sections, roleLabel, searc
           type="button"
           onClick={() => setSearchOpen(true)}
           aria-label={search?.label || "Search pages"}
-          className="sm:hidden grid place-items-center w-9 h-9 rounded-lg text-gray-600 hover:bg-gray-900/5"
+          title="Search (Ctrl K)"
+          className="min-[1100px]:hidden grid place-items-center w-9 h-9 rounded-lg text-gray-600 hover:bg-gray-900/5"
         >
           <Search className="w-[18px] h-[18px]" />
         </button>
 
         {actions}
-        <ThemePicker />
+        <div className="hidden sm:block"><ThemePicker /></div>
         <UserMenu name={userName} subline={subline} email={session?.user?.email} initials={initials} onLogout={logout} />
+        </div>
       </header>
 
       {/* ── Mobile scrim ── */}

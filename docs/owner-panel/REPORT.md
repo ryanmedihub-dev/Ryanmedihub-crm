@@ -1111,3 +1111,37 @@ period), `financeDept.test.mjs` label asserts.
 
 **Check (live DB, read-only, 18 Dec):** Cash Book on the accounts list, the ledger page and Period status all read
 **"Opening set on 1 Apr 2026 · never closed"**. Other accounts read the same or "Never closed" (no seed).
+
+### Phase 2 — Top bar breadcrumb
+
+**Cause:** every crumb and the right-side controls were equal flex items with `min-w-0`, so on a normal laptop each crumb
+shrank to its first letter ("H… › H…"). Home also printed the section and the item ("Home › Home").
+
+**Fix** (`AppSidebar` header, `EntitySwitcher`, owner `nav.js`):
+- Breadcrumb `flex: 1 1 auto; min-width: 0`; the right group (books, search, bell, Ask AI, theme, user) is one
+  `flex: 0 0 auto` box. Crumbs before the last never shrink; only the last one truncates, at 40ch, with a `title` tooltip.
+- Middle crumbs fold into a "…" dropdown below `xl` (1280px); shown in full from `xl`.
+- No duplicates: a section crumb named like its item is dropped (Home = "Home"); an "Overview" child at the item's own
+  href is dropped (Sales overview = "Sales"); the owner "Departments" section has `crumb: false`
+  ("Sales › Agents › Anjali Mathur").
+- Below 1100px: search becomes an icon (same Ctrl K palette) and the books switcher a compact `<select>` (Ryan / LDC / All).
+- Below `md`: only the last crumb, with a back arrow to the nearest parent that has a link.
+- Below `sm`: header gaps 4px and the theme picker hidden (theme follows the saved/system setting) so the crumb keeps
+  room on a phone.
+- Transaction pages register "₹48,000 · 18 Dec" as the record crumb.
+
+Other panels use the same `AppSidebar`: they get the same layout fix and the duplicate rules (their sections have no
+`crumb: false`, so their section crumb stays unless it repeats the item).
+
+**Width check — needs browser check** (no browser tool in this session; worked out from the widths of the controls):
+
+| Width | Expected top bar |
+|---|---|
+| 1440 | Sidebar + full crumbs (e.g. "Sales › Agents › Anjali Mathur"), books segmented, search box, bell, Ask AI, theme, user. ~450px for crumbs. |
+| 1280 | Same; middle crumbs in full (xl). |
+| 1100 | Search box + segmented books still shown; middle crumbs folded to "…" (e.g. "Finance › … › ₹48,000 · 18 Dec"). |
+| 900 | Sidebar is a drawer; search icon; books dropdown; "Sales › … › Anjali Mathur". |
+| 390 | Menu, back arrow, last crumb only (≈80–100px, truncated with tooltip), books dropdown, search icon, bell, Ask AI icon, user. |
+
+To verify on the live site: open Home, `/owner/sales`, `/owner/sales/agents/<id>`, `/owner/finance/transactions/<id>`
+at each width; no crumb may render as a single letter.

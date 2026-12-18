@@ -52,7 +52,7 @@ export default function TransactionPage({ params }) {
   const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData(`/api/owner/finance/transactions/${id}`);
   const openAssistant = useOpenAssistant();
   const r = d?.row;
-  useRegisterRecord(r && { type: "transaction", id, label: `${r.party || r.head || "Entry"} ${formatMoney(r.amount)}` });
+  useRegisterRecord(r && { type: "transaction", id, label: `${formatMoney(r.amount)} · ${new Date(d.basic.date).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}` });
   const back = <BackLink href="/owner/finance/transactions">Transactions</BackLink>;
   if (error) return <Page>{back}{error.status === 404 ? <EmptyState title="Entry not found" description="It doesn't exist, was deleted, or belongs to the other books." /> : <ErrorState description={error.message} onRetry={refresh} />}</Page>;
   if (isLoading) return <Page>{back}<Skeleton className="mb-4 h-24" /><Skeleton className="h-96" /></Page>;

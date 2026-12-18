@@ -64,7 +64,7 @@ export const NAV = [
     ],
   },
   {
-    title: "Departments",
+    title: "Departments", crumb: false,
     items: [
       {
         id: "sales", label: "Sales", href: "/owner/sales", icon: TrendingUp, description: "Sales teams, agents and the patients they bring in.",
