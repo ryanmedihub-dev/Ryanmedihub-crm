@@ -95,6 +95,9 @@ async function load(id, ctx) {
   return { base, p, review };
 }
 
+// The journey and money of a patient another page talks about (a campaign lead). null: no such patient.
+export const patientJourney = async (id, ctx) => { const { base } = await load(id, ctx); return { timeline: base.timeline, patient: base.patient }; };
+
 // The patient page.
 export async function patientFile(id, ctx) {
   if (!mongoose.isValidObjectId(id)) throw new OwnerParamError(NOT_FOUND, 404);

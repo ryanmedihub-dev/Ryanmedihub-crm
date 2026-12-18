@@ -165,8 +165,8 @@ export async function commitLeads({ campaignId, rows, fileName, batchId, final =
   return { batchId: String(batch._id), batchNo: batch.batchNo, created: inserted.length, failed: failed.length, status: batch.status };
 }
 
-export async function leadBatches() {
-  const batches = await UploadBatch.find({ kind: "CAMPAIGN_LEAD" }).sort({ createdAt: -1 }).limit(100).select("batchNo label fileName totalRows createdCampaignLeads failedRows status createdBy createdAt revertedAt revertedBy sourceSync").lean();
+export async function leadBatches(campaignId) {
+  const batches = await UploadBatch.find({ kind: "CAMPAIGN_LEAD", ...(campaignId && { "sourceSync.label": String(campaignId) }) }).sort({ createdAt: -1 }).limit(100).select("batchNo label fileName totalRows createdCampaignLeads failedRows status createdBy createdAt revertedAt revertedBy sourceSync").lean();
   return batches.map((b) => ({
     id: String(b._id), batchNo: b.batchNo, campaign: b.label || "", fileName: b.fileName || "", rows: b.totalRows || 0, created: b.createdCampaignLeads?.length || 0, failed: b.failedRows?.length || 0,
     failedRows: (b.failedRows || []).slice(0, 200), status: b.status, by: b.createdBy?.name || "", at: b.createdAt, revertedAt: b.revertedAt || null, revertedBy: b.revertedBy?.name || "",

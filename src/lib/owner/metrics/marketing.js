@@ -8,10 +8,11 @@ import Leads from "@/models/Leads";
 import Patient from "@/models/Patient";
 import Transactions from "@/models/Transactions";
 import { istDayBucket, toISTDateKey } from "@/lib/dates";
-import { mergeBranchFilter } from "@/lib/entities";
+import { entityOfRow, mergeBranchFilter } from "@/lib/entities";
 import { STATUS_LABELS } from "@/lib/owner/definitions";
 import { formatBucket, percentOf } from "@/lib/owner/format";
 import { creditLeads, ratio } from "@/lib/owner/marketing";
+import { matchesText, pageOf, sorted } from "@/lib/owner/metrics/clinic";
 import { CONVERTED_STATUSES, NOT_CONSULTED_STATUSES, branchMatch, expenseTxnMatch, revenueTxnMatch, txnMatch, withBooks } from "@/lib/owner/matches";
 import { BRANCH_PROP, LIST_PROPS, OwnerParamError, PERIOD_PROPS } from "@/lib/owner/params";
 import { bucketOf, bucketsOf, dateMatch, previousPeriod } from "@/lib/owner/periods";
@@ -19,7 +20,7 @@ import { bucketOf, bucketsOf, dateMatch, previousPeriod } from "@/lib/owner/peri
 const money = (n) => Math.round((n || 0) * 100) / 100;
 export const PLATFORMS = ["Meta", "Google"];
 export const PLATFORM_EXPENSE = { Meta: "Meta ads", Google: "Google ads" }; // expenseType of the Marketing head
-const id = (v, name) => {
+export const objectId = (v, name) => {
   if (!mongoose.isValidObjectId(v)) throw new OwnerParamError(`${name} is not valid`);
   return new mongoose.Types.ObjectId(v);
 };
@@ -27,7 +28,7 @@ const id = (v, name) => {
 // Spend rows and leads follow the books by their own date and branch.
 const scoped = ({ from, to, branch, platform, campaignId }, entity, dateField, campaignField) => mergeBranchFilter(entity, {
   ...branchMatch(branch, "branch"), [dateField]: dateMatch({ from, to }),
-  ...(platform && { platform }), ...(campaignId && { [campaignField]: id(campaignId, "campaignId") }),
+  ...(platform && { platform }), ...(campaignId && { [campaignField]: objectId(campaignId, "campaignId") }),
 }, "branch", dateField);
 export const spendMatch = (p, entity) => scoped(p, entity, "date", "campaignId");
 export const leadMatch = (p, entity) => scoped(p, entity, "leadDate", "campaign");
@@ -46,9 +47,10 @@ export async function adPayments(p, ctx) {
  * (any campaign, any date) and the patients with those phones.
  * ponytail: built in memory per request (cached 60 s); fine to ~100k leads a period. Precompute per
  * upload batch (UploadBatch.sourceSync) if that is ever too slow.
+ * match: another set of leads followed the same way (one phone's leads).
  */
-export async function cohort(p, ctx, { fields = "" } = {}) {
-  const leads = await CampaignLead.find(leadMatch(p, ctx.entity)).select(`campaign platform branch leadDate phoneNormalized ${fields}`).lean();
+export async function cohort(p, ctx, { fields = "", match } = {}) {
+  const leads = await CampaignLead.find(match || leadMatch(p, ctx.entity)).select(`campaign platform branch leadDate phoneNormalized ${fields}`).lean();
   if (!leads.length) return [];
   const phones = [...new Set(leads.map((l) => l.phoneNormalized))];
   const [allLeads, patients] = await Promise.all([
@@ -99,9 +101,14 @@ export function measures(spendRows, leads, payments = null) {
   };
 }
 
-const spendRows = (p, ctx) => AdSpend.find(spendMatch(p, ctx.entity)).select("date branch platform campaignId amount clicks").lean();
-async function kpisFor(p, ctx) {
-  const [spend, leads, payments] = await Promise.all([spendRows(p, ctx), cohort(p, ctx), adPayments(p, ctx)]);
+export const spendRows = (p, ctx) => AdSpend.find(spendMatch(p, ctx.entity)).select("date branch platform campaignId campaignName amount clicks enteredBy").lean();
+// The spend and leads behind every figure of a period; pass it on when one page needs several splits.
+export async function marketingData(p, ctx) {
+  const [spend, leads] = await Promise.all([spendRows(p, ctx), cohort(p, ctx)]);
+  return { spend, leads };
+}
+export async function kpisFor(p, ctx, data) {
+  const [{ spend, leads }, payments] = await Promise.all([data || marketingData(p, ctx), adPayments(p, ctx)]);
   return measures(spend, leads, payments);
 }
 
@@ -109,22 +116,30 @@ const KEYS = {
   platform: (r) => r.platform, branch: (r) => r.branch || "No branch", campaign: (r) => String(r.campaignId || r.campaign || "none"),
   day: (r) => toISTDateKey(r.date || r.leadDate), week: (r) => bucketOf(toISTDateKey(r.date || r.leadDate), "week"), month: (r) => toISTDateKey(r.date || r.leadDate).slice(0, 7),
 };
-export async function grouped({ groupBy, ...p }, ctx) {
-  const [spend, leads] = await Promise.all([spendRows(p, ctx), cohort(p, ctx)]);
+export async function grouped({ groupBy, ...p }, ctx, data) {
+  const { spend, leads } = data || await marketingData(p, ctx);
   const key = KEYS[groupBy];
   const keys = ["day", "week", "month"].includes(groupBy) ? bucketsOf(p, groupBy) : [...new Set([...spend.map(key), ...leads.map(key)])];
   return keys.map((k) => ({ key: k, label: ["day", "week", "month"].includes(groupBy) ? formatBucket(k, groupBy) : k, ...measures(spend.filter((r) => key(r) === k), leads.filter((l) => key(l) === k)) }));
 }
 
-const SORTS = ["spend", "leads", "cpl", "patients", "came", "converted", "convRate", "revenue", "roas", "costPerConverted", "name"];
-export async function campaignRows({ platform, status, branch, sort = "spend", dir, limit, ...p }, ctx) {
+const SORTS = ["spend", "leads", "cpl", "patients", "came", "converted", "convRate", "revenue", "roas", "costPerConverted", "lastSpend", "name"];
+// Last day with spend per campaign in the active books, whatever the period.
+export async function lastSpends(match, ctx) {
+  const found = await AdSpend.aggregate([{ $match: mergeBranchFilter(ctx.entity, match, "branch", "date") }, { $group: { _id: "$campaignId", date: { $max: "$date" } } }]);
+  return new Map(found.map((r) => [String(r._id), r.date]));
+}
+// A campaign runs in the books its branch belongs to today.
+export const campaignInBooks = (c, entity) => entity === "ALL" || entityOfRow({ branch: c.branch, date: new Date() }) === entity;
+// Active campaigns, and any other with spend or leads in the period. Asking for a status lists all of it.
+export async function campaignRows({ platform, status, branch, sort = "spend", dir, limit, ...p }, ctx, data) {
   const filter = { ...(platform && { platform }), ...(status && { status }), ...branchMatch(branch, "branch") };
-  const [campaigns, byCampaign] = await Promise.all([AdCampaign.find(filter).lean(), grouped({ ...p, branch, platform, groupBy: "campaign" }, ctx)]);
+  const [campaigns, byCampaign, last] = await Promise.all([AdCampaign.find(filter).lean(), grouped({ ...p, branch, platform, groupBy: "campaign" }, ctx, data), lastSpends({}, ctx)]);
   const figures = new Map(byCampaign.map((r) => [r.key, r]));
   const rows = campaigns.map((c) => {
     const f = figures.get(String(c._id)) || measures([], []);
-    return { id: String(c._id), name: c.name, platform: c.platform, branch: c.branch, status: c.status, dailyBudget: c.dailyBudget || 0, ...f, key: undefined, label: undefined };
-  }).filter((r) => r.status === "Active" || r.spend || r.leads);
+    return { id: String(c._id), name: c.name, platform: c.platform, branch: c.branch, status: c.status, dailyBudget: c.dailyBudget || 0, lastSpend: last.get(String(c._id)) || null, ...f, key: undefined, label: undefined };
+  }).filter((r) => r.spend || r.leads || ((r.status === "Active" || status) && campaignInBooks(r, ctx.entity)));
   const way = (dir || (sort === "name" || sort === "cpl" || sort === "costPerConverted" ? "asc" : "desc")) === "asc" ? 1 : -1;
   rows.sort((a, b) => {
     const x = sort === "name" ? a.name.toLowerCase() : a[sort], y = sort === "name" ? b.name.toLowerCase() : b[sort];
@@ -136,15 +151,17 @@ export async function campaignRows({ platform, status, branch, sort = "spend", d
   return limit ? rows.slice(0, limit) : rows;
 }
 
-const OUTCOMES = { all: () => true, patient: (l) => l.credited, came: (l) => l.came, converted: (l) => l.converted, notPatient: (l) => !l.patientId, alreadyPatient: (l) => l.alreadyPatient };
-export async function leadRows({ outcome = "all", ...p }, ctx) {
+export const OUTCOMES = { all: () => true, patient: (l) => l.credited, came: (l) => l.came, converted: (l) => l.converted, notPatient: (l) => !l.patientId, alreadyPatient: (l) => l.alreadyPatient };
+export const outcomeOf = (l) => (l.converted ? "Converted" : l.came ? "Came" : l.credited ? "Became patient" : l.alreadyPatient ? "Already a patient" : l.patientId ? "Earlier lead" : "Not a patient yet");
+export async function leadRows({ outcome = "all", q, sort, dir, ...p }, ctx) {
   const leads = await cohort(p, ctx, { fields: "name phone email city platformLeadId" });
   const names = new Map((await AdCampaign.find({ _id: { $in: [...new Set(leads.map((l) => l.campaign))] } }).select("name").lean()).map((c) => [String(c._id), c.name]));
-  return leads.filter(OUTCOMES[outcome] || OUTCOMES.all).sort((a, b) => new Date(b.leadDate) - new Date(a.leadDate)).map((l) => ({
-    id: l.id, name: l.name || "", phone: l.phone, email: l.email || "", city: l.city || "", leadDate: l.leadDate, campaign: names.get(l.campaign) || "", platform: l.platform, branch: l.branch,
-    patientId: l.patientId, patientName: l.patientName, outcome: l.converted ? "Converted" : l.came ? "Came" : l.credited ? "Became patient" : l.alreadyPatient ? "Already a patient" : l.patientId ? "Earlier lead" : "Not a patient yet",
+  const rows = leads.filter(OUTCOMES[outcome] || OUTCOMES.all).sort((a, b) => new Date(b.leadDate) - new Date(a.leadDate)).map((l) => ({
+    id: l.id, name: l.name || "", phone: l.phone, email: l.email || "", city: l.city || "", leadDate: l.leadDate, campaignId: l.campaign, campaign: names.get(l.campaign) || "", platform: l.platform, branch: l.branch,
+    patientId: l.patientId, patientName: l.patientName, outcome: outcomeOf(l),
     status: l.status, statusLabel: l.credited || l.alreadyPatient ? l.statusLabel : "", revenue: l.revenue,
   }));
+  return sorted(rows.filter((r) => matchesText(r, q)), sort, dir);
 }
 
 export async function crmLeads({ from, to, groupBy = "tag" }) {
@@ -159,8 +176,8 @@ export async function crmLeads({ from, to, groupBy = "tag" }) {
   return { rows: found.map((r) => ({ key: r._id || "untagged", label: (r._id || "Untagged").replace(/ Leads$/, ""), count: r.count })).sort((a, b) => b.count - a.count), total: found.reduce((s, r) => s + r.count, 0) };
 }
 
-const schema = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
-const FILTERS = { platform: { type: "string", enum: PLATFORMS }, campaignId: { type: "string" } };
+export const schema = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
+export const FILTERS = { platform: { type: "string", enum: PLATFORMS }, campaignId: { type: "string" } };
 
 export const MARKETING_METRICS = [
   {
@@ -175,7 +192,7 @@ export const MARKETING_METRICS = [
   },
   {
     id: "marketing.campaigns", department: "marketing", title: "Campaigns",
-    description: "Each campaign (active, or with spend / leads in the period): platform, branch, status, spend, clicks, leads, cost per lead, patients, came, converted, conversion %, money earned, ₹ earned per ₹1 spent.",
+    description: "Each campaign (active, or with spend / leads in the period; with status: every campaign of that status): platform, branch, status, spend, clicks, leads, cost per lead, patients, came, converted, conversion %, money earned, ₹ earned per ₹1 spent, last day with spend.",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, platform: FILTERS.platform, status: { type: "string", enum: ["Active", "Paused", "Ended"] }, sort: { type: "string", enum: SORTS }, ...LIST_PROPS, limit: { type: "integer", minimum: 1, maximum: 500 } }, ["from", "to"]), ai: true,
     run: async ({ page, pageSize = 25, ...p }, ctx) => {
       const rows = await campaignRows(p, ctx);
@@ -191,10 +208,10 @@ export const MARKETING_METRICS = [
   {
     id: "marketing.campaignLeads", department: "marketing", title: "Campaign leads",
     description: "Leads received in the period (optionally one campaign) with their outcome up to today: name, phone, city, lead date, matched patient, status, money earned. outcome filters: patient, came, converted, notPatient, alreadyPatient.",
-    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...FILTERS, outcome: { type: "string", enum: Object.keys(OUTCOMES) }, ...LIST_PROPS }, ["from", "to"]), ai: true, maxRows: 50,
+    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...FILTERS, outcome: { type: "string", enum: Object.keys(OUTCOMES) }, q: { type: "string", description: "Name or phone" }, sort: { type: "string", enum: ["name", "leadDate", "revenue"] }, ...LIST_PROPS }, ["from", "to"]), ai: true, maxRows: 50,
     run: async ({ page = 1, pageSize = 25, ...p }, ctx) => {
       const rows = await leadRows(p, ctx);
-      return { rows: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length };
+      return { rows: pageOf(rows, { page, pageSize }), total: rows.length };
     },
   },
   {

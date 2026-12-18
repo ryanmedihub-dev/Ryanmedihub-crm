@@ -3,9 +3,9 @@
 import AdCampaign from "@/models/AdCampaign";
 import AdSpend from "@/models/AdSpend";
 import CampaignLead from "@/models/CampaignLead";
-import UploadBatch from "@/models/UploadBatch";
 import { booksOf, finding, plural, rupees } from "@/lib/owner/alerts/findings";
 import { istDayRange, istStart, wholeDaysSince } from "@/lib/owner/alerts/time";
+import { lastLeadUpload } from "@/lib/owner/metrics/marketingDept";
 import { addDays } from "@/lib/owner/periods";
 import { istDayBucket } from "@/lib/dates";
 
@@ -44,7 +44,7 @@ export const MARKETING_RULES = [
       const { day, start, end } = istDayRange(now, -1);
       const [active, spent] = await Promise.all([AdCampaign.countDocuments({ status: "Active" }), AdSpend.countDocuments({ date: { $gte: start, $lt: end } })]);
       if (!active || spent) return [];
-      return [finding(MARKETING_RULES[0], { title: `No ad spend entered for yesterday (${day})`, detail: `${plural(active, "active campaign")}; spend for ${day} is missing.`, count: active, href: "/owner/marketing/uploads" })];
+      return [finding(MARKETING_RULES[0], { title: `No ad spend entered for yesterday (${day})`, detail: `${plural(active, "active campaign")}; spend for ${day} is missing.`, count: active, href: `/owner/marketing/spend?day=${day}` })];
     },
   },
   {
@@ -93,8 +93,8 @@ export const MARKETING_RULES = [
     description: "Active campaigns exist and no campaign-lead file was uploaded in the last N days.",
     defaultSeverity: "info", settings: { days: 2 },
     run: async (s, { now }) => {
-      const [active, last] = await Promise.all([AdCampaign.countDocuments({ status: "Active" }), UploadBatch.findOne({ kind: "CAMPAIGN_LEAD" }).sort({ _id: -1 }).select("_id").lean()]);
-      const age = last ? wholeDaysSince(last._id.getTimestamp(), now) : null;
+      const [active, last] = await Promise.all([AdCampaign.countDocuments({ status: "Active" }), lastLeadUpload()]);
+      const age = last ? wholeDaysSince(last, now) : null;
       if (!active || (age !== null && age < s.days)) return [];
       return [finding(MARKETING_RULES[3], { title: age === null ? "No campaign leads ever uploaded" : `No campaign leads uploaded in ${age} days`, detail: `${plural(active, "active campaign")}.`, count: active, href: "/owner/marketing/uploads" })];
     },

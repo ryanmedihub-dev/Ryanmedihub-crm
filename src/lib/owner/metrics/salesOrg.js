@@ -277,8 +277,9 @@ export async function leadRows({ from, to, tag, matched, q }) {
   });
   const count = (k) => out.filter((l) => l[k]).length;
   const counts = { leads: out.length, matched: count("patientId"), becamePatients: count("credited"), alreadyPatients: count("alreadyPatient"), came: count("came"), converted: count("converted") };
+  const sources = [...new Set(out.map((l) => l.tag))].map((t) => { const of = out.filter((l) => l.tag === t), n = (k) => of.filter((l) => l[k]).length; return { key: t, label: t.replace(/ Leads$/, ""), leads: of.length, becamePatients: n("credited"), came: n("came"), converted: n("converted"), rate: percentOf(n("converted"), of.length) }; }).sort((a, b) => b.leads - a.leads);
   const text = String(q || "").trim().toLowerCase();
-  return { counts, rows: out.filter((l) => (!matched || !!l.patientId === (matched === "yes")) && (!text || l.name.toLowerCase().includes(text) || l.phone.includes(text))) };
+  return { counts, sources, rows: out.filter((l) => (!matched || !!l.patientId === (matched === "yes")) && (!text || l.name.toLowerCase().includes(text) || l.phone.includes(text))) };
 }
 
 // ── Incentives of a month ──
@@ -350,9 +351,9 @@ export const SALES_ORG_METRICS = [
   },
   {
     id: "salesOrg.leads", department: "sales", title: "Enquiries and what became of them",
-    description: "Enquiries saved in the CRM (website, forms, collab) in the period, matched to patients by phone. counts: leads, matched, became patients (patient added after the enquiry), came, converted, up to today. Not split by branch or books.",
+    description: "Enquiries saved in the CRM (website, forms, collab) in the period, matched to patients by phone. counts: leads, matched, became patients (patient added after the enquiry), came, converted, up to today; sources: the same per source with % converted. Not split by branch or books.",
     params: schema({ ...PERIOD_PROPS, ...LEAD_FILTERS, page: LIST_PROPS.page, pageSize: LIST_PROPS.pageSize }, NEED), ai: true,
-    run: async ({ page = 1, pageSize = 25, ...p }) => { const d = await leadRows(p); return { counts: d.counts, total: d.rows.length, rows: d.rows.slice((page - 1) * pageSize, page * pageSize) }; },
+    run: async ({ page = 1, pageSize = 25, ...p }) => { const d = await leadRows(p); return { counts: d.counts, sources: d.sources, total: d.rows.length, rows: d.rows.slice((page - 1) * pageSize, page * pageSize) }; },
   },
   {
     id: "salesOrg.incentives", department: "sales", title: "Agents' incentives for a month",

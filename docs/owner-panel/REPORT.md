@@ -838,3 +838,32 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 **Timing** (uncached, from the dev machine): most pages 0.1–2 s. **Waiting for date takes 2–6 s here**: the database answers in under a second, the rest is downloading about 1.7 MB over this machine's connection. Not measured on Vercel.
 
 **Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (541 files); tests 172/174 (the same 2 old HR failures; 2 new pass); build ok; all ten routes return 401 without a session. The calendar, dialog and workload components were rendered with sample rows and their date steps checked; no page was viewed in a browser, and the assistant was not run.
+
+## v2 — Part 09: Marketing department (2026-12-18)
+
+**What's built** (`/owner/marketing/...`; new figures in `metrics/marketingDept.js`)
+- **Overview**: six tiles (ad spend, ad payments in the books, leads, cost per lead, converted, ₹ earned per ₹1), spend vs leads chart, campaigns by ₹ per ₹1, Meta vs Google, and "Is the data complete?" (last spend day, last lead upload, active campaigns with no spend or leads in 7 days). One call: `/api/owner/marketing/overview`.
+- **Campaigns** grid (with last spend date, status filter, "New campaign") → **campaign page**: header with edit / end / delete, tabs Performance (tiles, chart, lead funnel), Leads (outcome filter), Spend log (click a day to change it in the existing spend form), Uploads (this campaign's, with revert), Patients; alerts and "Ask AI" on the right.
+- **Leads** grid → **lead page**: facts and extra columns from the upload, the journey (lead → patient added → visit → counselling → payments → surgery, from the patient with that phone), other campaigns of the phone, a note where calls will go.
+- **Ad spend**: the existing daily entry grid, the month by day × campaign (click a cell to open that day above), totals by platform and branch, and entered spend vs ad payments per month and platform with an ⓘ on timing. The alert "Ad spend not entered" now opens the missing day here.
+- **Uploads**: the existing upload form and history, unchanged.
+- **Meta vs Google**: side by side, last 6 months per platform, by branch.
+- **Website enquiries**: the Sales → Leads component and metric (`components/owner/sales/Enquiries.jsx`, `salesOrg.leads`), with a marketing view: by source with % converted.
+- The data entry from part 07 moved unchanged to `components/owner/marketing/entry.jsx`; only small props were added (a chosen day, a campaign filter for uploads, the saved id).
+
+**New metrics**: `marketing.campaignDetail`, `marketing.leadDetail`, `marketing.spendMatrix`, `marketing.reconciliation`, `marketing.platforms` (all `ai: true`); `marketing.campaigns` gains `lastSpend`, `marketing.campaignLeads` gains search and sort, `salesOrg.leads` gains `sources`. Datasets: `marketing.spendMatrix`, `marketing.reconciliation`; campaigns / spend / leads downloads take the new filters. The assistant can read a campaign or a lead by id from its page.
+
+**Rules**
+- Ad payments on the overview stay the whole Marketing head, as in part 07 (question 13 is still open). The reconciliation compares only Meta ads / Google ads and lists the rest (tools, agencies) separately.
+- "Leads not uploaded" ignores reverted and failed uploads (it counted them before).
+- A campaign row only appears in the books its branch belongs to, unless it has spend or leads there.
+
+**Not built from the spec**: the spend log edits a day in the existing spend form (a dialog), not inline in the row.
+
+**Data today**: 0 campaigns, 0 ad spend entries, 0 campaign leads. So the campaign, lead, spend and platform figures are empty until the team enters them; the pages say so. Ad payments (Nov 2026: Meta ₹20,65,454.95, Google ₹22,58,662, other ₹3,85,487.02) and enquiries (Nov: Google 1,350 with 19 converted, Form 19) show already.
+
+**Cross-check** (`scripts/owner/marketing-crosscheck.mjs`, read-only, Nov 2026; Combined, Ryan, La Dolce, Combined Delhi): 62 checks, all equal: overview = `marketing.kpis`; Σ campaigns = overview; platforms = overview; each platform's payments = `marketing.kpis` with that platform; reconciliation = overview; matrix month = Σ AdSpend; enquiry sources = enquiries = `marketing.crmLeads`; downloads = pages. **With no campaign data, the campaign page = grid row and lead page checks had nothing to compare**; the new pure parts (spend matrix, reconciliation) have unit tests. Run the script again after the first week of real entries.
+
+**Timing** (uncached, dev machine): overview 0.1–0.4 s, platforms up to 0.4 s, others under 0.1 s (empty collections).
+
+**Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (549 files); tests 174/176 (the same 2 old HR failures; 2 new pass); build ok; the six new routes return 401 without a session. No page viewed in a browser; nothing written to the database.
