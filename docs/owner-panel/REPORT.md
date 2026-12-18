@@ -1313,3 +1313,49 @@ Explain of the slowest commands:
 | Lists (patients / transactions / payables) | 80 / 92 / 268 | 84 / 90 / 277 | unchanged |
 
 Local numbers are database time from a machine 28 ms from Atlas; the production gain is mostly 5.2 (region: ~200 → ~2 ms per round trip) and 5.5 (cache hits skip the database). **Production re-measure needs a logged-in owner** (the routes need a session; I have no browser). How: open Home, DevTools → Network → `overview?part=critical` → Timing, load twice (second is a cache hit); or Vercel → Logs with `OWNER_TIMING=1` set in the env for a day.
+
+### Phase 6 — AI eval, live write tests, walkthrough
+
+**AI eval** (`scripts/owner/ai-eval.mjs`, 45 questions, real OpenAI key, model `gpt-5.5`):
+- **44 / 45 pass (97.8%)** after three fixes to the eval script itself (commits `owner: ai-eval …`): the inventory case passed `branch` to `inventory.list` (it takes `location` since v2 part 11) and crashed the run; the number reader didn't read `-₹7,03,043` as negative (the answer was right); two "tools" cases only allowed the pre-v2 tools, and the assistant correctly used `clinic_counsellors` / `marketing_platforms` (answers checked by hand: right figures, right sources). Before those script fixes: 41 / 45 (91%).
+- The 1 fail, **#20 "Total payables pending?"**: the assistant said ₹1,56,79,809 (the Close Book ledger, from `finance.payables`), the eval expects ₹1,58,03,062 (the dashboard summary, `finance.kpis`). The gap, ₹1,23,252.90, is the **2 overpaid payables** already noted in Fixes 01 (line ~304): the ledger nets an overpayment, the per-bill summary can't go below zero. Both numbers are "right" by their definition; the fix is in the data: correct those 2 payables, and the two figures meet.
+- Tokens: 46 answers, **2,668,006 tokens** (≈54k per question, almost all input: system prompt + tool schemas), plus ~6 answers of the first run lost to the crash (≈0.33M). Cost: see OpenAI → Usage for 18 Dec 2026 (gpt-5.5 rates); not estimated here.
+
+**Targets (live DB, then removed):** agent ARMAN MALIK "converted" 10 and branch Delhi "revenue" ₹50,00,000 for Dec 2026 via `saveTargets`. Progress: Delhi actual ₹97,69,547 = `sales.kpis` Delhi (195.4%, ahead); agent actual 3 = `patients.funnel` by agent (behind). Both removed: 0 targets before, 0 after, none left by the test.
+
+**Alert actions (live DB, after the baseline):** lifted the 73 baseline acks of `finance.receivablesOld`, ran alerts → the alert opened with 73 item keys. snooze → snoozed, 0 acks; reopen → open; resolve → resolved, **73 acks** written; reopen → open, **acks removed**; resolve again, run alerts again → **stays resolved** (same items don't come back). Then the exact 73 baseline acks were put back and alerts run: **0 open** (Combined, Ryan and La Dolce: badge 0; 0 open/snoozed docs; 7,457 baseline acks).
+
+**Walkthrough: needs browser check** (no browser here). For the owner, on the live site:
+1. Home: the top figures appear first, the department cards a moment later; "Updated … ago"; second load is instant.
+2. Finance overview: KPI cards first, then chart / attention / branches; open Finance right after Home (preloaded).
+3. Accounts list + Cash Book ledger + Close Book period status: "Opening set on 1 Apr 2026 · never closed".
+4. Breadcrumbs at 1440 / 1280 / 1100 / 1024 / 768 / 390 px wide (table in Phase 2): no overlap, long names truncate with a tooltip, "…" menu below xl, back arrow on phones.
+5. Alerts: bell 0; tabs Open / Info / Snoozed / Resolved; "Alerts counting from 18 Dec 2026"; Start fresh asks to confirm.
+6. Filter bar "Branch": "No branch recorded" appears on Clinic, Finance (payables, suspense, transactions) and People; picking it lists the 51 patients / 120 payables / 70 suspense / 39 staff; Finance P&L says "Pick a branch".
+7. Branches page loads quickly; profit per branch same as before.
+8. Charts appear (lazy load) on Finance / Marketing / Clinic; the assistant opens from the sidebar.
+
+### Phase 7 — Checks, secret, push, production
+
+- `npm run lint`: 0 problems in the repo (the only errors are in the stale `.claude/worktrees/agent-a2e8a9ae1491a9452/` copy, not part of the app). `npm run check:entity`: 588 files, all covered. `npm run build`: passes. Tests: 191 pass, 2 fail, both pre-existing HR tests unrelated to the owner panel (`src/lib/hrPagination.test.mjs` fetchError, `src/lib/hrValidation.test.mjs` "Farhin Gul").
+- Commits: only owner-panel and fix files. The owner's uncommitted work (deleted `hr-admin-prompt-pack/`, AI review route / page / `src/lib/aiReview.js`) and the untracked `owner-panel-v2/` were left as they were.
+- **CRON_SECRET**: generated (32 random bytes, hex) and added to the local `.env` (not printed, not committed). No Vercel CLI here, so: **set CRON_SECRET in Vercel → Settings → Environment Variables** (Production), same value as in `.env`, then redeploy. Until then the daily cron (alerts run + cache warm-up) is refused with 401.
+- Pushed to `origin/main` (`d7c85bd..a39b4ff`, then the eval / report commits). The deploy was live a few minutes later (`/api/owner/alerts/baseline`, new in this pack, answers 401 instead of 404).
+- **Alerts baseline on production** (`scripts/owner/alerts-baseline.mjs --apply`, after the deploy): before 27 critical, 46 warning, 23 info (bell 73), 96 open/snoozed; 31 rules OK; 7,457 items acked; after: **0 / 0 / 0, bell 0**. `/api/owner/alerts/summary` (same code, same DB) returns total 0 and badge 0 for every books.
+- **Region, found after deploy:** the responses carry `x-vercel-id: bom1::iad1::…` — the 401s come from `src/proxy.js` (the auth middleware), which runs in the project's default region **iad1**. So an owner request still goes India → Washington (proxy) → Mumbai (route) → India. To remove that hop, add `"regions": ["bom1"]` to `vercel.json` (moves every function, all panels, next to the Mumbai database; users are in India, so all panels gain). Not done: it changes every panel, owner's call.
+- **Production re-measure: needs the owner** (routes need a logged-in session; no browser here). Steps in Phase 5.9.
+
+## Fixes 02 — done
+
+| Phase | Result |
+|---|---|
+| 0 | Dangerous / one-off scripts and backups removed; 3 missing transactions (₹60,180) restored first; backups ignored |
+| 1 | One close-status helper: Cash Book shows "Opening set on 1 Apr 2026 · never closed" everywhere |
+| 2 | Breadcrumb: no duplicates, truncation, "…" menu, back arrow on phones (needs browser check) |
+| 3 | Alerts start from zero (baseline applied on prod: bell 73 → 0), item-level acks, less noise |
+| 4 | Real "No branch recorded" filter through one `branchMatch` helper |
+| 5 | Mumbai region for owner routes, 1 index, request memo, grouped branch P&L, SWR cache + warm-up, two-part loading, pool 20. Local: Branches 818 → 174 ms, Home top figures 977 → 486 ms, Finance top figures 1524 → 296 ms |
+| 6 | AI eval 44/45 (97.8%); targets and alert actions tested live and cleaned up |
+| 7 | Lint / entity / build / tests green (2 old HR tests excepted); pushed; baseline applied |
+
+**Owner to do:** (1) set CRON_SECRET in Vercel and redeploy; (2) decide on `"regions": ["bom1"]` for the whole project; (3) check the Upstash database region (Mumbai is best); (4) fix the 2 overpaid payables (₹1,23,252.90); (5) the browser walkthrough above; (6) a production timing check (5.9).
