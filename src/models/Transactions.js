@@ -465,6 +465,7 @@ transactionSchema.index({ furtherMode: 1, date: 1 });
 transactionSchema.index({ approvalStatus: 1, date: 1 });
 transactionSchema.index({ approvalStatus: 1, costType: 1, date: 1 });
 transactionSchema.index({ date: -1, method: 1 });
+transactionSchema.index({ procedure: 1, date: -1 }); // PRP / GFC sessions by period (owner surgery.kpis; explain: 3,929 read for 141)
 transactionSchema.index({ branch: 1, transactionCategory: 1, date: -1 });
 
 
