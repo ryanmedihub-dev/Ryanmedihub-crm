@@ -1359,3 +1359,58 @@ Local numbers are database time from a machine 28 ms from Atlas; the production 
 | 7 | Lint / entity / build / tests green (2 old HR tests excepted); pushed; baseline applied |
 
 **Owner to do:** (1) set CRON_SECRET in Vercel and redeploy; (2) decide on `"regions": ["bom1"]` for the whole project; (3) check the Upstash database region (Mumbai is best); (4) fix the 2 overpaid payables (₹1,23,252.90); (5) the browser walkthrough above; (6) a production timing check (5.9).
+
+## Floating agent (19 Dec 2026)
+
+An animated AI agent ("Astro" by default) floats in the corner of every `/owner/**` page. Its face and motion follow the open warning count; a click opens the page assistant. Commits: `owner: mascot mood logic + artwork component`, `owner: floating AI agent on owner pages`, `owner: settings assistant tab (choose mascot)`.
+
+**Mood** (`src/lib/owner/mascot/mood.js`): count = open critical + warning alerts of the active books = the bell badge (`summary.badge`); info alerts not counted. 0 happy · 1–3 attentive · 4–9 worried · 10+ alarmed (thresholds per person). Messages in Hinglish as specified; with warnings a second line "Sabse zaroori: <newest critical, else newest warning>" (60 chars). The agent reads the **same** `/api/owner/alerts/summary` response as the bell (it gets the shell's data as a prop): no second request.
+
+**Artwork** (`src/components/owner/mascot/`):
+- `mascots.js`: the 8 characters (orb, robo, astro, cubie, jelly, owl, cloud, pixel) and `renderBody` / `renderFace`. These are the reference's `body()` / `face()` lifted out of `mascot-reference.html` by script, not retyped. A check run at port time: **32 / 32 mascot × mood outputs byte-identical** to the reference.
+- `Mascot.jsx`: `.mz` / `.sh` / `.fl` + `<svg viewBox="0 0 120 120">`, `role="img"`, `aria-label="Astro, happy mood"`. Gradient ids get a per-instance prefix from `useId()` (sanitised); a test renders every mascot twice and checks the ids never overlap and every `url(#…)` points at its own.
+- Eye tracking: `--lx` / `--ly` (±2.6 / ±2.2 px) set on the root through a ref, one update per animation frame; never React state. Off when tracking is off, on touch-only devices, and under reduced motion.
+- A hidden tab adds `.paused` (animations stop). `memo`: the SVG re-renders only when the id, mood or size changes, i.e. when the count crosses a threshold.
+- `mascot.css` (imported by the owner layout): the reference keyframes and classes, scoped under `.owner-ui`. Keyframe names are prefixed `mz-` (keyframes are global and Tailwind already has `pulse`). Reduced motion: no animation, static character.
+
+**Floating agent** (`FloatingAgent.jsx`):
+- **Mounting:** loaded with `next/dynamic`, `ssr: false`. It is mounted in the owner shell (`OwnerNav.jsx`, rendered by `app/owner/layout.jsx` inside `.owner-ui`) rather than in the layout file itself, because it needs the shell's dock state and alerts data. The layout passes `aiEnabled` (OWNER_AI_ENABLED, read on the server).
+- **Placement:** `fixed`, bottom-right (left when the setting says so), `max(20px, env(safe-area-inset-*))`. `--o-z-agent: 35` puts it above the page, the header (30) and the alert strip, and below the mobile nav overlay (40), the sidebar (50), the dock (55), menus (60–80), toasts (100) and `<dialog>`s.
+- **Size:** 104 px; on screens < 768 px `min(size, 72)`. "Mobile pe bhi dikhao" off hides it there.
+- **Room:** the page column gets `padding-bottom: var(--o-agent-pad)` = agent height + 24 px, so pagers and Save bars are never under it. It fades out while the assistant dock is open (`inert`) and comes back when the dock closes.
+- **Badge:** mood colour, white bold number, 2 px ring in the surface colour, "99+" above 99.
+- **Speech bubble:** max 240 px, the "Dekho →" link only clickable part.
+  - Desktop: shown on hover / focus, and auto-shown for 6 s only when the count rises or the mood band goes up. The last count seen is kept in `sessionStorage` per user, so it never pops on ordinary page loads. Only that auto-show is announced (`aria-live="polite"`).
+  - Phones: the long-press menu shows the message.
+- **Nudge:** one 600 ms bounce when the count rises; no sound.
+- **Click / Enter / Space:** opens the dock (it builds its own page context). With AI off: a small popover with the top 5 open alerts, "AI assistant band hai" and a link to Alerts.
+- **Menu:** opened by right-click, long-press or Shift+F10 / the Menu key. Arrow keys move, Esc closes and returns focus. Items: Alerts dekho, Mascot badlo, Left / Right side le jao (saved to the settings), Aaj ke liye chhupao (localStorage per user, until the IST day changes).
+- **Hidden:** a 28 px round dot with the character, in the same corner; a click restores it.
+- **Drag:** vertically along its edge, 6 px threshold so a click is still a click; stored in localStorage per user and clamped back into the viewport on resize.
+- **Dev:** `?agentCount=N` overrides the count only when `NODE_ENV !== "production"`.
+
+**Settings → Assistant** (`/owner/settings?tab=assistant`, `AssistantSettings.jsx`):
+- A live 220 px stage that tilts towards the pointer and tracks the eyes.
+- A warnings slider 0–20 with chips 0 / 2 / 6 / 14; preview only.
+- The 8 character cards (selected one outlined in the accent), size Chhota 64 / Medium 84 / Bada 104, side, eye tracking, speech bubble, mobile on/off.
+- Mood thresholds, validated ascending (errors under the inputs; Save waits).
+- Save, and Reset to default (Astro, 104, tracking on, bubble on, right, mobile on, 1 / 4 / 10).
+
+**Storage:**
+- `OwnerSetting` key `ui.mascot.<userId>`, via `GET/PUT /api/owner/settings/mascot` (owner + super-admin through `ownerRoute`). The id is checked against `MASCOTS`, size ∈ {64, 84, 104}, booleans strictly, side right/left, thresholds whole 1–999 ascending (`src/lib/owner/mascot/settings.js`, shared by client and server).
+- Nothing saved = the owner's choice. `ctx.actor` now also carries the user id.
+- The client keeps a copy in localStorage (try/catch) for an instant first paint, then the API's answer replaces it.
+
+**Checks:**
+- `npm run lint`: 0 problems in the repo (the stale `.claude/worktrees` copy aside). `npm run check:entity`: 593 files OK. `npm run build`: passes.
+- Tests: **208 pass**, including the new `mood.test.mjs` (4), `mascotSettings.test.mjs` (4) and `mascots.test.mjs` (3: unique ids, 8 × 4 drawings).
+- 2 fail, both pre-existing and unrelated: `src/lib/hrPagination.test.mjs` #13 and `src/lib/hrValidation.test.mjs`. These are source-text checks on HR pages written before those pages changed. Not touched here (HR code, outside this pack); they fail the same way before and after.
+- **Manual / browser: needs browser check** (no browser in this session, so no screenshots). Please verify on the live site:
+  1. Every `/owner/**` page shows Astro bottom-right at 104 px.
+  2. Settings → Assistant slider: chips 0 / 2 / 6 / 14 show happy / attentive / worried / alarmed. On a dev server, `?agentCount=6` makes the corner agent worried with a "6" badge.
+  3. Click opens the assistant and the agent fades; closing the dock brings it back.
+  4. Right-click menu; "Aaj ke liye chhupao" shows the dot; drag up, reload, same height.
+  5. Light and dark, 1440 px and 390 px.
+  6. OS "reduce motion" on → the character is still and readable.
+  7. Other panels (admin, reception, HR…) show no agent. It is only mounted in the owner shell.
+  8. Performance: pointer moves cost one rAF style write per tracking mascot and no React renders. The agent is fixed-position and mounted after paint, so it adds no layout shift; the bottom padding is set once.
