@@ -42,9 +42,9 @@ const QUESTIONS = [
   { q: "Aaj ki total sales kitni hai?", expect: async () => (await m("sales.kpis", P("today"))).revenue },
   { q: "Last 7 days sales agent-wise", expect: async () => (await m("sales.agentLeaderboard", P("last7"))).rows[0]?.revenue },
   { q: "Is mahine ka sabse zyada kamai wala din kaunsa tha?", expect: async () => (await m("sales.topDays", { ...P("thisMonth"), limit: 1 })).rows[0]?.revenue },
-  { q: "Which counsellor has the best conversion this month?", check: "tools", tools: ["team_performance", "patients_funnel"] },
+  { q: "Which counsellor has the best conversion this month?", check: "tools", tools: ["team_performance", "patients_funnel", "clinic_counsellors"] }, // v2: the clinic tool counts
   { q: "Kaun se patients ka paisa pending hai? Top 10", expect: async () => (await m("patients.pendingDues", { branch: "All", limit: 10 })).rows[0]?.pending },
-  { q: "Meta vs Google this month: spend, leads, ROAS", check: "tools", tools: ["marketing_kpis", "marketing_byGroup", "marketing_campaigns"] },
+  { q: "Meta vs Google this month: spend, leads, ROAS", check: "tools", tools: ["marketing_kpis", "marketing_byGroup", "marketing_campaigns", "marketing_platforms"] }, // v2: the platform tool counts
   { q: "Salary pending for this month", expect: async () => (await m("team.payroll", { month: ist.getUTCMonth() + 1, year: ist.getUTCFullYear(), branch: "All" })).totals.salary.pending },
   { q: "Stock expiring in 30 days", expect: async () => (await m("inventory.list", { status: "expiring30" })).total },
   { q: "How much money did we earn last month?", expect: async () => (await m("sales.kpis", P("lastMonth"))).revenue },
@@ -94,9 +94,10 @@ const QUESTIONS = [
 // Every number written in the answer, ₹ / lakh / crore / K understood.
 export function numbersIn(text) {
   const out = [];
-  for (const x of String(text).matchAll(/(-?\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|l\b|crore|cr\b|k\b|%)?/gi)) {
-    const n = Number(x[1].replace(/,/g, ""));
-    const unit = (x[2] || "").toLowerCase();
+  // "-₹7,03,043": the sign comes before the rupee sign.
+  for (const x of String(text).matchAll(/(-?)₹?\s?(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|l\b|crore|cr\b|k\b|%)?/gi)) {
+    const n = Number(`${x[1]}${x[2].replace(/,/g, "")}`);
+    const unit = (x[3] || "").toLowerCase();
     out.push(n * (unit.startsWith("l") ? 1e5 : unit.startsWith("c") ? 1e7 : unit === "k" ? 1e3 : 1));
   }
   return out;
