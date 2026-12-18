@@ -7,7 +7,7 @@ import useOwnerData, { ownerUrl } from "@/components/owner/useOwnerData";
 import { LoanBadge, accountHref, rupees } from "@/components/owner/finance/financeUi";
 import { MiniTable, linkClass } from "@/components/owner/sales/salesUi";
 import { Badge, ErrorState, Panel, Skeleton } from "@/components/ui";
-import { formatDate, formatMoney } from "@/lib/owner/format";
+import { formatMoney } from "@/lib/owner/format";
 
 function Accounts({ filters }) {
   const { data: d, error, isLoading, refresh } = useOwnerData("/api/owner/finance/accounts", filters);
@@ -18,7 +18,7 @@ function Accounts({ filters }) {
     { key: "balance", label: "Balance now", format: "money", render: (r) => <span className={r.balance < 0 ? "text-rose-700" : ""}>{formatMoney(r.balance)}</span> },
     { key: "opening", label: "Opening", format: "money" }, { key: "moneyIn", label: "In (period)", format: "money" }, { key: "moneyOut", label: "Out (period)", format: "money" },
     { key: "closingAtTo", label: "Closing (period)", format: "money" }, { key: "entries", label: "Entries", format: "count" },
-    { key: "lastClosed", label: "Closed up to", render: (r) => (r.lastClosed ? formatDate(r.lastClosed) : "Never") },
+    { key: "lastClosed", label: "Close status", render: (r) => r.closeLabel },
   ];
   const cash = d.rows.filter((r) => r.type === "cash"), loans = d.rows.filter((r) => r.type === "loan");
   return (

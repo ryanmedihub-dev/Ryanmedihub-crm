@@ -47,7 +47,7 @@ export const FINANCE_DATASETS = [
     id: "finance.cashBank", department: "finance", title: "Cash and bank",
     description: "Balance now of each account, and its last closed period.",
     filters: ["branch"],
-    columns: [text("account", "Account"), text("type", "Type"), money("balance", "Balance"), date("lastClosed", "Closed up to"), text("note", "Note")],
+    columns: [text("account", "Account"), text("type", "Type"), money("balance", "Balance"), date("lastClosed", "Closed up to"), text("closeLabel", "Close status"), text("note", "Note")],
     query: async ({ branch }, ctx) => (await cashBank({ branch }, ctx)).rows.map((r) => ({
       ...r, type: r.type === "loan" ? "Loan account (money with the financier)" : "Cash / bank", note: r.misrouted ? "Has entries of the other books" : r.otherBooks ? "Other books' account" : "",
     })),

@@ -1,7 +1,7 @@
 // entity: exempt — alert rules read all books; each finding is tagged with its books (booksOf / entityOfRow) and the API filters by the active books.
 // Finance: money leaking (discounts, deletions, back-dated entries), dues, unsorted entries, books not
 // closed, negative balances, expense spikes, a day with no entries. Figures reuse the finance libs.
-import AccountPeriod from "@/models/AccountPeriod";
+import { getAccountsCloseStatus } from "@/lib/finance/reports/closeStatus";
 import DeleteLog from "@/models/DeleteLog";
 import Patient from "@/models/Patient";
 import Payable from "@/models/Payable";
@@ -169,18 +169,15 @@ export const FINANCE_RULES = [
     defaultSeverity: "warning", settings: { fromDay: 10 },
     run: async (s, { now }) => {
       if (istDayOfMonth(now) < s.fromDay) return [];
-      const [accounts, closed] = await Promise.all([
-        getAccountRollup({ filter: "cash", entity: "ALL" }),
-        AccountPeriod.aggregate([{ $match: { isClosed: true } }, { $group: { _id: "$account", periodEnd: { $max: "$periodEnd" } } }]),
-      ]);
-      const last = new Map(closed.map((c) => [c._id, c.periodEnd]));
-      const open = accounts.filter((a) => Math.abs(a.closing) > 0.005 && notClosedSince(last.get(a.key), now));
+      const accounts = await getAccountRollup({ filter: "cash", entity: "ALL" });
+      const status = await getAccountsCloseStatus(accounts.map((a) => a.key), "ALL");
+      const open = accounts.filter((a) => Math.abs(a.closing) > 0.005 && notClosedSince(status.get(a.key).lastClosedPeriod?.to, now));
       if (!open.length) return [];
       return [finding(FINANCE_RULES[6], {
         title: `${plural(open.length, "account")} not closed for last month`,
         detail: "Close the previous month in Close Book so the balances are locked.",
         href: "/owner/finance/close-book",
-        items: open.map((a) => ({ type: "account", id: a.key, label: a.key, sub: last.get(a.key) ? `Last closed to ${fmt(last.get(a.key))}` : "Never closed", href: `/owner/finance/accounts/${encodeURIComponent(a.key)}` })),
+        items: open.map((a) => ({ type: "account", id: a.key, label: a.key, sub: status.get(a.key).label, href: `/owner/finance/accounts/${encodeURIComponent(a.key)}` })),
       })];
     },
   },

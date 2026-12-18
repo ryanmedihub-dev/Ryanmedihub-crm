@@ -1,7 +1,6 @@
 // Finance for the owner. No formula here is new: every figure is a call to the function the admin
 // panel / close book uses (src/lib/finance/reports/*, financeMetrics, accountRollup, ...). This file
 // only picks the inputs (IST day keys, as the admin dashboard sends them) and shapes the answers.
-import AccountPeriod from "@/models/AccountPeriod";
 import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import Transactions from "@/models/Transactions";
@@ -18,6 +17,7 @@ import { accountsSync } from "@/lib/masterData";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableGroupedStages } from "@/lib/receivableAggregation";
 import { getCashFlow } from "@/lib/finance/reports/cashFlow";
+import { getAccountsCloseStatus } from "@/lib/finance/reports/closeStatus";
 import { assetsOverview, liabilitiesOverview } from "@/lib/finance/reports/closeBookOverview";
 import { getExpenseByHead } from "@/lib/finance/reports/expenseByHead";
 import { getPayablesSummary } from "@/lib/finance/reports/payablesSummary";
@@ -87,14 +87,13 @@ export async function cashBank({ branch }, ctx) {
   const [cash, loans, closed, due] = await Promise.all([
     getAccountRollup({ filter: "cash", branch: b, entity: ctx.entity }),
     ctx.entity === ENTITY.LADOLCE ? [] : getAccountRollup({ filter: "loans", branch: b, entity: ctx.entity }),
-    AccountPeriod.aggregate([
-      { $match: { isClosed: true, ...(ctx.entity !== ENTITY.ALL && { entity: ctx.entity }), ...(b && { branch: b }) } },
-      { $group: { _id: "$account", periodEnd: { $max: "$periodEnd" } } },
-    ]),
+    getAccountsCloseStatus(accountsSync(), ctx.entity, b),
     getInterCompanyDue({ to: new Date().toISOString(), branch: b }),
   ]);
-  const lastClosed = new Map(closed.map((c) => [c._id, c.periodEnd]));
-  const row = (type) => (r) => ({ account: r.key, type, balance: r.closing, lastClosed: lastClosed.get(r.key) || null, otherBooks: !!r.otherBooks, misrouted: !!r.misrouted });
+  const row = (type) => (r) => {
+    const st = closed.get(r.key);
+    return { account: r.key, type, balance: r.closing, lastClosed: st?.lastClosedPeriod?.to || null, closeLabel: st?.label || "Never closed", otherBooks: !!r.otherBooks, misrouted: !!r.misrouted };
+  };
   const rows = [...cash.map(row("cash")), ...loans.map(row("loan"))];
   return {
     rows,

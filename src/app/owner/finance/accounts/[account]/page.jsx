@@ -16,7 +16,7 @@ import { linkClass } from "@/components/owner/sales/salesUi";
 import { EmptyState, ErrorState, Page, Panel, Skeleton } from "@/components/ui";
 import { METHOD_LABELS } from "@/constants/paymentMethods";
 import { describeLedgerRow, ledgerType } from "@/lib/owner/financeText";
-import { formatCount, formatDate, formatMoney } from "@/lib/owner/format";
+import { formatCount, formatMoney } from "@/lib/owner/format";
 
 const CATEGORIES = [{ value: "TRANSPLANT", label: "Transplant" }, { value: "SERVICE", label: "PRP / GFC & services" }, { value: "MEDICINE", label: "Medicine" }, { value: "EXPENSE", label: "Expense" }];
 const COLUMNS = [
@@ -46,7 +46,7 @@ function Ledger({ filters, setFilters, params, account }) {
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold tracking-tight text-gray-900">{account}</h1>{h?.loan && <LoanBadge />}</div>
-          <p className="mt-1 text-sm text-gray-600">{h ? (h.lastClosed ? `Closed up to ${formatDate(h.lastClosed)}` : "Never closed") : ""}</p>
+          <p className="mt-1 text-sm text-gray-600">{h?.closeLabel || ""}</p>
         </div>
         <div className="flex flex-col items-end gap-2"><Updated meta={head.meta} onRefresh={head.refresh} busy={head.refreshing} /><AdminLink href="/admin/close-book">Close book in admin</AdminLink></div>
       </header>

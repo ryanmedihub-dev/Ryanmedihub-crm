@@ -28,6 +28,7 @@ import { getPnl } from "@/lib/finance/reports/pnl";
 import { computeReconciliation } from "@/lib/finance/reports/reconciliation";
 import { percentOf } from "@/lib/owner/format";
 import { branchMatch, withBooks } from "@/lib/owner/matches";
+import { closeStatusFromPeriods, getAccountCloseStatus } from "@/lib/finance/reports/closeStatus";
 import { FINANCE_METRICS, LOAN_ACCOUNTS, attention, cashBank, expenseGroups, financeKpis, finBranch, payables, trend } from "@/lib/owner/metrics/finance";
 import { objectId } from "@/lib/owner/metrics/marketing";
 import { BRANCH_PROP, LIST_PROPS, OwnerParamError, PERIOD_PROPS } from "@/lib/owner/params";
@@ -240,27 +241,27 @@ async function cashFlow(p, ctx) {
 // Per account: last closed period (not an opening-balance seed), who closed it, the opening it
 // used, reopen history, the opening balance entered. "behind": not closed up to last month's end.
 export const lastMonthEnd = (today = todayISTKey()) => addDays(`${today.slice(0, 7)}-01`, -1);
-export function periodRows(accounts, periods, today = todayISTKey()) {
+export function periodRows(accounts, periods, today = todayISTKey(), branch = null) {
   const due = lastMonthEnd(today);
   return accounts.map((account) => {
     const mine = periods.filter((x) => x.account === account).sort((a, b) => new Date(b.periodEnd) - new Date(a.periodEnd));
-    const closes = mine.filter((x) => !isOpeningSeed(x));
+    const closes = mine.filter((x) => !isOpeningSeed(x) && !x.branch); // closes are account-level (branch: null)
     const last = closes.find((x) => x.isClosed);
-    const seed = mine.find((x) => isOpeningSeed(x));
+    const seed = mine.findLast((x) => isOpeningSeed(x) && (!branch || x.branch === branch)); // seeds are per branch
     const reopens = closes.flatMap((x) => (x.log || []).filter((l) => l.action === "Reopened").map((l) => ({ period: `${toISTDateKey(x.periodStart)} – ${toISTDateKey(x.periodEnd)}`, by: l.performedBy?.name || "", at: l.performedAt, reason: l.reason || "" })));
     return {
       account, loan: LOAN_ACCOUNTS.includes(account),
       lastClosed: last ? { from: last.periodStart, to: last.periodEnd, by: last.closedBy?.name || "", at: last.closedAt || null, opening: money(last.openingBalance), closing: money(last.closingBalance) } : null,
       opening: seed ? { amount: money(seed.openingBalance), asOf: seed.periodEnd } : null,
-      reopens, behind: !last || toISTDateKey(last.periodEnd) < due,
+      reopens, behind: !last || toISTDateKey(last.periodEnd) < due, closeLabel: closeStatusFromPeriods(mine, branch).label,
     };
   });
 }
 async function periodStatus({ branch }, ctx) {
   const b = finBranch(branch);
   const accounts = ctx.entity === ENTITY.ALL ? accountsSync() : accountsForEntitySync(ctx.entity);
-  const periods = await AccountPeriod.find({ account: { $in: accounts }, branch: b || null, ...periodEntityMatch(ctx.entity) }).lean();
-  return { rows: periodRows(accounts, periods), dueBy: lastMonthEnd() };
+  const periods = await AccountPeriod.find({ account: { $in: accounts }, ...periodEntityMatch(ctx.entity) }).lean();
+  return { rows: periodRows(accounts, periods, todayISTKey(), b), dueBy: lastMonthEnd() };
 }
 async function reconciliation({ from, to, branch }, ctx) {
   const b = finBranch(branch);
@@ -293,10 +294,10 @@ async function accountLedger({ account, from, to, category, method, branch, page
   await readableAccount(account, ctx.entity);
   const [l, last] = await Promise.all([
     computeLedger({ accounts: [account], from, to, transactionCategory: category || "", method: method || "", branch: finBranch(branch), page, limit: pageSize, entity: ctx.entity }),
-    AccountPeriod.findOne({ account, branch: null, isClosed: true, ...periodEntityMatch(ctx.entity), $expr: { $ne: ["$periodStart", "$periodEnd"] } }).sort({ periodEnd: -1 }).select("periodEnd closedAt closedBy.name").lean(),
+    getAccountCloseStatus(account, ctx.entity, finBranch(branch)),
   ]);
   const { rows, pagination, elapsedMs, success, ...rest } = l;
-  return { ...rest, account, loan: LOAN_ACCOUNTS.includes(account), lastClosed: last?.periodEnd || null, total: pagination.total, rows: rows.map((r) => ({ ...r, id: `${r._id}:${r.account}` })) };
+  return { ...rest, account, loan: LOAN_ACCOUNTS.includes(account), lastClosed: last.lastClosedPeriod?.to || null, closeLabel: last.label, total: pagination.total, rows: rows.map((r) => ({ ...r, id: `${r._id}:${r.account}` })) };
 }
 // Closing balance at the end of each day, carried over days with no entry. rows: { _id: day,
 // runningBalance } (computeLedger byDay).
@@ -419,7 +420,7 @@ export const FINANCE_DEPT_METRICS = [
   },
   {
     id: "finance.periodStatus", department: "finance", title: "Period close status",
-    description: "Per account: last closed period, closed by and when, the opening balance it used, reopen history, the opening balance entered; behind = not closed up to the end of last month.",
+    description: "Per account: last closed period, closed by and when, the opening balance it used, reopen history, the opening balance entered; behind = not closed up to the end of last month. closeLabel says it in words (an opening balance set on a date is not a close).",
     params: schema({ ...BRANCH_PROP }), ai: true,
     run: (p, ctx) => periodStatus(p, ctx),
   },
@@ -431,7 +432,7 @@ export const FINANCE_DEPT_METRICS = [
   },
   {
     id: "finance.accountsList", department: "finance", title: "Accounts",
-    description: "Every account (cash, banks, Bajaj / Fibe loan accounts with the finance company): balance now, opening / in / out / closing in the period, entries, last closed period.",
+    description: "Every account (cash, banks, Bajaj / Fibe loan accounts with the finance company): balance now, opening / in / out / closing in the period, entries, last closed period (closeLabel in words; an opening balance set on a date is not a close).",
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP }, NEED), ai: true,
     run: (p, ctx) => accountsList(p, ctx),
   },

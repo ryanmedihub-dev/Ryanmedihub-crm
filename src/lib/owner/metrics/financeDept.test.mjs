@@ -41,6 +41,8 @@ test("period status: last close, seeds apart, reopen history, behind when not cl
   assert.equal(hdfc.behind, false);
   assert.equal(paytm.lastClosed, null);
   assert.equal(paytm.behind, true);
+  assert.equal(cash.closeLabel, "Closed up to 31 Oct 2026");
+  assert.equal(paytm.closeLabel, "Never closed");
 });
 
 test("expense tree: heads and sub-types add up, previous period kept, biggest first", () => {

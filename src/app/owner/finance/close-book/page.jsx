@@ -166,7 +166,7 @@ function Periods({ filters }) {
         {(p) => (
           <MiniTable keyOf={(r) => r.account} rows={p.rows} empty="No accounts" columns={[
             { key: "account", label: "Account", render: (r) => <><Link href={ownerUrl(accountHref(r.account), filters)} className={linkClass}>{r.account}</Link>{r.behind && <span className="ml-1.5"><Badge tone="red">Not closed for last month</Badge></span>}</> },
-            { key: "last", label: "Last closed", render: (r) => (r.lastClosed ? `${formatDate(r.lastClosed.from)} – ${formatDate(r.lastClosed.to)}` : "Never") },
+            { key: "last", label: "Last closed", render: (r) => (r.lastClosed ? `${formatDate(r.lastClosed.from)} – ${formatDate(r.lastClosed.to)}` : r.closeLabel) },
             { key: "by", label: "Closed by", render: (r) => (r.lastClosed ? `${r.lastClosed.by || "—"}, ${formatDateTime(r.lastClosed.at)}` : "") },
             { key: "openingUsed", label: "Opening used", format: "money", render: (r) => (r.lastClosed ? formatMoney(r.lastClosed.opening) : "") },
             { key: "seed", label: "Opening balance entered", render: (r) => (r.opening ? `${formatMoney(r.opening.amount)} on ${formatDate(r.opening.asOf)}` : "None") },

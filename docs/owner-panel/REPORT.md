@@ -1088,3 +1088,26 @@ Total ₹60,180. Verify after restore: 50/50 documents of the batch in the DB. T
 | `scripts/owner/**` | kept | protected folder (ai-eval, finance diff, cross-checks referenced in this report) |
 | `scripts/hr-admin/smoke-check.mjs` | kept | `npm run check:hr-admin` |
 | `scripts/storage/**` | kept | `docs/storage-migration/RUNBOOK.md` (revert + pending day-7/day-30 steps) |
+
+### Phase 1 — One source for account close status
+
+**What `lastClosed = 2026-04-01` was:** not a close. The live `accountperiods` collection holds only 8 docs, all
+**opening-balance seeds** (`periodStart = periodEnd = 1 Apr 2026`, one per branch, e.g. Cash Book Delhi −₹37,
+Cash Book Hyderabad ₹9,950). No account has ever been closed. The accounts list (`cashBank`) took `$max(periodEnd)` of
+every `isClosed` period, seeds included → "1 Apr 2026"; the ledger header excluded seeds → "Never closed".
+
+**Fix:** `src/lib/finance/reports/closeStatus.js`: `closeStatusFromPeriods(periods, branch)` (pure) +
+`getAccountsCloseStatus(accounts, entity, branch)` / `getAccountCloseStatus(account, entity, branch)`. Real closes are
+account-level (`branch: null`, as the close route writes them); seeds are per branch (with no branch, the earliest seed
+of any branch). Returns `{ lastClosedPeriod, openingSetOn, label }`.
+
+Used by: accounts list (`cashBank` → `closeLabel`, also the Downloads "Cash and bank" export), ledger header
+(`finance.accountLedger`), Close book → Period status (`periodRows` now reads every branch's seeds, closes only from
+`branch: null`), the `finance.periodNotClosed` alert (item sub-line = label), and the AI tools (they read those metric
+outputs; descriptions say what `closeLabel` means).
+
+Tests: `closeStatus.test.mjs` (never closed / opening set · never closed / closed up to / branch filter / reopened
+period), `financeDept.test.mjs` label asserts.
+
+**Check (live DB, read-only, 18 Dec):** Cash Book on the accounts list, the ledger page and Period status all read
+**"Opening set on 1 Apr 2026 · never closed"**. Other accounts read the same or "Never closed" (no seed).
