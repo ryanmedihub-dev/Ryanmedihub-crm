@@ -2,6 +2,7 @@
 // and the AI assistant all go through here, so they can't disagree. To add one, add it to its
 // department file under metrics/ or datasets/.
 import { ALL_BRANCHES } from "@/lib/branches";
+import { NO_BRANCH } from "@/lib/owner/filters";
 import { isDayKey } from "@/lib/owner/periods";
 import { OwnerParamError, validateParams } from "@/lib/owner/params";
 import { SALES_METRICS } from "@/lib/owner/metrics/sales";
@@ -67,8 +68,8 @@ export async function runMetric(id, params, ctx, { maxRows } = {}) {
   const clean = validateParams(metric.params, params);
   for (const k of ["from", "to"]) if (clean[k] && !isDayKey(clean[k])) throw new OwnerParamError(`${k} is not a real date`);
   if (clean.from && clean.to && clean.from > clean.to) throw new OwnerParamError("from must not be after to");
-  if (clean.branch && !["All", "MAIN", "COLLAB", ...ALL_BRANCHES].includes(clean.branch)) {
-    throw new OwnerParamError(`Unknown branch "${clean.branch}". Branches: ${ALL_BRANCHES.join(", ")}, MAIN, COLLAB, All`);
+  if (clean.branch && !["All", "MAIN", "COLLAB", NO_BRANCH, ...ALL_BRANCHES].includes(clean.branch)) {
+    throw new OwnerParamError(`Unknown branch "${clean.branch}". Branches: ${ALL_BRANCHES.join(", ")}, MAIN, COLLAB, ${NO_BRANCH} (no branch recorded), All`);
   }
 
   const started = Date.now();
