@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+import { preload } from "swr";
 import { ChevronRight } from "lucide-react";
 import { SEVERITY, figure } from "@/components/owner/alerts/alertUi";
 import KpiCard, { KpiGrid } from "@/components/owner/KpiCard";
@@ -12,7 +14,7 @@ import { Badge, ErrorState, Panel, Skeleton, table } from "@/components/ui";
 import { ENTITIES } from "@/lib/entities";
 import { SINGLE_DAY_NOTE } from "@/lib/owner/definitions";
 import { formatCount, formatMoney, formatPercent } from "@/lib/owner/format";
-import useCrmData from "@/lib/useCrmData";
+import useCrmData, { jsonFetcher } from "@/lib/useCrmData";
 
 const greeting = () => {
   const h = Number(new Date().toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }));
@@ -64,6 +66,9 @@ function Home({ filters }) {
   const { data: o, meta, error, isLoading, refreshing, refresh } = useOwnerData("/api/owner/overview", filters);
   const { data: alertsJson } = useCrmData("/api/owner/alerts/summary"); // the shell's request, shared
   const go = (path) => ownerUrl(path, filters);
+  // Once Home is in, fetch the slowest page's first view (Finance, this month) so opening it is instant.
+  const loaded = !!o;
+  useEffect(() => { if (loaded) preload(ownerUrl("/api/owner/finance/overview", { preset: "thisMonth" }), jsonFetcher); }, [loaded]);
   const D = (name) => o?.[name]?.data;
   const sales = D("sales"), fin = D("finance"), pat = D("patients"), surg = D("surgery"), agents = D("agents"), mkt = D("marketing"), collab = D("collab"), team = D("team"), pay = D("payroll"), inv = D("inventory"), targets = D("targets"), ot = D("surgeryToday"), calls = D("followUps");
   const single = filters.from === filters.to;

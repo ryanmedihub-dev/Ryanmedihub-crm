@@ -3,7 +3,7 @@
 import useSWR from "swr";
 
 
-const jsonFetcher = async (url) => {
+export const jsonFetcher = async (url) => {
   const res = await fetch(url, { credentials: "include" });
 
   if (!res.ok) {

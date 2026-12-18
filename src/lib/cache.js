@@ -3,6 +3,7 @@ import { after } from "next/server";
 import mongoose from "mongoose";
 import { sessionEntity } from "@/lib/entities";
 import { loadLegacySettlements, markLegacySettlementsStale } from "@/lib/legacySettlements";
+import { swrState } from "@/lib/swrState";
 
 const URL_ = process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -107,6 +108,58 @@ export async function cached(key, ttlSeconds, producer, meta) {
   })().finally(() => inflight.delete(flight));
   inflight.set(flight, run);
   return run;
+}
+
+/*
+ * Stale-while-revalidate (owner panel; Fixes 02, 5.5). An entry is
+ *   fresh  for soft seconds, while its namespace version is unchanged: served;
+ *   stale  after soft seconds, or once a write bumped the namespace version (every CRM finance /
+ *          patient write bumps "owner"): served at once, then recomputed after the response, by one
+ *          instance at a time (a Redis lock);
+ *   gone   after hard seconds, or when a strict namespace changed (the panel's own writes, so the
+ *          owner sees their change): computed now.
+ * meta.status: HIT / STALE / MISS / BYPASS. meta.fresh: recompute now (the Refresh link).
+ */
+export async function swrCached(key, { soft, hard, strict = [] }, producer, meta = {}) {
+  if (!cacheEnabled()) { meta.status = "BYPASS"; return producer(); }
+  let entry, v, sv;
+  try {
+    const got = await redis.mget(versionKey(namespaceOf(key)), ...strict.map(versionKey), key);
+    entry = got.pop();
+    [v, ...sv] = got.map((x) => String(x ?? "0"));
+    sv = sv.join("|");
+  } catch (err) {
+    markDegraded(err);
+    meta.status = "BYPASS";
+    return producer();
+  }
+  const store = (value) => cacheSet(key, { v, sv, at: Date.now(), d: value }, hard);
+  const state = swrState(entry, { v, sv, soft, hard, fresh: meta.fresh });
+  if (state !== "MISS") {
+    meta.status = state;
+    if (state === "STALE") afterResponse(async () => {
+      const lock = `${key}:lock`;
+      try {
+        if (!(await redis.set(lock, 1, { nx: true, ex: 60 }))) return; // another instance is on it
+        const value = await producer();
+        if (value !== null && value !== undefined) await store(value);
+        await redis.del(lock);
+      } catch (err) {
+        console.error("[cache] refresh", key, err?.message || err);
+      }
+    });
+    return entry.d;
+  }
+  meta.status = "MISS";
+  const flight = `swr|${v}|${sv}|${key}`;
+  if (!inflight.has(flight)) {
+    inflight.set(flight, (async () => {
+      const value = await producer();
+      if (value !== null && value !== undefined) afterResponse(() => store(value));
+      return value;
+    })().finally(() => inflight.delete(flight)));
+  }
+  return inflight.get(flight);
 }
 
 export async function cacheInvalidate(...namespaces) {

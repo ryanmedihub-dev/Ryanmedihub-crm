@@ -12,4 +12,4 @@ export const POST = ownerRoute(async ({ req }) => {
   if (!file || typeof file.arrayBuffer !== "function") throw new OwnerParamError("Choose the filled targets sheet");
   if (file.size > MAX_BYTES) throw new OwnerParamError("The file is over 2 MB");
   return parseTargetSheet(Buffer.from(await file.arrayBuffer()), await scopeItems());
-}, { cacheTtl: 0 });
+}, { cacheTtl: 0, write: true });

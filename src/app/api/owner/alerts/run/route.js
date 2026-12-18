@@ -1,9 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import dbConnect from "@/lib/db";
 import { warmup } from "@/lib/masterData";
 import { runAlerts } from "@/lib/owner/alerts/run";
+import { cacheInvalidate } from "@/lib/cache";
 import { ownerRoute } from "@/lib/owner/route";
+import { GET as financeOverview } from "@/app/api/owner/finance/overview/route";
+import { GET as home } from "@/app/api/owner/overview/route";
 
 export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
 
@@ -21,8 +24,18 @@ export async function GET(req) {
   if (!cronAllowed(req)) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   await dbConnect();
   await warmup();
-  return NextResponse.json({ success: true, data: await runAlerts() });
+  const data = await runAlerts();
+  await cacheInvalidate("owner-panel"); // Home lists the open alerts
+  // Then the panel's first views for each books, so the first visit is quick (Fixes 02, 5.6).
+  after(async () => {
+    for (const entity of ["ALL", "RYAN", "LADOLCE"]) {
+      for (const [route, path] of [[home, "/api/owner/overview"], [financeOverview, "/api/owner/finance/overview"]]) {
+        await route.warm(path, entity).catch((err) => console.error("[owner] cache warm", path, entity, err?.message || err));
+      }
+    }
+  });
+  return NextResponse.json({ success: true, data });
 }
 
 // POST: "Refresh alerts" from the panel (owner / super-admin session).
-export const POST = ownerRoute(async () => runAlerts(), { cacheTtl: 0 });
+export const POST = ownerRoute(async () => runAlerts(), { cacheTtl: 0, write: true });
