@@ -115,13 +115,14 @@ const EXPENSE_GROUPS = {
   day: istDayBucket("$date"),
   month: { $substrBytes: [istDayBucket("$date"), 0, 7] },
 };
-export function paymentsMatch({ from, to, branch, head, subType, method, account, q }, entity) {
+export function paymentsMatch({ from, to, branch, head, subType, method, account, vendor, q }, entity) {
   const match = { ...buildBalanceMatch({ accounts: accountsSync(), from, to, branch: finBranch(branch), entity }), costType: "Expenses" };
   const and = [match];
   if (head) and.push({ expense: head === "Uncategorised" ? null : head });
   if (subType) and.push({ expenseType: subType === "Unspecified" ? null : subType });
   if (method) and.push({ method });
   if (account) and.push({ furtherMode: account });
+  if (vendor) and.push({ "expenseGiver.name": vendor === "Not recorded" ? null : vendor });
   const text = String(q || "").trim().slice(0, 60);
   if (text) {
     const rx = { $regex: escapeRegex(text), $options: "i" };
@@ -273,7 +274,7 @@ export const FINANCE_METRICS = [
   {
     id: "finance.expenseList", department: "finance", title: "Payments made",
     description: "Payments made in the period, one row each: date, head, sub-type, payee, branch, amount, method, account, entered by.",
-    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, head: { type: "string" }, subType: { type: "string" }, method: { type: "string" }, account: { type: "string" }, q: { type: "string" }, ...LIST_PROPS, sort: { type: "string", enum: ["date", "amount"] } }, ["from", "to"]), ai: true, maxRows: 50,
+    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, head: { type: "string" }, subType: { type: "string" }, method: { type: "string" }, account: { type: "string" }, vendor: { type: "string" }, q: { type: "string" }, ...LIST_PROPS, sort: { type: "string", enum: ["date", "amount"] } }, ["from", "to"]), ai: true, maxRows: 50,
     run: async ({ page = 1, pageSize = 25, sort = "date", dir = "desc", ...p }, ctx) => {
       const match = paymentsMatch(p, ctx.entity);
       const [rows, total, [sum]] = await Promise.all([

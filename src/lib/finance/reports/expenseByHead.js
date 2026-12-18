@@ -5,7 +5,8 @@ import Transactions from "@/models/Transactions";
 import Payable from "@/models/Payable";
 import { unsettledMethodsSync } from "@/lib/masterData";
 
-export async function getExpenseByHead({ from, to, branch, selectedAccounts, limit, entity }) {
+// head (optional, owner panel v2 part 10): only that head, split by sub-type. Without it: unchanged.
+export async function getExpenseByHead({ from, to, branch, selectedAccounts, limit, entity, head }) {
     const dateRange = {};
     if (from) dateRange.$gte = new Date(from);
     if (to) dateRange.$lte = new Date(to);
@@ -23,23 +24,25 @@ export async function getExpenseByHead({ from, to, branch, selectedAccounts, lim
     if (Object.keys(dateRange).length) obligationBase.createdAt = dateRange;
     if (branch) obligationBase.branch = branch;
     Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase, "branch", ENTITY_DATE_FIELD.Payable));
+    const headOnly = head ? { expense: head === "Uncategorised" ? null : head } : {};
+    const headOnlyPayable = head ? { expenseCategory: head === "Uncategorised" ? null : head } : {};
 
     const [directRows, payableRows] = await Promise.all([
       Transactions.aggregate([
-        { $match: { ...txBase, costType: "Expenses", payableId: null } },
+        { $match: { ...txBase, ...headOnly, costType: "Expenses", payableId: null } },
         {
           $group: {
-            _id: { $ifNull: ["$expense", "Uncategorised"] },
+            _id: head ? { $ifNull: ["$expenseType", "Unspecified"] } : { $ifNull: ["$expense", "Uncategorised"] },
             total: { $sum: "$amount" },
             count: { $sum: 1 },
           },
         },
       ]),
       Payable.aggregate([
-        { $match: obligationBase },
+        { $match: { ...obligationBase, ...headOnlyPayable } },
         {
           $group: {
-            _id: { $ifNull: ["$expenseCategory", "Uncategorised"] },
+            _id: head ? { $ifNull: ["$expenseSubType", "Unspecified"] } : { $ifNull: ["$expenseCategory", "Uncategorised"] },
             total: { $sum: "$totalAmount" },
             count: { $sum: 1 },
           },

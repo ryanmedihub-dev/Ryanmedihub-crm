@@ -15,7 +15,10 @@ import {
 } from "@/lib/accountBalances";
 import { checkPeriodLock } from "@/lib/periodLock";
 
-export async function computeLedger({ accounts, from, to, transactionCategory, method, branch, page, limit, entity }) {
+// byDay (owner panel balance chart): rows are one per IST day, { _id: day, runningBalance } at the
+// day's last entry, in place of the page of entries. Without it: unchanged.
+// lockReasons: false skips the per-row period-lock lookup (owner panel download of every row).
+export async function computeLedger({ accounts, from, to, transactionCategory, method, branch, page, limit, entity }, { byDay = false, lockReasons = true } = {}) {
     const started = Date.now();
 
     const scopes = balanceScopes(accounts, entity);
@@ -60,7 +63,11 @@ export async function computeLedger({ accounts, from, to, transactionCategory, m
         },
         {
           $facet: {
-            rows: [
+            rows: byDay ? [
+              { $sort: { date: 1, _id: 1, account: 1 } },
+              { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$date", timezone: "Asia/Kolkata" } }, runningDelta: { $last: "$runningDelta" } } },
+              { $sort: { _id: 1 } },
+            ] : [
               { $skip: (page - 1) * limit },
               { $limit: limit },
               {
@@ -210,7 +217,7 @@ export async function computeLedger({ accounts, from, to, transactionCategory, m
         ...r,
         runningBalance: round2(openingBalance + r.runningDelta),
         lockReason:
-          r.sourceKind === "TRANSACTION"
+          lockReasons && r.sourceKind === "TRANSACTION"
             ? await checkPeriodLock({ furtherMode: r.account, date: r.date, branch: r.branch })
             : null,
       })),

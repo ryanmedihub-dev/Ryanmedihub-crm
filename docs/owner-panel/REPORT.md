@@ -882,3 +882,53 @@ Four admin routes did their sums inside the route. That code now lives in `src/l
 Each route keeps its checks (login, role, required inputs, readable account) and its cache key. The code was moved as it was; only imports changed.
 
 **Check**: `scripts/owner/diff-finance-routes.mjs` (from v1 06a) now covers these four routes too: ledger (Cash Book for Nov, page 3, Delhi + Cash, Bajaj Loan in December), accounts (Nov, Delhi, 30-day series), opening balances (all, Delhi, Mumbai) and reconciliation (Nov, Mumbai in December). Each was run for Combined, Ryan and La Dolce, comparing HEAD with the working copy. **All 126 responses identical.** check:entity pass (553 files; `accountsRollup.js` is marked exempt because it passes `entity` to the balance libs, which do the filtering); tests 174/176 (the same 2 old HR failures); build ok.
+
+## v2 — Part 10b: Finance department
+
+Read-only. Every figure is from the finance libraries (`src/lib/finance/reports/*`, accountRollup, payable / receivable aggregation, cashFlowAggregation); nothing adds a formula.
+
+**Files**
+- Metrics: `src/lib/owner/metrics/financeDept.js` (overview, transactions, transactionDetail, closeBookOverview, pnlHead, balanceSheet, cashFlow, periodStatus, reconciliation, accountsList, accountLedger, accountSeries, audit, books) and `financeDocs.js` (receivableList / Detail, payableList / Detail, expenseTree, loansFinanceCompanies, advances, borrowings, suspense, vendors, vendorDetail). All take `ctx.entity`; all `ai: true`.
+- Downloads: `src/lib/owner/datasets/financeDept.js`: `finance.transactions`, `finance.accountLedger` (the same 20 columns as the admin close-book Excel), `finance.balanceSheet`, `finance.cashFlow`, `finance.periodStatus`, `finance.vendors`, `finance.audit`. Payables, receivables, advances, borrowings and suspense use the v1 downloads.
+- 25 routes under `/api/owner/finance/…` (cache 120 s for balances / close book, 30 s for lists).
+- Pages: overview (one call), transactions + `[id]`, close book (Overview, P&L, Balance sheet, Cash flow, Period status, Reconciliation tabs), accounts + `[account]` ledger, receivables + `[id]`, payables (All / Rent & utilities / Employees / Vendors & other) + `[id]`, expenses drill-down, loans & advances (Bajaj / Fibe, advances, borrowings, each with a detail dialog), suspense, vendors + `[id]`, Ryan vs La Dolce, audit (Deleted / Edited / Back-dated / In closed periods). Revenue page unchanged. `components/owner/finance/financeUi.jsx`; `lib/owner/financeText.js` (ledger row wording, as the admin close book).
+- nav.js: part markers removed; each finance page's assistant uses the new metrics; `transaction`, `account`, `receivable`, `payable`, `vendor` records now have a lookup tool.
+- Shared libraries, each with an option that is off by default (old output unchanged, checked old vs new on the same inputs: 15 of 15 identical): `getExpenseByHead({ head })` splits one head by sub-type; `computeLedger(…, { byDay, lockReasons })` returns one balance per day (the balance chart: 0.25 s instead of 6.8 s) or skips the per-row lock lookup (the download); `paymentsMatch({ vendor })`.
+
+**Coverage (admin finance pages → owner)**
+
+| Admin page: figure / table | Owner |
+|---|---|
+| Close book · Account ledger: opening, in, out, closing, every row with running balance, category / method / branch filters, Excel | Accounts → ledger page (one account; admin can merge several into one ledger, the owner page can't) |
+| Close book · Balance sheet: per account opening / in / out / closing, totals, entries with no account, inter-company line, Excel | Close book → Balance sheet |
+| Close book · Closed periods, close / reopen, opening balances | Close book → Period status (read-only: last close, by whom, opening used, reopens, opening entered, not closed for last month) |
+| Close book · Cash Book email report (an action) | Not covered (action) |
+| Assets overview: cash & bank, receivables, advances, loan accounts, ageing, top documents, entries with no account | Close book → Overview; Receivables (ageing tiles); Accounts |
+| Assets · Cash book: per account opening / movement / settled / closing | Accounts |
+| Assets · Loan accounts: opening, drawn, repaid, balance per lender | Loans & advances → Bajaj / Fibe |
+| Assets · Receivables: grouped by category / party, document detail | Receivables (filters: status, age, purpose, search) → receivable page |
+| Assets · Advances: open advances, remaining, settlements | Loans & advances → Advances given (+ detail) |
+| Liabilities overview: rent, employees, other, suspense, borrowings, ageing, top documents | Close book → Overview; Payables tabs |
+| Liabilities · Payables (rent / employees / other) with document detail | Payables tabs → payable page |
+| Liabilities · Borrowings | Loans & advances → Borrowings (+ entries) |
+| Liabilities · Suspense | Suspense (open first, then resolved) |
+| Financing: advances / borrowings / payables / receivables lists (and create) | The lists above (create: admin only) |
+| Vouchers: create payables / receivables | Not covered (writes). They have no voucher numbers; the documents show on the payable / receivable pages |
+| Receipts: grouped by category / sub-type / account, cash reconciliation | Transactions (money in), Revenue page, Close book → Reconciliation |
+| Payments: grouped by head / sub-type / account, cash reconciliation | Expenses drill-down, Close book → Reconciliation |
+| Deleted data: deleted transplant entries (legacy `Audit` copies, 771) | Audit → Deleted reads DeleteLog (2,497 records of every kind, 1,924 of them entries); the 771 legacy copies are not listed separately |
+| Reports: financial Excel reports | Not covered here (admin Reports stay as they are) |
+
+**Cross-check** (`scripts/owner/finance-crosscheck.mjs`, read-only, Nov 2026, Combined / Ryan / La Dolce): **152 checks, all equal**: P&L income / expense / profit = `/api/close-book/pnl`; cash flow = `/api/close-book/cash-flow`; balance sheet total and every account's closing = `/api/close-book/balance-sheet`; reconciliation (opening, closing, contra, suspense, borrowing, advance, Bajaj / Fibe) = `/api/receipts-payments/reconciliation`, receipts / payments = `/api/receipts|payments/grouped`; every account's balance now = `/api/close-book/accounts`; Cash Book ledger opening / closing = `/api/close-book/ledger`; all pages of the Cash Book ledger read: every row's running balance = opening + Σ signed amounts so far, the last = closing, opening + in − out = closing; the chart's last day = closing; payables pending per group and receivables pending = the admin Liabilities / Assets overviews; downloads have as many rows as the pages.
+
+**Payables / receivables "pending"**: the admin overview figure is net: a bill paid more than its amount reduces the total. The owner list adds up the open bills only (Rent & utilities in Nov: open ₹11,65,920, net ₹10,47,667.10). The page shows both (the net figure in the tile's note), and the cross-check compares the net one.
+
+**Unit tests** (`metrics/financeDept.test.mjs`, 3): daily ledger balance = opening + Σ in − Σ out, carried over days with no entry; period status (seeds apart, last close, reopen history, behind); expense tree adds up with the previous period.
+
+**Not as the spec**: the overview chart is money in vs money out through the accounts per day / week (books income per day would need a P&L per day; no library does that). Transactions take one flag at a time. "Edited" in Audit lists edits to entries; edits to payables / receivables are on their own pages (history). The collab case of a receivable / entry shows its id; the collab pages come in part 11.
+
+**Data today**: no account period has ever been closed (the 8 AccountPeriod rows are all opening balances), so Period status marks every account and "In closed periods" is empty. Nov 2026: 52 back-dated entries, 372 edits, 217 deletions. Entry `6ab8dd2c495bc330eae60986` is dated 27 Sep **2027** (entered 27 Sep 2026).
+
+**Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (583 files); tests 177/179 (the same 2 old HR failures; 3 new pass); build ok; the 22 new routes checked return 401 without a session; 10a diff script still all identical. No page viewed in a browser; nothing written to the database.
+
+**Timing** (uncached, dev machine, Nov): overview 1.6–1.8 s (over the 1.5 s target: it computes the summary for this and the previous period; cached 120 s), close book overview 0.7 s, reconciliation 0.8–1.0 s, ledger page 0.4–1.5 s (the admin per-row period-lock check), all others under 0.5 s.
