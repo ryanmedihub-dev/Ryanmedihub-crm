@@ -971,3 +971,75 @@ eslint 0 errors (2 old `<img>` warnings); check:entity pass (597 files); the 12 
 **Timing** (uncached, dev machine): collab overview 1.2 s, clinic page 1.2 s, balance statement 1.2 s (the receivable / payable stages over every collab document), everything else under 0.25 s.
 
 **Data notes**: no candidate is linked to an employee yet (`hiredEmployeeId`), so the Joined column is empty and "Selected" holds everyone selected; no offer letters are issued in the period. Stock item "MINBUR F 5" sold 920 units for ₹6,44,817 (about ₹700 a unit) with an MRP of ₹199.5: its MRP or the sale prices look wrong.
+
+## v2 — Part 12: Cleanup, AI update, downloads
+
+**Cleanup**
+- The v1 pages `/owner/patients`, `/owner/team`, `/owner/hr` and the old revenue `/owner/sales` were already gone; their redirects (part 01) still work (checked below).
+- Deleted `components/owner/v2/Placeholder.jsx` (nothing imports it). No "Coming in part NN" remains; Calls stays hidden behind `NEXT_PUBLIC_OWNER_CALLS` and has no route.
+- Unused exports removed: `CONVERTED_STATUS_MATCH`, `ACTIVE_EMPLOYEE_MATCH` (matches.js), `TRACKING_FROM` (collab.js); `salesBase`, `CITY_OPTIONS`, `EXPIRY_BUCKETS`, `BOARD` are no longer exported (used only in their file). The `inventory.movement` metric is removed (no page or assistant question used it).
+- **API routes removed** (nothing in the app, scripts or cron calls them; their metrics stay where pages or the assistant use them): `collab/kpis`, `finance/advances-loans`, `finance/attention`, `finance/books-compare`, `finance/branch-profit`, `finance/cash-bank`, `finance/expenses`, `finance/kpis`, `finance/trend`, `hr/by-group`, `inventory/movement`, `marketing/by-group`, `marketing/crm-leads`, `marketing/kpis`, `sales/agents`, `surgery/by-group`, `surgery/kpis`, `surgery/prp`. They now return 404.
+
+**AI assistant**
+- 120 tools (every `ai: true` metric plus the general tools); `tools.test.mjs` now fails above OpenAI's 128. System prompt 6,866 characters (the existing cap test on the longest page passes).
+- Glossary: direct clinic, through Bajaj/Fibe, books profit vs cash profit, dues since 1 Jan 2026, pace / targets were there; added **Alerts**.
+- Every nav page has an assistant block (the existing `pageContext.test.mjs` check).
+- `ai-eval.mjs`: 10 new questions (the 6 in the brief + Jaipur clinic balance, last month's salary pending, stock expiring in 30 days, a candidate's interview score from the candidate page); 3 older page questions also accept the new tools. Every tool name in the eval exists, and every expected value computes. **The eval itself was not run**: it calls OpenAI (cost), so the ≥ 90% pass rate is unverified. Run: `node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/ai-eval.mjs`.
+
+**Downloads**
+- The Downloads page groups by nav department and order: Sales, Clinic & Counselling (clinic + patients), Surgery, Marketing, Finance, Collab, HR & People (HR + team), Inventory, Tools; raw data stays in its own section.
+- Grid downloads already sent the grid's filters; they now also leave out the grid's hidden columns (and a saved view's): the export takes `hide=a,b` (keys the dataset doesn't have are ignored; unit test). The staff download now sends all the grid's filters (before, only Documents).
+
+**Alert links fixed** (found in QA, below)
+- Expired / expiring stock: the alert counts items with units left; its list also showed 0-unit items (11 vs 19). The stock list takes `inStock` ("With units left" chip) and the alerts link with it.
+- Staff documents incomplete: the alert counts active staff who joined before the grace period (15 days); the list showed everyone (310 vs 547). The list takes `joinedBefore` (chip), the link adds `active=active&joinedBefore=…`, and the alert now uses the same IST-day boundary.
+- Salary not raised: the link opens the payroll page's "not raised" tab.
+
+## v2 QA
+
+Run 2026-12-18 against the live database, **read-only** (nothing written). This month = 1–18 Dec 2026, last month = Nov 2026.
+
+1. **Navigation**: from a production build, the v1 redirects work (`/owner/patients[/id]` → clinic patients, `/owner/team[/id]` → staff, `/owner/hr` → people, `/owner/sales?tab=…` → finance revenue), and every `/owner/**` page sends a signed-out visitor to sign-in. **Not done**: opening each page in light and dark and checking breadcrumbs needs a browser session.
+2. **Numbers**, Combined / Ryan / La Dolce, both months:
+
+   | Check | Result |
+   |---|---|
+   | Home tiles = department overview tiles (`scripts/owner/home-crosscheck.mjs`, new): finance, sales money, patients funnel, surgery, marketing, headcount, salary pending, inventory, collab; All and Delhi | 54 + 54 equal |
+   | Finance (= close book, Σ branches, books) `finance-crosscheck` | Dec 150, Nov 152 equal |
+   | Branches: Σ branches = company `branches-crosscheck` | equal (both) |
+   | Sales: Σ agents + direct + unattributed = revenue `sales-crosscheck` | Dec equal; Nov 1 difference* |
+   | Clinic `clinic-crosscheck` | Dec equal; Nov 2 differences* |
+   | Surgery 79 / Marketing 62 | equal (both) |
+   | Collab, payroll paging, hiring board `people-collab-crosscheck` | Dec 178, Nov 172 equal |
+   | Targets, every scope `targets-crosscheck` (Nov and Dec × 3 books) | equal |
+
+   \* All three are the scripts' "this month's bar = row" checks, which compare a detail page's latest monthly bar (always the current month) with the row for the chosen period. They only apply when the period is the current month, and for December they are equal. Not a panel error.
+3. **Alerts**: all 31 rules run without errors (`alerts-dry-run`). Counts were compared with their linked lists for the HR and inventory rules after the fixes above: equal. Known gaps: (a) a finding for staff or patients with **no branch** links to the list with no branch filter, so the list shows every branch (the panel has no "no branch" filter; adding one touches about 34 branch filters); (b) Mumbai can show two findings (Ryan books before 1 Dec, La Dolce after); in Combined books, each one's link shows both. **Not done**: snooze / resolve / reopen and the bell following the books switcher. They write to the database, and the unit tests from part 03 cover them.
+4. **Page assistant**: not run (OpenAI cost and a signed-in browser). Covered by unit tests for page context and the off state.
+5. **Targets**: not set. The only database is the live one, and setting targets would write to it. `targets-crosscheck` confirms actuals = the panel's figures; the `behindTarget` rule runs (0 findings: no targets are set).
+6. **Performance** (`scripts/owner/qa-timing.mjs`, new; 10 uncached runs, This month, all branches, dev machine → Atlas):
+
+   | Endpoint | p50 ms | p95 ms |
+   |---|---|---|
+   | Home | 968 | 1,266 |
+   | Sales overview | 224 | 298 |
+   | Clinic overview | 443 | 538 |
+   | Surgery overview | 887 | 1,024 |
+   | Marketing overview | 86 | 95 |
+   | Finance overview | 1,476 | 1,764 |
+   | Collab overview | 172 | 365 |
+   | HR overview | 191 | 282 |
+   | Inventory overview | 109 | 132 |
+   | Branches | 1,021 | 1,095 |
+   | Patients list | 68 | 75 |
+   | Finance transactions | 84 | 101 |
+   | Staff list | 182 | 196 |
+   | Sales agents | 168 | 234 |
+   | Payables | 307 | 334 |
+   | Collab balance statement | 83 | 93 |
+
+   Nothing is over 2 s. Finance overview is over the 1.5 s target: it runs the close-book P&L and the cash and bank balances (shared finance libraries) uncached. The route caches it for 120 s, so repeat opens are fast.
+7. **Mobile (390 px)**: not done (needs a browser).
+8. **Permissions**: every `/api/owner/**` route uses `ownerRoute`/`metricRoute` (checked by scanning all route files). These go through `requireSession(["owner","super-admin"])`: 401 signed out (checked live on the routes changed here), 403 for any other role (code; not checked live, as that needs another role's login). `/owner/**` pages: `proxy.js` sends other roles to their home. Cron `/api/owner/alerts/run`: 401 without the secret and with a wrong one (live).
+9. **Other panels**: the admin finance and collab routes whose code moved into `lib/finance/reports` return identical JSON to before v2 began (`diff-finance-routes.mjs 7ae6dae~1`: 126 of 126). Outside `/owner`, v2 changed only `AppSidebar.jsx` (optional props, off by default), new Owner* models, `next.config.mjs` redirects and the cron in `vercel.json`. **Not done**: looking at the admin, reception, sales and surgery dashboards in a browser.
+10. **README checks**: eslint 0 errors (2 old `<img>` warnings); check:entity passes (580 files); tests 180 of 182 (the same 2 old HR failures); build ok.

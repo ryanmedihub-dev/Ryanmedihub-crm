@@ -10,8 +10,6 @@ export const expenseTxnMatch = () => expenseMatch();
 export const NOT_CONSULTED_STATUSES = ["NEW", "NOT_VISITED"];
 export const CONVERTED_STATUSES = ["BOOKING_DONE", "SURGERY_BOOKED", "CLOSED"];
 export const CONSULTED_STATUS_MATCH = { "ops.status": { $nin: NOT_CONSULTED_STATUSES } };
-export const CONVERTED_STATUS_MATCH = { "ops.status": { $in: CONVERTED_STATUSES } };
-export const ACTIVE_EMPLOYEE_MATCH = { isactive: true, mergedInto: null };
 export { branchMatch };
 
 // Narrows a filter to the active books (RYAN / LADOLCE / ALL).

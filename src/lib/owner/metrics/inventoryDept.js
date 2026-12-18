@@ -16,7 +16,7 @@ const schema = (properties, required = []) => ({ type: "object", properties, req
 const kpis = (p, ctx) => INVENTORY_METRICS.find((m) => m.id === "inventory.kpis").run(p, ctx);
 
 // Expiry buckets by days left (stockState's daysToExpiry). Value at purchase cost of what is left.
-export const EXPIRY_BUCKETS = [["expired", "Expired", (d) => d < 0], ["30", "In 30 days", (d) => d >= 0 && d < 30], ["60", "In 31–60 days", (d) => d >= 30 && d < 60], ["90", "In 61–90 days", (d) => d >= 60 && d < 90]];
+const EXPIRY_BUCKETS = [["expired", "Expired", (d) => d < 0], ["30", "In 30 days", (d) => d >= 0 && d < 30], ["60", "In 31–60 days", (d) => d >= 30 && d < 60], ["90", "In 61–90 days", (d) => d >= 60 && d < 90]];
 export function expiryBuckets(list) {
   return EXPIRY_BUCKETS.map(([key, label, inIt]) => {
     const mine = list.filter((s) => s.daysToExpiry !== null && inIt(s.daysToExpiry));

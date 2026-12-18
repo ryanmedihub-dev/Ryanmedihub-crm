@@ -7,6 +7,7 @@ import Payable from "@/models/Payable";
 import Stock from "@/models/Stock";
 import Transactions from "@/models/Transactions";
 import { COLLAB_BRANCHES } from "@/lib/branches";
+import { toISTDateKey } from "@/lib/dates";
 import { computeBalances } from "@/lib/finance/reports/collab";
 import { DIRECT_CLINIC_EMPLOYEE_IDS, LOW_STOCK_UNITS } from "@/lib/owner/definitions";
 import { booksOf, finding, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
@@ -78,7 +79,7 @@ export const HR_RULES = [
         build: (list, { label: branch }) => ({
           title: `${plural(list.length, "staff member")} without a ${label} salary payable · ${branch}`,
           detail: "Raise the salary payables for last month.",
-          href: `/owner/people/payroll?month=${month}&year=${year}&branch=${encodeURIComponent(branch)}`,
+          href: `/owner/people/payroll?month=${month}&year=${year}&only=notRaised&branch=${encodeURIComponent(branch)}`,
           items: list.map((e) => staffItem(e, e.role)),
         }),
       });
@@ -89,13 +90,14 @@ export const HR_RULES = [
     description: "Active staff who joined more than N days ago and whose documents aren't complete.",
     defaultSeverity: "info", settings: { days: 15 },
     run: async (s, { now }) => {
-      const rows = await Employee.find({ ...ACTIVE_STAFF, documentsComplete: { $ne: true }, dateOfJoining: { $lt: daysAgo(now, s.days) } }).select("name role branch dateOfJoining").sort({ dateOfJoining: 1 }).lean();
+      const cutoff = toISTDateKey(daysAgo(now, s.days)); // joined before this IST day (the staff list's joinedBefore)
+      const rows = await Employee.find({ ...ACTIVE_STAFF, documentsComplete: { $ne: true }, dateOfJoining: { $lt: new Date(`${cutoff}T00:00:00+05:30`) } }).select("name role branch dateOfJoining").sort({ dateOfJoining: 1 }).lean();
       return groupFindings(HR_RULES[2], rows, {
         scopeOf: (e) => `branch:${e.branch || "No branch"}`, booksOf: (e) => booksOf(e.branch, now),
         build: (list, { label }) => ({
           title: `${plural(list.length, "staff member")} with incomplete documents · ${label}`,
           detail: `Joined more than ${s.days} days ago.`,
-          href: `/owner/people/staff?branch=${encodeURIComponent(label)}&documents=incomplete`,
+          href: `/owner/people/staff?branch=${encodeURIComponent(label)}&documents=incomplete&active=active&joinedBefore=${cutoff}`,
           items: list.map((e) => staffItem(e, `${e.role} · joined ${fmt(e.dateOfJoining)}`)),
         }),
       });
@@ -109,7 +111,7 @@ const stockRule = (id, title, description, defaultSeverity, settings, filterOf, 
     const rows = await Stock.find(filterOf(s, now)).select("name location totalQuantity expiry").sort({ expiry: 1 }).lean();
     if (!rows.length) return [];
     return [finding(INVENTORY_RULES.find((r) => r.id === id), {
-      title: titleOf(rows.length, s), href: `/owner/inventory/stock?status=${hrefStatus}`, count: rows.length,
+      title: titleOf(rows.length, s), href: `/owner/inventory/stock?status=${hrefStatus}${hrefStatus === "low" ? "" : "&inStock=1"}`, count: rows.length,
       items: rows.map((r) => stockItem(r, `${r.location || ""} · ${r.totalQuantity} left${r.expiry ? ` · expiry ${fmt(r.expiry)}` : ""}`)),
     })];
   },

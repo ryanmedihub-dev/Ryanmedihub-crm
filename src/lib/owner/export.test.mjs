@@ -41,3 +41,8 @@ test("csv neutralises formulas; a lower limit is reported as truncated", async (
   assert.deepEqual([f.rowCount, f.truncated, f.format], [2, true, "csv"]);
   await assert.rejects(buildExport("nope", filters, ctx), /Unknown download/);
 });
+
+test("hide drops a grid's hidden columns; unknown keys are ignored", async () => {
+  const f = await buildExport("debug.ping", filters, ctx, { format: "csv", hide: ["amount", "notADatasetColumn"] });
+  assert.equal(f.buffer.toString("utf8").split("\r\n")[0], "﻿Name,At");
+});

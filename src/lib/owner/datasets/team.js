@@ -19,10 +19,10 @@ export const TEAM_DATASETS = [
     department: "team",
     title: "Staff",
     description: "Every staff member with their profile and what they did in the period (as agent, counsellor and in surgeries).",
-    filters: ["period:work", "branch (staff branch)", "roleGroup", "active", "documents", "q"],
+    filters: ["period:work", "branch (staff branch)", "roleGroup", "active", "documents", "joinedBefore", "q"],
     columns: [...who, { key: "doj", label: "Joined", type: "date" }, { key: "tl", label: "Team leader" }, { key: "manager", label: "Manager" }, { key: "active", label: "Active" }, n("baseSalary", "Base salary", "money"), { key: "documentsComplete", label: "Documents complete" }, ...WORK],
     maxRows: 10_000,
-    query: async ({ from, to, branch, roleGroup, active, q, documents }, ctx) => (await teamRows({ from, to, branch, roleGroup, active, q, documents: ["complete", "incomplete"].includes(documents) ? documents : undefined }, ctx)).rows.map(flat),
+    query: async ({ from, to, branch, roleGroup, active, q, documents, joinedBefore }, ctx) => (await teamRows({ from, to, branch, roleGroup, active, q, documents: ["complete", "incomplete"].includes(documents) ? documents : undefined, joinedBefore: /^\d{4}-\d{2}-\d{2}$/.test(joinedBefore || "") ? joinedBefore : undefined }, ctx)).rows.map(flat),
   },
   {
     id: "team.performance",

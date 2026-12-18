@@ -14,7 +14,7 @@ import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
 import { Badge, EmptyState, ErrorState, Panel, Skeleton, table } from "@/components/ui";
 import { DEFINITIONS, ROLE_GROUPS } from "@/lib/owner/definitions";
-import { formatCount, formatMoney, formatPercent, formatTenure, formatValue } from "@/lib/owner/format";
+import { formatCount, formatDate, formatMoney, formatPercent, formatTenure, formatValue } from "@/lib/owner/format";
 import { LEADER_OF, columnSetFor } from "@/lib/owner/teamColumns";
 
 const GROUP_LABEL = Object.fromEntries(ROLE_GROUPS.map((g) => [g.id, g.label]));
@@ -49,7 +49,7 @@ const COLUMN = {
   calls: { label: "Calls", render: () => "—" },
 };
 const columnsFor = (group) => columnSetFor(group).map((key) => ({ key, ...COLUMN[key] }));
-const KEYS = ["group", "view", "active", "q", "documents"];
+const KEYS = ["group", "view", "active", "q", "documents", "joinedBefore"];
 
 function Leaders({ filters, group }) {
   const lead = LEADER_OF[group];
@@ -131,7 +131,7 @@ function MoneyLines({ team, sales }) {
 function Team({ filters, setFilters, params }) {
   const own = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || ""]));
   const group = own.group;
-  const listFilters = { active: own.active || "worked", q: own.q, documents: own.documents };
+  const listFilters = { active: own.active || "worked", q: own.q, documents: own.documents, joinedBefore: own.joinedBefore };
   const sales = useOwnerData("/api/owner/sales/by-group", filters, { groupBy: "agent" }); // Team money = Sales agent total
   const head = useOwnerData("/api/owner/team/headcount", filters);
   const summary = useOwnerData("/api/owner/team/list", filters, { ...listFilters, pageSize: 1 });
@@ -171,12 +171,13 @@ function Team({ filters, setFilters, params }) {
               extra={{ ...listFilters, roleGroup: group }}
               defaultSort={LEADER_OF[group] ? { key: LEADER_OF[group].key, dir: "desc" } : { key: "name", dir: "asc" }}
               columns={columnsFor(group)}
-              download={{ dataset: "team.employees", extra: { documents: own.documents } }}
+              download={{ dataset: "team.employees" }}
               emptyTitle="No staff match these filters"
               summary={(d) => `${formatCount(d.total)} people`}
               controls={
                 <>
                   <FilterSearch value={own.q} onChange={(q) => setFilters({ q })} placeholder="Name, emp ID or phone" />
+                  {own.joinedBefore && <button type="button" onClick={() => setFilters({ joinedBefore: "" })} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100">Joined before {formatDate(own.joinedBefore)} ×</button>}
                   <FilterSelect label="Documents" allLabel="Any documents" value={own.documents} options={[{ value: "incomplete", label: "Incomplete" }, { value: "complete", label: "Complete" }]} onChange={(documents) => setFilters({ documents })} />
                   <FilterSelect label="Status" allLabel="Active + worked in period" value={own.active === "worked" ? "" : own.active} options={[{ value: "active", label: "Active only" }, { value: "inactive", label: "Left" }, { value: "all", label: "Everyone" }]} onChange={(active) => setFilters({ active })} />
                 </>

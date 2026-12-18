@@ -40,6 +40,7 @@ export const DEFINITIONS = {
   joined: { label: "Joined", short: "Staff whose date of joining is in the period, including anyone who has since left. Merged duplicates and the direct-clinic record aren't counted." },
   converted: { label: "Converted", short: "Patients with a visit date in the period who have paid something or had surgery (Booking done, Surgery booked or Closed)." },
   surgeries: { label: "Surgeries done", short: "Patients with a surgery date in the period." },
+  alerts: { label: "Alerts", short: "Problems the panel finds on its own once a day, at 7 AM (stuck patients, money not settled, data not entered, people behind target). Each is open, snoozed or resolved; it resolves itself when the problem is gone. Counts follow the books chosen." },
 };
 
 // The owner's words for a patient's stored status, in journey order.

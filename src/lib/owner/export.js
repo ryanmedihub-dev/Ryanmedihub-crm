@@ -87,10 +87,13 @@ export async function countRows(datasetId, filters, ctx) {
   return { count: n, capped: false };
 }
 
-export async function buildExport(datasetId, filters, ctx, { format = "xlsx", limit, columns } = {}) {
+// hide: column keys to leave out (a grid's hidden columns); keys the dataset doesn't have are ignored.
+export async function buildExport(datasetId, filters, ctx, { format = "xlsx", limit, columns, hide } = {}) {
   const found = typeof datasetId === "string" ? getDataset(datasetId) : datasetId; // an object: a one-off dataset (assistant query files)
   if (!found) throw new OwnerParamError(`Unknown download "${datasetId}"`);
-  const dataset = columns?.length ? { ...found, columns: pickColumns(found, columns) } : found;
+  const picked = columns?.length ? { ...found, columns: pickColumns(found, columns) } : found;
+  const kept = hide?.length ? picked.columns.filter((c) => !hide.includes(c.key)) : picked.columns;
+  const dataset = kept.length && kept.length < picked.columns.length ? { ...picked, columns: kept } : picked;
   const max = Math.min(dataset.maxRows || 100_000, limit || Infinity);
 
   const rows = [];

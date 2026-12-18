@@ -72,7 +72,7 @@ export default function OwnerTable({ id, path, filters, extra, title, descriptio
           {toolbar}
           {views && <SavedViews table={id} hidden={hidden} sort={sort} onApply={(v) => { setHidden(v.hidden); setSort(v.sort.key ? v.sort : defaultSort || {}); setPage(1); }} />}
           <button type="button" onClick={() => setChoosing(true)} className={buttonClass("secondary", "icon-sm", "hidden md:inline-flex")} aria-label="Choose columns" title="Choose columns"><Columns3 className="w-4 h-4" aria-hidden /></button>
-          {download && <DownloadButton dataset={download.dataset} filters={filters} extra={{ ...extra, ...download.extra }} />}
+          {download && <DownloadButton dataset={download.dataset} filters={filters} extra={{ ...extra, ...download.extra, ...(hidden.length && { hide: hidden.join(",") }) }} />}
         </>
       }
     >

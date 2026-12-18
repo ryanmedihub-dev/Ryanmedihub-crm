@@ -67,16 +67,28 @@ const QUESTIONS = [
   // ── Page assistant (v2 part 02): asked from a page, with its filters / record ──
   { q: "iske kitne patients convert hue is mahine?", check: "tools", tools: ["team_details", "salesOrg_agent", "salesOrg_agents", "sales_agentLeaderboard", "team_performance"],
     page: async () => { const a = await topAgent(); const id = String(a.employeeId ?? a.key); return { route: `/owner/sales/agents/${id}`, record: { type: "employee", id, label: a.name ?? a.label } }; } },
-  { q: "sabse purana overdue kaunsa hai?", check: "tools", tools: ["finance_payables", "query_data"], page: async () => ({ route: "/owner/finance/payables" }) },
+  { q: "sabse purana overdue kaunsa hai?", check: "tools", tools: ["finance_payableList", "finance_payables", "query_data"], page: async () => ({ route: "/owner/finance/payables" }) },
   { q: "Is patient ka kitna paisa baaki hai?", check: "tools", tools: ["patients_details", "sales_patientRevenue"],
     page: async () => { const p = await topDue(); const id = String(p.id ?? p._id); return { route: `/owner/clinic/patients/${id}`, record: { type: "patient", id, label: p.name } }; } },
   { q: "Yeh total kitna hai?", expect: async () => (await m("sales.kpis", P("last7"))).revenue, page: async () => ({ route: "/owner/finance/revenue", filters: { preset: "last7" } }) },
   { q: "Is period mein kitni surgery hui?", expect: async () => (await m("surgery.kpis", P("thisMonth", "Delhi"))).surgeries, page: async () => ({ route: "/owner/surgery", filters: { preset: "thisMonth", branch: "Delhi" } }) },
   { q: "Profit kitna hai?", expect: async () => (await m("finance.kpis", P("lastMonth"))).profit, page: async () => ({ route: "/owner/finance", filters: { preset: "lastMonth" } }) },
   { q: "ROAS kitna hai is period ka?", check: "tools", tools: ["marketing_kpis", "marketing_byGroup"], page: async () => ({ route: "/owner/marketing", filters: { preset: "thisMonth" } }) },
-  { q: "Kya expire hone wala hai?", check: "tools", tools: ["inventory_list", "inventory_kpis"], page: async () => ({ route: "/owner/inventory" }) },
-  { q: "Sabse zyada cases kis clinic se aaye?", check: "tools", tools: ["collab_byClinic", "collab_cases"], page: async () => ({ route: "/owner/collab", filters: { preset: "thisMonth" } }) },
+  { q: "Kya expire hone wala hai?", check: "tools", tools: ["inventory_expiry", "inventory_list", "inventory_kpis"], page: async () => ({ route: "/owner/inventory" }) },
+  { q: "Sabse zyada cases kis clinic se aaye?", check: "tools", tools: ["collab_byClinic", "collab_cases", "collab_clinicDetail"], page: async () => ({ route: "/owner/collab", filters: { preset: "thisMonth" } }) },
   { q: "Explain this page", check: "explain", mode: "explain", page: async () => ({ route: "/owner/sales" }) },
+  // ── v2 part 12: new departments ──
+  { q: "Delhi ke Ashu TL ki team ka is mahine ka conversion?", check: "tools", tools: ["salesOrg_team", "salesOrg_tree", "salesOrg_agents"] },
+  { q: "Kaunse patients surgery booked hain par 30 din se date nahi hai?", check: "tools", tools: ["surgery_waiting", "patients_list", "query_data"] },
+  { q: "Cash book ka last month closing balance?", expect: async () => (await m("finance.accountLedger", { ...P("lastMonth"), account: "Cash Book", pageSize: 1 })).closingBalance },
+  { q: "Which campaign gave the best return this month?", check: "tools", tools: ["marketing_campaigns", "marketing_byGroup"] },
+  { q: "Aaj kya urgent dekhna hai?", check: "tools", tools: ["alerts_list"] },
+  { q: "Bajaj se kitna paisa aana baaki hai?", check: "tools", tools: ["finance_loansFinanceCompanies", "finance_accountsList", "finance_advancesLoans", "finance_cashBank"] },
+  { q: "Jaipur clinic ke saath balance kitna hai?", expect: async () => Math.abs((await m("collab.clinicDetail", { ...resolvePreset("thisMonth"), clinic: "Jaipur" })).net) },
+  { q: "Last month ki salary kitni pending hai?", expect: async () => { const [y, mo] = resolvePreset("lastMonth").from.split("-").map(Number); return (await m("team.payroll", { year: y, month: mo, purpose: "SALARY", pageSize: 1 })).totals.salary.pending; } },
+  { q: "Agle 30 din mein kitna stock expire hoga, value ke saath?", check: "tools", tools: ["inventory_expiry", "inventory_kpis", "inventory_list"] },
+  { q: "Is candidate ka interview score kya tha?", check: "tools", tools: ["hr_candidateDetail"],
+    page: async () => { const c = (await m("hr.candidates", { ...resolvePreset("lastMonth"), pageSize: 1 })).rows[0]; return { route: `/owner/people/hiring/${c.id}`, record: { type: "candidate", id: c.id, label: c.name } }; } },
 ];
 
 // Every number written in the answer, ₹ / lakh / crore / K understood.

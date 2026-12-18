@@ -13,7 +13,6 @@ import { PATIENT_METRICS } from "@/lib/owner/metrics/patients";
 import { SALES_METRICS, kpisFor } from "@/lib/owner/metrics/sales";
 
 const money = (n) => Math.round((n || 0) * 100) / 100;
-export const TRACKING_FROM = "2026-11-01"; // collab case tracking restarted; earlier cases were closed
 const run = (list, id) => list.find((m) => m.id === id).run;
 const funnel = (p, ctx) => run(PATIENT_METRICS, "patients.funnel")(p, ctx);
 const salesBy = (p, ctx) => run(SALES_METRICS, "sales.byGroup")(p, ctx);

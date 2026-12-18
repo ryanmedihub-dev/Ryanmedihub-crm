@@ -118,7 +118,8 @@ function sortRows(rows, sort = "name", dir) {
 
 // active "worked" (the Team page default): active staff, plus inactive staff with any work in the
 // period (patients added, appointments, money from their patients, counselling, surgeries, payables raised).
-export async function teamRows({ from, to, branch, roleGroup, active = "worked", q, documents }, ctx) {
+// joinedBefore (YYYY-MM-DD): only staff with a joining date before that day (the documents alert's grace period).
+export async function teamRows({ from, to, branch, roleGroup, active = "worked", q, documents, joinedBefore }, ctx) {
   const worked = active === "worked";
   const [people, stats, paid] = await Promise.all([
     staff({ branch, active: worked ? "all" : active, q }),
@@ -126,7 +127,7 @@ export async function teamRows({ from, to, branch, roleGroup, active = "worked",
     worked ? payeesIn({ from, to }, ctx) : null,
   ]);
   const busy = (p) => COUNT_KEYS.some((k) => stats.get(p.id)?.[k]) || paid.has(p.id);
-  const docsOk = (p) => !documents || (documents === "complete") === p.documentsComplete;
+  const docsOk = (p) => (!documents || (documents === "complete") === p.documentsComplete) && (!joinedBefore || (p.doj && new Date(p.doj) < new Date(`${joinedBefore}T00:00:00+05:30`)));
   const all = people.filter((p) => (!worked || p.active || busy(p)) && docsOk(p)).map((p) => ({ ...p, ...statsOf(stats.get(p.id)) }));
   const groupCounts = Object.fromEntries(ROLE_GROUPS.map((g) => [g.id, all.filter((r) => r.roleGroup === g.id).length]));
   const totals = Object.fromEntries(["patientsAdded", "appointments", "consulted", "converted", "revenue"].map((k) => [k, money(all.reduce((s, r) => s + r[k], 0))]));
@@ -332,7 +333,7 @@ export const TEAM_METRICS = [
     department: "team",
     title: "Staff and their work",
     description: "Staff (default: active, plus inactive staff who worked in the period; the direct-clinic record is not staff) with what they did in the period: as agent, patients added, appointments, came, converted and money earned from their patients; as counsellor, counselled, converted and package value; surgeries they took part in. The branch filter is the staff member's own branch.",
-    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...GROUP_PROP, ...ACTIVE_PROP, q: { type: "string" }, documents: { type: "string", enum: ["complete", "incomplete"], description: "HR documents complete or not" }, ...LIST_PROPS, sort: { type: "string", enum: ["name", "doj", ...Object.keys(SORTS)] } }, ["from", "to"]),
+    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...GROUP_PROP, ...ACTIVE_PROP, q: { type: "string" }, documents: { type: "string", enum: ["complete", "incomplete"], description: "HR documents complete or not" }, joinedBefore: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "YYYY-MM-DD: joined before this day" }, ...LIST_PROPS, sort: { type: "string", enum: ["name", "doj", ...Object.keys(SORTS)] } }, ["from", "to"]),
     ai: true,
     run: async ({ page = 1, pageSize = 25, sort, dir, ...p }, ctx) => {
       const { rows, groupCounts, totals } = await teamRows(p, ctx);

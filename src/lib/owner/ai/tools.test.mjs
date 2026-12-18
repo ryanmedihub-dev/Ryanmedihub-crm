@@ -12,6 +12,7 @@ test("tool names: dots become underscores, all valid and unique", () => {
   assert.ok(names.includes("sales_byGroup") && names.includes("query_data"));
   for (const n of names) assert.match(n, /^[a-zA-Z0-9_-]{1,64}$/);
   assert.equal(new Set(names).size, names.length);
+  assert.ok(names.length <= 128, `${names.length} tools: OpenAI takes at most 128`);
   for (const t of buildTools()) assert.equal(t.parameters.type, "object");
 });
 

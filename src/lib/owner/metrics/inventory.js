@@ -1,14 +1,13 @@
 // Stock (not split by branch or books: location is free text) and medicine sales (revenue, follows the books).
-import mongoose from "mongoose";
 import Stock from "@/models/Stock";
 import Transactions from "@/models/Transactions";
 import Vendor from "@/models/Vendor";
 import { istDayBucket } from "@/lib/dates";
 import { LOW_STOCK_UNITS, stockState, stockValue } from "@/lib/owner/definitions";
 import { formatBucket } from "@/lib/owner/format";
-import { revenueTxnMatch, txnMatch, withBooks } from "@/lib/owner/matches";
-import { BRANCH_PROP, LIST_PROPS, OwnerParamError, PERIOD_PROPS } from "@/lib/owner/params";
-import { bucketsOf, dateMatch } from "@/lib/owner/periods";
+import { revenueTxnMatch, txnMatch } from "@/lib/owner/matches";
+import { BRANCH_PROP, LIST_PROPS, PERIOD_PROPS } from "@/lib/owner/params";
+import { bucketsOf } from "@/lib/owner/periods";
 
 const money = (n) => Math.round((n || 0) * 100) / 100;
 const STATUSES = ["all", "low", "out", "expired", "expiring30", "expiring90"];
@@ -20,9 +19,10 @@ export async function items(location) {
   return all.map((s) => ({ ...s, ...stockState(s, now) }));
 }
 
-export async function stockRows({ location, status = "all", q, sort = "name", dir }) {
+// inStock: only items with units left (what the expiry alerts count).
+export async function stockRows({ location, status = "all", q, inStock, sort = "name", dir }) {
   const text = String(q || "").trim().toLowerCase();
-  const rows = (await items(location)).filter((s) => (status === "all" || s[status]) && (!text || s.name.toLowerCase().includes(text)));
+  const rows = (await items(location)).filter((s) => (status === "all" || s[status]) && (!inStock || s.totalQuantity > 0) && (!text || s.name.toLowerCase().includes(text)));
   const key = { name: (s) => s.name.toLowerCase(), qty: (s) => s.totalQuantity || 0, value: (s) => (s.totalQuantity || 0) * (s.purchaseAmt || 0), expiry: (s) => (s.expiry ? new Date(s.expiry).getTime() : Infinity) }[sort] || ((s) => s.name.toLowerCase());
   const way = (dir || (sort === "name" || sort === "expiry" ? "asc" : "desc")) === "asc" ? 1 : -1;
   rows.sort((a, b) => (key(a) > key(b) ? way : key(a) < key(b) ? -way : 0));
@@ -36,7 +36,7 @@ export async function stockRows({ location, status = "all", q, sort = "name", di
   }));
 }
 
-export const salesBase = (p, entity) => ({ ...txnMatch(revenueTxnMatch(), p, entity), transactionCategory: "MEDICINE" });
+const salesBase = (p, entity) => ({ ...txnMatch(revenueTxnMatch(), p, entity), transactionCategory: "MEDICINE" });
 export async function medicineSales({ groupBy = "medicine", ...p }, ctx) {
   const _id = { medicine: "$medicineId", day: istDayBucket("$date"), branch: "$branch" }[groupBy];
   const found = await Transactions.aggregate([
@@ -85,8 +85,8 @@ export const INVENTORY_METRICS = [
     id: "inventory.list",
     department: "inventory",
     title: "Stock items",
-    description: `Stock items: name, location, quantity, unit, MRP, purchase cost, value, expiry, days to expiry, vendors, last updated. status: low (1–${LOW_STOCK_UNITS} units), out, expired, expiring30, expiring90.`,
-    params: schema({ ...LOCATION, status: { type: "string", enum: STATUSES }, q: { type: "string" }, sort: { type: "string", enum: ["name", "qty", "value", "expiry"] }, ...LIST_PROPS }),
+    description: `Stock items: name, location, quantity, unit, MRP, purchase cost, value, expiry, days to expiry, vendors, last updated. status: low (1–${LOW_STOCK_UNITS} units), out, expired, expiring30, expiring90. inStock: only items with units left.`,
+    params: schema({ ...LOCATION, status: { type: "string", enum: STATUSES }, q: { type: "string" }, inStock: { type: "boolean" }, sort: { type: "string", enum: ["name", "qty", "value", "expiry"] }, ...LIST_PROPS }),
     ai: true,
     maxRows: 50,
     run: async ({ page = 1, pageSize = 25, ...p }) => {
@@ -105,30 +105,6 @@ export const INVENTORY_METRICS = [
     run: async ({ limit, ...p }, ctx) => {
       const r = await medicineSales(p, ctx);
       return limit ? { ...r, rows: r.rows.slice(0, limit) } : r;
-    },
-  },
-  {
-    id: "inventory.movement",
-    department: "inventory",
-    title: "One stock item's history",
-    description: "One item's medicine sales in the period and its change history (purchases, transfers, edits) as recorded on the item.",
-    params: schema({ stockId: { type: "string" }, ...PERIOD_PROPS }, ["stockId", "from", "to"]),
-    ai: false,
-    run: async ({ stockId, from, to }, ctx) => {
-      if (!mongoose.isValidObjectId(stockId)) throw new OwnerParamError("No stock item with this id", 404);
-      const item = await Stock.findById(stockId).select("name location totalQuantity unit mrp purchaseAmt expiry editors createdBy").lean();
-      if (!item) throw new OwnerParamError("No stock item with this id", 404);
-      const sales = await Transactions.find(withBooks(ctx.entity, { ...revenueTxnMatch(), medicineId: item._id, date: dateMatch({ from, to }) }, "branch", "Transactions"))
-        .select("date quantity perUnitCost amount patient patientName branch method").populate("patient", "personal.name").sort({ date: -1 }).limit(500).lean();
-      const range = dateMatch({ from, to });
-      return {
-        item: { id: String(item._id), name: item.name, location: item.location || "", qty: item.totalQuantity || 0, unit: item.unit || "", mrp: item.mrp ?? null, cost: item.purchaseAmt ?? null, expiry: item.expiry || null, createdBy: item.createdBy?.name || "", createdAt: item.createdBy?.date || null },
-        sales: sales.map((t) => ({ id: String(t._id), date: t.date, patientId: t.patient?._id ? String(t.patient._id) : null, patient: t.patient?.personal?.name || t.patientName || "Walk-in", qty: t.quantity ?? null, price: t.perUnitCost ?? null, amount: money(t.amount), branch: t.branch || "", method: t.method || "" })),
-        history: (item.editors || [])
-          .filter((e) => e.date && new Date(e.date) >= range.$gte && new Date(e.date) < range.$lt)
-          .map((e) => ({ date: e.date, by: e.name || "", changes: (e.updatedFields || []).map((f) => ({ field: f.name, from: f.previousValue ?? "", to: f.newValue ?? "" })) }))
-          .reverse(),
-      };
     },
   },
 ];

@@ -28,16 +28,17 @@ const COLUMNS = [
 ];
 
 function Stock({ filters, setFilters, params }) {
-  const own = { location: params.get("location") || "", status: params.get("status") || "", q: params.get("q") || "" };
+  const own = { location: params.get("location") || "", status: params.get("status") || "", q: params.get("q") || "", inStock: params.get("inStock") === "1" };
   const locations = useOwnerData("/api/owner/inventory/kpis", filters).data?.locations || [];
   return (
     <>
       <OwnerTabs label="Stock status" tabs={STATUS_TABS} value={STATUS_TABS.some((t) => t.value === own.status) ? own.status : ""} onChange={(status) => setFilters({ status })} className="mb-3 max-w-full overflow-x-auto" />
       <OwnerTable id="inventory" views title="Stock" description="Click an item for its sales and history" path="/api/owner/inventory/list" filters={filters}
-        extra={{ location: own.location, status: own.status || "all", q: own.q }} defaultSort={{ key: "name", dir: "asc" }} columns={COLUMNS}
+        extra={{ location: own.location, status: own.status || "all", q: own.q, ...(own.inStock && { inStock: true }) }} defaultSort={{ key: "name", dir: "asc" }} columns={COLUMNS}
         download={{ dataset: "inventory.stock" }} rowHref={(r) => `/owner/inventory/stock/${r.id}`} summary={(d) => `${formatCount(d.total)} items`}
         controls={<>
           <FilterSearch value={own.q} onChange={(q) => setFilters({ q })} placeholder="Item name" />
+          {own.inStock && <button type="button" onClick={() => setFilters({ inStock: "" })} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100">With units left ×</button>}
           <FilterSelect label="Location" allLabel="All locations" value={own.location} options={locations.map((l) => ({ value: l, label: l }))} onChange={(location) => setFilters({ location })} />
         </>} />
     </>

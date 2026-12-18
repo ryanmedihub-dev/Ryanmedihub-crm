@@ -10,7 +10,8 @@ import { COLLAB_BRANCHES } from "@/lib/branches";
 import { branchLabel } from "@/lib/owner/filters";
 import { formatCount, formatDateTime } from "@/lib/owner/format";
 
-const DEPARTMENTS = [["sales", "Sales"], ["patients", "Patients"], ["team", "Team"], ["surgery", "Surgery"], ["inventory", "Inventory"], ["finance", "Finance"], ["marketing", "Marketing"], ["collab", "Collab"], ["hr", "HR"]];
+// In the nav order; each holds the dataset departments that belong to it.
+const DEPARTMENTS = [["sales", "Sales", ["sales"]], ["clinic", "Clinic & Counselling", ["clinic", "patients"]], ["surgery", "Surgery", ["surgery"]], ["marketing", "Marketing", ["marketing"]], ["finance", "Finance", ["finance"]], ["collab", "Collab", ["collab"]], ["people", "HR & People", ["hr", "team"]], ["inventory", "Inventory", ["inventory"]], ["tools", "Tools", ["tools"]]];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // The dataset filters this page can offer (others, like one person's id, are set from the department pages).
 const CHOICES = {
@@ -152,8 +153,8 @@ function Downloads({ filters }) {
           </div>
           {error ? <ErrorState description={error.message} onRetry={refresh} /> : isLoading ? <Skeleton className="h-64" /> : (
             <>
-              {DEPARTMENTS.map(([dept, label]) => {
-                const items = list.filter((d) => d.department === dept);
+              {DEPARTMENTS.map(([dept, label, of]) => {
+                const items = list.filter((d) => !d.raw && of.includes(d.department));
                 return items.length ? <section key={dept} aria-labelledby={`dl-${dept}`}><h2 id={`dl-${dept}`} className="mb-2 text-sm font-semibold text-gray-900">{label}</h2>{grid(items)}</section> : null;
               })}
               {list.some((d) => d.raw) && (

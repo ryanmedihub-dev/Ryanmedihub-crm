@@ -5,7 +5,7 @@ import {
 /*
  * The owner panel's one navigation tree: sidebar, breadcrumbs, page headers, placeholders and the
  * page assistant's context all read it.
- * - part: the v2 part that builds a page still shown as a placeholder. hidden: not in the nav (no route).
+ * - hidden: not in the nav (no route).
  * - assistant: what the page assistant knows about the page: summary, preferred tools (registry metric
  *   ids), DEFINITIONS keys to explain, suggested questions.
  * - detail: the record page under a list (…/[id]): record type, title, its own assistant block.

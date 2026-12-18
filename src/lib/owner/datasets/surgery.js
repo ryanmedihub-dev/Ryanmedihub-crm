@@ -48,14 +48,14 @@ export const SURGERY_DATASETS = [
     department: "inventory",
     title: "Stock",
     description: "Stock items now. Not split by branch: location is as typed on the item.",
-    filters: ["location", "status", "q"],
+    filters: ["location", "status", "q", "inStock"],
     columns: [
       { key: "name", label: "Item" }, { key: "location", label: "Location" }, num("qty", "Quantity"), { key: "unit", label: "Unit" }, money("mrp", "MRP"), money("cost", "Purchase cost"),
       money("value", "Value at cost"), { key: "expiry", label: "Expiry", type: "date" }, num("daysToExpiry", "Days to expiry"), { key: "state", label: "Alert" }, { key: "vendors", label: "Vendors" },
       { key: "updatedAt", label: "Last updated", type: "datetime" },
     ],
     maxRows: 50_000,
-    query: ({ location, status, q }) => stockRows({ location, status: status || "all", q }),
+    query: ({ location, status, q, inStock }) => stockRows({ location, status: status || "all", q, inStock: inStock === true || inStock === "true" || inStock === "1" }),
   },
   {
     id: "inventory.medicineSales",

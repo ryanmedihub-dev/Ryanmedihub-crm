@@ -38,7 +38,7 @@ async function overview(p, ctx) {
 
 // The hiring board: candidates added in the period by status today. Joined = Selected and made an
 // employee, so Selected + Joined = hr.byGroup's Selected.
-export const BOARD = [["Applied", "Applied"], ["Interview Scheduled", "Interview scheduled"], ["Selected", "Selected"], ["Rejected", "Rejected"], ["On Hold", "On hold"], ["Joined", "Joined"]];
+const BOARD = [["Applied", "Applied"], ["Interview Scheduled", "Interview scheduled"], ["Selected", "Selected"], ["Rejected", "Rejected"], ["On Hold", "On hold"], ["Joined", "Joined"]];
 const columnOf = { $cond: [{ $and: [{ $eq: ["$status", "Selected"] }, { $gt: ["$hiredEmployeeId", null] }] }, "Joined", "$status"] };
 async function pipeline({ from, to, position, q, cards = 30 }) {
   const match = { createdAt: dateMatch({ from, to }), ...(position && { position }) };

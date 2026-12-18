@@ -17,7 +17,7 @@ export const clinicHref = (city) => `/owner/collab/clinics/${encodeURIComponent(
 export const netText = (n) => (!n ? "Settled up" : n > 0 ? `${formatMoney(Math.round(n))} they owe us` : `${formatMoney(Math.round(-n))} we owe them`);
 export const NET_INFO = "Open receivables from the clinics (money they collected for us) minus open payables to them (their share we haven't paid), now. Positive: the clinics owe us; negative: we owe them. Same figures as Collab settlement → Balances.";
 export const RESTART_NOTE = "Collab tracking restarted in November 2026; earlier cases are closed. Case and settlement figures before 1 Nov 2026 aren't reliable. Patient and money figures are.";
-export const CITY_OPTIONS = COLLAB_BRANCHES.map((c) => ({ value: c, label: c }));
+const CITY_OPTIONS = COLLAB_BRANCHES.map((c) => ({ value: c, label: c }));
 const STATUS_TONE = { OPEN: "amber", SETTLED: "green", CANCELLED: "gray" };
 const title = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 export const NetCell = ({ n }) => (n ? <span className={n > 0 ? "text-emerald-700" : "text-rose-700"}>{n > 0 ? "+" : "−"}{formatMoney(Math.round(Math.abs(n)))}</span> : <span className="text-gray-400">—</span>);
