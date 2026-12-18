@@ -1,4 +1,4 @@
-// Part 06a / 08 check: the finance and collab routes whose computation moved to src/lib/finance/reports/ must
+// Part 06a / 08 / v2 10a check: the finance and collab routes whose computation moved to src/lib/finance/reports/ must
 // return the same JSON as before. READ-ONLY (cache off, nothing written).
 //
 //   node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/diff-finance-routes.mjs [git-ref]
@@ -15,7 +15,8 @@ delete process.env.UPSTASH_REDIS_REST_URL; // no cache: every call computes
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
 const ref = process.argv[2] || "HEAD";
-const ROUTES = ["collab-settlement/balances", "collab-settlement/cases", "close-book/pnl", "close-book/cash-flow", "close-book/balance-sheet", "close-book/overview", "payables/summary", "receivables/summary", "admin/expense-by-head"];
+const ROUTES = ["collab-settlement/balances", "collab-settlement/cases", "close-book/pnl", "close-book/cash-flow", "close-book/balance-sheet", "close-book/overview", "payables/summary", "receivables/summary", "admin/expense-by-head",
+  "close-book/ledger", "close-book/accounts", "close-book/opening-balance", "receipts-payments/reconciliation"];
 const tmp = fs.mkdtempSync(path.resolve("scripts/owner/.old-routes-")); // inside the project so packages resolve; removed at the end
 
 const { default: mongoose } = await import("mongoose");
@@ -42,6 +43,10 @@ const CASES = {
   "payables/summary": [{}, { purpose: "RENT" }, { ageing: "1" }, { branch: "Delhi" }],
   "receivables/summary": [{}, { ageing: "1" }, { branch: "Mumbai" }],
   "admin/expense-by-head": [LAST, { ...LAST, branch: "Delhi", limit: "50" }, { ...LAST, accounts: "Cash Book" }],
+  "close-book/ledger": [{ ...LAST, account: "Cash Book" }, { ...LAST, account: "Cash Book", page: "3", limit: "200" }, { ...LAST, account: "Cash Book", branch: "Delhi", method: "Cash" }, { from: "2026-12-01", to: "2026-12-16", account: "Bajaj Loan" }],
+  "close-book/accounts": [{ from: "2026-11-01", to: "2026-11-30T23:59:59.999Z" }, { to: "2026-11-30T23:59:59.999Z", branch: "Delhi" }, { series: "30" }],
+  "close-book/opening-balance": [{}, { branch: "Delhi" }, { branch: "Mumbai" }],
+  "receipts-payments/reconciliation": [{ ...LAST, to: "2026-11-30T23:59:59.999Z" }, { from: "2026-12-01", to: "2026-12-16T23:59:59.999Z", branch: "Mumbai" }],
 };
 const ENTITIES = ["ALL", "RYAN", "LADOLCE"];
 // Normalised before comparing: elapsedMs is timing; several routes $group without a sort, so the

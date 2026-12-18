@@ -867,3 +867,18 @@ Every rule finished under 5 s, so no new indexes are proposed. Several counts ar
 **Timing** (uncached, dev machine): overview 0.1–0.4 s, platforms up to 0.4 s, others under 0.1 s (empty collections).
 
 **Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (549 files); tests 174/176 (the same 2 old HR failures; 2 new pass); build ok; the six new routes return 401 without a session. No page viewed in a browser; nothing written to the database.
+
+## v2 — Part 10a: finance report extractions (no output change)
+
+Four admin routes did their sums inside the route. That code now lives in `src/lib/finance/reports/`, so the owner panel can call the same code:
+
+| Route | Library |
+|---|---|
+| `GET /api/close-book/ledger` | `ledger.js` → `computeLedger` |
+| `GET /api/close-book/accounts` | `accountsRollup.js` → `computeAccountsRollup` |
+| `GET /api/close-book/opening-balance` (read only; POST unchanged) | `openingBalances.js` → `getOpeningBalanceSeeds` |
+| `GET /api/receipts-payments/reconciliation` | `reconciliation.js` → `computeReconciliation` (takes `entity` and the caller's `branchFilter` in place of the session) |
+
+Each route keeps its checks (login, role, required inputs, readable account) and its cache key. The code was moved as it was; only imports changed.
+
+**Check**: `scripts/owner/diff-finance-routes.mjs` (from v1 06a) now covers these four routes too: ledger (Cash Book for Nov, page 3, Delhi + Cash, Bajaj Loan in December), accounts (Nov, Delhi, 30-day series), opening balances (all, Delhi, Mumbai) and reconciliation (Nov, Mumbai in December). Each was run for Combined, Ryan and La Dolce, comparing HEAD with the working copy. **All 126 responses identical.** check:entity pass (553 files; `accountsRollup.js` is marked exempt because it passes `entity` to the balance libs, which do the filtering); tests 174/176 (the same 2 old HR failures); build ok.

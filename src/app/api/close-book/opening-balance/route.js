@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { CUTOVER_DATE, ENTITY, ENTITY_CUTOVER, rowAllowed, sessionEntity } from "@/lib/entities";
+import { getOpeningBalanceSeeds } from "@/lib/finance/reports/openingBalances";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import connectDB from "@/lib/db";
-import AccountPeriod, { periodEntityMatch, periodEntityOf } from "@/models/AccountPeriod";
+import AccountPeriod, { periodEntityMatch } from "@/models/AccountPeriod";
 import { accountsForEntitySync, accountsSync } from "@/lib/masterData";
 import { cacheInvalidate } from "@/lib/cache";
 import { closeBookEntity } from "@/lib/entityContext";
@@ -31,77 +32,7 @@ export async function GET(request) {
     }
     const branch = branchParam || null;
 
-    const seeds = await AccountPeriod.find({
-      account: { $in: accountsSync() },
-      isClosed: true,
-      totalIn: 0,
-      totalOut: 0,
-      transactionCount: 0,
-    })
-      .sort({ periodEnd: 1 })
-      .lean()
-      // Branch seeds of the active books; company-level (branch: null) seeds of those books.
-      // ponytail: the Combined view lists Ryan's company seeds only (one row per account here);
-      // show both books side by side if La Dolce starts using company-level seeds.
-      .then((rows) => {
-        const entity = sessionEntity(session);
-        const companyBooks = entity === "ALL" ? "RYAN" : entity;
-        return rows.filter((s) => (s.branch ? rowAllowed(entity, { branch: s.branch, date: s.periodStart }) : periodEntityOf(s) === companyBooks));
-      });
-
-    const pick = new Map();
-    for (const s of seeds) {
-      const key = `${s.account}|${s.branch ?? ""}`;
-      if (!pick.has(key)) pick.set(key, s);
-    }
-
-    const branchesOf = (account) =>
-      [...pick.values()]
-        .filter((s) => s.account === account && s.branch)
-        .map((s) => ({ branch: s.branch, openingBalance: s.openingBalance, asOf: s.periodEnd }));
-
-    const openingBalances = accountsSync().map((account) => {
-      const branchRows = branchesOf(account);
-
-      if (!branch) {
-        const companySeed = pick.get(`${account}|`);
-        if (branchRows.length > 0) {
-          const total = branchRows.reduce((t, b) => t + (b.openingBalance || 0), 0);
-          return {
-            account,
-            branch: null,
-            openingBalance: Math.round(total * 100) / 100,
-            asOf: branchRows.reduce((l, b) => (!l || b.asOf > l ? b.asOf : l), null),
-            notes: "",
-            set: true,
-            derivedFromBranches: true,
-            branches: branchRows,
-          };
-        }
-        return {
-          account,
-          branch: null,
-          openingBalance: companySeed?.openingBalance ?? null,
-          asOf: companySeed?.periodEnd ?? null,
-          notes: companySeed?.notes || "",
-          set: !!companySeed,
-          derivedFromBranches: false,
-          branches: [],
-        };
-      }
-
-      const s = pick.get(`${account}|${branch}`);
-      return {
-        account,
-        branch,
-        openingBalance: s?.openingBalance ?? null,
-        asOf: s?.periodEnd ?? null,
-        notes: s?.notes || "",
-        set: !!s,
-        derivedFromBranches: false,
-        branches: branchRows,
-      };
-    });
+    const openingBalances = await getOpeningBalanceSeeds({ branch, entity: sessionEntity(session) });
 
     return NextResponse.json({ success: true, branch, openingBalances });
   } catch (error) {
