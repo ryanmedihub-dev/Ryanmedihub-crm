@@ -46,7 +46,7 @@ const QUESTIONS = [
   { q: "Kaun se patients ka paisa pending hai? Top 10", expect: async () => (await m("patients.pendingDues", { branch: "All", limit: 10 })).rows[0]?.pending },
   { q: "Meta vs Google this month: spend, leads, ROAS", check: "tools", tools: ["marketing_kpis", "marketing_byGroup", "marketing_campaigns"] },
   { q: "Salary pending for this month", expect: async () => (await m("team.payroll", { month: ist.getUTCMonth() + 1, year: ist.getUTCFullYear(), branch: "All" })).totals.salary.pending },
-  { q: "Stock expiring in 30 days", expect: async () => (await m("inventory.list", { branch: "All", status: "expiring30" })).total },
+  { q: "Stock expiring in 30 days", expect: async () => (await m("inventory.list", { status: "expiring30" })).total },
   { q: "How much money did we earn last month?", expect: async () => (await m("sales.kpis", P("lastMonth"))).revenue },
   { q: "पिछले महीने कितनी सर्जरी हुई?", expect: async () => (await m("surgery.kpis", P("lastMonth"))).surgeries },
   { q: "Kal kitni sales hui?", expect: async () => (await m("sales.kpis", P("yesterday"))).revenue },
