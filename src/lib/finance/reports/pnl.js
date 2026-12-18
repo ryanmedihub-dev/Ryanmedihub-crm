@@ -1,12 +1,16 @@
 // Close-book P&L: income = direct revenue + receivables raised; expense = direct expenses + payables raised.
 // Moved out of the route (owner panel part 06a) so the owner panel calls the same code. No change in output.
+// getPnlByBranch: the same four sums grouped by branch in one pass (owner Branches page; Fixes 02, 5.4).
 import { mergeBranchFilter, ENTITY_DATE_FIELD } from "@/lib/entities";
 import Transactions from "@/models/Transactions";
 import Payable from "@/models/Payable";
 import Receivable from "@/models/Receivable";
 import { unsettledMethodsSync } from "@/lib/masterData";
 
-export async function getPnl({ from, to, branch, selectedAccounts, entity }) {
+const round2 = (n) => Math.round((n || 0) * 100) / 100;
+
+// The four sums, grouped by groupId (null = one total).
+function pnlSums({ from, to, branch, selectedAccounts, entity }, groupId) {
     const dateRange = {};
     if (from) dateRange.$gte = new Date(from);
     if (to) dateRange.$lte = new Date(to);
@@ -25,7 +29,7 @@ export async function getPnl({ from, to, branch, selectedAccounts, entity }) {
     if (branch) obligationBase.branch = branch;
     Object.assign(obligationBase, mergeBranchFilter(entity, obligationBase, "branch", ENTITY_DATE_FIELD.Payable));
 
-    const [directRevenueAgg, directExpenseAgg, receivablesRaisedAgg, payablesRaisedAgg] = await Promise.all([
+    return Promise.all([
       Transactions.aggregate([
         {
           $match: {
@@ -38,25 +42,39 @@ export async function getPnl({ from, to, branch, selectedAccounts, entity }) {
             ],
           },
         },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
+        { $group: { _id: groupId, total: { $sum: "$amount" } } },
       ]),
       Transactions.aggregate([
         { $match: { ...txBase, costType: "Expenses", payableId: null } },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
+        { $group: { _id: groupId, total: { $sum: "$amount" } } },
       ]),
       Receivable.aggregate([
         { $match: obligationBase },
-        { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+        { $group: { _id: groupId, total: { $sum: "$totalAmount" } } },
       ]),
       Payable.aggregate([
         { $match: obligationBase },
-        { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+        { $group: { _id: groupId, total: { $sum: "$totalAmount" } } },
       ]),
     ]);
+}
 
-    const round2 = (n) => Math.round((n || 0) * 100) / 100;
-    const income = round2((directRevenueAgg[0]?.total || 0) + (receivablesRaisedAgg[0]?.total || 0));
-    const expense = round2((directExpenseAgg[0]?.total || 0) + (payablesRaisedAgg[0]?.total || 0));
+const figures = (rev, exp, rec, pay) => {
+    const income = round2((rev || 0) + (rec || 0));
+    const expense = round2((exp || 0) + (pay || 0));
+    return { income, expense, profit: round2(income - expense) };
+};
 
-    return { success: true, income, expense, profit: round2(income - expense) };
+export async function getPnl(args) {
+    const [rev, exp, rec, pay] = await pnlSums(args, null);
+    return { success: true, ...figures(rev[0]?.total, exp[0]?.total, rec[0]?.total, pay[0]?.total) };
+}
+
+// { [branch]: { income, expense, profit } } for every branch with any figure; the same numbers as
+// getPnl({ ...args, branch }) per branch, in four queries instead of four per branch.
+export async function getPnlByBranch(args) {
+    const sums = await pnlSums({ ...args, branch: undefined }, "$branch");
+    const maps = sums.map((rows) => new Map(rows.map((r) => [r._id, r.total])));
+    const keys = new Set(sums.flatMap((rows) => rows.map((r) => r._id)));
+    return Object.fromEntries([...keys].map((b) => [b, figures(...maps.map((m) => m.get(b)))]));
 }

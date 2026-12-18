@@ -25,6 +25,7 @@ import { getPnl } from "@/lib/finance/reports/pnl";
 import { getReceivablesSummary } from "@/lib/finance/reports/receivablesSummary";
 import { NO_BRANCH, branchMatch } from "@/lib/owner/filters";
 import { formatBucket, percentOf } from "@/lib/owner/format";
+import { memo } from "@/lib/owner/memo";
 import { kpisFor as salesKpis } from "@/lib/owner/metrics/sales";
 import { BRANCH_PROP, LIST_PROPS, OwnerParamError, PERIOD_PROPS } from "@/lib/owner/params";
 import { addDays, bucketOf, bucketsOf, previousPeriod } from "@/lib/owner/periods";
@@ -41,15 +42,17 @@ export function finBranch(branch) {
   if (branch === "MAIN" || branch === "COLLAB" || branch === NO_BRANCH) throw new OwnerParamError("Finance figures are for one branch or all branches. Pick a branch.");
   return branch;
 }
+// Finance library calls shared by the cards of one request (KPIs, attention, payables): computed once (memo.js).
+const shared = (ctx, name, fn) => (args) => memo(ctx, `${name}:${JSON.stringify(args)}`, () => fn(args));
 const summaryArgs = (branch, entity, extra = {}) => ({ purpose: "", payeeKind: "", payeeRefId: "", payeeLabel: "", expenseSubType: "", payerKind: "", payerRefId: "", payerLabel: "", ageing: "", branch, entity, ...extra });
 
 // ── Summary ──
 async function periodFigures({ from, to, branch }, ctx) {
   const b = finBranch(branch);
   const [sales, cash, pnl] = await Promise.all([
-    salesKpis({ from, to, branch: branch || "All" }, ctx),
-    getCashFlow({ from, to, branch: b, selectedAccounts: accountsSync(), entity: ctx.entity }),
-    getPnl({ from, to, branch: b, selectedAccounts: [], entity: ctx.entity }),
+    memo(ctx, `salesKpis:${from}:${to}:${branch || "All"}`, () => salesKpis({ from, to, branch: branch || "All" }, ctx)),
+    shared(ctx, "cashFlow", getCashFlow)({ from, to, branch: b, selectedAccounts: accountsSync(), entity: ctx.entity }),
+    shared(ctx, "pnl", getPnl)({ from, to, branch: b, selectedAccounts: [], entity: ctx.entity }),
   ]);
   // The headline profit is the books P&L (getPnl, as Close Book). Note: getPnl reads "to" as the
   // start of that day, so payables / receivables raised on the last day (all of them, for a single
@@ -64,9 +67,9 @@ async function periodFigures({ from, to, branch }, ctx) {
 async function balances({ branch }, ctx) {
   const b = finBranch(branch);
   const [cash, rec, pay] = await Promise.all([
-    getAccountRollup({ filter: "cash", branch: b, entity: ctx.entity }),
-    getReceivablesSummary(summaryArgs(b, ctx.entity, { ageing: "1" })),
-    getPayablesSummary(summaryArgs(b, ctx.entity, { ageing: "1" })),
+    shared(ctx, "accountRollup", getAccountRollup)({ filter: "cash", branch: b, entity: ctx.entity }),
+    shared(ctx, "receivablesSummary", getReceivablesSummary)(summaryArgs(b, ctx.entity, { ageing: "1" })),
+    shared(ctx, "payablesSummary", getPayablesSummary)(summaryArgs(b, ctx.entity, { ageing: "1" })),
   ]);
   return {
     cashBank: money(cash.reduce((s, r) => s + r.closing, 0)),
@@ -86,8 +89,8 @@ export async function financeKpis(p, ctx, { withPrevious = true } = {}) {
 export async function cashBank({ branch }, ctx) {
   const b = finBranch(branch);
   const [cash, loans, closed, due] = await Promise.all([
-    getAccountRollup({ filter: "cash", branch: b, entity: ctx.entity }),
-    ctx.entity === ENTITY.LADOLCE ? [] : getAccountRollup({ filter: "loans", branch: b, entity: ctx.entity }),
+    shared(ctx, "accountRollup", getAccountRollup)({ filter: "cash", branch: b, entity: ctx.entity }),
+    ctx.entity === ENTITY.LADOLCE ? [] : shared(ctx, "accountRollup", getAccountRollup)({ filter: "loans", branch: b, entity: ctx.entity }),
     getAccountsCloseStatus(accountsSync(), ctx.entity, b),
     getInterCompanyDue({ to: new Date().toISOString(), branch: b }),
   ]);
@@ -156,8 +159,8 @@ export async function receivables({ branch, purpose }, ctx) {
   const b = finBranch(branch);
   const tx = Transactions.collection.name;
   const [summary, ageing, parties] = await Promise.all([
-    getReceivablesSummary(summaryArgs(b, ctx.entity, { purpose: purpose || "" })),
-    getReceivablesSummary(summaryArgs(b, ctx.entity, { ageing: "1" })),
+    shared(ctx, "receivablesSummary", getReceivablesSummary)(summaryArgs(b, ctx.entity, { purpose: purpose || "" })),
+    shared(ctx, "receivablesSummary", getReceivablesSummary)(summaryArgs(b, ctx.entity, { ageing: "1" })),
     Receivable.aggregate([...buildReceivableGroupedStages(tx, { groupBy: "party", branch: b, entity: ctx.entity }), { $match: { closing: { $gt: 0.005 } } }, { $sort: { closing: -1 } }, { $limit: 50 }]),
   ]);
   return {
@@ -181,8 +184,8 @@ export async function payables({ branch, group, dueWithinDays = 7 }, ctx) {
   ]);
   const soon = new Date(Date.now() + dueWithinDays * 86_400_000);
   const [overview, ageing, overdue, dueSoon] = await Promise.all([
-    liabilitiesOverview({ branch: b, to: asOfNow(), entity: ctx.entity }),
-    getPayablesSummary(summaryArgs(b, ctx.entity, { ageing: "1" })),
+    shared(ctx, "liabilities", liabilitiesOverview)({ branch: b, to: asOfNow(), entity: ctx.entity }),
+    shared(ctx, "payablesSummary", getPayablesSummary)(summaryArgs(b, ctx.entity, { ageing: "1" })),
     open({ status: "Overdue" }),
     open({ dueDate: { $gte: new Date(), $lte: soon } }),
   ]);
@@ -198,7 +201,7 @@ export async function payables({ branch, group, dueWithinDays = 7 }, ctx) {
 
 export async function advancesLoans({ branch }, ctx) {
   const b = finBranch(branch);
-  const [assets, liabilities] = await Promise.all([assetsOverview({ branch: b, to: asOfNow(), entity: ctx.entity }), liabilitiesOverview({ branch: b, to: asOfNow(), entity: ctx.entity })]);
+  const [assets, liabilities] = await Promise.all([shared(ctx, "assets", assetsOverview)({ branch: b, to: asOfNow(), entity: ctx.entity }), shared(ctx, "liabilities", liabilitiesOverview)({ branch: b, to: asOfNow(), entity: ctx.entity })]);
   const pick = (sections, key) => { const s = sections.find((x) => x.key === key); return s ? { amount: s.amount, count: s.count } : null; };
   return { advances: pick(assets.sections, "advances"), loanAccounts: pick(assets.sections, "loan-accounts"), borrowings: pick(liabilities.sections, "borrowings"), suspense: pick(liabilities.sections, "suspense") };
 }
@@ -219,8 +222,8 @@ export async function trend({ from, to, branch, bucket = "day" }, ctx) {
 // ── Needs attention ──
 export async function attention({ branch }, ctx) {
   const [pay, rec, adv, cb] = await Promise.all([
-    getPayablesSummary(summaryArgs(finBranch(branch), ctx.entity, { ageing: "1" })),
-    getReceivablesSummary(summaryArgs(finBranch(branch), ctx.entity, { ageing: "1" })),
+    shared(ctx, "payablesSummary", getPayablesSummary)(summaryArgs(finBranch(branch), ctx.entity, { ageing: "1" })),
+    shared(ctx, "receivablesSummary", getReceivablesSummary)(summaryArgs(finBranch(branch), ctx.entity, { ageing: "1" })),
     advancesLoans({ branch }, ctx),
     cashBank({ branch }, ctx),
   ]);
@@ -255,7 +258,7 @@ export const FINANCE_METRICS = [
     params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP }, ["from", "to"]), ai: true,
     run: async ({ from, to, branch }, ctx) => {
       const b = finBranch(branch);
-      const [pnl, heads] = await Promise.all([getPnl({ from, to, branch: b, selectedAccounts: [], entity: ctx.entity }), getExpenseByHead({ from, to, branch: b, selectedAccounts: [], limit: 50, entity: ctx.entity })]);
+      const [pnl, heads] = await Promise.all([shared(ctx, "pnl", getPnl)({ from, to, branch: b, selectedAccounts: [], entity: ctx.entity }), getExpenseByHead({ from, to, branch: b, selectedAccounts: [], limit: 50, entity: ctx.entity })]);
       return { income: pnl.income, expense: pnl.expense, profit: pnl.profit, margin: percentOf(pnl.profit, pnl.income), heads: heads.rows.map(({ key, label, direct, payable, movement, count }) => ({ key, label, direct, payable, amount: movement, count })), headCount: heads.headCount };
     },
   },

@@ -3,7 +3,7 @@
 import Patient from "@/models/Patient";
 import { ALL_BRANCHES, COLLAB_BRANCHES, MAIN_BRANCHES } from "@/lib/branches";
 import { entityOfBranch } from "@/lib/entities";
-import { getPnl } from "@/lib/finance/reports/pnl";
+import { getPnlByBranch } from "@/lib/finance/reports/pnl";
 import { percentOf } from "@/lib/owner/format";
 import { list as alertList } from "@/lib/owner/alerts/store";
 import { OwnerParamError, PERIOD_PROPS } from "@/lib/owner/params";
@@ -49,13 +49,13 @@ export async function branchList({ from, to, group = "all", only, full = true },
     settle(branchTargets({ from, to }, ctx)),
     // patients.pendingDues' own match, grouped: one query instead of one per branch.
     full ? Patient.aggregate([{ $match: duesMatch({}, ctx.entity) }, { $group: { _id: "$personal.branch", n: { $sum: 1 }, amount: { $sum: "$payments.pendingAmount" } } }]) : [],
-    // The books P&L under finance.kpis, without its balances and previous period.
-    full ? Promise.all(names.map((b) => settle(getPnl({ from, to, branch: b, selectedAccounts: [], entity: ctx.entity })))) : [],
+    // The books P&L under finance.kpis, without its balances and previous period: every branch in one pass.
+    full ? settle(getPnlByBranch({ from, to, selectedAccounts: [], entity: ctx.entity })) : null,
   ]);
   const by = (rows) => new Map(rows.map((r) => [r.key, r]));
   const s = by(sales.rows), f = by(funnel.rows), g = by(surg.rows), owed = new Map(dues.map((r) => [r._id, r]));
-  const rows = names.map((b, i) => {
-    const fr = f.get(b) || {}, fin_ = fin[i];
+  const rows = names.map((b) => {
+    const fr = f.get(b) || {}, fin_ = fin ? fin[b] || { income: 0, expense: 0, profit: 0 } : null;
     return {
       branch: b, group: groupOf(b), books: entityOfBranch(b),
       revenue: money(s.get(b)?.revenue), cashCollected: money(s.get(b)?.cashCollected),

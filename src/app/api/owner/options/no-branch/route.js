@@ -1,3 +1,4 @@
+// entity: exempt — only says whether any row has no branch (to show the "No branch" option); the lists it opens filter by books.
 import AdCampaign from "@/models/AdCampaign";
 import Employee from "@/models/Employee";
 import Patient from "@/models/Patient";

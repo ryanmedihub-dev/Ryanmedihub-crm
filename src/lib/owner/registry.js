@@ -3,6 +3,7 @@
 // department file under metrics/ or datasets/.
 import { ALL_BRANCHES } from "@/lib/branches";
 import { NO_BRANCH } from "@/lib/owner/filters";
+import { memo } from "@/lib/owner/memo";
 import { isDayKey } from "@/lib/owner/periods";
 import { OwnerParamError, validateParams } from "@/lib/owner/params";
 import { SALES_METRICS } from "@/lib/owner/metrics/sales";
@@ -73,7 +74,7 @@ export async function runMetric(id, params, ctx, { maxRows } = {}) {
   }
 
   const started = Date.now();
-  const result = await metric.run(clean, ctx);
+  const result = await memo(ctx, `metric:${id}:${JSON.stringify(clean)}`, () => metric.run(clean, ctx)); // same metric twice in one request: once
   const ms = Date.now() - started;
   if (ms > 2000) console.warn(`[owner] slow metric ${id}: ${ms}ms`);
   if (process.env.OWNER_TIMING === "1") console.log(`[owner-timing] metric ${id} ${ms}ms`); // per metric inside composed endpoints

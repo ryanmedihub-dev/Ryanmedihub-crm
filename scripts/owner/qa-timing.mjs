@@ -1,8 +1,11 @@
 // QA timing (read-only): p95 of every department overview and the heaviest lists, uncached, This month, all branches.
-//   node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/qa-timing.mjs [runs=10]
+//   node --env-file=.env --import ./scripts/entity/alias-loader.mjs scripts/owner/qa-timing.mjs [runs=10] [only=home,branches]
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split("=")));
 const { default: mongoose } = await import("mongoose");
-await mongoose.connect(process.env.MONGODB_URI, { autoIndex: false, autoCreate: false, maxPoolSize: 10 });
+await mongoose.connect(process.env.MONGODB_URI, { autoIndex: false, autoCreate: false, maxPoolSize: 20, monitorCommands: true });
+// DB commands per request: from a far region each one costs a network round trip.
+let commands = 0;
+mongoose.connection.getClient().on("commandStarted", () => { commands++; });
 globalThis.mongoose = { conn: mongoose, promise: Promise.resolve(mongoose) };
 await (await import("@/lib/legacySettlements")).loadLegacySettlements(mongoose.connection.db);
 await (await import("@/lib/masterData")).warmup();
@@ -17,16 +20,19 @@ const { marketingOverview } = await import("@/lib/owner/metrics/marketingDept");
 const { resolvePreset } = await import("@/lib/owner/periods");
 const { todayISTKey } = await import("@/lib/dates");
 const runs = Number(args.runs || 10);
-const ctx = { entity: "ALL", actor: { name: "qa" } };
+const { createMetricContext } = await import("@/lib/owner/memo");
+// A fresh request context per call (its own memo), as ownerRoute makes one per request.
+const C = () => createMetricContext({ entity: "ALL", actor: { name: "qa" } });
 const P = { ...resolvePreset("thisMonth"), branch: "All" };
-const m = (id, p) => () => runMetric(id, p, ctx);
+const m = (id, p) => () => runMetric(id, p, C());
 const CASES = {
-  "Home": () => overview(P, ctx, { today: todayISTKey() }),
-  "Sales overview": () => salesOverview(P, ctx),
-  "Clinic overview": () => clinicOverview(P, ctx),
-  "Surgery overview": () => surgeryOverview(P, ctx),
-  "Marketing overview": () => marketingOverview(P, ctx),
+  "Home": () => overview(P, C(), { today: todayISTKey() }),
+  "Sales overview": () => salesOverview(P, C()),
+  "Clinic overview": () => clinicOverview(P, C()),
+  "Surgery overview": () => surgeryOverview(P, C()),
+  "Marketing overview": () => marketingOverview(P, C()),
   "Finance overview": m("finance.overview", P),
+  "Finance close-book": m("finance.closeBookOverview", P),
   "Collab overview": m("collab.overview", { from: P.from, to: P.to }),
   "HR overview": m("hr.overview", P),
   "Inventory overview": m("inventory.overview", { from: P.from, to: P.to }),
@@ -38,13 +44,16 @@ const CASES = {
   "List: payables": m("finance.payableList", { pageSize: 25 }),
   "Collab balance statement (Jaipur)": m("collab.balanceStatement", { clinic: "Jaipur" }),
 };
-say(`| Endpoint | p50 ms | p95 ms | max ms |\n|---|---|---|---|`);
+const only = args.only ? args.only.split(",") : null;
+say(`| Endpoint | p50 ms | p95 ms | max ms | DB commands |\n|---|---|---|---|---|`);
 for (const [name, fn] of Object.entries(CASES)) {
+  if (only && !only.some((o) => name.toLowerCase().includes(o.toLowerCase()))) continue;
   const t = [];
-  for (let i = 0; i < runs; i++) { const s = Date.now(); try { await fn(); } catch (e) { say(`${name}: ERROR ${e.message}`); break; } t.push(Date.now() - s); }
+  let cmds = 0;
+  for (let i = 0; i < runs; i++) { const s = Date.now(); commands = 0; try { await fn(); } catch (e) { say(`${name}: ERROR ${e.message}`); break; } t.push(Date.now() - s); cmds = commands; }
   if (!t.length) continue;
   t.sort((a, b) => a - b);
   const q = (p) => t[Math.min(t.length - 1, Math.ceil(p * t.length) - 1)];
-  say(`| ${name} | ${q(0.5)} | ${q(0.95)} | ${t.at(-1)} |`);
+  say(`| ${name} | ${q(0.5)} | ${q(0.95)} | ${t.at(-1)} | ${cmds} |`);
 }
 await mongoose.disconnect();

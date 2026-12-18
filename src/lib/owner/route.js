@@ -6,6 +6,7 @@ import dbConnect from "@/lib/db";
 import { sessionEntity } from "@/lib/entities";
 import { warmup } from "@/lib/masterData";
 import { FILTER_KEYS, parseOwnerFilters } from "@/lib/owner/filters";
+import { createMetricContext } from "@/lib/owner/memo";
 import { OwnerParamError } from "@/lib/owner/params";
 
 export const OWNER_ROLES = ["owner", "super-admin"];
@@ -28,7 +29,7 @@ export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPrese
       const filters = parseOwnerFilters(url.searchParams, { defaultPreset });
       const query = Object.fromEntries([...url.searchParams].filter(([k]) => !FILTER_KEYS.includes(k) && k !== "fresh"));
       const entity = sessionEntity(session);
-      const ctx = { entity, actor: { name: session.user.name, email: session.user.email } };
+      const ctx = createMetricContext({ entity, actor: { name: session.user.name, email: session.user.email } }); // ctx.memo: per request
       const params = (await routeCtx?.params) || {};
       const run = async () => ({ value: await handler({ filters, query, ctx, req, params }), generatedAt: new Date().toISOString() });
 

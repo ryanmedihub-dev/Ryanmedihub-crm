@@ -41,7 +41,7 @@ let i = 0;
 for (const s of slow) {
   i++;
   const coll = s.cmd[s.name];
-  const { lsid, $clusterTime, $db, txnNumber, signature, ...cmd } = s.cmd; // eslint-disable-line no-unused-vars
+  const { lsid, $clusterTime, $db, txnNumber, signature, ...cmd } = s.cmd;
   let ex;
   try { ex = await db.command({ explain: cmd, verbosity: "executionStats" }); } catch (e) { say(`| ${i} | ${s.metric} | ${s.name} | ${coll} | ${Math.round(s.ms)} | explain failed: ${e.message} | | | | |`); continue; }
   const st = statsOf(ex) || {};
