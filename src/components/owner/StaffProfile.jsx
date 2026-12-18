@@ -23,6 +23,30 @@ import { ROLE_GROUPS } from "@/lib/owner/definitions";
 import { formatCount, formatDate, formatMoney, formatPercent, formatTenure } from "@/lib/owner/format";
 import { autoGroup } from "@/lib/owner/periods";
 
+const DOC_TONE = { VERIFIED: "green", UPLOADED: "blue", PENDING: "amber", REJECTED: "red" };
+const ONBOARDING = { DOCS_PENDING: "Documents pending", DOCS_SUBMITTED: "Documents submitted", EMPLOYEE_CREATED: "Employee created", OFFER_ISSUED: "Offer issued", CANCELLED: "Cancelled" };
+const OFFER_TONE = { ISSUED: "green", SUPERSEDED: "gray", REVOKED: "red" };
+
+// HR onboarding documents of one person (read-only).
+function DocumentsTab({ hr, complete }) {
+  const o = hr.onboarding;
+  if (!o) return <Panel><EmptyState title={complete ? "Documents marked complete" : "No HR onboarding for this person"} description="Documents are collected through HR onboarding; staff added before it have none here." className="py-6" /></Panel>;
+  return (
+    <Panel flush title="HR documents" description={`${ONBOARDING[o.status] || o.status} · ${o.progress.done} of ${o.progress.required} required documents in${o.progress.rejected ? ` · ${o.progress.rejected} rejected` : ""}`}>
+      <Simple head={[["Document"], ["Required"], ["Status"], ["Files"], ["Checked by"]]} rows={o.documents.map((x) => [x.label, x.required ? "Yes" : "No", <Badge key="s" tone={DOC_TONE[x.status]}>{x.status.charAt(0) + x.status.slice(1).toLowerCase()}{x.rejectReason ? `: ${x.rejectReason}` : ""}</Badge>,
+        x.files.length ? x.files.map((f, i) => <a key={i} href={f.url} target="_blank" rel="noreferrer" className="mr-2 text-blue-700 hover:underline">{f.name}</a>) : "—", x.verifiedBy ? `${x.verifiedBy}${x.verifiedAt ? `, ${formatDate(x.verifiedAt)}` : ""}` : "—"])} empty="No documents on the checklist" />
+    </Panel>
+  );
+}
+
+function OfferTab({ offers }) {
+  return (
+    <Panel flush title="Offer letters" description="Newest first">
+      <Simple head={[["Issued"], ["Version"], ["Status"], ["Designation"], ["Monthly salary", 1], ["Issued by"], ["Emailed"], ["Letter"]]} rows={offers.map((o) => [formatDate(o.issuedAt), `v${o.version}`, <Badge key="s" tone={OFFER_TONE[o.status]}>{o.status.charAt(0) + o.status.slice(1).toLowerCase()}</Badge>, o.designation || "—", o.monthlySalary ? formatMoney(o.monthlySalary) : "—", `${o.by || "—"}${o.override ? " (issued without complete documents)" : ""}`, o.mailed ? (o.mailed === true ? "Yes" : formatDate(o.mailed)) : "No", o.url ? <a key="l" href={o.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">Open PDF</a> : "—"])} empty="No offer letter issued" />
+    </Panel>
+  );
+}
+
 const GROUP_LABEL = Object.fromEntries(ROLE_GROUPS.map((g) => [g.id, g.label]));
 const PURPOSE = { SALARY: "Salary", INCENTIVE: "Incentive" };
 const monthName = (m, y) => new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -129,6 +153,8 @@ export default function StaffProfile({ params, lens = "overview" }) {
     d.has.surgeries && { value: "surgeries", label: "Surgeries" },
     d.has.pay && { value: "pay", label: "Pay" },
     { value: "incentives", label: "Incentives" },
+    { value: "documents", label: "Documents" },
+    { value: "offer", label: "Offer letter" },
   ].filter(Boolean);
   const salesTab = lens === "sales" ? "patients" : "sales";
   const tabHref = (t) => { const n = new URLSearchParams(q); n.set("tab", t); return `?${n}`; };
@@ -202,6 +228,8 @@ export default function StaffProfile({ params, lens = "overview" }) {
       )}
       {tab === "earnings" && <div className="mt-4"><IncentivesTab id={p.id} filters={filters} /></div>}
       {tab === "incentives" && <IncentivesTab id={p.id} filters={filters} />}
+      {tab === "documents" && <DocumentsTab hr={d.hr} complete={p.documentsComplete} />}
+      {tab === "offer" && <OfferTab offers={d.hr.offers} />}
     </Page>
   );
 }

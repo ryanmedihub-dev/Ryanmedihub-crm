@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Segmented } from "@/components/reports/FilterBar";
-import DownloadButton from "@/components/owner/DownloadButton";
 import KpiCard, { KpiGrid } from "@/components/owner/KpiCard";
 import OwnerPage from "@/components/owner/OwnerPage";
 import OwnerTable from "@/components/owner/OwnerTable";
@@ -13,10 +12,9 @@ import OwnerTabs from "@/components/owner/OwnerTabs";
 import { FilterSearch, FilterSelect } from "@/components/owner/TableFilters";
 import Updated from "@/components/owner/Updated";
 import useOwnerData from "@/components/owner/useOwnerData";
-import { Badge, EmptyState, ErrorState, Panel, Skeleton, inputClass, table } from "@/components/ui";
-import { todayISTKey } from "@/lib/dates";
+import { Badge, EmptyState, ErrorState, Panel, Skeleton, table } from "@/components/ui";
 import { DEFINITIONS, ROLE_GROUPS } from "@/lib/owner/definitions";
-import { formatCount, formatDate, formatMoney, formatPercent, formatValue } from "@/lib/owner/format";
+import { formatCount, formatMoney, formatPercent, formatTenure, formatValue } from "@/lib/owner/format";
 import { LEADER_OF, columnSetFor } from "@/lib/owner/teamColumns";
 
 const GROUP_LABEL = Object.fromEntries(ROLE_GROUPS.map((g) => [g.id, g.label]));
@@ -32,6 +30,8 @@ const COLUMN = {
   doj: { label: "Joined", format: "date", sort: true },
   active: { label: "Active", render: (r) => (r.active ? "Yes" : <span className="text-gray-500">Left</span>) },
   baseSalary: { label: "Base salary", format: "money", sort: true },
+  tenure: { label: "Tenure", render: (r) => (r.active ? formatTenure(r.doj) : "—") },
+  documentsComplete: { label: "Documents", render: (r) => (r.documentsComplete ? <Badge tone="green">Complete</Badge> : <Badge tone="amber">Incomplete</Badge>) },
   patientsAdded: { label: "Patients added", format: "count", sort: true },
   appointments: { label: "Appointments", format: "count", sort: true },
   consulted: { label: "Came", format: "count", sort: true },
@@ -49,7 +49,7 @@ const COLUMN = {
   calls: { label: "Calls", render: () => "—" },
 };
 const columnsFor = (group) => columnSetFor(group).map((key) => ({ key, ...COLUMN[key] }));
-const KEYS = ["group", "view", "active", "q"];
+const KEYS = ["group", "view", "active", "q", "documents"];
 
 function Leaders({ filters, group }) {
   const lead = LEADER_OF[group];
@@ -114,59 +114,6 @@ function TlTeams({ filters }) {
   );
 }
 
-function Payroll({ filters, pay }) {
-  const [only, setOnly] = useState(false);
-  const { data, error, isLoading, refresh } = pay;
-  const month = data ? `${data.year}-${String(data.month).padStart(2, "0")}` : "";
-  const rows = (data?.rows || []).filter((r) => !only || r.notRaised);
-  const Trio = ({ label, t }) => (
-    <div className="rounded-lg border border-gray-200 px-4 py-3">
-      <p className="text-[13px] font-medium text-gray-700">{label}</p>
-      <dl className="mt-1.5 grid grid-cols-3 gap-2 text-[13px] tabular-nums">
-        {[["Raised", t.raised], ["Paid", t.paid], ["Pending", t.pending]].map(([l, v]) => <div key={l}><dt className="text-xs text-gray-500">{l}</dt><dd className={`font-semibold ${l === "Pending" && v > 0 ? "text-rose-700" : "text-gray-900"}`}>{formatMoney(Math.round(v))}</dd></div>)}
-      </dl>
-    </div>
-  );
-  return (
-    <Panel flush title="Salary and incentives" description="Payables raised for the month, whatever the period above"
-      actions={
-        <>
-          <input type="month" aria-label="Month" value={month} max={todayISTKey().slice(0, 7)} onChange={(e) => e.target.value && pay.setMonth(e.target.value)} className={inputClass(false, "w-40")} />
-          <DownloadButton dataset="team.payroll" filters={filters} extra={{ month: data?.month, year: data?.year }} />
-        </>
-      }>
-      {error ? <ErrorState description={error.message} onRetry={refresh} /> : isLoading ? <Skeleton className="m-5 h-40" /> : (
-        <>
-          <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-            <Trio label="Salary" t={data.totals.salary} />
-            <Trio label="Incentives" t={data.totals.incentive} />
-          </div>
-          {data.totals.notRaised > 0 && (
-            <button type="button" onClick={() => setOnly((o) => !o)} className="mx-4 mb-3 rounded-lg bg-amber-50 px-3 py-2 text-left text-[13px] text-amber-900 hover:bg-amber-100 sm:mx-5">
-              {only ? "Show everyone" : <><span className="font-semibold">{formatCount(data.totals.notRaised)} active staff</span> with a base salary have no salary raised for this month yet ({formatMoney(data.totals.notRaisedSalary)} in base salaries). See them</>}
-            </button>
-          )}
-          <div className={`${table.wrap} max-h-[28rem] overflow-y-auto border-t border-gray-100`}>
-            <table className={table.table}>
-              <thead className={table.thead}><tr>{["Name", "Branch", "Salary raised", "Salary pending", "Incentive raised", "Incentive pending"].map((h, i) => <th key={h} scope="col" className={i > 1 ? table.thNum : table.th}>{h}</th>)}</tr></thead>
-              <tbody className={table.tbody}>
-                {rows.map((r, i) => (
-                  <tr key={`${r.id}-${i}`} className={table.tr}>
-                    <td className={table.td}>{person(r)}{r.notRaised && <span className="ml-2 text-xs text-amber-700">not raised · base {formatMoney(r.baseSalary)}</span>}</td>
-                    <td className={table.td}>{r.branch}</td>
-                    <td className={table.tdNum}>{r.notRaised ? "—" : formatMoney(r.salary.raised)}</td><td className={table.tdNum}>{r.salary.pending ? formatMoney(r.salary.pending) : "—"}</td>
-                    <td className={table.tdNum}>{r.incentive.raised ? formatMoney(r.incentive.raised) : "—"}</td><td className={table.tdNum}>{r.incentive.pending ? formatMoney(r.incentive.pending) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </Panel>
-  );
-}
-
 // Under the staff table: staff money + direct clinic + unattributed = Sales money earned.
 function MoneyLines({ team, sales }) {
   if (!team || !sales) return null;
@@ -184,15 +131,11 @@ function MoneyLines({ team, sales }) {
 function Team({ filters, setFilters, params }) {
   const own = Object.fromEntries(KEYS.map((k) => [k, params.get(k) || ""]));
   const group = own.group;
-  const listFilters = { active: own.active || "worked", q: own.q };
+  const listFilters = { active: own.active || "worked", q: own.q, documents: own.documents };
   const sales = useOwnerData("/api/owner/sales/by-group", filters, { groupBy: "agent" }); // Team money = Sales agent total
   const head = useOwnerData("/api/owner/team/headcount", filters);
   const summary = useOwnerData("/api/owner/team/list", filters, { ...listFilters, pageSize: 1 });
-  const [monthPick, setMonth] = useState(null);
-  const [y, m] = (monthPick || todayISTKey().slice(0, 7)).split("-").map(Number);
-  const payData = useOwnerData("/api/owner/team/payroll", filters, { month: m, year: y });
-  const thisMonth = useOwnerData(monthPick ? "/api/owner/team/payroll" : null, filters);
-  const now = (monthPick ? thisMonth : payData).data;
+  const now = useOwnerData("/api/owner/team/payroll", filters, { pageSize: 1 }).data; // this month
   const counts = summary.data?.groupCounts;
   const tabs = [{ value: "", label: `All${counts ? ` ${formatCount(Object.values(counts).reduce((a, b) => a + b, 0))}` : ""}` }, ...ROLE_GROUPS.map((g) => ({ value: g.id, label: `${g.label}${counts ? ` ${formatCount(counts[g.id])}` : ""}` }))];
   const t = summary.data?.totals;
@@ -205,8 +148,8 @@ function Team({ filters, setFilters, params }) {
         <KpiCard label="Joined this month" definitionId="joined" value={head.data?.joinedThisMonth} loading={head.isLoading} />
         <KpiCard label="Patients brought in" info="Appointments in the period of patients who have an agent recorded." value={t?.appointments} loading={summary.isLoading} href="#staff" />
         <KpiCard label="Converted" info="Of those patients, how many have paid something." value={t?.converted} loading={summary.isLoading} href="#staff" />
-        <KpiCard label="Salary pending" info="Salary payables for this month not yet paid." format="money" goodWhen="down" value={now?.totals.salary.pending} loading={!now} href="#payroll" />
-        <KpiCard label="Incentives pending" info="Incentive payables for this month not yet paid." format="money" goodWhen="down" value={now?.totals.incentive.pending} loading={!now} href="#payroll" />
+        <KpiCard label="Salary pending" info="Salary payables for this month not yet paid." format="money" goodWhen="down" value={now?.totals.salary.pending} loading={!now} href="/owner/people/payroll" />
+        <KpiCard label="Incentives pending" info="Incentive payables for this month not yet paid." format="money" goodWhen="down" value={now?.totals.incentive.pending} loading={!now} href="/owner/people/payroll" />
       </KpiGrid>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -228,12 +171,13 @@ function Team({ filters, setFilters, params }) {
               extra={{ ...listFilters, roleGroup: group }}
               defaultSort={LEADER_OF[group] ? { key: LEADER_OF[group].key, dir: "desc" } : { key: "name", dir: "asc" }}
               columns={columnsFor(group)}
-              download={{ dataset: "team.employees" }}
+              download={{ dataset: "team.employees", extra: { documents: own.documents } }}
               emptyTitle="No staff match these filters"
               summary={(d) => `${formatCount(d.total)} people`}
               controls={
                 <>
                   <FilterSearch value={own.q} onChange={(q) => setFilters({ q })} placeholder="Name, emp ID or phone" />
+                  <FilterSelect label="Documents" allLabel="Any documents" value={own.documents} options={[{ value: "incomplete", label: "Incomplete" }, { value: "complete", label: "Complete" }]} onChange={(documents) => setFilters({ documents })} />
                   <FilterSelect label="Status" allLabel="Active + worked in period" value={own.active === "worked" ? "" : own.active} options={[{ value: "active", label: "Active only" }, { value: "inactive", label: "Left" }, { value: "all", label: "Everyone" }]} onChange={(active) => setFilters({ active })} />
                 </>
               }
@@ -242,8 +186,6 @@ function Team({ filters, setFilters, params }) {
           </div>
         </div>
       )}
-
-      <div id="payroll" className="scroll-mt-20"><Payroll filters={filters} pay={{ ...payData, setMonth }} /></div>
     </>
   );
 }

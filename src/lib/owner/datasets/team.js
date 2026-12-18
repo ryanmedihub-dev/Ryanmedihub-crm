@@ -11,7 +11,7 @@ const WORK = [
   n("counselled", "Counselled"), n("counselConverted", "Converted after counselling"), n("packageValue", "Package value", "money"), n("avgPackage", "Average package", "money"),
   n("surgeries", "Surgeries"), ...SLOTS.map(([s, label]) => n(`slot_${s}`, `As ${label.toLowerCase()}`)), n("grafts", "Grafts implanted"),
 ];
-const flat = (r) => ({ ...r, group: GROUP[r.roleGroup], active: r.active ? "Yes" : "No", ...Object.fromEntries(SLOTS.map(([s]) => [`slot_${s}`, r.bySlot?.[s] || 0])) });
+const flat = (r) => ({ ...r, group: GROUP[r.roleGroup], active: r.active ? "Yes" : "No", documentsComplete: r.documentsComplete ? "Yes" : "No", ...Object.fromEntries(SLOTS.map(([s]) => [`slot_${s}`, r.bySlot?.[s] || 0])) });
 
 export const TEAM_DATASETS = [
   {
@@ -19,10 +19,10 @@ export const TEAM_DATASETS = [
     department: "team",
     title: "Staff",
     description: "Every staff member with their profile and what they did in the period (as agent, counsellor and in surgeries).",
-    filters: ["period:work", "branch (staff branch)", "roleGroup", "active", "q"],
-    columns: [...who, { key: "doj", label: "Joined", type: "date" }, { key: "tl", label: "Team leader" }, { key: "manager", label: "Manager" }, { key: "active", label: "Active" }, n("baseSalary", "Base salary", "money"), ...WORK],
+    filters: ["period:work", "branch (staff branch)", "roleGroup", "active", "documents", "q"],
+    columns: [...who, { key: "doj", label: "Joined", type: "date" }, { key: "tl", label: "Team leader" }, { key: "manager", label: "Manager" }, { key: "active", label: "Active" }, n("baseSalary", "Base salary", "money"), { key: "documentsComplete", label: "Documents complete" }, ...WORK],
     maxRows: 10_000,
-    query: async ({ from, to, branch, roleGroup, active, q }, ctx) => (await teamRows({ from, to, branch, roleGroup, active, q }, ctx)).rows.map(flat),
+    query: async ({ from, to, branch, roleGroup, active, q, documents }, ctx) => (await teamRows({ from, to, branch, roleGroup, active, q, documents: ["complete", "incomplete"].includes(documents) ? documents : undefined }, ctx)).rows.map(flat),
   },
   {
     id: "team.performance",

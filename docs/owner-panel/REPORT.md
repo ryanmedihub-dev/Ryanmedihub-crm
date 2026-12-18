@@ -932,3 +932,42 @@ Read-only. Every figure is from the finance libraries (`src/lib/finance/reports/
 **Checks**: eslint (with `.jsx`) 0 errors, 2 old `<img>` warnings; check:entity pass (583 files); tests 177/179 (the same 2 old HR failures; 3 new pass); build ok; the 22 new routes checked return 401 without a session; 10a diff script still all identical. No page viewed in a browser; nothing written to the database.
 
 **Timing** (uncached, dev machine, Nov): overview 1.6–1.8 s (over the 1.5 s target: it computes the summary for this and the previous period; cached 120 s), close book overview 0.7 s, reconciliation 0.8–1.0 s, ledger page 0.4–1.5 s (the admin per-row period-lock check), all others under 0.5 s.
+
+## v2 — Part 11: Collab, HR & People, Inventory
+
+Read-only. The v1 metrics and definitions stay (including the Nov 2026 collab restart note); the new metrics reuse them and the collab / payable / receivable libraries.
+
+**Collab** (`/owner/collab`)
+- Overview (one call, `collab.overview`): patients, converted, money earned, open cases, balance with clinics (green / red by direction), settled in period; money earned by city; balance per clinic. Collab alerts show in the strip.
+- Clinics grid (`collab.byClinic`, now with the last settlement date) → clinic page `/collab/clinics/[city]` with tabs Overview (tiles, money earned trend, balance and all-time amounts, last settlement), Patients (visit in period at the city), Cases, Settlements, Balance statement.
+- Balance statement (`collab.balanceStatement`): every collab receivable (+) and payable (−) with the clinic on the day it was raised and every payment / settlement against it, oldest first, with a running balance. Payment lines are the rows the receivable / payable stages count; money paid beyond a document's amount, and anything settled by an advance / borrowing (none today), get their own lines, so the closing always equals the clinic's balance.
+- Cases page: grid + case drawer (`collab.caseDetail`: package, share, collections, receivable / payable and status, linked finance entries, settlements covering it, history). Settlements page: grid + drawer (cases covered with patients, the finance entries it made).
+- New metrics: `collab.overview`, `collab.clinicDetail` (ai), `collab.balanceStatement` (ai), `collab.caseDetail` (ai). `collab.settlements` rows now carry the covered cases and generated entries.
+
+**HR & People** (`/owner/people`)
+- Overview (one call, `hr.overview`): active staff, joined this month, exits, open positions (candidates in process now: applied, interview scheduled, on hold), pending documents, last month's salary pending (+ not raised); hiring funnel; staff by role group and by branch. HR alerts show in the strip.
+- Staff directory: role tabs as before, plus TL, tenure and documents columns in the All tab, and a Documents filter (`team.list` / `team.employees` take `documents`), so the "documents incomplete" alert link now filters. Payroll moved to its own page.
+- Staff profile: new Documents (HR onboarding checklist, status, files, who checked) and Offer letter (versions, status, PDF, emailed) tabs.
+- Hiring: read-only board (`hr.pipeline`: Applied, Interview scheduled, Selected, Rejected, On hold, Joined; count + newest 30 cards per column) and the candidate grid → candidate page (`hr.candidateDetail`: profile, interview scores, salary previous / expected / final, HR person and comments, onboarding documents, employee link). Only one interview round is recorded per candidate, so "rounds" shows that one.
+- Onboarding: status chips, "Stuck 7+ days" (the alert's link now works: `hr.onboarding` takes `stuck`), document progress bar, link status (open / expired), offer letter status; rows open the employee or candidate.
+- Joiners & exits: joiners grid, exits grid (`hr.exits`: inactive staff whose record last changed in the period, the same approximation as v1) and joined vs left per month for 12 months.
+- Payroll: month picker; salary + incentive raised / paid / pending per person; "Salary not raised" tab. **Fixed the v1 limit**: `team.payroll` now pages on the server (`page`, `pageSize` ≤ 200, default 50; `only=notRaised`; `q`) and returns `total` and totals over everyone, so the grid shows "1–50 of N". The download is still every row.
+
+**Inventory** (`/owner/inventory`)
+- Overview (one call, `inventory.overview`): items, stock value at cost, low, out, expired, expiring in 30 days; expiry buckets with value; top 8 medicines sold. Expiry alerts show in the strip.
+- Stock: grid with status tabs and location filter → item page (`inventory.stockDetail`: facts, value, expiry, vendors → vendor page, sold all-time and per month for 12 months, latest 100 sales, change history). No separate audits or transfers are kept: they show as quantity / location edits.
+- Expiry: expired / 30 / 31–60 / 61–90 days with value at cost (`inventory.expiry`), items soonest first.
+- Medicine sales: by medicine (→ item page), day (→ Transactions for that day, Medicine) or branch (→ Transactions, Medicine).
+
+**Nav**: part markers removed; assistants use the new metrics; `collabClinic`, `candidate` and `stock` records now have a lookup tool.
+
+**Checks** (`scripts/owner/people-collab-crosscheck.mjs`, read-only, Nov 2026, Combined / Ryan / La Dolce): **172 checks, all equal**:
+- every collab city: clinic page balance = `collab.byClinic` balance, and the balance statement's closing = that balance;
+- payroll paging, everyone and not-raised: pages 1..n hold every row once, in the unpaged order, no duplicates; `total` = rows; totals the same on every page and = the unpaged totals;
+- hiring board: Applied, Interview scheduled, Rejected, On hold = `hr.byGroup(status)`; Selected + Joined = Selected; all columns = all candidates.
+Unit tests (`metrics/collabDept.test.mjs`, 2): statement closing = Σ receivable pending − Σ payable pending with overpaid / other-settled lines, running balance adds up; expiry buckets.
+eslint 0 errors (2 old `<img>` warnings); check:entity pass (597 files); the 12 new routes checked return 401 without a session; tests 179 of 181 pass (the same 2 old HR failures; 2 new pass); build ok. No page viewed in a browser; nothing written to the database.
+
+**Timing** (uncached, dev machine): collab overview 1.2 s, clinic page 1.2 s, balance statement 1.2 s (the receivable / payable stages over every collab document), everything else under 0.25 s.
+
+**Data notes**: no candidate is linked to an employee yet (`hiredEmployeeId`), so the Joined column is empty and "Selected" holds everyone selected; no offer letters are issued in the period. Stock item "MINBUR F 5" sold 920 units for ₹6,44,817 (about ₹700 a unit) with an MRP of ₹199.5: its MRP or the sale prices look wrong.

@@ -14,7 +14,7 @@ const money = (n) => Math.round((n || 0) * 100) / 100;
 const STATUSES = ["all", "low", "out", "expired", "expiring30", "expiring90"];
 
 // ponytail: all items are loaded per request (~550 today, cached 2 min). Page in Mongo past ~20k items.
-async function items(location) {
+export async function items(location) {
   const all = await Stock.find(location ? { location } : {}).select("name location totalQuantity unit mrp purchaseAmt expiry vendors updatedAt").lean();
   const now = new Date();
   return all.map((s) => ({ ...s, ...stockState(s, now) }));
@@ -36,7 +36,7 @@ export async function stockRows({ location, status = "all", q, sort = "name", di
   }));
 }
 
-const salesBase = (p, entity) => ({ ...txnMatch(revenueTxnMatch(), p, entity), transactionCategory: "MEDICINE" });
+export const salesBase = (p, entity) => ({ ...txnMatch(revenueTxnMatch(), p, entity), transactionCategory: "MEDICINE" });
 export async function medicineSales({ groupBy = "medicine", ...p }, ctx) {
   const _id = { medicine: "$medicineId", day: istDayBucket("$date"), branch: "$branch" }[groupBy];
   const found = await Transactions.aggregate([

@@ -18,13 +18,13 @@ const run = (list, id) => list.find((m) => m.id === id).run;
 const funnel = (p, ctx) => run(PATIENT_METRICS, "patients.funnel")(p, ctx);
 const salesBy = (p, ctx) => run(SALES_METRICS, "sales.byGroup")(p, ctx);
 
-const city = (clinic) => {
+export const city = (clinic) => {
   if (clinic && !COLLAB_BRANCHES.includes(clinic)) throw new OwnerParamError("Pick a collab city");
   return clinic || "";
 };
 // The clinic match the collab-settlement routes use (a La Dolce view matches nothing).
-const clinicMatch = (clinic, entity) => mergeBranchFilter(entity, { clinic: clinic || { $in: COLLAB_BRANCHES } }, "clinic").clinic;
-const txColl = () => Transactions.collection.name;
+export const clinicMatch = (clinic, entity) => mergeBranchFilter(entity, { clinic: clinic || { $in: COLLAB_BRANCHES } }, "clinic").clinic;
+export const txColl = () => Transactions.collection.name;
 
 async function settlementTotals({ from, to, clinic }, entity) {
   const rows = await CollabSettlement.aggregate([
@@ -57,14 +57,14 @@ export async function collabKpis({ from, to, clinic }, ctx) {
 }
 
 // Every case row, with what was collected (the collab-settlement cases logic).
-async function caseRows(match, { page = 1, pageSize = 10_000, q = "" } = {}) {
+export async function caseRows(match, { page = 1, pageSize = 10_000, q = "" } = {}) {
   return computeCases({ match, search: String(q).trim().slice(0, 60), page, limit: pageSize, txCollection: txColl(), patientCollection: Patient.collection.name });
 }
 const caseMatch = ({ from, to, clinic, status, scope = "period" }, entity) => ({
   clinic: clinicMatch(city(clinic), entity),
   ...(scope === "open" ? { status: "OPEN" } : { createdAt: dateMatch({ from, to }), ...(status ? { status } : { status: { $ne: "CANCELLED" } }) }),
 });
-const caseRow = (r) => ({
+export const caseRow = (r) => ({
   id: String(r._id), patientId: r.patient ? String(r.patient) : null, patientName: r.patientName || "", phone: r.patientPhone || "", clinic: r.clinic, procedure: r.procedure,
   packageAmount: r.packageAmount, clinicShare: r.clinicShare, collectedByUs: money(r.collectedByUs), collectedByClinic: money(r.collectedByClinic), discount: money(r.totalDiscount),
   patientOwes: money(r.caseOutstanding), theyOwe: money(r.receivableValue || 0), weOwe: money(r.payableValue || 0), net: money((r.receivableValue || 0) - (r.payableValue || 0)),
@@ -72,13 +72,15 @@ const caseRow = (r) => ({
 });
 
 export async function byClinic({ from, to }, ctx) {
-  const [visits, sales, { rows: cases }, { balances }] = await Promise.all([
+  const [visits, sales, { rows: cases }, { balances }, lastSettled] = await Promise.all([
     funnel({ from, to, branch: "COLLAB", groupBy: "branch" }, ctx),
     salesBy({ from, to, branch: "COLLAB", groupBy: "branch" }, ctx),
     caseRows(caseMatch({ from, to }, ctx.entity)),
     computeBalances(clinicMatch("", ctx.entity), txColl()),
+    CollabSettlement.aggregate([{ $match: { clinic: clinicMatch("", ctx.entity) } }, { $group: { _id: "$clinic", last: { $max: "$date" } } }]),
   ]);
   const v = new Map(visits.rows.map((r) => [r.key, r])), s = new Map(sales.rows.map((r) => [r.key, r])), b = new Map(balances.map((r) => [r.clinic, r]));
+  const last = new Map(lastSettled.map((r) => [r._id, r.last]));
   return COLLAB_BRANCHES.map((c) => {
     const mine = cases.filter((r) => r.clinic === c);
     const sum = (k) => money(mine.reduce((t, r) => t + (r[k] || 0), 0));
@@ -88,6 +90,7 @@ export async function byClinic({ from, to }, ctx) {
       appointments: v.get(c)?.appointments || 0, consulted: v.get(c)?.consulted || 0, converted: v.get(c)?.converted || 0, revenue: s.get(c)?.revenue || 0,
       cases: mine.length, packageTotal: sum("packageAmount"), collectedByUs: sum("collectedByUs"), collectedByClinic: sum("collectedByClinic"), clinicShare: sum("clinicShare"),
       openCases: bal.openCaseCount || 0, theyOwe: money(bal.outstandingReceivable), weOwe: money(bal.outstandingPayable), net: money(bal.netPosition),
+      lastSettlement: last.get(c) || null,
     };
   });
 }
@@ -97,7 +100,7 @@ export async function caseList({ page = 1, pageSize = 25, q, ...p }, ctx) {
   return { rows: rows.map(caseRow), total };
 }
 
-const DIRECTION = { THEY_PAID: "They paid us", WE_PAID: "We paid them" };
+export const DIRECTION = { THEY_PAID: "They paid us", WE_PAID: "We paid them" };
 export async function settlementRows({ from, to, clinic, page = 1, pageSize = 25 }, ctx) {
   const match = { clinic: clinicMatch(city(clinic), ctx.entity), date: dateMatch({ from, to }) };
   const [rows, total, totals] = await Promise.all([
@@ -105,15 +108,22 @@ export async function settlementRows({ from, to, clinic, page = 1, pageSize = 25
     CollabSettlement.countDocuments(match),
     settlementTotals({ from, to, clinic }, ctx.entity),
   ]);
+  const caseIds = rows.flatMap((r) => (r.coveredCases || []).map((c) => c.case)).filter(Boolean);
+  const cases = caseIds.length ? await CollabCase.find({ _id: { $in: caseIds } }).select("patient procedure").populate("patient", "personal.name").lean() : [];
+  const caseBy = new Map(cases.map((c) => [String(c._id), c]));
   return {
-    rows: rows.map((r) => ({ id: String(r._id), date: r.date, clinic: r.clinic, direction: DIRECTION[r.direction], amount: r.amount, mode: r.mode || "", reference: r.reference || "", cases: r.coveredCases?.length || 0, remarks: r.remarks || "", by: r.createdBy?.name || "" })),
+    rows: rows.map((r) => ({
+      id: String(r._id), date: r.date, clinic: r.clinic, direction: DIRECTION[r.direction], amount: r.amount, mode: r.mode || "", reference: r.reference || "", cases: r.coveredCases?.length || 0, remarks: r.remarks || "", by: r.createdBy?.name || "",
+      covered: (r.coveredCases || []).map((c) => { const k = caseBy.get(String(c.case)); return { caseId: String(c.case), patientId: k?.patient?._id ? String(k.patient._id) : null, patient: k?.patient?.personal?.name || "", procedure: k?.procedure || "", amount: c.amount ?? null }; }),
+      transactions: (r.generatedTransactions || []).map(String),
+    })),
     total, totals,
   };
 }
 
 const schema = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const CLINIC = { clinic: { type: "string", enum: COLLAB_BRANCHES } };
-const NOTE = "Collab case tracking restarted on 1 Nov 2026: earlier cases were closed, so case and settlement figures before then are not reliable. Patient and revenue counts are unaffected.";
+export const NOTE = "Collab case tracking restarted on 1 Nov 2026: earlier cases were closed, so case and settlement figures before then are not reliable. Patient and revenue counts are unaffected.";
 
 export const COLLAB_METRICS = [
   {

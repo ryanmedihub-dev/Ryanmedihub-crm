@@ -109,10 +109,12 @@ export async function candidateRows({ page = 1, pageSize = 25, ...p }) {
   };
 }
 
-export async function onboardingRows({ status }) {
+// stuck: not finished 7+ days after starting (the hr.onboardingStuck alert at its default setting).
+export async function onboardingRows({ status, stuck }) {
+  const filter = stuck ? { status: { $in: ["DOCS_PENDING", "DOCS_SUBMITTED"] }, createdAt: { $lt: new Date(Date.now() - 7 * 86_400_000) } } : status ? { status } : { status: { $ne: "CANCELLED" } };
   const [byStatus, docs] = await Promise.all([
     Onboarding.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-    Onboarding.find(status ? { status } : { status: { $ne: "CANCELLED" } }).sort({ updatedAt: -1 }).limit(500).select("details status documents tokenExpiresAt employee docsCompletedAt createdAt").lean(),
+    Onboarding.find(filter).sort({ updatedAt: -1 }).limit(500).select("details status documents tokenExpiresAt employee candidate docsCompletedAt createdAt").lean(),
   ]);
   return {
     byStatus: Object.keys(ONBOARDING_LABELS).map((s) => ({ key: s, label: ONBOARDING_LABELS[s], count: byStatus.find((r) => r._id === s)?.count || 0 })),
@@ -121,7 +123,7 @@ export async function onboardingRows({ status }) {
       return {
         id: String(o._id), name: o.details?.name || "", designation: o.details?.designation || "", branch: o.details?.branch || "", status: o.status, statusLabel: ONBOARDING_LABELS[o.status],
         docsDone: prog.done, docsRequired: prog.required, docsRejected: prog.rejected, linkExpires: o.docsCompletedAt ? null : o.tokenExpiresAt || null,
-        employeeId: o.employee ? String(o.employee) : null, offerIssued: o.status === "OFFER_ISSUED", started: o.createdAt,
+        employeeId: o.employee ? String(o.employee) : null, candidateId: o.candidate ? String(o.candidate) : null, offerIssued: o.status === "OFFER_ISSUED", started: o.createdAt,
       };
     }),
   };
@@ -164,7 +166,7 @@ export const HR_METRICS = [
   {
     id: "hr.onboarding", department: "hr", title: "Onboarding",
     description: "Onboardings now, by status, and their rows: name, designation, branch, documents done / required, link expiry, employee created, offer issued.",
-    params: schema({ status: { type: "string", enum: Object.keys(ONBOARDING_LABELS) } }), ai: true, maxRows: 100,
+    params: schema({ status: { type: "string", enum: Object.keys(ONBOARDING_LABELS) }, stuck: { type: "boolean", description: "Only onboardings not finished 7+ days after starting" } }), ai: true, maxRows: 500,
     run: onboardingRows,
   },
   {

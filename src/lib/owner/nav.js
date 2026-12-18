@@ -27,9 +27,9 @@ export const RECORD_TYPES = {
   receivable: { label: "receivable", tool: "finance.receivableDetail" },
   payable: { label: "payable", tool: "finance.payableDetail" },
   vendor: { label: "vendor", tool: "finance.vendorDetail" },
-  collabClinic: { label: "collab clinic" },
-  stock: { label: "stock item" },
-  candidate: { label: "candidate" },
+  collabClinic: { label: "collab clinic", tool: "collab.clinicDetail", arg: "clinic" },
+  stock: { label: "stock item", tool: "inventory.stockDetail" },
+  candidate: { label: "candidate", tool: "hr.candidateDetail" },
 };
 
 const EMPLOYEE_DETAIL = (lens, extra) => ({
@@ -352,30 +352,27 @@ export const NAV = [
       {
         id: "collab", label: "Collab", href: "/owner/collab", icon: Handshake, ryanOnly: true, description: "Collab clinics, their cases and settlements.",
         assistant: ai("Collab overview: partner clinics in other cities, their cases, money and settlements.",
-          ["collab.kpis", "collab.byClinic", "collab.cases", "collab.settlements"], [],
+          ["collab.kpis", "collab.byClinic", "collab.clinicDetail", "collab.cases", "collab.settlements"], [],
           ["Sabse zyada cases kis clinic se aaye?", "Collab revenue this month", "Kitna settlement baaki hai?", "Open cases by clinic"]),
         children: [
           sub("/collab", "Overview", "Collab clinics at a glance.", { exact: true }),
           sub("/collab/clinics", "Clinics", "Every collab city.", {
-            part: "11",
             assistant: ai("Every collab city: cases, money and what is settled.",
-              ["collab.byClinic"], [],
+              ["collab.byClinic", "collab.clinicDetail"], [],
               ["Best collab clinic this month", "Kis clinic ka settlement pending hai?", "Clinic-wise cases"]),
             detail: {
               record: "collabClinic", title: "Clinic",
               assistant: ai("One collab clinic: its cases, money and settlements.",
-                ["collab.kpis", "collab.cases", "collab.settlements"], [],
+                ["collab.clinicDetail", "collab.balanceStatement", "collab.cases", "collab.settlements", "patients.list"], [],
                 ["Is clinic se kitne cases aaye?", "Is clinic ka kitna settle hona baaki hai?", "Open cases of this clinic"]),
             },
           }),
           sub("/collab/cases", "Cases", "Cases from collab clinics.", {
-            part: "11",
             assistant: ai("Cases from collab clinics with status and amounts.",
-              ["collab.cases"], [],
+              ["collab.cases", "collab.caseDetail"], [],
               ["Kitne cases open hain?", "Cases this month by clinic", "Oldest open cases"]),
           }),
           sub("/collab/settlements", "Settlements", "What is settled with each clinic.", {
-            part: "11",
             assistant: ai("Settlements with collab clinics: amounts and dates.",
               ["collab.settlements"], [],
               ["Is mahine kitna settle hua?", "Last settlement per clinic", "Pending settlements"]),
@@ -385,7 +382,7 @@ export const NAV = [
       {
         id: "people", label: "HR & People", href: "/owner/people", icon: IdCard, description: "Staff, hiring, onboarding and payroll.",
         assistant: ai("HR & People overview: candidates, selections, onboarding, joiners and exits, and staff now.",
-          ["hr.kpis", "hr.byGroup", "hr.onboarding", "team.headcount"], ["joined"],
+          ["hr.kpis", "hr.byGroup", "hr.onboarding", "team.headcount", "team.payroll"], ["joined"],
           ["Is mahine kitne log join hue?", "Kitne candidates select hue?", "Onboardings stuck on documents", "Staff count by department"]),
         children: [
           sub("/people", "Overview", "Hiring, onboarding and joiners.", { exact: true }),
@@ -396,31 +393,27 @@ export const NAV = [
             detail: EMPLOYEE_DETAIL("overview"),
           }),
           sub("/people/hiring", "Hiring", "Candidates and selections.", {
-            part: "11",
             assistant: ai("Hiring: candidates by position and status.",
-              ["hr.candidates", "hr.byGroup"], [],
+              ["hr.pipeline", "hr.candidates", "hr.byGroup"], [],
               ["Is mahine kitne candidates aaye?", "Selected but not joined", "Candidates by position"]),
             detail: {
               record: "candidate", title: "Candidate",
               assistant: ai("One candidate: position, interview status and onboarding.",
-                ["hr.candidates"], [],
+                ["hr.candidateDetail"], [],
                 ["Is candidate ka status kya hai?", "When did they interview?", "Documents pending?"]),
             },
           }),
           sub("/people/onboarding", "Onboarding", "Onboardings and pending documents.", {
-            part: "11",
             assistant: ai("Onboardings: documents pending, under review and done.",
               ["hr.onboarding"], [],
               ["Kitne onboardings documents pe ruke hain?", "Oldest pending onboarding", "Onboardings done this month"]),
           }),
           sub("/people/joiners", "Joiners & exits", "Who joined and who left.", {
-            part: "11",
             assistant: ai("Joiners and exits in the period.",
-              ["hr.joiners", "hr.kpis"], ["joined"],
+              ["hr.joiners", "hr.exits", "hr.kpis"], ["joined"],
               ["Is mahine kitne join hue aur kitne gaye?", "Joiners by branch", "Exits this quarter"]),
           }),
           sub("/people/payroll", "Payroll", "Salary raised and paid.", {
-            part: "11",
             assistant: ai("Payroll: salary and incentives raised and paid per month.",
               ["team.payroll", "team.incentives"], [],
               ["Is mahine ki salary kitni pending hai?", "Total salary bill", "Kis ki salary abhi tak nahi gayi?"]),
@@ -430,30 +423,27 @@ export const NAV = [
       {
         id: "inventory", label: "Inventory", href: "/owner/inventory", icon: Boxes, description: "Stock, expiry and medicine sales.",
         assistant: ai("Inventory overview: stock value, low and out-of-stock items, expiry and medicine sales.",
-          ["inventory.kpis", "inventory.list", "inventory.medicineSales"], [],
+          ["inventory.kpis", "inventory.expiry", "inventory.list", "inventory.medicineSales"], [],
           ["Kya expire hone wala hai?", "Out of stock items", "Medicine sales this month", "Stock value by location"]),
         children: [
           sub("/inventory", "Overview", "Inventory at a glance.", { exact: true }),
           sub("/inventory/stock", "Stock", "Every item in stock.", {
-            part: "11",
             assistant: ai("Every item in stock with quantity, value and location.",
               ["inventory.list", "inventory.kpis"], [],
               ["Kaunse items kam hain?", "Highest value items", "Stock by location"]),
             detail: {
               record: "stock", title: "Stock item",
               assistant: ai("One stock item: quantity, batches, expiry and movement.",
-                ["inventory.list"], [],
+                ["inventory.stockDetail"], [],
                 ["Iska kitna stock bacha hai?", "When does it expire?", "How fast is it used?"]),
             },
           }),
           sub("/inventory/expiry", "Expiry", "Items close to expiry.", {
-            part: "11",
             assistant: ai("Items close to expiry or expired.",
-              ["inventory.list"], [],
+              ["inventory.expiry", "inventory.list"], [],
               ["30 din mein kya expire hoga?", "Already expired items", "Value at risk from expiry"]),
           }),
           sub("/inventory/sales", "Medicine sales", "Medicines sold to patients.", {
-            part: "11",
             assistant: ai("Medicines sold to patients by item and branch.",
               ["inventory.medicineSales"], ["revenue"],
               ["Is mahine sabse zyada kya bika?", "Medicine sales by branch", "Medicine revenue vs last month"]),

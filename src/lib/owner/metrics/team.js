@@ -3,6 +3,8 @@
 // the staff by their own branch. Merged duplicates count as the employee who was kept.
 import mongoose from "mongoose";
 import Employee from "@/models/Employee";
+import OfferLetter from "@/models/OfferLetter";
+import Onboarding from "@/models/Onboarding";
 import Patient from "@/models/Patient";
 import Payable from "@/models/Payable";
 import TlManagerMap from "@/models/TlManagerMap";
@@ -11,6 +13,7 @@ import { todayISTKey } from "@/lib/dates";
 import { ENTITY_DATE_FIELD, entityOfBranch, mergeBranchFilter } from "@/lib/entities";
 import { escapeRegex } from "@/lib/escapeRegex";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
+import { documentProgress } from "@/constants/hrDocuments";
 import { DIRECT_CLINIC_EMPLOYEE_IDS, ROLE_GROUPS, joinersMatch, roleGroupOf } from "@/lib/owner/definitions";
 import { percentOf } from "@/lib/owner/format";
 import { branchMatch, withBooks } from "@/lib/owner/matches";
@@ -115,7 +118,7 @@ function sortRows(rows, sort = "name", dir) {
 
 // active "worked" (the Team page default): active staff, plus inactive staff with any work in the
 // period (patients added, appointments, money from their patients, counselling, surgeries, payables raised).
-export async function teamRows({ from, to, branch, roleGroup, active = "worked", q }, ctx) {
+export async function teamRows({ from, to, branch, roleGroup, active = "worked", q, documents }, ctx) {
   const worked = active === "worked";
   const [people, stats, paid] = await Promise.all([
     staff({ branch, active: worked ? "all" : active, q }),
@@ -123,7 +126,8 @@ export async function teamRows({ from, to, branch, roleGroup, active = "worked",
     worked ? payeesIn({ from, to }, ctx) : null,
   ]);
   const busy = (p) => COUNT_KEYS.some((k) => stats.get(p.id)?.[k]) || paid.has(p.id);
-  const all = people.filter((p) => !worked || p.active || busy(p)).map((p) => ({ ...p, ...statsOf(stats.get(p.id)) }));
+  const docsOk = (p) => !documents || (documents === "complete") === p.documentsComplete;
+  const all = people.filter((p) => (!worked || p.active || busy(p)) && docsOk(p)).map((p) => ({ ...p, ...statsOf(stats.get(p.id)) }));
   const groupCounts = Object.fromEntries(ROLE_GROUPS.map((g) => [g.id, all.filter((r) => r.roleGroup === g.id).length]));
   const totals = Object.fromEntries(["patientsAdded", "appointments", "consulted", "converted", "revenue"].map((k) => [k, money(all.reduce((s, r) => s + r[k], 0))]));
   return { rows: roleGroup ? all.filter((r) => r.roleGroup === roleGroup) : all, groupCounts, totals, all };
@@ -226,7 +230,7 @@ export async function employeeFile(id, period, ctx) {
   const ids = await employeeIds(e.id);
   const inSlot = { $or: SLOTS.map(([s]) => ({ [`surgery.${s}`]: { $in: ids } })) };
   const since = new Date(); since.setUTCMonth(since.getUTCMonth() - 12);
-  const [stats, referred, counselled, surgeriesEver, surgeries, pay] = await Promise.all([
+  const [stats, referred, counselled, surgeriesEver, surgeries, pay, onboarding, offers] = await Promise.all([
     workStats(period, ctx),
     Patient.countDocuments({ "personal.reference": { $in: ids } }),
     Patient.countDocuments({ "counselling.counsellor": { $in: ids } }),
@@ -234,6 +238,8 @@ export async function employeeFile(id, period, ctx) {
     Patient.find({ ...inSlot, ...periodMatch({ ...period, branch: "All", dateField: "surgeryDate" }, ctx.entity) })
       .select(`personal.name personal.branch surgery.surgeryDate surgery.technique surgery.graftsImplanted ${SLOTS.map(([s]) => `surgery.${s}`).join(" ")}`).sort({ "surgery.surgeryDate": -1 }).limit(200).lean(),
     payables({ "payee.refId": { $in: ids }, purpose: { $in: PAY_PURPOSES }, $or: [{ "period.year": { $gt: since.getUTCFullYear() } }, { "period.year": since.getUTCFullYear(), "period.month": { $gt: since.getUTCMonth() + 1 } }] }, ctx.entity),
+    Onboarding.findOne({ employee: { $in: ids } }).sort({ createdAt: -1 }).select("status documents docsCompletedAt createdAt").lean(),
+    OfferLetter.find({ employee: { $in: ids } }).sort({ issuedAt: -1 }).select("version status issuedAt issuedBy.name pdf.url override overrideReason mail.ok mail.sentAt snapshot.designation snapshot.monthlySalary").lean(),
   ]);
   const payments = pay.length
     ? await Transactions.find(withBooks(ctx.entity, { payableId: { $in: pay.map((p) => p._id) }, approvalStatus: "APPROVED" }, "branch", "Transactions")).select("date amount method furtherMode payableId").sort({ date: -1 }).limit(100).lean()
@@ -252,6 +258,11 @@ export async function employeeFile(id, period, ctx) {
       .map((p) => ({ id: String(p._id), purpose: p.purpose, month: p.period?.month, year: p.period?.year, raised: money(p.totalAmount), paid: money(Math.min(p.paid, p.totalAmount)), pending: money(p.pending), status: p.status }))
       .sort((a, b) => b.year - a.year || b.month - a.month || a.purpose.localeCompare(b.purpose)),
     payments: payments.map((t) => ({ id: String(t._id), date: t.date, amount: money(t.amount), method: t.method || "", account: t.furtherMode || "", purpose: purposeOf.get(String(t.payableId)) || "" })),
+    hr: {
+      onboarding: onboarding ? { id: String(onboarding._id), status: onboarding.status, started: onboarding.createdAt, completedAt: onboarding.docsCompletedAt || null, progress: documentProgress(onboarding.documents || []),
+        documents: (onboarding.documents || []).map((d) => ({ key: d.key, label: d.label || d.key, required: !!d.required, status: d.status, rejectReason: d.rejectReason || "", files: (d.files || []).map((f) => ({ url: f.url, name: f.fileName || "File" })), verifiedBy: d.verifiedBy?.name || "", verifiedAt: d.verifiedAt || null })) } : null,
+      offers: offers.map((o) => ({ id: String(o._id), version: o.version, status: o.status, issuedAt: o.issuedAt, by: o.issuedBy?.name || "", url: o.pdf?.url || "", override: !!o.override, overrideReason: o.overrideReason || "", mailed: o.mail?.ok ? o.mail.sentAt || true : false, designation: o.snapshot?.designation || "", monthlySalary: o.snapshot?.monthlySalary ?? null })),
+    },
   };
 }
 
@@ -321,7 +332,7 @@ export const TEAM_METRICS = [
     department: "team",
     title: "Staff and their work",
     description: "Staff (default: active, plus inactive staff who worked in the period; the direct-clinic record is not staff) with what they did in the period: as agent, patients added, appointments, came, converted and money earned from their patients; as counsellor, counselled, converted and package value; surgeries they took part in. The branch filter is the staff member's own branch.",
-    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...GROUP_PROP, ...ACTIVE_PROP, q: { type: "string" }, ...LIST_PROPS, sort: { type: "string", enum: ["name", "doj", ...Object.keys(SORTS)] } }, ["from", "to"]),
+    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, ...GROUP_PROP, ...ACTIVE_PROP, q: { type: "string" }, documents: { type: "string", enum: ["complete", "incomplete"], description: "HR documents complete or not" }, ...LIST_PROPS, sort: { type: "string", enum: ["name", "doj", ...Object.keys(SORTS)] } }, ["from", "to"]),
     ai: true,
     run: async ({ page = 1, pageSize = 25, sort, dir, ...p }, ctx) => {
       const { rows, groupCounts, totals } = await teamRows(p, ctx);
@@ -356,10 +367,15 @@ export const TEAM_METRICS = [
     id: "team.payroll",
     department: "team",
     title: "Salary and incentives for a month",
-    description: "For one month: salary and incentive payables raised, paid and still pending, per employee and in total, plus active staff with a base salary whose salary hasn't been raised for that month (notRaised). Default: this month.",
-    params: schema({ ...MONTH_PROPS, ...BRANCH_PROP, purpose: { type: "string", enum: ["SALARY", "INCENTIVE", "both"] } }),
+    description: "For one month: salary and incentive payables raised, paid and still pending, per employee (one page of rows; total = all rows) and in total over everyone, plus active staff with a base salary whose salary hasn't been raised for that month (notRaised; only=notRaised lists just them). Default: this month.",
+    params: schema({ ...MONTH_PROPS, ...BRANCH_PROP, purpose: { type: "string", enum: ["SALARY", "INCENTIVE", "both"] }, only: { type: "string", enum: ["notRaised", "raised"] }, q: { type: "string" }, page: LIST_PROPS.page, pageSize: LIST_PROPS.pageSize }),
     ai: true,
-    run: (p, ctx) => payroll({ ...thisMonth(), ...p }, ctx),
+    run: async ({ page = 1, pageSize = 50, only, q, ...p }, ctx) => {
+      const r = await payroll({ ...thisMonth(), ...p }, ctx);
+      const text = String(q || "").trim().toLowerCase();
+      const rows = r.rows.filter((x) => (!only || (only === "notRaised") === !!x.notRaised) && (!text || `${x.name} ${x.employeeId}`.toLowerCase().includes(text)));
+      return { ...r, rows: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize };
+    },
   },
   {
     id: "team.tlTeams",

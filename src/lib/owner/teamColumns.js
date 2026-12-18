@@ -6,7 +6,7 @@ export const TEAM_COLUMN_SETS = {
   counsellors: ["name", "branch", "counselled", "counselConverted", "counselRate", "packageValue", "avgPackage"],
   doctors: SURGERY,
   technicians: SURGERY,
-  other: ["name", "employeeId", "role", "branch", "doj", "active", "baseSalary"],
+  other: ["name", "employeeId", "role", "branch", "tl", "doj", "tenure", "active", "baseSalary", "documentsComplete"],
 };
 export const columnSetFor = (group) => TEAM_COLUMN_SETS[group] || TEAM_COLUMN_SETS.other;
 // The figure each tab's leaderboard ranks by (none for the other tabs).
