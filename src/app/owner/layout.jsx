@@ -5,6 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { roleHome } from "@/lib/roleRoutes";
 import OwnerShell from "@/components/owner/OwnerNav";
 import "./owner.css";
+import "@/components/owner/mascot/mascot.css";
 
 const OWNER_ROLES = ["owner", "super-admin"];
 

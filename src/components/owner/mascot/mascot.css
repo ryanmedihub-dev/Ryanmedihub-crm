@@ -1,0 +1,37 @@
+/* The floating agent's characters (Mascot.jsx). Keyframes and classes from the approved picker
+   (owner-mascot-pack/mascot-reference.html), scoped under .owner-ui. Keyframe names carry an mz-
+   prefix: keyframes are global, and Tailwind already defines "pulse". */
+
+@keyframes mz-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes mz-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes mz-shadow { 0%, 100% { transform: scaleX(1); opacity: .32; } 50% { transform: scaleX(.82); opacity: .2; } }
+@keyframes mz-tilt { 0%, 100% { rotate: 0deg; } 50% { rotate: -7deg; } }
+@keyframes mz-wob { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
+@keyframes mz-shake { 0%, 100% { translate: 0 0; } 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+@keyframes mz-pulse { 0%, 100% { filter: drop-shadow(0 0 0 rgba(239, 68, 68, 0)); } 50% { filter: drop-shadow(0 0 16px rgba(239, 68, 68, .75)); } }
+@keyframes mz-squish { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.05, .95); } }
+@keyframes mz-glowb { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+.owner-ui .mz { position: relative; display: grid; place-items: center; }
+.owner-ui .mz .eyes { transform-box: fill-box; transform-origin: center; animation: mz-blink 4.6s infinite; }
+/* --lx / --ly: set on the .mz root by Mascot.jsx (eye tracking). */
+.owner-ui .mz .look { transition: transform .12s ease-out; transform: translate(var(--lx, 0px), var(--ly, 0px)); }
+.owner-ui .mz .fl { animation: mz-bob 3.2s ease-in-out infinite; }
+.owner-ui .mz .sh {
+  position: absolute; bottom: 2%; width: 52%; height: 7%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+  animation: mz-shadow 3.2s ease-in-out infinite;
+}
+.owner-ui .m-attentive .fl { animation: mz-bob 2.7s ease-in-out infinite, mz-tilt 5s ease-in-out infinite; }
+.owner-ui .m-worried .fl { animation: mz-bob 2.2s ease-in-out infinite, mz-wob 1.7s ease-in-out infinite; }
+.owner-ui .m-alarmed .fl { animation: mz-bob 1.3s ease-in-out infinite, mz-shake .45s linear infinite, mz-pulse 1.2s ease-in-out infinite; }
+.owner-ui .m-alarmed .sh, .owner-ui .m-worried .sh { animation-duration: 1.3s; }
+.owner-ui .mz .sq { transform-box: fill-box; transform-origin: 50% 100%; animation: mz-squish 2.4s ease-in-out infinite; }
+.owner-ui .mz .gb { animation: mz-glowb 1.8s ease-in-out infinite; }
+
+/* A hidden tab: stop (Mascot.jsx adds .paused on visibilitychange). */
+.owner-ui .mz.paused, .owner-ui .mz.paused * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .owner-ui .mz, .owner-ui .mz * { animation: none !important; transition: none !important; }
+}
