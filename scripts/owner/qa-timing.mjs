@@ -27,11 +27,14 @@ const P = { ...resolvePreset("thisMonth"), branch: "All" };
 const m = (id, p) => () => runMetric(id, p, C());
 const CASES = {
   "Home": () => overview(P, C(), { today: todayISTKey() }),
+  "Home (critical half)": () => overview(P, C(), { today: todayISTKey(), part: "critical" }),
+  "Home (secondary half)": () => overview(P, C(), { today: todayISTKey(), part: "secondary" }),
   "Sales overview": () => salesOverview(P, C()),
   "Clinic overview": () => clinicOverview(P, C()),
   "Surgery overview": () => surgeryOverview(P, C()),
   "Marketing overview": () => marketingOverview(P, C()),
   "Finance overview": m("finance.overview", P),
+  "Finance overview (critical half)": m("finance.overview", { ...P, part: "critical" }),
   "Finance close-book": m("finance.closeBookOverview", P),
   "Collab overview": m("collab.overview", { from: P.from, to: P.to }),
   "HR overview": m("hr.overview", P),

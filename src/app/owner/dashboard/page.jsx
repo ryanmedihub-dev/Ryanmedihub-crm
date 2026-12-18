@@ -63,12 +63,20 @@ function Department({ title, href, alerts, lines }) {
 }
 
 function Home({ filters }) {
-  const { data: o, meta, error, isLoading, refreshing, refresh } = useOwnerData("/api/owner/overview", filters);
+  // Two calls (Fixes 02, 5.7): the figures at the top first (lib/owner/overview.js CRITICAL_BLOCKS), the rest after.
+  const top = useOwnerData("/api/owner/overview", filters, { part: "critical" });
+  const rest = useOwnerData("/api/owner/overview", filters, { part: "secondary" });
+  const { meta, isLoading, refreshing } = top, error = top.error || rest.error;
+  const o = top.data ? { ...rest.data, ...top.data } : undefined;
+  const restLoading = rest.isLoading;
+  const refresh = () => Promise.all([top.refresh(), rest.refresh()]);
   const { data: alertsJson } = useCrmData("/api/owner/alerts/summary"); // the shell's request, shared
   const go = (path) => ownerUrl(path, filters);
   // Once Home is in, fetch the slowest page's first view (Finance, this month) so opening it is instant.
   const loaded = !!o;
-  useEffect(() => { if (loaded) preload(ownerUrl("/api/owner/finance/overview", { preset: "thisMonth" }), jsonFetcher); }, [loaded]);
+  useEffect(() => {
+    if (loaded) for (const part of ["critical", "secondary"]) preload(ownerUrl("/api/owner/finance/overview", { preset: "thisMonth" }, { part }), jsonFetcher);
+  }, [loaded]);
   const D = (name) => o?.[name]?.data;
   const sales = D("sales"), fin = D("finance"), pat = D("patients"), surg = D("surgery"), agents = D("agents"), mkt = D("marketing"), collab = D("collab"), team = D("team"), pay = D("payroll"), inv = D("inventory"), targets = D("targets"), ot = D("surgeryToday"), calls = D("followUps");
   const single = filters.from === filters.to;
@@ -77,7 +85,7 @@ function Home({ filters }) {
   const spark = (name, key) => (D(name)?.rows || D(name))?.map((r) => r[key]);
   const target = (metric) => (filters.preset === "thisMonth" ? { row: targets?.rows.find((r) => r.metric === metric) } : undefined);
   const alertsIn = (id) => { const d = alertsJson?.data?.byDepartment?.[id]; return d ? d.critical + d.warning : 0; };
-  const B = (name, children, className) => <Block block={o?.[name]} refresh={refresh} loading={isLoading} className={className}>{children}</Block>;
+  const B = (name, children, className) => <Block block={o?.[name]} refresh={refresh} loading={!o?.[name] && (isLoading || restLoading)} className={className}>{children}</Block>;
   // What a day must bring for the month's target, when the trend shows one month.
   const revenueTarget = targets?.rows.find((r) => r.metric === "revenue");
   const perDay = revenueTarget && (single || filters.preset === "thisMonth" || filters.preset === "lastMonth") ? Math.round(revenueTarget.target / targets.days) : null;
@@ -106,7 +114,7 @@ function Home({ filters }) {
       </KpiGrid>
 
       <h2 className="mb-2 text-sm font-semibold text-gray-900">Departments</h2>
-      {isLoading ? <Skeleton className="mb-5 h-64" /> : o && (
+      {isLoading || restLoading ? <Skeleton className="mb-5 h-64" /> : o && (
         <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Department title="Sales" href={go("/owner/sales")} alerts={alertsIn("sales")} lines={[["Patients brought by agents", agents && formatCount(agents.brought)], ["Conversion", agents && formatPercent(agents.conversionRate)], ["Top team leader", agents && (agents.topTl?.name || "None yet")]]} />
           <Department title="Clinic" href={go("/owner/clinic")} alerts={alertsIn("clinic")} lines={[["Appointments", pat && formatCount(pat.appointments)], ["Came", pat && formatCount(pat.consulted)], ["Follow-ups due", calls && formatCount(calls.count)]]} />

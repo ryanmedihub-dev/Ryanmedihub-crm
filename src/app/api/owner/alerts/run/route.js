@@ -30,7 +30,9 @@ export async function GET(req) {
   after(async () => {
     for (const entity of ["ALL", "RYAN", "LADOLCE"]) {
       for (const [route, path] of [[home, "/api/owner/overview"], [financeOverview, "/api/owner/finance/overview"]]) {
-        await route.warm(path, entity).catch((err) => console.error("[owner] cache warm", path, entity, err?.message || err));
+        for (const part of ["critical", "secondary"]) { // the pages load in two calls
+          await route.warm(path, entity, { part }).catch((err) => console.error("[owner] cache warm", path, entity, part, err?.message || err));
+        }
       }
     }
   });

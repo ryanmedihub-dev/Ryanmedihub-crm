@@ -10,17 +10,20 @@ import { targetsWithProgress } from "@/lib/owner/metrics/targets";
 import { OwnerParamError } from "@/lib/owner/params";
 import { runMetric } from "@/lib/owner/registry";
 
-export async function overview({ from, to, branch }, ctx, { today }) {
+// The page loads in two calls (Fixes 02, 5.7): the figures at the top first, the rest after.
+export const CRITICAL_BLOCKS = ["sales", "patients", "followUps", "surgery", "surgeryToday", "finance", "alerts"];
+const inPart = (name, part) => (part === "critical" ? CRITICAL_BLOCKS.includes(name) : part === "secondary" ? !CRITICAL_BLOCKS.includes(name) : true);
+
+// part: "critical" / "secondary" / none (every block).
+export async function overview({ from, to, branch }, ctx, { today, part }) {
   const P = { from, to, branch };
   // The trend and sparklines: the period's days; for one day, its month up to that day.
   const days = { from: from === to ? `${to.slice(0, 8)}01` : from, to, branch };
   const clinic = COLLAB_BRANCHES.includes(branch) ? branch : undefined;
   const run = (id, params) => runMetric(id, params, ctx);
-  const surgery = run("surgery.kpis", P);
-  surgery.catch(() => {}); // its blocks report the error
-  // Today is usually the period itself: then its surgeries are already being read.
-  const ot = from === today && to === today ? surgery : run("surgery.kpis", { from: today, to: today, branch });
-  ot.catch(() => {});
+  // Today is usually the period itself: then the request memo (memo.js) reads its surgeries once.
+  const surgery = () => run("surgery.kpis", P);
+  const ot = () => run("surgery.kpis", { from: today, to: today, branch });
 
   const blocks = {
     sales: () => run("sales.kpis", P),
@@ -29,8 +32,8 @@ export async function overview({ from, to, branch }, ctx, { today }) {
     surgeryDays: async () => (await run("surgery.byGroup", { ...days, groupBy: "day" })).rows.map((r) => ({ key: r.key, surgeries: r.surgeries })),
     patients: () => run("patients.funnel", P),
     followUps: async () => ({ count: await notConvertedCount({ branch }, ctx) }),
-    surgery: () => surgery,
-    surgeryToday: async () => { const s = await ot; return { count: s.surgeries + s.scheduled }; },
+    surgery,
+    surgeryToday: async () => { const s = await ot(); return { count: s.surgeries + s.scheduled }; },
     finance: () => run("finance.kpis", P),
     marketing: () => run("marketing.kpis", P),
     agents: () => broughtByAgents(P, run),
@@ -43,7 +46,7 @@ export async function overview({ from, to, branch }, ctx, { today }) {
     alerts: () => alertList({ status: "open" }, ctx.entity, { page: 1, pageSize: 8 }),
   };
 
-  const names = Object.keys(blocks);
+  const names = Object.keys(blocks).filter((n) => inPart(n, part));
   const results = await Promise.all(names.map(async (name) => {
     const started = Date.now();
     try {

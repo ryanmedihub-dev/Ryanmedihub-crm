@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { IdCard, Sparkles, UserRound } from "lucide-react";
 import AppSidebar from "@/components/Sidebars/AppSidebar";
-import AssistantDock from "@/components/owner/AssistantDock";
+import dynamic from "next/dynamic";
 import AlertBell from "@/components/owner/alerts/AlertBell";
 import useCrmData from "@/lib/useCrmData";
 import { sessionEntity } from "@/lib/entities";
@@ -71,6 +71,9 @@ export function usePageContext() {
 }
 
 // Opens the page assistant from anywhere in the panel.
+// The assistant's code loads when it is first opened (Fixes 02, 5.7).
+const AssistantDock = dynamic(() => import("@/components/owner/AssistantDock"), { ssr: false });
+
 export const useOpenAssistant = () => useContext(Shell)?.openDock || (() => {});
 
 /* The owner panel's frame: department nav + header, then the page, plus the page assistant. Design root: .owner-ui (owner.css). */

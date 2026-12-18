@@ -66,13 +66,13 @@ export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPrese
   };
 
   // Compute and store the panel's first view of this route (no filters chosen) for one books: the
-  // cron does it after the alerts run (cache-warm.js). path: the route's URL path.
-  route.warm = async (path, entity) => {
+  // cron does it after the alerts run (alerts/run route). path: the route's URL path; query: e.g. { part }.
+  route.warm = async (path, entity, query = {}) => {
     await dbConnect();
     await warmup();
     const filters = parseOwnerFilters(new URLSearchParams(), { defaultPreset });
     const ctx = createMetricContext({ entity, actor: { name: "Cache warm-up", email: "" } });
-    await swrCached(keyOf({}, filters, path, entity), windowsOf(path, cacheTtl), producer({ filters, query: {}, ctx, req: null, params: {} }), { fresh: true });
+    await swrCached(keyOf(query, filters, path, entity), windowsOf(path, cacheTtl), producer({ filters, query, ctx, req: null, params: {} }), { fresh: true });
   };
   return route;
 }

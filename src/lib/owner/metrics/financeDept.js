@@ -50,10 +50,13 @@ export const BACK_DATED_DAYS = 3; // the finance.backDated alert's default lagDa
 const lateBy = { $dateDiff: { startDate: "$date", endDate: "$createdAt", unit: "day", timezone: "Asia/Kolkata" } };
 
 // ── Overview ──
-async function overview(p, ctx) {
+// part (the page loads in two calls; Fixes 02, 5.7): "critical" = the summary figures only,
+// "secondary" = everything else, none = all of it.
+async function overview({ part, ...p }, ctx) {
   const bucket = autoGroup(p);
+  if (part === "critical") return { kpis: await financeKpis(p, ctx) };
   const [kpis, t, att, branches, pay, heads] = await Promise.all([
-    financeKpis(p, ctx), trend({ ...p, bucket }, ctx), attention(p, ctx),
+    part === "secondary" ? undefined : financeKpis(p, ctx), trend({ ...p, bucket }, ctx), attention(p, ctx),
     getBranchProfitability({ from: p.from, to: p.to, entity: ctx.entity }),
     payables({ branch: p.branch, dueWithinDays: 7 }, ctx),
     expenseGroups({ ...p, groupBy: "head", limit: 6 }, ctx),
@@ -379,7 +382,7 @@ export const FINANCE_DEPT_METRICS = [
   {
     id: "finance.overview", department: "finance", title: "Finance overview",
     description: "Everything on the finance overview page in one answer: finance summary (income, expenses, profit from the books, margin, cash-in-hand view, cash & bank, owed to us, we owe), money in / out per day or week, what needs attention, best and worst branches by profit, payables due in 7 days, biggest expense heads.",
-    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP }, NEED), ai: true,
+    params: schema({ ...PERIOD_PROPS, ...BRANCH_PROP, part: { type: "string", enum: ["critical", "secondary"], description: "Leave out: the page uses it to load in two parts" } }, NEED), ai: true,
     run: (p, ctx) => overview(p, ctx),
   },
   {

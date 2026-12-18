@@ -21,28 +21,33 @@ const BRANCH_COLUMNS = [
 ];
 
 function Overview({ filters }) {
-  const { data: d, meta, error, isLoading, refreshing, refresh } = useOwnerData("/api/owner/finance/overview", filters);
-  const k = d?.kpis, prev = filters.compare !== false ? k?.previous : undefined;
+  // Two calls (Fixes 02, 5.7): the summary figures first, the charts and lists after.
+  const top = useOwnerData("/api/owner/finance/overview", filters, { part: "critical" });
+  const rest = useOwnerData("/api/owner/finance/overview", filters, { part: "secondary" });
+  const { meta, refreshing } = top, error = top.error || rest.error, kLoading = top.isLoading;
+  const d = rest.data, isLoading = rest.isLoading;
+  const refresh = () => Promise.all([top.refresh(), rest.refresh()]);
+  const k = top.data?.kpis, prev = filters.compare !== false ? k?.previous : undefined;
   return (
     <>
       <div className="mb-3 flex justify-end"><Updated meta={meta} onRefresh={refresh} busy={refreshing} /></div>
       {error && <ErrorState className="mb-4" description={error.message} onRetry={refresh} />}
       <KpiGrid className="mb-3">
-        <KpiCard definitionId="income" format="money" value={k?.income} previous={prev?.income} loading={isLoading} href="/owner/finance/close-book?tab=pnl" />
-        <KpiCard definitionId="expensesBooks" format="money" goodWhen="down" value={k?.expenses} previous={prev?.expenses} loading={isLoading} href="/owner/finance/close-book?tab=pnl" />
-        <KpiCard definitionId="profit" format="money" value={k?.profit} previous={prev?.profit} loading={isLoading} note={filters.from === filters.to ? SINGLE_DAY_NOTE : undefined} href="/owner/finance/close-book?tab=pnl" />
-        <KpiCard definitionId="margin" format="percent" value={k?.margin} previous={prev?.margin} loading={isLoading} />
+        <KpiCard definitionId="income" format="money" value={k?.income} previous={prev?.income} loading={kLoading} href="/owner/finance/close-book?tab=pnl" />
+        <KpiCard definitionId="expensesBooks" format="money" goodWhen="down" value={k?.expenses} previous={prev?.expenses} loading={kLoading} href="/owner/finance/close-book?tab=pnl" />
+        <KpiCard definitionId="profit" format="money" value={k?.profit} previous={prev?.profit} loading={kLoading} note={filters.from === filters.to ? SINGLE_DAY_NOTE : undefined} href="/owner/finance/close-book?tab=pnl" />
+        <KpiCard definitionId="margin" format="percent" value={k?.margin} previous={prev?.margin} loading={kLoading} />
       </KpiGrid>
       <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">Cash in hand view</h3>
       <div className="mb-4 grid grid-cols-3 gap-3 sm:gap-4">
-        <KpiCard small definitionId="moneyIn" format="money" value={k?.cash.moneyIn} previous={prev?.cash.moneyIn} loading={isLoading} note={k?.throughFinance ? `+ ${rupees(k.throughFinance)} through Bajaj/Fibe` : undefined} />
-        <KpiCard small definitionId="moneyOut" format="money" goodWhen="down" value={k?.cash.moneyOut} previous={prev?.cash.moneyOut} loading={isLoading} href="/owner/finance/expenses" />
-        <KpiCard small definitionId="cashProfit" format="money" value={k?.cash.cashProfit} previous={prev?.cash.cashProfit} loading={isLoading} />
+        <KpiCard small definitionId="moneyIn" format="money" value={k?.cash.moneyIn} previous={prev?.cash.moneyIn} loading={kLoading} note={k?.throughFinance ? `+ ${rupees(k.throughFinance)} through Bajaj/Fibe` : undefined} />
+        <KpiCard small definitionId="moneyOut" format="money" goodWhen="down" value={k?.cash.moneyOut} previous={prev?.cash.moneyOut} loading={kLoading} href="/owner/finance/expenses" />
+        <KpiCard small definitionId="cashProfit" format="money" value={k?.cash.cashProfit} previous={prev?.cash.cashProfit} loading={kLoading} />
       </div>
       <KpiGrid className="mb-4 lg:grid-cols-3">
-        <KpiCard label="Cash & bank now" info="Balance of all cash and bank accounts right now. Bajaj / Fibe loan accounts are not included." format="money" value={k?.cashBank} loading={isLoading} href="/owner/finance/accounts" />
-        <KpiCard label="Owed to us" info="Receivables: amounts patients, collab clinics or others still owe us, now." format="money" value={k?.receivablesPending} loading={isLoading} href="/owner/finance/receivables" />
-        <KpiCard label="We owe" info="Payables: salaries, rent, vendors and others we still have to pay, now." format="money" goodWhen="down" value={k?.payablesPending} loading={isLoading} href="/owner/finance/payables" />
+        <KpiCard label="Cash & bank now" info="Balance of all cash and bank accounts right now. Bajaj / Fibe loan accounts are not included." format="money" value={k?.cashBank} loading={kLoading} href="/owner/finance/accounts" />
+        <KpiCard label="Owed to us" info="Receivables: amounts patients, collab clinics or others still owe us, now." format="money" value={k?.receivablesPending} loading={kLoading} href="/owner/finance/receivables" />
+        <KpiCard label="We owe" info="Payables: salaries, rent, vendors and others we still have to pay, now." format="money" goodWhen="down" value={k?.payablesPending} loading={kLoading} href="/owner/finance/payables" />
       </KpiGrid>
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
