@@ -8,6 +8,8 @@ import Transactions from "@/models/Transactions";
 import { NO_BRANCH, branchMatch } from "@/lib/owner/filters";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 // GET → per department: are there records with no branch recorded? The filter bar offers
 // "No branch recorded" only where there are. exists() stops at the first match; cached 10 minutes.
 const none = (Model, field, extra = {}) => Model.exists({ ...extra, ...branchMatch(NO_BRANCH, field) }).then(Boolean);

@@ -2,6 +2,8 @@ import { OwnerParamError } from "@/lib/owner/params";
 import { parseTargetSheet, scopeItems } from "@/lib/owner/metrics/targets";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 const MAX_BYTES = 2 * 1024 * 1024;
 
 // POST multipart file → { rows, errors } to preview in the grid. Nothing is saved here.

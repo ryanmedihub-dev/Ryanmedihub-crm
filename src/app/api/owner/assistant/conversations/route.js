@@ -5,6 +5,8 @@ import { ownerRoute } from "@/lib/owner/route";
 import OwnerAiConversation from "@/models/OwnerAiConversation";
 import OwnerAiLog from "@/models/OwnerAiLog";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 // The signed-in user's web chats. Only owner AI records change here.
 const mine = (ctx) => ({ userKey: ctx.actor.email, channel: "web", deleted: false });
 const one = (ctx, id) => {

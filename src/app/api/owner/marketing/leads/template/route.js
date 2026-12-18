@@ -3,6 +3,8 @@ import * as XLSX from "xlsx";
 import { LEAD_HEADERS } from "@/lib/owner/marketing";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 export const GET = ownerRoute(() => {
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([LEAD_HEADERS, ["Example Name", "9876543210", "name@example.com", "Delhi", "15/12/2026", ""]]);

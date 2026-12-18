@@ -3,6 +3,8 @@ import Patient from "@/models/Patient";
 import { escapeRegex } from "@/lib/escapeRegex";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 // GET /api/owner/search?q= → patients and staff. Both are shared by the two sets of books.
 export const GET = ownerRoute(async ({ query }) => {
   const q = (query.q || "").trim().slice(0, 60);

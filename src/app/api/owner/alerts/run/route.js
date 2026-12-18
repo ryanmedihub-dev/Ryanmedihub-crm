@@ -5,6 +5,8 @@ import { warmup } from "@/lib/masterData";
 import { runAlerts } from "@/lib/owner/alerts/run";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 export const maxDuration = 60;
 
 // Vercel Cron sends GET with "Authorization: Bearer <CRON_SECRET>". No secret set → always refused.

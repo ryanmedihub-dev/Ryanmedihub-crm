@@ -1,3 +1,5 @@
 import { metricRoute } from "@/lib/owner/metricRoute";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 export const GET = metricRoute("collab.byClinic", { cacheTtl: 60 });

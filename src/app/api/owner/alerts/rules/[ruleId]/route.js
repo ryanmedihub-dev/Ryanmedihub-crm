@@ -3,6 +3,8 @@ import { runAlerts } from "@/lib/owner/alerts/run";
 import { setRuleOverride } from "@/lib/owner/alerts/store";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 export const maxDuration = 60; // the rule's re-run after the response
 
 // PATCH { muted?, severity?, settings? } → the rule's overrides; then the rule runs again in the background.

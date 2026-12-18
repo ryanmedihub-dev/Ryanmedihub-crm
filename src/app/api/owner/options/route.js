@@ -3,6 +3,8 @@ import Transactions from "@/models/Transactions";
 import { accountsForEntitySync, methodLabelsSync, methodsForEntitySync } from "@/lib/masterData";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 // GET /api/owner/options → the choices of the table filters.
 export const GET = ownerRoute(async ({ ctx }) => {
   const labels = methodLabelsSync();

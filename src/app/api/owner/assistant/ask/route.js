@@ -4,6 +4,8 @@ import { parsePageContext } from "@/lib/owner/ai/pageContext";
 import { OwnerParamError } from "@/lib/owner/params";
 import { ownerRoute } from "@/lib/owner/route";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 export const maxDuration = 120;
 
 const FIELDS = ["question", "conversationId", "pageContext", "mode"];

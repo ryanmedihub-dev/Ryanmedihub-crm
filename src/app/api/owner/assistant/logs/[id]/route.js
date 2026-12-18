@@ -3,6 +3,8 @@ import { OwnerParamError } from "@/lib/owner/params";
 import { ownerRoute } from "@/lib/owner/route";
 import OwnerAiLog from "@/models/OwnerAiLog";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 // PATCH { feedback: "up" | "down" | null } on one answer.
 export const PATCH = ownerRoute(async ({ params, req }) => {
   const { feedback = null } = await req.json().catch(() => ({}));

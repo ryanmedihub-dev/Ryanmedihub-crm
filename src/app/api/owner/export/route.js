@@ -2,6 +2,8 @@ import { buildExport, fileResponse } from "@/lib/owner/export";
 import { ownerRoute } from "@/lib/owner/route";
 import OwnerExportLog from "@/models/OwnerExportLog";
 
+export const preferredRegion = "bom1"; // Mumbai, next to the database (Fixes 02, 5.2)
+
 export const maxDuration = 60;
 
 // GET /api/owner/export?dataset=<id>&<filters>&format=xlsx|csv[&columns=a,b][&hide=c,d] → the file.
