@@ -30,7 +30,9 @@ async function dbConnect() {
 
   if (!cached.promise) {
     cached.promise = mongoose.connect(MONGODB_URI, {
-      maxPoolSize: 10,
+      // 20 (was 10): one owner Home half runs ~50 queries at once and queued behind 10 connections.
+      // Opened on demand only; Atlas allows ~500 on this tier (24 in use when checked, 18 Dec 2026).
+      maxPoolSize: 20,
       minPoolSize: 2,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
