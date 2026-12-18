@@ -1043,3 +1043,48 @@ Run 2026-12-18 against the live database, **read-only** (nothing written). This 
 8. **Permissions**: every `/api/owner/**` route uses `ownerRoute`/`metricRoute` (checked by scanning all route files). These go through `requireSession(["owner","super-admin"])`: 401 signed out (checked live on the routes changed here), 403 for any other role (code; not checked live, as that needs another role's login). `/owner/**` pages: `proxy.js` sends other roles to their home. Cron `/api/owner/alerts/run`: 401 without the secret and with a wrong one (live).
 9. **Other panels**: the admin finance and collab routes whose code moved into `lib/finance/reports` return identical JSON to before v2 began (`diff-finance-routes.mjs 7ae6dae~1`: 126 of 126). Outside `/owner`, v2 changed only `AppSidebar.jsx` (optional props, off by default), new Owner* models, `next.config.mjs` redirects and the cron in `vercel.json`. **Not done**: looking at the admin, reception, sales and surgery dashboards in a browser.
 10. **README checks**: eslint 0 errors (2 old `<img>` warnings); check:entity passes (580 files); tests 180 of 182 (the same 2 old HR failures); build ok.
+
+---
+
+## Fixes 02 — after the production audit (18 Dec 2026)
+
+### Phase 0 — Remove dangerous and useless scripts
+
+**`scripts/backups/` before deletion** (2 files, 159,233 bytes ≈ 160 KB):
+
+| File | Size | Batch state |
+|---|---|---|
+| `tx-deleted-TXDEL-20261216102225-z00xh.json` | 79,893 B | `committed: false` (dry run): all 50 ids present in the DB |
+| `tx-deleted-TXDEL-20261216102344-c0t5e.json` | 79,340 B | `committed: true` (real delete): **47/50 present, 3 missing** |
+
+**Data found missing and restored (owner approved, 18 Dec 2026):** the real delete run of 16 Dec had left 3 Delhi expense
+transactions out of the live DB, with no delete log. The backup was the only copy. Before deleting it they were re-inserted
+with their original `_id`s (`restore-transactions.mjs --commit`, idempotent, skipped the 47 already present):
+
+| _id | Date | Amount |
+|---|---|---|
+| `6b2124de0e7a86656903d6c1` | 15 Dec 2026 | ₹40,000 |
+| `6b21223fa51fe220776a5b6b` | 15 Dec 2026 | ₹6,155 |
+| `6b2229e3aa5b12d24315e6e9` | 16 Dec 2026 | ₹14,025 |
+
+Total ₹60,180. Verify after restore: 50/50 documents of the batch in the DB. Then `scripts/backups/`,
+`scripts/random-delete-transactions.mjs` and `scripts/restore-transactions.mjs` were deleted (untracked, so not in git history).
+
+`.gitignore` now ignores `scripts/backups/`, `backups/`, `*.backup.json`.
+
+**Script review** (every file in `scripts/`; no loose scripts at the repo root, only config files):
+
+| File | Result | Reason |
+|---|---|---|
+| `scripts/random-delete-transactions.mjs` | deleted | dangerous drill tool, owner asked |
+| `scripts/restore-transactions.mjs` | deleted | pair of the above; used once to restore the 3 entries |
+| `scripts/backups/` | deleted | transaction dumps, owner asked (after restore) |
+| `scripts/import-salary-nov2026.mjs` | deleted (`git rm`) | one-off Nov 2026 salary import, already run (logs in `scripts/reports/salary-import-*.json`), referenced nowhere |
+| `scripts/patient-required-fields-check.mjs` | kept | assertion check of live `src/lib/patientRequiredFields.js`, still a useful regression check |
+| `scripts/uploads-empid-check.mjs` | kept | assertion check of live `src/lib/uploads/resolveRefs` |
+| `scripts/reports/patient-amount-drift.mjs` | kept | referenced in `docs/fix-pack-2026-12/REPORT.md` |
+| `scripts/reports/salary-import-*.json` | kept | not scripts: the audit log of the payables the salary import created |
+| `scripts/entity/**` | kept | protected folder (coverage checker, alias loader, migration + revert runbook) |
+| `scripts/owner/**` | kept | protected folder (ai-eval, finance diff, cross-checks referenced in this report) |
+| `scripts/hr-admin/smoke-check.mjs` | kept | `npm run check:hr-admin` |
+| `scripts/storage/**` | kept | `docs/storage-migration/RUNBOOK.md` (revert + pending day-7/day-30 steps) |
