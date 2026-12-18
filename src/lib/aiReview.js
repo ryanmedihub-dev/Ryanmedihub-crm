@@ -3,6 +3,7 @@
 // because a review can take minutes; collectFinished() picks the results up
 // (called whenever /super-admin/ai-review loads).
 import crypto from "crypto";
+import mongoose from "mongoose";
 import { after } from "next/server";
 import connectDB from "@/lib/db";
 import Patient from "@/models/Patient";
@@ -12,7 +13,10 @@ const MODEL = process.env.AI_REVIEW_MODEL || "gpt-5.5";
 const EFFORT = process.env.AI_REVIEW_EFFORT || "high";
 // Only surgeries from 1 Dec 2026 (IST) onwards are reviewed.
 export const REVIEW_FROM = new Date("2026-11-30T18:30:00.000Z");
-const MAX_IMAGES = 40;
+const MAX_IMAGES = 10; // cost control
+// Cost control: reviews started per IST day, automatic and manual together. 0 = none.
+const envLimit = parseInt(process.env.AI_REVIEW_DAILY_LIMIT, 10);
+export const DAILY_LIMIT = envLimit >= 0 ? envLimit : 10;
 const MAX_BYTES = 15 * 1024 * 1024;
 const NOT_IMAGE = /\.(pdf|docx?|xlsx?|csv|txt|zip|heic)(\?|$)/i;
 const OPENAI = "https://api.openai.com/v1/responses";
@@ -20,6 +24,9 @@ const auth = () => ({ "Content-Type": "application/json", Authorization: `Bearer
 
 export const photosOf = (p) => (p?.documents?.images || []).filter((u) => u && !NOT_IMAGE.test(u));
 export const imagesKeyOf = (urls) => crypto.createHash("sha1").update([...urls].sort().join("|")).digest("hex");
+// Over the cap, take photos evenly across the set so front, top, sides and back all stay covered.
+export const pickPhotos = (urls) =>
+  urls.length <= MAX_IMAGES ? urls : Array.from({ length: MAX_IMAGES }, (_, i) => urls[Math.floor((i * urls.length) / MAX_IMAGES)]);
 const inWindow = (d) => d && new Date(d) >= REVIEW_FROM && new Date(d) <= new Date();
 
 const SCHEMA = {
@@ -94,6 +101,26 @@ async function openai(path, init) {
 const save = (patient, set) =>
   PatientAiReview.findOneAndUpdate({ patient }, { $set: set }, { upsert: true, returnDocument: "after" }).lean();
 
+const istDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const dayCounter = () => mongoose.connection.collection("aireviewdays"); // { _id: "YYYY-MM-DD", n }
+
+export async function usedToday() {
+  await connectDB();
+  return (await dayCounter().findOne({ _id: istDay() }))?.n || 0;
+}
+
+/** Atomically claim one of the day's reviews; false when the limit is reached. */
+export async function takeDailySlot(day = istDay()) {
+  if (DAILY_LIMIT < 1) return false;
+  try {
+    await dayCounter().updateOne({ _id: day, n: { $lt: DAILY_LIMIT } }, { $inc: { n: 1 } }, { upsert: true });
+    return true;
+  } catch (err) {
+    if (err?.code === 11000) return false; // the day's counter exists and is full
+    throw err;
+  }
+}
+
 // A failed re-run keeps the previous good report on screen, with the error noted.
 async function fail(patient, error, extra = {}) {
   const prev = await PatientAiReview.findOne({ patient }).select("rating status").lean();
@@ -127,14 +154,18 @@ export async function reviewPatient(patientId, { force = false } = {}) {
     s.surgeryDate && `surgery date ${new Date(s.surgeryDate).toISOString().slice(0, 10)}`,
   ].filter(Boolean).join(", ") || "not recorded";
 
+  let day = null;
   try {
     if (!process.env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not set on the server");
     const images = [];
-    for (const u of urls.slice(0, MAX_IMAGES)) {
+    for (const u of pickPhotos(urls)) {
       const d = await toDataUrl(u).catch(() => null); // sequential: storage nginx caps 10 req/s
       if (d) images.push(d);
     }
     if (!images.length) throw new Error("None of the uploaded photos could be downloaded");
+    const today = istDay();
+    if (!(await takeDailySlot(today))) return { skipped: `Daily limit of ${DAILY_LIMIT} reviews reached. Try again tomorrow.` };
+    day = today;
     const job = await openai("", {
       method: "POST",
       body: JSON.stringify({
@@ -156,6 +187,8 @@ export async function reviewPatient(patientId, { force = false } = {}) {
     return save(p._id, { status: "processing", responseId: job.id, imagesKey, imagesReviewed: images.length, model: MODEL, error: null, startedAt: new Date() });
   } catch (err) {
     console.error("[aiReview]", String(patientId), err?.message || err);
+    // OpenAI refused the request, so nothing was charged: give the slot back. Timeouts keep it.
+    if (day && /^OpenAI \d/.test(err?.message)) await dayCounter().updateOne({ _id: day }, { $inc: { n: -1 } }).catch(() => {});
     return fail(p._id, err?.message || "Review failed");
   }
 }
