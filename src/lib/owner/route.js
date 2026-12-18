@@ -17,6 +17,7 @@ const fail = (error, status) => NextResponse.json({ success: false, error }, { s
 // write: the handler changes data (part 07 marketing only): the owner cache is cleared after it.
 export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPreset, write = false } = {}) {
   return async (req, routeCtx) => {
+    const t0 = Date.now();
     try {
       const { session, error } = await requireSession(OWNER_ROLES);
       if (error) return error;
@@ -41,6 +42,7 @@ export function ownerRoute(handler, { cacheTtl = 60, cacheKeyParts, defaultPrese
         result = await run();
         if (write) await cacheInvalidate("owner");
       }
+      if (process.env.OWNER_TIMING === "1") console.log(`[owner-timing] ${req.method} ${url.pathname} ${meta.status || "NOCACHE"} ${Date.now() - t0}ms`);
       if (result.value instanceof Response) return result.value;
       return NextResponse.json({
         success: true,

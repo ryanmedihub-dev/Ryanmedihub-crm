@@ -76,6 +76,7 @@ export async function runMetric(id, params, ctx, { maxRows } = {}) {
   const result = await metric.run(clean, ctx);
   const ms = Date.now() - started;
   if (ms > 2000) console.warn(`[owner] slow metric ${id}: ${ms}ms`);
+  if (process.env.OWNER_TIMING === "1") console.log(`[owner-timing] metric ${id} ${ms}ms`); // per metric inside composed endpoints
 
   const cap = Math.min(clean.limit || Infinity, maxRows || Math.max(metric.maxRows || 200, clean.pageSize || 0)); // a page is never cut short of the size it asked for
   if (Array.isArray(result?.rows) && result.rows.length > cap) {
