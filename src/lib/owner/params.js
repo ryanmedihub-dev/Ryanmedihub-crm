@@ -46,7 +46,7 @@ export const PERIOD_PROPS = {
   from: { type: "string", pattern: DAY, description: "YYYY-MM-DD (IST), inclusive" },
   to: { type: "string", pattern: DAY, description: "YYYY-MM-DD (IST), inclusive" },
 };
-export const BRANCH_PROP = { branch: { type: "string", description: 'A branch name, "MAIN" (main branches), "COLLAB" (partner cities) or "All" (default)' } };
+export const BRANCH_PROP = { branch: { type: "string", description: 'A branch name, "MAIN" (main branches), "COLLAB" (partner cities), "__none__" (records with no branch recorded; not for P&L / cash figures) or "All" (default)' } };
 // Paging of a table. A metric adds its own `sort` enum.
 export const LIST_PROPS = {
   page: { type: "integer", minimum: 1 },

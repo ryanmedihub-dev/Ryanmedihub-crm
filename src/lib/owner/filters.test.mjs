@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { branchMatch, parseOwnerFilters, toSearchParams } from "./filters.js";
+import { NO_BRANCH, branchLabel, branchMatch, parseOwnerFilters, toSearchParams } from "./filters.js";
 
 const now = new Date("2026-12-16T10:00:00+05:30");
 const parse = (s, opts) => parseOwnerFilters(new URLSearchParams(s), { now, ...opts });
@@ -31,4 +31,8 @@ test("branch filter", () => {
   assert.deepEqual(branchMatch("Delhi", "personal.branch"), { "personal.branch": "Delhi" });
   assert.equal(branchMatch("MAIN").branch.$in.length, 5);
   assert.equal(branchMatch("COLLAB").branch.$in.length, 19);
+  assert.deepEqual(branchMatch(NO_BRANCH, "personal.branch"), { "personal.branch": { $in: [null, ""] } });
+  assert.equal(parse("branch=__none__").branch, NO_BRANCH);
+  assert.equal(parse("branch=Nowhere").branch, "All");
+  assert.equal(branchLabel(NO_BRANCH), "No branch recorded");
 });

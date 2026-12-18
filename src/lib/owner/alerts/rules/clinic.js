@@ -4,7 +4,7 @@ import Patient from "@/models/Patient";
 import { DUES_SINCE } from "@/lib/owner/definitions";
 import { bookingRows, notConvertedRows } from "@/lib/owner/metrics/clinic";
 import { duesRows } from "@/lib/owner/metrics/patients";
-import { booksOf, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
+import { booksOf, branchParam, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
 import { istDayRange } from "@/lib/owner/alerts/time";
 
 const patientItem = (p, sub) => ({ type: "patient", id: String(p.id ?? p._id), label: p.name || p.personal?.name || "Unnamed", sub, href: `/owner/clinic/patients/${p.id ?? p._id}` });
@@ -27,7 +27,7 @@ export const CLINIC_RULES = [
         build: (list, { label }) => list.length < s.minCount ? null : ({
           title: `${plural(list.length, "patient")} consulted ${s.days}+ days ago, not converted · ${label}`,
           detail: `Came between ${s.lookbackDays} and ${s.days} days ago and have paid nothing yet.`,
-          href: `/owner/clinic/follow-ups?${q({ reason: "notConverted", minDays: s.days, maxDays: s.lookbackDays, branch: label })}`,
+          href: `/owner/clinic/follow-ups?${q({ reason: "notConverted", minDays: s.days, maxDays: s.lookbackDays, branch: branchParam(label) })}`,
           items: list.map((p) => patientItem(p, `Visited ${new Date(p.visitDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`)),
         }),
       });
@@ -45,7 +45,7 @@ export const CLINIC_RULES = [
           title: `${plural(list.length, "booking")} not completed in ${s.days}+ days · ${label}`,
           detail: `Booked, still owe ${rupees(list.reduce((t, r) => t + r.pending, 0))}; no payment in ${s.days}+ days.`,
           amount: list.reduce((t, r) => t + r.pending, 0),
-          href: `/owner/clinic/follow-ups?${q({ reason: "booking", payDays: s.days, branch: label })}`,
+          href: `/owner/clinic/follow-ups?${q({ reason: "booking", payDays: s.days, branch: branchParam(label) })}`,
           items: list.map((p) => patientItem(p, `Owes ${rupees(p.pending)} · ${p.daysSincePayment === null ? "never paid" : `last paid ${p.daysSincePayment} days ago`}`)),
         }),
       });
@@ -68,7 +68,7 @@ export const CLINIC_RULES = [
           title: `${r.missed.length} of ${r.total} appointments didn't come yesterday · ${label}`,
           detail: `Patients booked for ${day} marked "not visited".`,
           count: r.missed.length,
-          href: `/owner/clinic/appointments?${q({ preset: "yesterday", status: "NOT_VISITED", branch: label })}`,
+          href: `/owner/clinic/appointments?${q({ preset: "yesterday", status: "NOT_VISITED", branch: branchParam(label) })}`,
           items: r.missed.map((p) => patientItem(p, "Not visited")),
         }),
       });

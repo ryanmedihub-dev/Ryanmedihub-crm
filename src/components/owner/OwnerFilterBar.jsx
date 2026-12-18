@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { Segmented } from "@/components/reports/FilterBar";
 import { Button, Modal, Select, buttonClass, inputClass } from "@/components/ui";
 import { COLLAB_BRANCHES, MAIN_BRANCHES } from "@/lib/branches";
-import { branchLabel } from "@/lib/owner/filters";
+import { NO_BRANCH, branchLabel } from "@/lib/owner/filters";
+import useCrmData from "@/lib/useCrmData";
 import { shortBucket } from "@/lib/owner/format";
 import { PRESETS } from "@/lib/owner/periods";
 
@@ -17,6 +19,10 @@ const PRESET_OPTIONS = PRESETS.map((p) => ({ value: p.id, label: p.label }));
  */
 export default function OwnerFilterBar({ filters, setFilters, period = true, branch = true, compare = true, onReset, children }) {
   const [sheet, setSheet] = useState(false);
+  // "No branch recorded" only where this department has such records (or it is already chosen, e.g. from an alert).
+  const dept = usePathname()?.split("/")[2] || "";
+  const { data: noBranch } = useCrmData(branch ? "/api/owner/options/no-branch" : null);
+  const showNone = filters.branch === NO_BRANCH || !!noBranch?.data?.[dept];
   const summary = [
     period && (filters.preset === "custom" ? `${shortBucket(filters.from)} – ${shortBucket(filters.to)}` : PRESETS.find((p) => p.id === filters.preset)?.label),
     branch && branchLabel(filters.branch),
@@ -43,6 +49,7 @@ export default function OwnerFilterBar({ filters, setFilters, period = true, bra
           <option value="MAIN">Main branches</option>
           <option value="COLLAB">Collab cities</option>
           {[...MAIN_BRANCHES, ...COLLAB_BRANCHES].map((b) => <option key={b} value={b}>{b}</option>)}
+          {showNone && <option value={NO_BRANCH}>{branchLabel(NO_BRANCH)}</option>}
         </Select>
       )}
       {children}

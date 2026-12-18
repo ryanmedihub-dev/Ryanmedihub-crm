@@ -10,7 +10,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { advanceRemainingStages } from "@/lib/finance/reports/closeBookOverview";
 import { batched } from "@/lib/owner/datasets/batched";
-import { withBooks } from "@/lib/owner/matches";
+import { branchMatch, withBooks } from "@/lib/owner/matches";
 import { dateMatch } from "@/lib/owner/periods";
 import { EXPENSE_LIST_FIELDS, FINANCE_METRICS, cashBank, expenseRow, finBranch, paymentsMatch } from "@/lib/owner/metrics/finance";
 
@@ -21,7 +21,7 @@ const m2 = (n) => Math.round((n || 0) * 100) / 100;
 
 // One row per open obligation, with paid / pending from the shared aggregation.
 const openRows = (Model, stages, branch, entity) => Model.aggregate([
-  { $match: mergeBranchFilter(entity, { isCancelled: false, ...(branch && { branch }) }, "branch", ENTITY_DATE_FIELD.Payable) },
+  { $match: mergeBranchFilter(entity, { isCancelled: false, ...branchMatch(branch, "branch") }, "branch", ENTITY_DATE_FIELD.Payable) },
   ...stages,
   { $match: { pending: { $gt: 0.005 } } },
   { $sort: { pending: -1 } },
@@ -69,7 +69,7 @@ export const FINANCE_DATASETS = [
     filters: ["branch"],
     columns: [text("party", "Owed by"), text("category", "Category"), text("purpose", "Purpose"), text("branch", "Branch"), date("createdAt", "Raised"), date("dueDate", "Due"), money("total", "Amount"), money("received", "Received"), money("pending", "Pending"), text("age", "Age")],
     maxRows: 50_000,
-    query: async ({ branch }, ctx) => (await openRows(Receivable, buildReceivableAggregationStages(Transactions.collection.name), finBranch(branch), ctx.entity)).map((r) => ({
+    query: async ({ branch }, ctx) => (await openRows(Receivable, buildReceivableAggregationStages(Transactions.collection.name), branch, ctx.entity)).map((r) => ({
       party: r.payer?.label || "", category: r.revenueCategory || "", purpose: r.purpose || "", branch: r.branch || "", createdAt: r.createdAt, dueDate: r.dueDate || null,
       total: m2(r.totalAmount), received: m2(r.received ?? r.totalAmount - r.pending), pending: m2(r.pending), age: r.ageingBucket || "",
     })),
@@ -80,7 +80,7 @@ export const FINANCE_DATASETS = [
     filters: ["branch"],
     columns: [text("payee", "Owed to"), text("purpose", "Purpose"), text("head", "Head"), text("branch", "Branch"), date("createdAt", "Raised"), date("dueDate", "Due"), money("total", "Amount"), money("paid", "Paid"), money("pending", "Pending"), text("status", "Status"), text("age", "Age")],
     maxRows: 50_000,
-    query: async ({ branch }, ctx) => (await openRows(Payable, buildPayableAggregationStages(Transactions.collection.name), finBranch(branch), ctx.entity)).map((r) => ({
+    query: async ({ branch }, ctx) => (await openRows(Payable, buildPayableAggregationStages(Transactions.collection.name), branch, ctx.entity)).map((r) => ({
       payee: r.payee?.label || "", purpose: r.purpose || "", head: r.expenseSubType || r.expenseCategory || "", branch: r.branch || "", createdAt: r.createdAt, dueDate: r.dueDate || null,
       total: m2(r.totalAmount), paid: m2(Math.min(r.paid, r.totalAmount)), pending: m2(r.pending), status: r.status || "", age: r.ageingBucket || "",
     })),

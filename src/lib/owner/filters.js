@@ -5,6 +5,8 @@ import { PRESETS, isDayKey, resolvePreset } from "./periods.js";
 
 const PRESET_IDS = PRESETS.map((p) => p.id);
 export const FILTER_KEYS = ["preset", "from", "to", "branch", "compare"];
+// Branch value for records with no branch recorded (missing, null or "").
+export const NO_BRANCH = "__none__";
 
 export function parseOwnerFilters(searchParams, { defaultPreset = "thisMonth", now = new Date() } = {}) {
   const get = (k) => searchParams?.get?.(k) || "";
@@ -20,7 +22,7 @@ export function parseOwnerFilters(searchParams, { defaultPreset = "thisMonth", n
     preset,
     from,
     to,
-    branch: branch === "MAIN" || branch === "COLLAB" || ALL_BRANCHES.includes(branch) ? branch : "All",
+    branch: branch === "MAIN" || branch === "COLLAB" || branch === NO_BRANCH || ALL_BRANCHES.includes(branch) ? branch : "All",
     compare: get("compare") !== "0",
   };
 }
@@ -39,11 +41,12 @@ export function toSearchParams({ preset, from, to, branch, compare } = {}) {
   return p;
 }
 
-// Branch filter for one field: {} = all branches.
+// Branch filter for one field: {} = all branches. Every owner metric filters branches through this.
 export function branchMatch(branch, field = "branch") {
   if (!branch || branch === "All") return {};
+  if (branch === NO_BRANCH) return { [field]: { $in: [null, ""] } }; // $in null also matches a missing field
   if (branch === "MAIN") return { [field]: { $in: [...MAIN_BRANCHES] } };
   if (branch === "COLLAB") return { [field]: { $in: [...COLLAB_BRANCHES] } };
   return { [field]: branch };
 }
-export const branchLabel = (b) => (b === "MAIN" ? "Main branches" : b === "COLLAB" ? "Collab cities" : !b || b === "All" ? "All branches" : b);
+export const branchLabel = (b) => (b === "MAIN" ? "Main branches" : b === "COLLAB" ? "Collab cities" : b === NO_BRANCH ? "No branch recorded" : !b || b === "All" ? "All branches" : b);

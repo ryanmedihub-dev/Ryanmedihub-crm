@@ -14,7 +14,7 @@ import { MAIN_BRANCHES } from "@/lib/branches";
 import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { expenseTxnMatch, revenueTxnMatch } from "@/lib/owner/matches";
-import { booksOf, finding, groupBy, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
+import { booksOf, branchParam, finding, groupBy, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
 import { daysAgo, istDayOfMonth, istDayRange, istHour, istStart, isoWeek } from "@/lib/owner/alerts/time";
 import { addDays } from "@/lib/owner/periods";
 
@@ -47,7 +47,7 @@ export const FINANCE_RULES = [
           title: `${plural(list.length, "big discount")} in ${s.days} days · ${label}`,
           detail: `${rupees(list.reduce((t, x) => t + x.discount, 0))} given in discounts.`,
           amount: list.reduce((t, x) => t + x.discount, 0),
-          href: `/owner/finance/revenue?branch=${encodeURIComponent(label)}&discounted=1&preset=last7`,
+          href: `/owner/finance/revenue?branch=${encodeURIComponent(branchParam(label))}&discounted=1&preset=last7`,
           items: list.map((t) => txItem(t, `${fmt(t.date)} · ${rupees(t.discount)} off ${rupees(t.amount + t.discount)} · by ${t.createdBy?.name || "?"}`)),
         }),
       });
@@ -86,7 +86,7 @@ export const FINANCE_RULES = [
         build: (list, { label }) => ({
           title: `${plural(list.length, "back-dated entry", "back-dated entries")} · ${label}`,
           detail: `Entered in the last ${s.days} days with a date more than ${s.lagDays} days earlier.`,
-          href: `/owner/finance/transactions?branch=${encodeURIComponent(label)}&backDated=${s.lagDays}`,
+          href: `/owner/finance/transactions?branch=${encodeURIComponent(branchParam(label))}&backDated=${s.lagDays}`,
           items: list.map((t) => txItem(t, `${rupees(t.amount)} dated ${fmt(t.date)}, entered ${fmt(t.createdAt)} by ${t.createdBy?.name || "?"}`)),
         }),
       });

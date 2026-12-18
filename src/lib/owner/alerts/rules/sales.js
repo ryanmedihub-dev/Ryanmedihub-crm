@@ -5,7 +5,7 @@ import Employee from "@/models/Employee";
 import Patient from "@/models/Patient";
 import { DIRECT_CLINIC_EMPLOYEE_IDS, roleGroupOf } from "@/lib/owner/definitions";
 import { CONVERTED_STATUSES, NOT_CONSULTED_STATUSES } from "@/lib/owner/matches";
-import { booksOf, groupFindings, plural } from "@/lib/owner/alerts/findings";
+import { booksOf, branchParam, groupFindings, plural } from "@/lib/owner/alerts/findings";
 import { daysAgo, istToday } from "@/lib/owner/alerts/time";
 import { formatMoney, percentOf } from "@/lib/owner/format";
 import { MONEY_METRICS, monthWindow, targetsWithProgress } from "@/lib/owner/metrics/targets";
@@ -57,7 +57,7 @@ export const SALES_RULES = [
         build: (list, { label }) => ({
           title: `${plural(list.length, "agent")}' conversion dropped · ${label}`,
           detail: "Conversion (converted ÷ came) in the last 30 days against the 90 days before. Each agent below.",
-          href: `/owner/sales/agents?branch=${encodeURIComponent(label)}`,
+          href: `/owner/sales/agents?branch=${encodeURIComponent(branchParam(label))}`,
           items: list.map(({ id, a, recent, earlier }) => ({ type: "employee", id, label: a.name, href: agentHref(id),
             sub: `${percentOf(recent.converted, recent.consulted) ?? 0}% now (was ${percentOf(earlier.converted, earlier.consulted)}%) · ${recent.appointments} appointments, ${recent.consulted} came, ${recent.converted} converted` })),
         }),
@@ -77,7 +77,7 @@ export const SALES_RULES = [
         build: (list, { label: branch }) => list.length < s.minAgents ? null : ({
           title: `${plural(list.length, "agent")} added no patient in ${s.days} days · ${branch}`,
           detail: `Active agents, joined more than ${s.joinedDays} days ago.`,
-          href: `/owner/sales/agents?branch=${encodeURIComponent(branch)}&noPatientsDays=${s.days}`,
+          href: `/owner/sales/agents?branch=${encodeURIComponent(branchParam(branch))}&noPatientsDays=${s.days}`,
           items: list.map((a) => ({ type: "employee", id: String(a._id), label: a.name, sub: a.role, href: agentHref(a._id) })),
         }),
       });

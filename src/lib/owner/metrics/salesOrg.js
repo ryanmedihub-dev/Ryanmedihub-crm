@@ -28,7 +28,7 @@ const NONE = "none";
 const SUMS = ["patientsAdded", ...STEP_KEYS, "revenue"];
 const SHOWN = ["patientsAdded", "appointments", "consulted", "converted", "fullyPaid", "surgeryDone", "revenue"];
 export const MIN_APPOINTMENTS = 10; // a conversion % on fewer appointments isn't ranked
-export const inBranch = (branch, own) => { const m = branchMatch(branch, "b").b; return m === undefined || (m.$in ? m.$in.includes(own) : m === own); };
+export const inBranch = (branch, own) => { const m = branchMatch(branch, "b").b; return m === undefined || (m.$in ? m.$in.includes(own ?? null) : m === own); };
 const zero = () => Object.fromEntries(SUMS.map((k) => [k, 0]));
 const addTo = (t, r) => { for (const k of SUMS) t[k] += r[k] || 0; return t; };
 export const sumOf = (rows) => rows.reduce(addTo, zero());

@@ -1221,3 +1221,30 @@ Other suites: 188 / 190 pass. The 2 failures are HR tests outside the owner pane
 
 `npm run lint`: 0 errors in the repo. The 6 errors reported are inside `.claude/worktrees/agent-a2e8a9ae1491a9452/`,
 an old agent worktree copy that eslint also scans.
+
+### Phase 4 — "No branch" filter (known gap 7)
+
+- `NO_BRANCH = "__none__"` (label "No branch recorded") in `src/lib/owner/filters.js`, where `branchMatch` lives (re-exported
+  by `matches.js`; it was never in `definitions.js`). `branchMatch("__none__", field)` → `{ [field]: { $in: [null, ""] } }`
+  (`$in: null` also matches a missing field). `parseOwnerFilters` accepts it; `mergeBranchFilter` keeps it (no-branch
+  rows count as Ryan's, as before). `salesOrg.inBranch` handles a missing branch.
+- **Owner code that built its own branch filter**, now on `branchMatch`:
+
+  | File | Function |
+  |---|---|
+  | `src/lib/owner/metrics/finance.js` | `payables` (open payables match) |
+  | `src/lib/owner/metrics/financeDocs.js` | `receivableList`, `payableList`, `borrowings`, `suspense` |
+  | `src/lib/owner/datasets/finance.js` | `openRows` (open receivables / payables downloads) |
+
+  The other ~34 owner places already used `branchMatch`. The remaining `finBranch(branch)` calls hand one branch name
+  to the finance report libraries (P&L, cash flow, account rollup, balance sheet, close-book overviews); those can't
+  take a list or "none", so `finBranch` refuses MAIN / COLLAB / `__none__` with "Pick a branch" (as it did for MAIN /
+  COLLAB). The finance lists above now also accept MAIN and COLLAB.
+- Filter bar: "No branch recorded" at the bottom of the branch list, only where the department has such records
+  (`GET /api/owner/options/no-branch`: one `exists()` per collection, cached 10 min), or when it is already chosen.
+- Alerts: rules label rows without a branch "No branch"; their links now carry `branch=__none__` (`branchParam`).
+- AI: the branch parameter description lists `__none__`.
+- Tests: `filters.test.mjs` — `branchMatch` for All, MAIN, COLLAB, one branch, `__none__`; parse and label.
+
+Live counts (read-only, 18 Dec) of records with no branch: patients 51, transactions 143, payables 120, receivables 0,
+suspense 70, staff 39, ad campaigns 0.

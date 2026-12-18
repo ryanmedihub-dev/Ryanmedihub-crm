@@ -4,7 +4,7 @@ import Patient from "@/models/Patient";
 import { DUES_SINCE } from "@/lib/owner/definitions";
 import { missingDetails } from "@/lib/owner/metrics/surgery";
 import { isOlderThan, waitingAll } from "@/lib/owner/metrics/surgeryDept";
-import { booksOf, groupFindings, plural } from "@/lib/owner/alerts/findings";
+import { booksOf, branchParam, groupFindings, plural } from "@/lib/owner/alerts/findings";
 import { istDayRange, istStart } from "@/lib/owner/alerts/time";
 
 const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -24,7 +24,7 @@ export const SURGERY_RULES = [
           severity: list.some((r) => r.daysSincePayment === null || r.daysSincePayment > s.criticalDays) ? "critical" : "warning",
           title: `${plural(list.length, "paid patient")} waiting ${s.days}+ days for a surgery date · ${label}`,
           detail: "Paid for surgery, no date given yet.",
-          href: `/owner/surgery/waiting?branch=${encodeURIComponent(label)}&olderThan=${s.days}`,
+          href: `/owner/surgery/waiting?branch=${encodeURIComponent(branchParam(label))}&olderThan=${s.days}`,
           items: list.map((p) => ({ ...patientItem(p), sub: p.daysSincePayment === null ? "No payment date" : `Last paid ${p.daysSincePayment} days ago` })),
         }),
       });
@@ -43,7 +43,7 @@ export const SURGERY_RULES = [
         build: (list, { label }) => ({
           title: `${plural(list.length, "surgery", "surgeries")} tomorrow with no doctor · ${label}`,
           detail: `Surgery date ${day}; assign the OT team.`,
-          href: `/owner/surgery/schedule?branch=${encodeURIComponent(label)}&day=${day}`,
+          href: `/owner/surgery/schedule?branch=${encodeURIComponent(branchParam(label))}&day=${day}`,
           items: list.map((p) => patientItem({ _id: p._id, name: p.personal?.name }, "No doctor assigned")),
         }),
       });
@@ -61,7 +61,7 @@ export const SURGERY_RULES = [
         build: (list, { label }) => ({
           title: `${plural(list.length, "surgery", "surgeries")} without grafts or technique · ${label}`,
           detail: `Surgery done in the last ${s.lookbackDays} days; the record is incomplete.`,
-          href: `/owner/surgery/done?branch=${encodeURIComponent(label)}&missing=details&from=${from}&to=${to}`,
+          href: `/owner/surgery/done?branch=${encodeURIComponent(branchParam(label))}&missing=details&from=${from}&to=${to}`,
           items: list.map((p) => patientItem({ _id: p._id, name: p.personal?.name }, `${fmt(p.surgery.surgeryDate)} · missing ${[!p.surgery.graftsImplanted && "grafts", !p.surgery.technique && "technique"].filter(Boolean).join(" and ")}`)),
         }),
       });

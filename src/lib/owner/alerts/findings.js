@@ -2,6 +2,7 @@
 // No database here, so every rule's aggregation and the open / snooze / resolve logic are unit-tested.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { entityOfRow } from "@/lib/entities";
+import { NO_BRANCH } from "@/lib/owner/filters";
 
 export const SEVERITIES = ["info", "warning", "critical"];
 export const ITEM_CAP = 50;
@@ -29,6 +30,9 @@ const money = (n) => Math.round((n || 0) * 100) / 100;
 export const rupees = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
 export const groupBy = (list, keyOf) => list.reduce((m, x) => m.set(keyOf(x), [...(m.get(keyOf(x)) || []), x]), new Map());
 export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+
+// A scope label as a ?branch= value: rules label rows with no branch "No branch" → the "No branch recorded" filter.
+export const branchParam = (label) => (label === "No branch" ? NO_BRANCH : label);
 
 // Books of a row: { branch, date } → RYAN | LADOLCE (entities.js rules, cutover included).
 export const booksOf = (branch, date) => entityOfRow({ branch: branch || null, date: date || null });

@@ -22,7 +22,7 @@ import { buildPayableAggregationStages } from "@/lib/payableAggregation";
 import { buildReceivableAggregationStages } from "@/lib/receivableAggregation";
 import { advanceRemainingStages } from "@/lib/finance/reports/closeBookOverview";
 import { formatBucket } from "@/lib/owner/format";
-import { withBooks } from "@/lib/owner/matches";
+import { branchMatch, withBooks } from "@/lib/owner/matches";
 import { expenseGroups, finBranch, paymentsMatch } from "@/lib/owner/metrics/finance";
 import { inBooks, schema, textMatch } from "@/lib/owner/metrics/financeDept";
 import { objectId } from "@/lib/owner/metrics/marketing";
@@ -69,9 +69,8 @@ const recRow = (r) => ({
   status: r.isCancelled ? "Cancelled" : r.status || "", patientId: ids(r.relatedPatient) || (r.payer?.kind === "PATIENT" ? ids(r.payer.refId) : null),
 });
 async function receivableList({ status = "open", ageing, purpose, q, sort = "pending", dir = "desc", page, pageSize, branch }, ctx) {
-  const b = finBranch(branch);
   const text = textMatch(q, ["payer.label", "remarks", "revenueCategory"]);
-  const match = docsMatch(ctx.entity, { isCancelled: status === "cancelled", ...(b && { branch: b }), ...(purpose && { purpose }), ...(text || {}) });
+  const match = docsMatch(ctx.entity, { isCancelled: status === "cancelled", ...branchMatch(branch, "branch"), ...(purpose && { purpose }), ...(text || {}) });
   const after = { ...(STATUS_AFTER[status] || {}), ...(ageing && { ageingBucket: ageing }) };
   const r = await docPage(Receivable, buildReceivableAggregationStages(tx()), { match, after, sort: { [LIST_SORT[sort]]: dir === "asc" ? 1 : -1 }, page, pageSize, doneField: "received" });
   return { ...r, rows: r.rows.map(recRow), purposes: await Receivable.distinct("purpose", docsMatch(ctx.entity, {})) };
@@ -112,10 +111,9 @@ const payRow = (r) => ({
   tax: r.tdsLink?.role === "TDS" ? "TDS part" : r.tdsLink?.role === "PARENT" ? `TDS ${r.tdsLink.tdsRate ?? ""}%`.replace(" %", "") : "",
 });
 async function payableList({ group, status = "open", ageing, category, q, sort = "dueDate", dir = "asc", page, pageSize, branch }, ctx) {
-  const b = finBranch(branch);
   const purposes = PAYABLE_GROUP_PURPOSES[group];
   const text = textMatch(q, ["payee.label", "remarks", "expenseCategory", "expenseSubType"]);
-  const match = docsMatch(ctx.entity, { isCancelled: status === "cancelled", ...(b && { branch: b }), ...(purposes && { purpose: { $in: purposes } }), ...(category && { expenseCategory: category }), ...(text || {}) });
+  const match = docsMatch(ctx.entity, { isCancelled: status === "cancelled", ...branchMatch(branch, "branch"), ...(purposes && { purpose: { $in: purposes } }), ...(category && { expenseCategory: category }), ...(text || {}) });
   const after = { ...(STATUS_AFTER[status] || {}), ...(ageing && { ageingBucket: ageing }) };
   const r = await docPage(Payable, buildPayableAggregationStages(tx()), { match, after, sort: { [LIST_SORT[sort]]: dir === "asc" ? 1 : -1 }, page, pageSize, doneField: "paid" });
   return { ...r, rows: r.rows.map(payRow), categories: (await Payable.distinct("expenseCategory", docsMatch(ctx.entity, {}))).filter(Boolean).sort() };
@@ -219,9 +217,8 @@ async function advances({ status = "open", branch, q, page = 1, pageSize = 25 },
   return { rows: (res?.rows || []).map(advRow), total: t?.count || 0, totals: { amount: money(t?.amount), remaining: money(t?.remaining) } };
 }
 async function borrowings({ status = "open", branch, q, page = 1, pageSize = 25 }, ctx) {
-  const b = finBranch(branch);
   const text = textMatch(q, ["payee.label", "remarks"]);
-  const match = docsMatch(ctx.entity, { isCancelled: false, expenseCategory: "Borrowings", ...(b && { branch: b }), ...(text || {}) });
+  const match = docsMatch(ctx.entity, { isCancelled: false, expenseCategory: "Borrowings", ...branchMatch(branch, "branch"), ...(text || {}) });
   const r = await docPage(Payable, buildPayableAggregationStages(tx()), { match, after: STATUS_AFTER[status], sort: { createdAt: -1 }, page, pageSize, doneField: "paid" });
   const entries = await Borrowing.find({ payableId: { $in: r.rows.map((x) => x._id) } }).select("payableId direction amount date account reference isCancelled").sort({ date: 1 }).lean();
   return { ...r, rows: r.rows.map((x) => ({ ...payRow(x), entries: entries.filter((e) => String(e.payableId) === String(x._id)).map((e) => ({ id: String(e._id), direction: e.direction, amount: money(e.amount), date: e.date, account: e.account, reference: e.reference || "", cancelled: !!e.isCancelled })) })) };
@@ -229,8 +226,7 @@ async function borrowings({ status = "open", branch, q, page = 1, pageSize = 25 
 
 // ── Suspense ──
 async function suspense({ status = "open", branch, q, page = 1, pageSize = 25 }, ctx) {
-  const b = finBranch(branch);
-  const base = withBooks(ctx.entity, { isCancelled: { $ne: true }, ...(b && { branch: b }), ...(textMatch(q, ["reference", "remarks", "account"]) || {}) }, "branch", "SuspenseEntry");
+  const base = withBooks(ctx.entity, { isCancelled: { $ne: true }, ...branchMatch(branch, "branch"), ...(textMatch(q, ["reference", "remarks", "account"]) || {}) }, "branch", "SuspenseEntry");
   const match = { ...base, ...(status === "open" && { isResolved: { $ne: true } }), ...(status === "resolved" && { isResolved: true }) };
   const [rows, total, sums] = await Promise.all([
     SuspenseEntry.find(match).sort({ isResolved: 1, date: -1, _id: 1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),

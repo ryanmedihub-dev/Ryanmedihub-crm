@@ -10,7 +10,7 @@ import { COLLAB_BRANCHES } from "@/lib/branches";
 import { toISTDateKey } from "@/lib/dates";
 import { computeBalances } from "@/lib/finance/reports/collab";
 import { DIRECT_CLINIC_EMPLOYEE_IDS, LOW_STOCK_UNITS } from "@/lib/owner/definitions";
-import { booksOf, finding, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
+import { booksOf, branchParam, finding, groupFindings, plural, rupees } from "@/lib/owner/alerts/findings";
 import { daysAgo, istDayOfMonth, istDayRange, istStart, wholeDaysSince } from "@/lib/owner/alerts/time";
 
 const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -79,7 +79,7 @@ export const HR_RULES = [
         build: (list, { label: branch }) => ({
           title: `${plural(list.length, "staff member")} without a ${label} salary payable · ${branch}`,
           detail: "Raise the salary payables for last month.",
-          href: `/owner/people/payroll?month=${month}&year=${year}&only=notRaised&branch=${encodeURIComponent(branch)}`,
+          href: `/owner/people/payroll?month=${month}&year=${year}&only=notRaised&branch=${encodeURIComponent(branchParam(branch))}`,
           items: list.map((e) => staffItem(e, e.role)),
         }),
       });
@@ -97,7 +97,7 @@ export const HR_RULES = [
         build: (list, { label }) => ({
           title: `${plural(list.length, "staff member")} with incomplete documents · ${label}`,
           detail: `Joined in the last ${s.joinedWithinDays} days, more than ${s.days} days ago.`,
-          href: `/owner/people/staff?branch=${encodeURIComponent(label)}&documents=incomplete&active=active&joinedBefore=${cutoff}`,
+          href: `/owner/people/staff?branch=${encodeURIComponent(branchParam(label))}&documents=incomplete&active=active&joinedBefore=${cutoff}`,
           items: list.map((e) => staffItem(e, `${e.role} · joined ${fmt(e.dateOfJoining)}`)),
         }),
       });

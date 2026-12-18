@@ -23,6 +23,7 @@ import { getExpenseByHead } from "@/lib/finance/reports/expenseByHead";
 import { getPayablesSummary } from "@/lib/finance/reports/payablesSummary";
 import { getPnl } from "@/lib/finance/reports/pnl";
 import { getReceivablesSummary } from "@/lib/finance/reports/receivablesSummary";
+import { NO_BRANCH, branchMatch } from "@/lib/owner/filters";
 import { formatBucket, percentOf } from "@/lib/owner/format";
 import { kpisFor as salesKpis } from "@/lib/owner/metrics/sales";
 import { BRANCH_PROP, LIST_PROPS, OwnerParamError, PERIOD_PROPS } from "@/lib/owner/params";
@@ -37,7 +38,7 @@ const asOfNow = () => addDays(todayISTKey(), 1);
 // The finance libs take one branch name, or "" for all.
 export function finBranch(branch) {
   if (!branch || branch === "All") return "";
-  if (branch === "MAIN" || branch === "COLLAB") throw new OwnerParamError("Finance figures are for one branch or all branches. Pick a branch.");
+  if (branch === "MAIN" || branch === "COLLAB" || branch === NO_BRANCH) throw new OwnerParamError("Finance figures are for one branch or all branches. Pick a branch.");
   return branch;
 }
 const summaryArgs = (branch, entity, extra = {}) => ({ purpose: "", payeeKind: "", payeeRefId: "", payeeLabel: "", expenseSubType: "", payerKind: "", payerRefId: "", payerLabel: "", ageing: "", branch, entity, ...extra });
@@ -171,7 +172,7 @@ export async function payables({ branch, group, dueWithinDays = 7 }, ctx) {
   const tx = Transactions.collection.name;
   const purposes = GROUPS[group];
   const open = (extra) => Payable.aggregate([
-    { $match: mergeBranchFilter(ctx.entity, { isCancelled: false, ...(b && { branch: b }), ...(purposes && { purpose: { $in: purposes } }) }, "branch", ENTITY_DATE_FIELD.Payable) },
+    { $match: mergeBranchFilter(ctx.entity, { isCancelled: false, ...branchMatch(branch, "branch"), ...(purposes && { purpose: { $in: purposes } }) }, "branch", ENTITY_DATE_FIELD.Payable) },
     ...buildPayableAggregationStages(tx),
     { $match: { pending: { $gt: 0.005 }, ...extra } },
     { $sort: { dueDate: 1, pending: -1 } },
