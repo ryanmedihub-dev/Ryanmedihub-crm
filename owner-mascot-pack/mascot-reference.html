@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agent mascot picker</title>
+<meta name="claude:search" content="A picker for the floating AI agent mascot of a clinic owner panel. You choose one of eight 3D-style characters, move a slider for the number of warnings, and watch its face and motion change from happy to alarmed. It looks like a product studio page with a large tilting stage, a gallery of animated characters and a preview of the floating corner widget.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#0b0b0b,#f1f1f2);--muted:light-dark(#55575c,#a3a6ab);--line:light-dark(#d2d3d7,#2c2e33);--acc:#ff4f00;--happy:#22c55e;--attentive:#3b82f6;--worried:#f59e0b;--alarmed:#ef4444}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.look{transition:transform .12s ease-out}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes shadow{0%,100%{transform:scaleX(1);opacity:.32}50%{transform:scaleX(.82);opacity:.2}}
+@keyframes tilt{0%,100%{rotate:0deg}50%{rotate:-7deg}}
+@keyframes wob{0%,100%{rotate:-5deg}50%{rotate:5deg}}
+@keyframes shake{0%,100%{translate:0 0}25%{translate:-3px 0}75%{translate:3px 0}}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 0 rgba(239,68,68,0))}50%{filter:drop-shadow(0 0 16px rgba(239,68,68,.75))}}
+@keyframes squish{0%,100%{transform:scale(1,1)}50%{transform:scale(1.05,.95)}}
+@keyframes glowb{0%,100%{opacity:.55}50%{opacity:1}}
+.mz{position:relative;display:grid;place-items:center}
+.mz .fl{animation:bob 3.2s ease-in-out infinite}
+.mz .sh{position:absolute;bottom:2%;width:52%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,0));animation:shadow 3.2s ease-in-out infinite}
+.m-attentive .fl{animation:bob 2.7s ease-in-out infinite,tilt 5s ease-in-out infinite}
+.m-worried .fl{animation:bob 2.2s ease-in-out infinite,wob 1.7s ease-in-out infinite}
+.m-alarmed .fl{animation:bob 1.3s ease-in-out infinite,shake .45s linear infinite,pulse 1.2s ease-in-out infinite}
+.m-alarmed .sh,.m-worried .sh{animation-duration:1.3s}
+.sq{transform-box:fill-box;transform-origin:50% 100%;animation:squish 2.4s ease-in-out infinite}
+.gb{animation:glowb 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:28px 0 10px}
+.top p{color:var(--muted);margin:10px 0 0;max-width:62ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:18px 0 28px}
+.stage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;min-height:430px;display:grid;place-items:center;perspective:900px;overflow:hidden}
+.stage .tiltbox{transition:transform .15s ease-out;transform-style:preserve-3d}
+.mood{position:absolute;top:16px;left:16px;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500}
+.dot{width:12px;height:12px;border-radius:50%}
+.bubble{position:absolute;top:16px;right:16px;max-width:220px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:18px}
+.panel h2{font-size:26px}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:500}
+.scale{display:flex;align-items:center;gap:12px}
+.scale input{flex:1;accent-color:var(--acc);height:44px}
+.readout{font-size:40px;font-weight:600;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.ticks{display:grid;grid-template-columns:1fr 3fr 6fr 11fr;font-size:12px;color:var(--muted);margin-top:-4px}
+.ticks span{border-top:3px solid;padding-top:4px}
+.pick{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.stage{min-height:340px}}
+</style>
+<header class="wrap top">
+<h1 style="font-size:clamp(32px,5vw,50px)">Apna AI agent chuno</h1>
+<p>Owner panel ke neeche right corner mein yeh character tairta rahega. Warnings badhne pe iska chehra aur chaal badlegi, aur click karne pe AI assistant khulega.</p>
+</header>
+<section class="wrap hero">
+<div class="stage" id="stage">
+<div class="mood"><span class="dot" id="mdot"></span><span id="mtxt">Khush</span></div>
+<div class="bubble" id="bub">Sab theek hai. Kuch poochna hai?</div>
+<div class="tiltbox" id="tilt"><div id="big"></div></div>
+</div>
+<div class="panel">
+<div><p class="lbl">Selected</p><h2 id="selName">Orb</h2><p style="margin:6px 0 0;color:var(--muted)" id="selDesc"></p></div>
+<div>
+<p class="lbl"><label for="wn">Warnings (critical + warning alerts)</label></p>
+<div class="scale"><input type="range" id="wn" min="0" max="20" step="1" value="0"><span class="readout" id="wno">0</span></div>
+<div class="ticks"><span style="border-color:var(--happy)">0</span><span style="border-color:var(--attentive)">1–3</span><span style="border-color:var(--worried)">4–9</span><span style="border-color:var(--alarmed)">10+</span></div>
+</div>
+<div><p class="lbl">Jaldi dekho</p><div class="row" id="presets"></div></div>
+<div><p class="lbl">Corner mein size</p><div class="row" id="sizes"></div></div>
+<div class="row"><button class="chip" id="trk" aria-pressed="true">Aankhein cursor dekhein</button><button class="chip" id="bb" aria-pressed="true">Speech bubble</button></div>
+</div>
+</section>
+
+<style>
+.gal{padding:10px 0 34px}
+.gal h2{font-size:28px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px;cursor:pointer;text-align:center;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card[aria-pressed=true]{border:2px solid var(--acc);padding:13px 13px 15px}
+.card b{display:block;font-size:17px;margin-top:4px}
+.card small{color:var(--muted);font-size:13px;line-height:1.35;display:block}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap gal">
+<h2>8 characters</h2>
+<div class="grid" id="grid"></div>
+</section>
+
+<style>
+.prev{padding:0 0 40px}
+.prev h2{font-size:28px;margin-bottom:6px}
+.mock{position:relative;height:420px;border-radius:20px;border:1px solid var(--line);background:var(--card);overflow:hidden;display:grid;grid-template-columns:190px minmax(0,1fr)}
+.side{border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px}
+.bar{height:10px;border-radius:6px;background:var(--line)}
+.main{padding:18px;display:flex;flex-direction:column;gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{height:76px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.fab{position:absolute;right:20px;bottom:20px;cursor:pointer}
+.badge{position:absolute;top:2px;right:2px;min-width:24px;height:24px;padding:0 7px;border-radius:999px;color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;border:2px solid var(--card)}
+.tip{position:absolute;bottom:20px;max-width:210px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:14px;line-height:1.4}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(330px,80%);background:var(--bg);border-left:1px solid var(--line);padding:18px;transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column;gap:10px}
+.drawer.open{transform:none}
+.q{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;background:var(--card)}
+@media(max-width:700px){.mock{grid-template-columns:minmax(0,1fr)}.side{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap prev">
+<h2>Panel mein aisa dikhega</h2>
+<p style="color:var(--muted);margin:0 0 14px">Character pe click karo: AI assistant ka drawer khulega.</p>
+<div class="mock" id="mock">
+<div class="side"><div class="bar" style="width:70%"></div><div class="bar"></div><div class="bar" style="width:80%"></div><div class="bar" style="width:60%"></div><div class="bar" style="width:75%"></div><div class="bar" style="width:55%"></div></div>
+<div class="main"><div class="bar" style="width:34%;height:16px"></div><div class="tiles"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div><div class="tile" style="height:150px"></div></div>
+<div class="tip" id="tip"></div>
+<div class="fab" id="fab" role="button" tabindex="0" aria-label="Open AI assistant"></div>
+<div class="drawer" id="drawer"><b>Ask AI</b><span style="color:var(--muted);font-size:14px" id="dmsg"></span><span class="q">Aaj kya urgent dekhna hai?</span><span class="q">Is mahine ki sales agent-wise</span><span class="q">Pending dues top 10</span><button id="dclose" style="margin-top:auto">Band karo</button></div>
+</div>
+</section>
+
+<style>
+.go{padding:0 0 60px}
+.gobox{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ink);color:var(--bg);border-radius:20px;padding:22px}
+.gobox code{font:500 15px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+.gobox button{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+</style>
+<section class="wrap go">
+<div class="gobox"><div><div style="font-size:14px;opacity:.75;margin-bottom:4px">Copy karke Claude ko bhej do</div><code id="out">Owner panel mascot: Orb (id: orb)</code></div><div class="row"><button id="copy">Copy</button></div></div>
+<p id="copied" style="color:var(--muted);font-size:14px;margin:10px 0 0" aria-live="polite"></p>
+</section>
+
+<script>
+{
+const M=[
+{id:"orb",name:"Orb",d:"Kaanch ka chamakta gola. Shaant aur premium.",f:{x:60,y:64,s:1,ink:"#ffffff",glow:false}},
+{id:"robo",name:"Robo",d:"Metal ka robot, glass visor, antenna light mood ke rang mein.",f:{x:60,y:62,s:.8,ink:"#5eead4",glow:true}},
+{id:"astro",name:"Astro",d:"Chhota astronaut, visor mein chamakti aankhein.",f:{x:60,y:60,s:.72,ink:"#7dd3fc",glow:true}},
+{id:"cubie",name:"Cubie",d:"3D cube buddy, khilona jaisa.",f:{x:52,y:70,s:.8,ink:"#431407",glow:false}},
+{id:"jelly",name:"Jelly",d:"Chamakdar jelly, dabta aur uchhalta hai.",f:{x:60,y:68,s:.95,ink:"#042f2e",glow:false}},
+{id:"owl",name:"Ullu",d:"Mulayam plush ullu, samajhdaar advisor.",f:{x:60,y:59,s:.85,ink:"#1e1b4b",glow:false,my:6}},
+{id:"cloud",name:"Baadal",d:"Naram cloud, halka sa shading.",f:{x:62,y:70,s:.85,ink:"#1e293b",glow:false}},
+{id:"pixel",name:"Pixel",d:"Retro CRT screen, terminal green chehra.",f:{x:60,y:56,s:.72,ink:"#6ee7b7",glow:true}}];
+const MC={happy:"#22c55e",attentive:"#3b82f6",worried:"#f59e0b",alarmed:"#ef4444"};
+const ML={happy:"Khush",attentive:"Dhyaan",worried:"Fikar",alarmed:"Alarm"};
+let st={sel:"orb",n:0,size:84,track:true,bubble:true};
+try{Object.assign(st,JSON.parse(localStorage.getItem("mascot-picker")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("mascot-picker",JSON.stringify(st))}catch(e){}};
+const $=i=>document.getElementById(i);
+const mood=k=>k===0?"happy":k<=3?"attentive":k<=9?"worried":"alarmed";
+const msg=k=>k===0?"Sab theek hai. Kuch poochna hai?":k<=3?`${k} cheez dekh lo, jab time mile.`:k<=9?`${k} warnings hain, dhyaan do.`:`${k} warnings! Abhi dekhna zaroori hai.`;
+let uidc=0;
+
+function face(f,md){
+ const c=f.ink,s=f.s,x=f.x,y=f.y,ex=13*s,ey=y-4*s,my=(f.my||0);
+ const gl=f.glow?` style="filter:drop-shadow(0 0 3px ${c})"`:"";
+ let e,b="",m="",xt="";
+ if(md==="alarmed"){
+  e=`<circle cx="${x-ex}" cy="${ey}" r="${8*s}" fill="#fff" stroke="${c}" stroke-width="2"/><circle cx="${x+ex}" cy="${ey}" r="${8*s}" fill="#fff" stroke="${c}" stroke-width="2"/><g class="look"><circle cx="${x-ex}" cy="${ey}" r="${3*s}" fill="#111"/><circle cx="${x+ex}" cy="${ey}" r="${3*s}" fill="#111"/></g>`;
+  b=`<path d="M${x-22*s} ${y-18*s} L${x-7*s} ${y-22*s} M${x+7*s} ${y-22*s} L${x+22*s} ${y-18*s}" stroke="${c}" stroke-width="${3*s}" stroke-linecap="round"/>`;
+  m=`<ellipse cx="${x}" cy="${y+(14+my)*s}" rx="${6*s}" ry="${7.5*s}" fill="${c}"/><ellipse cx="${x}" cy="${y+(16+my)*s}" rx="${3.5*s}" ry="${3*s}" fill="#f87171"/>`;
+ }else{
+  const ry=(md==="attentive"?7.5:6.5)*s;
+  e=`<g class="look"><ellipse cx="${x-ex}" cy="${ey}" rx="${5.5*s}" ry="${ry}" fill="${c}"/><ellipse cx="${x+ex}" cy="${ey}" rx="${5.5*s}" ry="${ry}" fill="${c}"/>${f.glow?"":`<circle cx="${x-ex-1.6*s}" cy="${ey-2.6*s}" r="${1.9*s}" fill="#fff"/><circle cx="${x+ex-1.6*s}" cy="${ey-2.6*s}" r="${1.9*s}" fill="#fff"/>`}</g>`;
+  if(md==="happy"){m=`<path d="M${x-11*s} ${y+(9+my)*s} Q${x} ${y+(20+my)*s} ${x+11*s} ${y+(9+my)*s}" fill="none" stroke="${c}" stroke-width="${3.2*s}" stroke-linecap="round"/>`;
+   if(!f.glow)xt=`<ellipse cx="${x-21*s}" cy="${y+7*s}" rx="${5*s}" ry="${3*s}" fill="#fb7185" opacity=".45"/><ellipse cx="${x+21*s}" cy="${y+7*s}" rx="${5*s}" ry="${3*s}" fill="#fb7185" opacity=".45"/>`;}
+  if(md==="attentive"){b=`<path d="M${x-19*s} ${y-16*s} L${x-8*s} ${y-16*s} M${x+8*s} ${y-20*s} Q${x+14*s} ${y-22*s} ${x+20*s} ${y-18*s}" stroke="${c}" stroke-width="${2.6*s}" stroke-linecap="round" fill="none"/>`;m=`<path d="M${x-6*s} ${y+(13+my)*s} Q${x} ${y+(15+my)*s} ${x+6*s} ${y+(12+my)*s}" stroke="${c}" stroke-width="${3*s}" stroke-linecap="round" fill="none"/>`;}
+  if(md==="worried"){b=`<path d="M${x-21*s} ${y-14*s} L${x-8*s} ${y-20*s} M${x+8*s} ${y-20*s} L${x+21*s} ${y-14*s}" stroke="${c}" stroke-width="${2.6*s}" stroke-linecap="round"/>`;m=`<path d="M${x-9*s} ${y+(17+my)*s} Q${x} ${y+(9+my)*s} ${x+9*s} ${y+(17+my)*s}" fill="none" stroke="${c}" stroke-width="${3*s}" stroke-linecap="round"/>`;xt=`<path d="M${x+28*s} ${y-24*s} q${5*s} ${8*s} 0 ${11*s} q${-5*s} ${-3*s} 0 ${-11*s}z" fill="#93c5fd" stroke="#fff" stroke-width="1"/>`;}
+ }
+ return `<g${gl}><g class="eyes">${e}</g>${b}${m}</g>${xt}`;
+}
+
+function body(id,u,md){
+ const mc=MC[md];
+ switch(id){
+ case"orb":return`<defs><radialGradient id="${u}a" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#bfdbfe"/><stop offset=".35" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e1b6b"/></radialGradient><radialGradient id="${u}b" cx="50%" cy="100%" r="60%"><stop offset="0" stop-color="${mc}" stop-opacity=".55"/><stop offset="1" stop-color="${mc}" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="60" cy="62" r="45" fill="url(#${u}a)"/><circle cx="60" cy="62" r="45" fill="url(#${u}b)"/><circle cx="60" cy="62" r="44" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+  <ellipse cx="43" cy="38" rx="15" ry="8" fill="#fff" opacity=".6" transform="rotate(-28 43 38)"/><circle cx="80" cy="88" r="4" fill="#fff" opacity=".25"/>`;
+ case"robo":return`<defs><linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset=".6" stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></linearGradient><linearGradient id="${u}e" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#475569"/><stop offset=".5" stop-color="#cbd5e1"/><stop offset="1" stop-color="#475569"/></linearGradient><radialGradient id="${u}v" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#020617"/></radialGradient><radialGradient id="${u}l" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${mc}"/><stop offset="1" stop-color="${mc}" stop-opacity=".7"/></radialGradient></defs>
+  <rect x="57.5" y="12" width="5" height="18" rx="2" fill="url(#${u}e)"/><circle class="gb" cx="60" cy="12" r="10" fill="${mc}" opacity=".35"/><circle cx="60" cy="12" r="6.5" fill="url(#${u}l)"/>
+  <rect x="11" y="48" width="14" height="26" rx="6" fill="url(#${u}e)"/><rect x="95" y="48" width="14" height="26" rx="6" fill="url(#${u}e)"/>
+  <rect x="20" y="27" width="80" height="70" rx="22" fill="url(#${u}a)"/><rect x="20" y="27" width="80" height="70" rx="22" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+  <rect x="29" y="37" width="62" height="48" rx="14" fill="url(#${u}v)"/><path d="M35 44 Q48 38 66 40 L60 46 Q46 45 37 50 Z" fill="#fff" opacity=".13"/>`;
+ case"astro":return`<defs><radialGradient id="${u}h" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></radialGradient><radialGradient id="${u}v" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#334155"/><stop offset=".7" stop-color="#0f172a"/><stop offset="1" stop-color="#020617"/></radialGradient></defs>
+  <rect x="34" y="90" width="52" height="14" rx="7" fill="#94a3b8"/><rect x="34" y="90" width="52" height="6" rx="3" fill="#cbd5e1"/>
+  <circle cx="60" cy="56" r="44" fill="url(#${u}h)"/><circle cx="16" cy="58" r="6" fill="${mc}"/><circle cx="104" cy="58" r="6" fill="${mc}"/>
+  <rect x="26" y="34" width="68" height="50" rx="25" fill="url(#${u}v)"/><path d="M34 46 Q46 34 70 36 Q56 42 40 56 Z" fill="#fff" opacity=".2"/><circle cx="82" cy="74" r="3" fill="#fff" opacity=".25"/><ellipse cx="44" cy="22" rx="10" ry="5" fill="#fff" opacity=".7" transform="rotate(-20 44 22)"/>`;
+ case"cubie":return`<defs><linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#f97316"/></linearGradient><linearGradient id="${u}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffedd5"/><stop offset="1" stop-color="#fed7aa"/></linearGradient><linearGradient id="${u}r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2410c"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs>
+  <path d="M22 38 L40 22 L104 22 L86 38 Z" fill="url(#${u}t)"/><path d="M86 38 L104 22 L104 86 L86 102 Z" fill="url(#${u}r)"/><rect x="22" y="38" width="64" height="64" rx="6" fill="url(#${u}f)"/>
+  <path d="M28 44 L52 44 L28 66 Z" fill="#fff" opacity=".22"/><rect x="22" y="38" width="64" height="64" rx="6" fill="none" stroke="#fff" stroke-opacity=".35"/>
+  <circle cx="98" cy="30" r="4" fill="${mc}"/>`;
+ case"jelly":return`<defs><radialGradient id="${u}j" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#99f6e4"/><stop offset=".45" stop-color="#14b8a6"/><stop offset="1" stop-color="#115e59"/></radialGradient></defs>
+  <g class="sq"><path d="M60 20 Q96 20 102 60 Q106 100 72 102 L48 102 Q14 100 18 60 Q24 20 60 20 Z" fill="url(#${u}j)"/>
+  <ellipse cx="42" cy="38" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-25 42 38)"/><circle cx="84" cy="84" r="5" fill="#fff" opacity=".22"/><path d="M28 92 Q60 108 92 92" stroke="${mc}" stroke-width="3" fill="none" opacity=".7"/></g>`;
+ case"owl":return`<defs><radialGradient id="${u}o" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#3b0764"/></radialGradient><radialGradient id="${u}w" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ddd6fe"/></radialGradient><linearGradient id="${u}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>
+  <path d="M28 36 L36 14 L48 32 Z M72 32 L84 14 L92 36 Z" fill="#5b21b6"/><ellipse cx="60" cy="64" rx="42" ry="44" fill="url(#${u}o)"/>
+  <ellipse cx="60" cy="84" rx="24" ry="20" fill="url(#${u}w)" opacity=".85"/><circle cx="49" cy="55" r="14" fill="url(#${u}w)"/><circle cx="71" cy="55" r="14" fill="url(#${u}w)"/>
+  <path d="M55 64 L65 64 L60 72 Z" fill="url(#${u}k)"/><ellipse cx="46" cy="106" rx="8" ry="4" fill="#f59e0b"/><ellipse cx="74" cy="106" rx="8" ry="4" fill="#f59e0b"/><ellipse cx="40" cy="34" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-25 40 34)"/>`;
+ case"cloud":return`<defs><radialGradient id="${u}c" cx="40%" cy="25%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#eef2ff"/><stop offset="1" stop-color="#a5b4fc"/></radialGradient></defs>
+  <path d="M30 98 Q8 98 10 78 Q12 60 30 60 Q30 36 52 34 Q68 22 84 38 Q104 36 106 58 Q118 64 114 82 Q110 98 92 98 Z" fill="url(#${u}c)"/>
+  <ellipse cx="50" cy="44" rx="12" ry="6" fill="#fff" opacity=".9"/><path d="M24 96 Q60 106 96 96" stroke="${mc}" stroke-width="3" fill="none" opacity=".6"/>`;
+ case"pixel":return`<defs><linearGradient id="${u}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f4f6"/><stop offset="1" stop-color="#9ca3af"/></linearGradient><radialGradient id="${u}s" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#065f46"/><stop offset="1" stop-color="#022c22"/></radialGradient><pattern id="${u}p" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" opacity=".25"/></pattern></defs>
+  <rect x="48" y="88" width="24" height="12" fill="#6b7280"/><rect x="34" y="98" width="52" height="8" rx="4" fill="url(#${u}m)"/>
+  <rect x="14" y="20" width="92" height="72" rx="14" fill="url(#${u}m)"/><rect x="14" y="20" width="92" height="72" rx="14" fill="none" stroke="#fff" stroke-opacity=".8"/>
+  <rect x="23" y="29" width="74" height="54" rx="10" fill="url(#${u}s)"/><rect x="23" y="29" width="74" height="54" rx="10" fill="url(#${u}p)"/><path d="M28 34 Q50 30 70 32 L64 38 Q46 37 30 42 Z" fill="#fff" opacity=".12"/><circle cx="96" cy="88" r="3" fill="${mc}"/>`;
+ }
+}
+
+function render(id,md,size){
+ const m=M.find(x=>x.id===id),u="u"+(uidc++)+"_";
+ return `<div class="mz m-${md}" style="width:${size}px;height:${size}px"><div class="sh"></div><div class="fl" style="width:${size}px;height:${size}px"><svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="${m.name}, ${ML[md]} mood" style="overflow:visible">${body(id,u,md)}${face(m.f,md)}</svg></div></div>`;
+}
+
+function draw(){
+ const md=mood(st.n),m=M.find(x=>x.id===st.sel);
+ $("wn").value=st.n;$("wno").textContent=st.n;
+ $("mdot").style.background=MC[md];$("mtxt").textContent=`${ML[md]} · ${st.n} warning${st.n===1?"":"s"}`;
+ $("bub").textContent=msg(st.n);$("bub").style.display=st.bubble?"":"none";
+ $("big").innerHTML=render(st.sel,md,Math.min(280,$("stage").clientWidth-60));
+ $("selName").textContent=m.name;$("selDesc").textContent=m.d;
+ $("grid").innerHTML=M.map(x=>`<div class="card" role="button" tabindex="0" data-id="${x.id}" aria-pressed="${x.id===st.sel}">${render(x.id,md,130).replace('class="mz','style="margin:0 auto" class="mz')}<b>${x.name}</b><small>${x.d}</small></div>`).join("");
+ const badge=st.n>0?`<div class="badge" style="background:${MC[md]}">${st.n}</div>`:"";
+ $("fab").innerHTML=`<div style="position:relative">${render(st.sel,md,st.size)}${badge}</div>`;
+ $("tip").textContent=msg(st.n);$("tip").style.right=(st.size+30)+"px";$("tip").style.display=st.bubble?"":"none";
+ $("dmsg").textContent=msg(st.n);
+ $("presets").innerHTML=[[0,"0 · khush"],[2,"2 · dhyaan"],[6,"6 · fikar"],[14,"14 · alarm"]].map(([k,t])=>`<button class="chip" data-n="${k}" aria-pressed="${st.n===k}">${t}</button>`).join("");
+ $("sizes").innerHTML=[[64,"Chhota"],[84,"Medium"],[104,"Bada"]].map(([k,t])=>`<button class="chip" data-s="${k}" aria-pressed="${st.size===k}">${t}</button>`).join("");
+ $("trk").setAttribute("aria-pressed",st.track);$("bb").setAttribute("aria-pressed",st.bubble);
+ $("out").textContent=`Owner panel mascot: ${m.name} (id: ${m.id}) · size: ${st.size}px · eye tracking: ${st.track?"on":"off"} · speech bubble: ${st.bubble?"on":"off"}`;
+ save();
+}
+
+$("wn").addEventListener("input",e=>{st.n=+e.target.value;draw()});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(b){st.n=+b.dataset.n;draw()}});
+$("sizes").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){st.size=+b.dataset.s;draw()}});
+$("trk").addEventListener("click",()=>{st.track=!st.track;if(!st.track)look(0,0);draw()});
+$("bb").addEventListener("click",()=>{st.bubble=!st.bubble;draw()});
+const pickCard=el=>{st.sel=el.dataset.id;draw();$("stage").scrollIntoView({behavior:"smooth",block:"center"})};
+$("grid").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)pickCard(c)});
+$("grid").addEventListener("keydown",e=>{const c=e.target.closest(".card");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pickCard(c)}});
+const openD=()=>$("drawer").classList.add("open");
+$("fab").addEventListener("click",openD);
+$("fab").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openD()}});
+$("dclose").addEventListener("click",()=>$("drawer").classList.remove("open"));
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("out").textContent);$("copied").textContent="Copy ho gaya. Ab Claude ko paste karke bhej do."}catch(e){$("copied").textContent="Copy nahi hua. Upar wali line select karke copy kar lo."}});
+
+function look(dx,dy){document.documentElement.style.setProperty("--lx",(dx*2.6).toFixed(2)+"px");document.documentElement.style.setProperty("--ly",(dy*2.2).toFixed(2)+"px")}
+const sty=document.createElement("style");sty.textContent=".look{transform:translate(var(--lx,0px),var(--ly,0px))}";document.head.appendChild(sty);
+addEventListener("pointermove",e=>{
+ const r=$("stage").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=Math.max(-1,Math.min(1,(e.clientX-cx)/(r.width/2))),dy=Math.max(-1,Math.min(1,(e.clientY-cy)/(r.height/2)));
+ if(st.track)look(dx,dy);
+ const inside=e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom;
+ $("tilt").style.transform=inside&&!matchMedia("(prefers-reduced-motion: reduce)").matches?`rotateY(${(dx*14).toFixed(1)}deg) rotateX(${(-dy*10).toFixed(1)}deg)`:"";
+});
+$("stage").addEventListener("pointerleave",()=>{$("tilt").style.transform=""});
+const ro=new ResizeObserver(()=>{const md=mood(st.n);$("big").innerHTML=render(st.sel,md,Math.min(280,$("stage").clientWidth-60))});ro.observe($("stage"));
+draw();
+}
+</script>
+</body>
+</html>
